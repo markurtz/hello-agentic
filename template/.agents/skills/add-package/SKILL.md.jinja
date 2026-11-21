@@ -1,0 +1,27 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed_html with context %}---
+name: add-package
+description: Add a block or package to the repository the supported way. Use when a task needs a new language, app or site.
+---
+
+{{ managed_html() }}
+
+# Add a Block or Package
+
+Blocks come from the template, so adding one is a template operation, not a hand edit:
+
+```bash
+mise run template:blocks   # choose the blocks to turn on
+mise run gen               # regenerate AGENTS.md, CODEOWNERS, Dependabot, labels, ...
+mise run check
+```
+
+`template:blocks` re-runs copier with the new selection, which renders the block's folder, tool pins (`.config/mise/conf.d/<block>.toml`), tasks and workflow jobs. Commit everything it writes in one pull request scoped to the new block.
+
+## Rules
+
+- Never copy another repository's block files by hand; they would miss the pins, tasks and CI jobs.
+- Tool pins in `.config/mise/conf.d/` are protected paths: a maintainer reviews changes to them.

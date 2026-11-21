@@ -26,5 +26,8 @@ enabled = false
 [per-file-ignores]
 # GitHub issue and PR templates start with front matter or a comment, not a heading.
 ".github/**/*.md" = ["MD041"]
+# Provider files are a single import line pointing at AGENTS.md (agents:gen).
+"CLAUDE.md" = ["MD041"]
+"GEMINI.md" = ["MD041"]
 # Docs pages that include a root file get their H1 from that file.
 "docs/community/*.md" = ["MD041"]

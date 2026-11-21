@@ -240,7 +240,6 @@ class TestDocsBlock:
         "community/index.md",
         "community/contributing.md",
         "community/ai-policy.md",
-        "agents/index.md",
         ".gen/macros.py",
     )
 
@@ -269,3 +268,53 @@ class TestDocsBlock:
         macros = (rendered / "docs/.gen/macros.py").read_text(encoding="utf-8")
         for page in re.findall(r'"(community/[a-z-]+\.md)"', macros):
             assert (rendered / "docs" / page).is_file(), page
+
+
+class TestAgentSources:
+    """The sources agents:gen and repo:gen read render from the answers (A5.1)."""
+
+    SKILLS = (
+        "run-checks",
+        "write-tests",
+        "fix-ci",
+        "update-docs",
+        "release",
+        "add-package",
+        "adopt-template-update",
+    )
+
+    @pytest.mark.smoke
+    def test_agents_toml_follows_answers(self, rendered: Path) -> None:
+        """agents.toml turns on exactly the providers and channels answered."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        agents = tomllib.loads(
+            (rendered / ".config/agents.toml").read_text(encoding="utf-8")
+        )
+        enabled = {name for name, on in agents["providers"].items() if on}
+        assert enabled == set(answers["providers"])
+        assert agents["engine"]["default"] == answers["agent_engine"]
+        assert agents["intake"]["review"] == answers["agent_review"]
+
+    @pytest.mark.sanity
+    def test_skills_have_front_matter(self, rendered: Path) -> None:
+        """Every skill starts with front matter naming it and saying when to use it."""
+        for skill in self.SKILLS:
+            text = (rendered / ".agents/skills" / skill / "SKILL.md").read_text(
+                encoding="utf-8"
+            )
+            front = yaml.safe_load(text.split("---")[1])
+            assert front["name"] == skill
+            assert front["description"]
+
+    @pytest.mark.sanity
+    def test_gen_scripts_are_pep723(self, rendered: Path) -> None:
+        """Both gen tasks are executable uv scripts with no dependencies."""
+        for task in ("agents/gen", "repo/gen"):
+            path = rendered / ".mise/tasks" / task
+            text = path.read_text(encoding="utf-8")
+            assert path.stat().st_mode & 0o111, task
+            assert text.startswith("#!/usr/bin/env -S uv run --script")
+            assert "# dependencies = []" in text
+            compile(text, str(path), "exec")

@@ -308,7 +308,7 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
             raise BlockError(
                 f"{path}: kind {metadata.get('kind')!r} must be one of {sorted(KINDS)}"
             )
-        for field in ("requires", "ecosystems", "verbs", "paths"):
+        for field in ("requires", "ecosystems", "verbs", "paths", "ignore", "secrets"):
             metadata.setdefault(field, [])
         metadata.setdefault("swap", {})
         metadata.setdefault("editor", {})

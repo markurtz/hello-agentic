@@ -54,13 +54,68 @@ class TestCoreVerbs:
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    @pytest.mark.xfail(
-        reason="TODO(M5): agents:gen and repo:gen land in M5", strict=True
-    )
     def test_check(self, run: Runner) -> None:
         """The local gate passes on a fresh render."""
         result = run("check")
         assert result.returncode == 0, _output(result)
+
+
+class TestDerivedFiles:
+    """agents:gen and repo:gen own their files and keep hand-written sections."""
+
+    PROVIDER_FILES = (
+        "AGENTS.md",
+        "CLAUDE.md",
+        "GEMINI.md",
+        ".claude/settings.json",
+        ".codex/config.toml",
+        ".cursor/environment.json",
+    )
+    REPO_FILES = (
+        ".github/CODEOWNERS",
+        ".github/dependabot.yml",
+        ".github/labeler.yml",
+        ".github/filters.yml",
+        "SECRETS.md",
+    )
+
+    @pytest.mark.smoke
+    def test_gen_is_current(self, run: Runner) -> None:
+        """A fresh render's derived files match their sources."""
+        result = run("gen", "--check")
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.sanity
+    def test_provider_files(self, project: Path) -> None:
+        """Every default provider gets its files, and Claude its skills link."""
+        for path in self.PROVIDER_FILES:
+            assert (project / path).is_file(), path
+        skills = project / ".claude/skills"
+        assert skills.is_symlink()
+        assert (skills / "run-checks/SKILL.md").is_file()
+
+    @pytest.mark.sanity
+    def test_repo_files(self, project: Path) -> None:
+        """repo:gen writes CODEOWNERS, Dependabot, labels, filters and SECRETS.md."""
+        for path in self.REPO_FILES:
+            assert (project / path).is_file(), path
+        settings = (project / ".github/settings.toml").read_text(encoding="utf-8")
+        assert 'name = "block:core"' in settings
+
+    @pytest.mark.regression
+    def test_keep_section_survives(self, project: Path, run: Runner) -> None:
+        """Notes between agents:keep markers survive a regeneration."""
+        agents_md = project / "AGENTS.md"
+        original = agents_md.read_text(encoding="utf-8")
+        marker = "<!-- agents:keep:notes -->\n"
+        agents_md.write_text(
+            original.replace(marker, marker + "Keep me.\n"), encoding="utf-8"
+        )
+        try:
+            assert run("agents:gen").returncode == 0
+            assert "Keep me." in agents_md.read_text(encoding="utf-8")
+        finally:
+            agents_md.write_text(original, encoding="utf-8")
 
 
 class TestDocsVerbs:

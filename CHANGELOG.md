@@ -20,3 +20,4 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - `repo_name` question for repos whose GitHub name differs from the slug (for example `template-apache2.0`).
 - End-to-end tests that render each example and run its own setup, verbs and git hooks.
 - Docs block (general form): `zensical.toml`, the standard `docs/` tree with community pages included from the root files, a configuration page generated from `.env.example`, `llms.txt` at build time, and the `docs:build`, `docs:serve`, `docs:test-int` and `docs:deploy` (mike for Zensical, pinned) tasks.
+- Derived files: `.config/agents.toml` from the answers, seven agent skills, the format-on-edit hook, and the `agents:gen` and `repo:gen` uv scripts that write AGENTS.md, the provider files, `docs/agents/`, CODEOWNERS, Dependabot, labeler and path filters, SECRETS.md, the label list and the `.gitignore` block section, all drift-checked by `mise run check`.

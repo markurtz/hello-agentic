@@ -39,11 +39,11 @@ run = "echo '{{ verb }}: skipped, no enabled block has this verb'"
 {%- endfor %}
 
 [tasks.check]
-description = "format check, lint, types, unit tests, and derived files up to date"
+description = "Format check, lint, types, unit tests, and derived files up to date"
 depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
 
 [tasks."check:fast"]
-description = "format check, lint and types on changed files only"
+description = "Format check, lint and types on changed files only"
 env = { CHANGED_ONLY = "1" }
 depends = ["format --check", "lint", "types"]
 

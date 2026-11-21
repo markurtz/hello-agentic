@@ -21,6 +21,24 @@ paths = [
 ]
 owners = "@{owner}"
 swap = { prek = "pre-commit", rumdl = "mdformat" }
+ignore = []
+
+# Secrets and variables the block's workflows read; repo:gen lists them in SECRETS.md (A2.15).
+[[secrets]]
+name = "BOTS_APP_ID"
+kind = "variable"
+environment = "bots"
+used_by = "release-pr, the weekly mise bump and copier update jobs, ci-failure issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests and issues write; install it on this repo and copy its App ID"
+optional = false
+
+[[secrets]]
+name = "BOTS_APP_PRIVATE_KEY"
+kind = "secret"
+environment = "bots"
+used_by = "The same jobs as BOTS_APP_ID, to mint a short-lived token"
+how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
+optional = false
 
 # Editor recommendations, merged across enabled blocks into .vscode/ and the devcontainer (A1.13).
 [editor]

@@ -44,16 +44,18 @@ def project(
     tmp_path_factory: pytest.TempPathFactory,
     mise: str,
 ) -> Path:
-    """A committed render of each example after ``mise run setup``."""
+    """A staged render of each example after ``mise run gen`` and ``mise run setup``."""
     destination = tmp_path_factory.mktemp("e2e") / request.param
     render_example(request.param, destination=destination, skip_tasks=True)
     env = {**os.environ, **OFFLINE_ENV}
     git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
+    # The same steps as copier's post-copy tasks, then setup and staging.
     for command in (
         [*git, "init", "--quiet", "--initial-branch=main"],
-        [*git, "add", "--all"],
         [mise, "trust", "--quiet", "."],
+        [mise, "run", "--quiet", "gen"],
         [mise, "run", "--quiet", "setup"],
+        [*git, "add", "--all"],
     ):
         subprocess.run(command, cwd=destination, env=env, check=True)
     return destination

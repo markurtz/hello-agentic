@@ -17,4 +17,12 @@ ecosystems = {{ m.ecosystems | toml_value }}
 verbs = {{ m.verbs | toml_value }}
 paths = {{ m.paths | toml_value }}
 owners = {{ m.owners | replace('{owner}', owner) | toml_value }}
+ignore = {{ m.ignore | toml_value }}
+{%- for secret in m.secrets %}
+
+[[{{ b }}.secrets]]
+{%- for key, value in secret.items() %}
+{{ key }} = {{ value | toml_value }}
+{%- endfor %}
+{%- endfor %}
 {%- endfor %}

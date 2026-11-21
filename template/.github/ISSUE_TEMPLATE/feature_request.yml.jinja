@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 name: 🚀 Feature Request
 description: Suggest an idea or enhancement for {{ project_name }}
-labels: [enhancement, triage]
+labels: ["type:feature"]
 body:
   - type: markdown
     attributes:
