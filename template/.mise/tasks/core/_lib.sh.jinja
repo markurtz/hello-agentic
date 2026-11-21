@@ -17,6 +17,19 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #                              shebang runs sh or bash
 #   core_run <label> <cmd>...  run a command with a one-line label, or report a
 #                              skip when the command has no files to work on
+#   core_read <array> <cmd>... read a command's output lines into <array>
+#
+# Bash 3.2 compatible (macOS /bin/bash): no mapfile, and arrays that may be
+# empty expand as ${name[@]+"${name[@]}"} so `set -u` accepts them.
+
+core_read() {
+	local __name=$1 __line
+	shift
+	eval "$__name=()"
+	while IFS= read -r __line; do
+		eval "$__name+=(\"\$__line\")"
+	done < <("$@")
+}
 
 core_files() {
 	if [ -n "${usage_files:-}" ]; then

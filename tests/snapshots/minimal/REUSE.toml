@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+
+# ==============================================================================
+# REUSE: licensing for files that cannot carry an SPDX comment header
+# ==============================================================================
+# Spec: https://reuse.software/spec-3.3/. Checked by `mise run lint` (reuse lint).
+# Every other file carries its own two-line SPDX header.
+# REUSE-IgnoreStart
+
+version = 1
+SPDX-PackageName = "minimal-example"
+SPDX-PackageSupplier = "Mark Kurtz"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/minimal-example"
+
+[[annotations]]
+# Lockfiles, generated files and marker files.
+path = [
+  "NOTICE",
+  "**/*.lock",
+  "**/py.typed",
+  "**/*.json",
+  "pnpm-lock.yaml",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright contributors to the minimal-example project"
+SPDX-License-Identifier = "Apache-2.0"
+# REUSE-IgnoreEnd

@@ -106,6 +106,10 @@ INTAKE_HELP: Annotated[
     "triage": ("Issue triage", "Daily: labels new issues and asks for missing information; never closes."),
     "health_report": ("Health report", "Weekly: one issue summarizing failing schedules, stale pull requests and dependency lag."),
 }
+CI_CHANNELS: Annotated[
+    frozenset[str],
+    "Intake channels that need the CI agent workflows (A5.5); the rest work locally.",
+] = frozenset({"mention", "label", "ci_failure", "bot_prs", "triage", "health_report"})
 KEEP_PATTERN: Annotated[
     re.Pattern[str],
     "A kept section in an existing AGENTS.md.",
@@ -431,18 +435,33 @@ def agents_page(src: Sources, providers: set[str]) -> str:
         instructions = {"claude": "`CLAUDE.md` imports `AGENTS.md`", "gemini": "`GEMINI.md` imports `AGENTS.md`"}.get(provider, "reads `AGENTS.md`")
         skills = f"`{NATIVE_SKILLS[provider]}` links to `.agents/skills/`" if NATIVE_SKILLS[provider] else "reads `.agents/skills/`"
         lines.append(f"| {provider} | {on} | {instructions} | {skills} |")
-    lines += ["", "## Asking an Agent for Work", "", "| Channel | Enabled | How |", "| :------ | :------ | :-- |"]
+    installed = ci_agents_installed()
+    waiting = "on, once the CI agent workflows are installed"
+
+    def status(on: bool, needs_ci: bool) -> str:
+        if not on:
+            return "off"
+        return "on" if installed or not needs_ci else waiting
+
+    lines += ["", "## Asking an Agent for Work", "", "| Channel | Status | How |", "| :------ | :----- | :-- |"]
     for key, (title, how) in INTAKE_HELP.items():
-        lines.append(f"| {title} | {'yes' if intake.get(key) else 'no'} | {how} |")
-    lines += [f"| Pull request review | {intake.get('review', 'on-request')} | A `/review` comment or the `agent:review` label. Inline comments only, never approvals. |"]
+        lines.append(f"| {title} | {status(bool(intake.get(key)), key in CI_CHANNELS)} | {how} |")
+    review = intake.get("review", "on-request")
+    review_status = review if installed or review == "never" else f"{review}, once the CI agent workflows are installed"
+    lines += [f"| Pull request review | {review_status} | A `/review` comment or the `agent:review` label. Inline comments only, never approvals. |"]
+    if not installed:
+        lines += [
+            "",
+            "This repository has no CI agent workflows yet: channels marked as waiting are recorded in `.config/agents.toml` and start working when a template update adds the workflows. Until then, run agents locally; no engine API keys are needed.",
+        ]
     lines += [
         "",
         f"CI agent jobs use the `{agents.get('engine', {}).get('default', 'claude')}` engine unless the `AGENT_ENGINE` repository variable or an `agent:<provider>` label says otherwise.",
         "",
         "## Limits",
         "",
-        f"- At most {limits.get('timeout_minutes', 30)} minutes and {limits.get('max_turns', 60)} turns per run, one run per issue or pull request at a time.",
-        f"- At most {limits.get('daily_runs', 20)} runs per day per repository.",
+        f"- CI agent runs take at most {limits.get('timeout_minutes', 30)} minutes and {limits.get('max_turns', 60)} turns, one run per issue or pull request at a time.",
+        f"- At most {limits.get('daily_runs', 20)} CI agent runs per day per repository.",
         "- Only users with write access can trigger agent jobs, and fork pull requests never do.",
         "",
         "## Skills",
@@ -455,6 +474,16 @@ def agents_page(src: Sources, providers: set[str]) -> str:
     lines += [f"- `{path}`" for path in agents.get("protected", {}).get("paths", [])]
     return "\n".join(lines) + "\n"
 
+
+
+def ci_agents_installed() -> bool:
+    """
+    Report whether the repo has CI agent workflows (A5.5) yet.
+
+    :returns: True when ``agents-verify.yml`` or an ``agent-*.md`` workflow exists.
+    """
+    workflows = ROOT / ".github/workflows"
+    return (workflows / "agents-verify.yml").is_file() or any(workflows.glob("agent-*.md"))
 
 def _standard_verbs(src: Sources) -> set[str]:
     return {task["name"] for task in src.tasks if ":" not in task["name"]} - {"check", "check:fast", "gen"}
@@ -498,9 +527,40 @@ def _skills(folder: Path) -> list[tuple[str, str]]:
     found: list[tuple[str, str]] = []
     for skill in sorted(folder.glob("*/SKILL.md")):
         front = re.match(r"\A---\n(.*?)\n---", skill.read_text(encoding="utf-8"), re.DOTALL)
-        fields = dict(re.findall(r"^(\w+):\s*(.*)$", front.group(1), re.MULTILINE)) if front else {}
+        fields = _front_matter(front.group(1)) if front else {}
         found.append((fields.get("name", skill.parent.name), fields.get("description", "")))
     return found
+
+
+def _front_matter(text: str) -> dict[str, str]:
+    """
+    Read the top-level string fields of a skill's YAML front matter.
+
+    Covers what SKILL.md files use: plain, single- and double-quoted scalars, and
+    folded (``>``) or literal (``|``) block scalars. Standard library only.
+    """
+    fields: dict[str, str] = {}
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^([A-Za-z_][\w-]*):[ \t]*(.*)$", lines[index])
+        index += 1
+        if not match:
+            continue
+        key, value = match[1], match[2].strip()
+        if value[:1] in (">", "|"):
+            block: list[str] = []
+            while index < len(lines) and (not lines[index].strip() or lines[index][:1] in " \t"):
+                block.append(lines[index].strip())
+                index += 1
+            joiner = " " if value[0] == ">" else "\n"
+            value = joiner.join(part for part in block if part) if value[0] == ">" else joiner.join(block).strip()
+        elif len(value) >= 2 and value[0] == value[-1] == '"':
+            value = json.loads(value)
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1].replace("''", "'")
+        fields[key] = value
+    return fields
 
 
 def _exists(path: Path) -> bool:

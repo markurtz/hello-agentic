@@ -29,16 +29,20 @@ git config user.email "$id+${slug}[bot]@users.noreply.github.com"
 git switch --quiet --force-create "$branch"
 git add -A
 git commit --quiet --signoff --message "$title"
-git push --quiet --force "https://x-access-token:${GH_TOKEN:?}@github.com/${GITHUB_REPOSITORY:?}.git" "HEAD:refs/heads/$branch"
+# gh serves GH_TOKEN to git as a credential helper, so the token never appears in a
+# URL, the process list or .git/config.
+: "${GH_TOKEN:?repo:pr needs GH_TOKEN}"
+gh auth setup-git
+git push --quiet --force origin "HEAD:refs/heads/$branch"
 
 labels=()
 # shellcheck disable=SC2086 # usage_label is a space-separated list
 for label in ${usage_label:-}; do labels+=(--label "$label"); done
 number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
 if [ -n "$number" ]; then
-	gh pr edit "$number" --title "$title" --body "$body" "${labels[@]}"
+	gh pr edit "$number" --title "$title" --body "$body" ${labels[@]+"${labels[@]}"}
 else
-	gh pr create --head "$branch" --title "$title" --body "$body" "${labels[@]}"
+	gh pr create --head "$branch" --title "$title" --body "$body" ${labels[@]+"${labels[@]}"}
 	number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
 fi
 if [ "${usage_auto_merge:-false}" = "true" ]; then

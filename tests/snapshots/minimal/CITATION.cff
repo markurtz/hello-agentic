@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+
+# Citation metadata (https://citation-file-format.github.io). GitHub shows a
+# "Cite this repository" button from it; the README's BibTeX matches it.
+cff-version: 1.2.0
+title: "minimal-example"
+message: "If you use this software, please cite it as below."
+type: software
+abstract: "Smallest render of the standard, core block only"
+license: Apache-2.0
+authors:
+  - given-names: "Mark"
+    family-names: "Kurtz"
+repository-code: "https://github.com/markurtz/minimal-example"
+url: "https://github.com/markurtz/minimal-example#readme"

@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# typos: spell checker for code and prose (mise run lint).
+# Add project words under [default.extend-words] as `word = "word"`.
+# Docs: https://github.com/crate-ci/typos/blob/master/docs/reference.md
+
+[files]
+extend-exclude = [
+  "LICENSE",
+  "LICENSES/**",
+  "*.lock",
+  "pnpm-lock.yaml",
+  ".lycheecache",
+  "site/**",
+]
+
+[default]
+# Hex strings such as commit SHAs and checksums are not words.
+extend-ignore-re = ["\\b[0-9a-f]{7,64}\\b"]
+
+[default.extend-words]

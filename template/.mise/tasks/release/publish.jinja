@@ -13,6 +13,7 @@ source "$(dirname "$0")/_lib.sh"
 tag=${usage_tag:?}
 version=$(release_version "$tag")
 notes=$(mktemp)
+trap 'rm -f "$notes"' EXIT
 release_notes "$version" >"$notes"
 prerelease=()
 case "$version" in *-*) prerelease=(--prerelease) ;; esac
@@ -25,7 +26,7 @@ case "$state" in
 		exit 0
 		;;
 	missing)
-		gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file "$notes" "${prerelease[@]}"
+		gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file "$notes" ${prerelease[@]+"${prerelease[@]}"}
 		;;
 esac
 gh release upload "$tag" dist/* --clobber

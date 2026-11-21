@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
+# `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
+min_version = "2026.11.0"
+
+[env]
+_.file = ".env"
+# Swaps for pre-1.0 tools (A1.14): uncomment to run the fallback through the same verb.
+# CORE_HOOKS = "pre-commit"
+# CORE_MARKDOWN = "mdformat"
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint"]
+
+[tasks."types"]
+description = "Type checking"
+run = "echo 'types: skipped, no enabled block has this verb'"
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+run = "echo 'test-unit: skipped, no enabled block has this verb'"
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+run = "echo 'test-e2e: skipped, no enabled block has this verb'"
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+run = "echo 'test-docs: skipped, no enabled block has this verb'"
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+run = "echo 'cov: skipped, no enabled block has this verb'"
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+run = "echo 'build: skipped, no enabled block has this verb'"
+
+[tasks."docs"]
+description = "Build API reference for each block"
+run = "echo 'docs: skipped, no enabled block has this verb'"
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+run = "echo 'compat: skipped, no enabled block has this verb'"
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check, lint and types on changed files only"
+env = { CHANGED_ONLY = "1" }
+depends = ["format --check", "lint", "types"]
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = ["mise install --quiet", "mise run --quiet core:hooks"]
+
+[tasks."core:hooks"]
+description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
+run = """
+if [ "${CORE_HOOKS:-prek}" = "pre-commit" ]; then
+  uvx pre-commit install --config .config/pre-commit.yaml --overwrite
+else
+  prek install --config .config/pre-commit.yaml --overwrite
+fi
+"""
+# core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.

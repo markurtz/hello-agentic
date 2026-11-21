@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: /home/user/template
+agent_engine: claude
+agent_intake:
+- local
+- form
+- mention
+- label
+agent_review: on-request
+author_email: ''
+author_name: Mark Kurtz
+blocks:
+- docs
+description: General-purpose, agentic-ready repo template under the Apache-2.0 license
+github_discussions: false
+license_holder: Mark Kurtz
+owner: markurtz
+pages: true
+project_name: template-apache2.0
+providers:
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+repo_name: template-apache2.0
+size: general
+slug: template-apache2-0

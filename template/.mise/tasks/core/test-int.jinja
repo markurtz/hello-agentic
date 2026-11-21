@@ -13,12 +13,13 @@ set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_lib.sh
 source "$(dirname "$0")/_lib.sh"
 
-mapfile -t markdown < <(core_files '*.md')
+markdown=() # filled by core_read
+core_read markdown core_files '*.md'
 if [ ${#markdown[@]} -eq 0 ]; then
 	printf '%s\n' "-- core: links skipped, no Markdown files"
 	exit 0
 fi
 offline=()
 if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline=(--offline); fi
-core_run "links" lychee --config .config/lychee.toml --cache --no-progress "${offline[@]}" "${markdown[@]}"
+core_run "links" lychee --config .config/lychee.toml --cache --no-progress ${offline[@]+"${offline[@]}"} ${markdown[@]+"${markdown[@]}"}
 {% endraw %}

@@ -19,8 +19,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   </a>
   <br/>
   <!-- CI/CD & Build Status -->
-  <a href="https://github.com/markurtz/template/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/main.yml/badge.svg" alt="CI Status">
+  <a href="https://github.com/markurtz/template/actions/workflows/ci.yml">
+    <img src="https://github.com/markurtz/template/actions/workflows/ci.yml/badge.svg" alt="CI Status">
   </a>
   <br/>
   <!-- Issues & License -->

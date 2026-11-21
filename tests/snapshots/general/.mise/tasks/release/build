@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+#MISE description="Build the release assets into dist/: the source archive, its SBOM and SHA256SUMS"
+#USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+name=template-apache2.0
+tag=${usage_tag:?}
+version=$(release_version "$tag")
+rm -rf dist && mkdir dist
+git archive --format=tar.gz --prefix="$name-$version/" --output="dist/$name-$version.tar.gz" "$tag"
+syft scan "dir:." --quiet --source-name "$name" --source-version "$version" \
+	--output "spdx-json=dist/$name-$version.spdx.json"
+(cd dist && sha256sum -- * >SHA256SUMS)
+ls -l dist

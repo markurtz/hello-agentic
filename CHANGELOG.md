@@ -22,3 +22,29 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Docs block (general form): `zensical.toml`, the standard `docs/` tree with community pages included from the root files, a configuration page generated from `.env.example`, `llms.txt` at build time, and the `docs:build`, `docs:serve`, `docs:test-int` and `docs:deploy` (mike for Zensical, pinned) tasks.
 - Derived files: `.config/agents.toml` from the answers, seven agent skills, the format-on-edit hook, and the `agents:gen` and `repo:gen` uv scripts that write AGENTS.md, the provider files, `docs/agents/`, CODEOWNERS, Dependabot, labeler and path filters, SECRETS.md, the label list and the `.gitignore` block section, all drift-checked by `mise run check`.
 - Workflows and settings: the `setup` and `ci-failure` composite actions; a reusable staged `ci.yml` (changes, quality, functional, integrity, build, e2e, with stage gates) called by `pr.yml`, `main.yml` and `nightly.yml`; `weekly`, `release-pr` (off behind `RELEASE_PR_ENABLED`), `release`, `release-manual`, `security`, `maintenance`, `pr-report` and `previews`; every action SHA-pinned and checked by actionlint and zizmor. `.github/settings.toml` with `repo:apply` (`--dry-run`, `--check`, `--issue`), plus the `release:*`, `repo:pr`, `template:update`, `docs:preview` and `docs:prune` tasks.
+- `template:blocks` task to add or remove blocks in a rendered repo through `copier update`, and a pinned copier (with copier-template-extensions) in the core tools so `template:update` needs nothing installed globally.
+- Committed snapshots of every example render (`tests/snapshots/`, refreshed with `mise run snapshots`), a `copier update` integration test across two template releases, edge-case render variants, and tests of the rendered Python tasks and hooks.
+- End-to-end tests that the git hooks block a commit holding a token and that `docs:prune --open` removes closed PRs' previews.
+- The generator's own community files (CONTRIBUTING, DEVELOPING, CODE_OF_CONDUCT, SUPPORT, SECURITY) and CI workflow, with the end-to-end tier on Linux and on macOS's bash 3.2.
+
+### Changed
+
+- CI agent channels, the `agents` environment, agent labels and engine secrets render only once the CI agent workflows ship; until then the agents page says so.
+- The python and polyglot sizes are listed as later releases and refused by a validator, instead of failing deep in the render.
+- Post-render tasks install uv before `mise run gen`.
+- NOTICE and CITATION.cff use `license_holder` and `author_email`; CITATION.cff splits the author into given and family names.
+- `docs:preview` builds the site when `--site` is not given and fails when a given folder is missing.
+
+### Security
+
+- `pr-report` and `previews` run only default-branch code and read the PR number, files and preview availability from the API (the new `pr-info` action), never from PR artifacts.
+- `repo:pr` pushes through `gh auth setup-git` instead of putting the token in the remote URL.
+- Dependabot auto-merge only acts on PRs from this repository, following GitHub's documented `pull_request` pattern.
+- Preview deploys and prunes run in the `pages` environment.
+
+### Fixed
+
+- Rendered shell tasks run on bash 3.2: no `mapfile`, guarded empty-array expansions, and a gh-pages bootstrap that works without `git worktree add --orphan`.
+- Temporary files and worktrees are removed by `EXIT` traps.
+- The merge-conflict scan includes untracked files; release refs resolve for manual runs; the gh-pages concurrency group renders only with docs and pages.
+- TOML keys with dots or spaces are quoted; registry name checks use each registry's own name; `agents:gen` reads quoted and folded skill descriptions.

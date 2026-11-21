@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# ==============================================================================
+# CI for the generator itself
+# ==============================================================================
+# The same verbs as a contributor's machine (A4.10): the local gate and the
+# integration tier on every pull request; the end-to-end tier, which renders
+# every example and runs its own verbs, on main and nightly. The nightly macOS
+# job runs the end-to-end tier with /bin/bash (3.2) first on PATH, because the
+# rendered shell tasks must run on the bash macOS ships.
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache_save: ${{ github.event_name != 'pull_request' }}
+      - run: mise run setup
+      - run: mise run check
+      - run: mise run security
+      - run: mise run docs:build
+
+  test-int:
+    name: test-int
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache_save: ${{ github.event_name != 'pull_request' }}
+      - run: mise run setup
+      - run: mise run test-int
+
+  test-e2e:
+    name: test-e2e (${{ matrix.os }})
+    if: github.event_name != 'pull_request'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          cache_save: ${{ github.event_name != 'pull_request' }}
+      - run: mise run setup
+      - name: test-e2e
+        # On macOS, /bin/bash is 3.2; putting /bin first makes every rendered
+        # `#!/usr/bin/env bash` task run on it instead of Homebrew's bash.
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then export PATH="/bin:/usr/bin:$PATH"; fi
+          bash --version | head -n 1
+          mise run test-e2e
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [check, test-int, test-e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          for result in $RESULTS; do
+            case "$result" in success | skipped) ;; *) echo "a job ended with $result" >&2; exit 1 ;; esac
+          done

@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# The stage pipeline (A2.4), called by pr, main and nightly so every event runs the
+# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
+# only when its paths or the shared config changed, unless `full` is set.
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every block's jobs, whatever changed
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      shared: ${{ steps.filter.outputs.shared }}
+      core: ${{ steps.filter.outputs.core }}
+      docs: ${{ steps.filter.outputs.docs }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect changed blocks
+        id: filter
+        if: ${{ !inputs.full }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/filters.yml
+
+  # ---------------------------------------------------------------- quality
+  core-quality:
+    name: core / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run core:format --check
+      - run: mise run core:lint
+
+  core-security:
+    name: core / security
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run core:security
+        env:
+          # zizmor's online audits and the scanners' API calls use the read-only token.
+          GH_TOKEN: ${{ github.token }}
+
+  stage-quality:
+    name: stage / quality
+    if: always()
+    needs: ["changes", "core-quality", "core-security"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any quality job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- functional
+  core-test-int:
+    name: core / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.run_id }}
+          restore-keys: lychee-
+      - run: mise run core:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  docs-test-int:
+    name: docs / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-docs-${{ github.run_id }}
+          restore-keys: lychee-docs-
+      - run: mise run docs:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  stage-functional:
+    name: stage / functional
+    if: always()
+    needs: ["changes", "stage-quality", "core-test-int", "docs-test-int"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any functional job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- integrity
+  core-derived:
+    name: core / derived files
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes", "stage-functional"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check
+
+  stage-integrity:
+    name: stage / integrity
+    if: always()
+    needs: ["changes", "stage-functional", "core-derived"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any integrity job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- build
+  docs-build:
+    name: docs / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run docs:build
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it (A2.12).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          retention-days: 14
+          if-no-files-found: error
+
+  stage-build:
+    name: stage / build
+    if: always()
+    needs: ["changes", "stage-integrity", "docs-build"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any build job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

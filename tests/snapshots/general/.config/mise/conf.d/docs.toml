@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+
+# Docs tool pins (A1.9). Written once by the template; `mise upgrade --bump` owns them afterwards.
+[tools]
+"pipx:zensical" = "0.1.3"

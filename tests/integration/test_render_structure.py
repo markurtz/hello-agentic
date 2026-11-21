@@ -14,6 +14,9 @@ from pathlib import Path
 import pytest
 import yaml
 
+from template_tools.render import EXAMPLES_DIR
+from template_tools.snapshots import compare_snapshot
+
 pytestmark = pytest.mark.integration
 
 # Built at runtime so reuse does not read this file's own literal as a tag.
@@ -458,3 +461,44 @@ class TestSettings:
             assert settings[area], area
         assert settings["rulesets"]["main"]["required_status_checks"] == ["ci-ok"]
         assert settings["repository"]["allow_merge_commit"] is False
+
+
+class TestSnapshots:
+    """Every example render matches its committed snapshot (A4.10)."""
+
+    @pytest.mark.smoke
+    def test_matches_snapshot(self, rendered: Path) -> None:
+        """A change to rendered output must come with `mise run snapshots`."""
+        if not (EXAMPLES_DIR / rendered.name / "answers.yml").is_file():
+            pytest.skip("variants have no snapshot")
+        problems = compare_snapshot(rendered.name, rendered)
+        assert not problems, (
+            "render differs from tests/snapshots/; run `mise run snapshots` and "
+            "review the diff:\n" + "\n".join(problems[:50])
+        )
+
+
+class TestShellPortability:
+    """Shell tasks run on macOS's Bash 3.2 as well as Linux (DEVELOPING.md)."""
+
+    BASH4_ONLY = re.compile(
+        r"\b(mapfile|readarray|coproc)\b|declare -A|local -n|\$\{\w+(,,|\^\^)"
+        r"|&>>|\|&|(?<!\+)\"\$\{\w+\[@\]\}\""
+    )
+
+    @pytest.mark.sanity
+    def test_no_bash4_constructs(self, rendered: Path) -> None:
+        """No mapfile, associative arrays, case filters or bare empty-array use."""
+        offenders = []
+        for path in (rendered / ".mise/tasks").rglob("*"):
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8")
+            if not (text.startswith("#!/usr/bin/env bash") or path.suffix == ".sh"):
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                if not line.lstrip().startswith("#") and self.BASH4_ONLY.search(line):
+                    offenders.append(
+                        f"{path.relative_to(rendered)}:{number}: {line.strip()}"
+                    )
+        assert not offenders, "\n".join(offenders)

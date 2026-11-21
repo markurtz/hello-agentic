@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+#MISE description="Format Markdown, YAML, TOML and shell files (--check only reports)"
+#USAGE flag "--check" help="Only report files that would change"
+#USAGE arg "[files]..." help="Limit to these files" var=#true
+#
+# Formatters: rumdl (Markdown; CORE_MARKDOWN=mdformat swaps it), yamlfmt,
+# taplo and shfmt. Each reads its config from .config/ (shfmt from
+# .editorconfig). CHANGED_ONLY=1 limits every tool to changed files.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+# core_read fills these; declared here so shellcheck sees them.
+markdown=() yaml=() toml=() shell=()
+core_read markdown core_files '*.md'
+core_read yaml core_files '*.yml' '*.yaml'
+core_read toml core_files '*.toml'
+core_read shell core_shell_files
+
+# Each tool's "report only" flag, or its "write" flag.
+if [ "${usage_check:-false}" = "true" ]; then
+	rumdl_mode=(--check) mdformat_mode=(--check) yamlfmt_mode=(-lint) taplo_mode=(--check) shfmt_mode=(--diff)
+else
+	rumdl_mode=() mdformat_mode=() yamlfmt_mode=() taplo_mode=() shfmt_mode=(--write)
+fi
+
+if [ ${#markdown[@]} -gt 0 ]; then
+	if [ "${CORE_MARKDOWN:-rumdl}" = "mdformat" ]; then
+		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
+	else
+		core_run "markdown" rumdl fmt ${rumdl_mode[@]+"${rumdl_mode[@]}"} --config .config/rumdl.toml ${markdown[@]+"${markdown[@]}"}
+	fi
+fi
+if [ ${#yaml[@]} -gt 0 ]; then
+	core_run "yaml" yamlfmt -conf .config/yamlfmt.yaml ${yamlfmt_mode[@]+"${yamlfmt_mode[@]}"} ${yaml[@]+"${yaml[@]}"}
+fi
+if [ ${#toml[@]} -gt 0 ]; then
+	core_run "toml" env RUST_LOG="${RUST_LOG:-warn}" taplo fmt ${taplo_mode[@]+"${taplo_mode[@]}"} --config .config/taplo.toml ${toml[@]+"${toml[@]}"}
+fi
+if [ ${#shell[@]} -gt 0 ]; then
+	core_run "shell" shfmt ${shfmt_mode[@]+"${shfmt_mode[@]}"} ${shell[@]+"${shell[@]}"}
+fi

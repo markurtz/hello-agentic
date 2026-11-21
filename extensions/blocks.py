@@ -36,6 +36,7 @@ from jinja2.ext import Extension
 from jinja2.runtime import Context
 
 __all__ = [
+    "AGENT_WORKFLOWS",
     "ALWAYS_ON",
     "BLOCKS_DIR",
     "IMPLEMENTED_SIZES",
@@ -52,6 +53,7 @@ __all__ = [
     "editor_config",
     "load_blocks",
     "order_blocks",
+    "size_error",
     "verb_blocks",
 ]
 
@@ -87,6 +89,10 @@ SIZE_DEFAULTS: Annotated[
     "python": ("docs",),
     "polyglot": ("docs",),
 }
+AGENT_WORKFLOWS: Annotated[
+    bool,
+    "Whether renders ship the CI agent workflows (A5.5); off until phase 6.",
+] = False
 ROOT_VERBS: Annotated[
     dict[str, str],
     "Standard verbs that fan out from the root to every enabled block (A1.2).",
@@ -116,8 +122,9 @@ class BlocksExtension(Extension):
     Add the block helpers as Jinja globals and filters.
 
     Globals: ``block(name)``, ``paths(name)``, ``all_blocks()``,
-    ``block_errors(selected, size)``, ``editor_config(selected)``,
-    ``size_choices(size)``, ``size_defaults(size)`` and ``root_verbs``.
+    ``block_errors(selected, size)``, ``size_error(size)``, ``editor_config(selected)``,
+    ``size_choices(size)``, ``size_defaults(size)``, ``root_verbs`` and
+    ``agent_workflows`` (whether CI agent workflows ship).
     Filters: ``enabled_blocks`` and ``verb_blocks(verb)``.
     """
 
@@ -129,6 +136,7 @@ class BlocksExtension(Extension):
             return block_folder(name, context.get("primary"))
 
         environment.globals.update(
+            agent_workflows=AGENT_WORKFLOWS,
             all_blocks=lambda: sorted(load_blocks()),
             block=block_info,
             block_errors=block_errors,
@@ -136,6 +144,7 @@ class BlocksExtension(Extension):
             paths=paths,
             root_verbs=ROOT_VERBS,
             size_choices=lambda size: list(SIZE_CHOICES.get(size, ())),
+            size_error=size_error,
             size_defaults=lambda size: list(SIZE_DEFAULTS.get(size, ())),
         )
         environment.filters.update(enabled_blocks=order_blocks, verb_blocks=verb_blocks)
@@ -193,6 +202,20 @@ def order_blocks(selected: list[str] | tuple[str, ...] | None) -> list[str]:
     return ordered
 
 
+def size_error(size: str) -> str:
+    """
+    Validate the ``size`` answer, as a copier validator message.
+
+    :param size: The ``size`` answer.
+    :returns: An empty string for an implemented size, otherwise why it is refused.
+    """
+    if size in IMPLEMENTED_SIZES:
+        return ""
+    return f"size {size!r} is not available yet; this release supports: " + ", ".join(
+        IMPLEMENTED_SIZES
+    )
+
+
 def block_errors(selected: list[str] | None, size: str = "general") -> str:
     """
     Validate a block selection for a size, as a copier validator message.
@@ -202,11 +225,8 @@ def block_errors(selected: list[str] | None, size: str = "general") -> str:
     :returns: An empty string when the selection is legal, otherwise every
         problem joined with ``"; "``.
     """
-    if size not in IMPLEMENTED_SIZES:
-        return (
-            f"size {size!r} is not available yet; this release supports: "
-            + ", ".join(IMPLEMENTED_SIZES)
-        )
+    if size_error(size):
+        return size_error(size)
     metadata = load_blocks()
     chosen = set(selected or ()) | set(ALWAYS_ON)
     allowed = set(SIZE_CHOICES.get(size, ())) | set(ALWAYS_ON)

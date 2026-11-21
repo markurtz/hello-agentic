@@ -18,11 +18,25 @@ Example:
 from __future__ import annotations
 
 import json
-from typing import Any
+import re
+from typing import Annotated, Any
 
 from jinja2.ext import Extension
 
-__all__ = ["FmtExtension", "indent_block", "job_ids", "toml_value", "yaml_list"]
+__all__ = [
+    "BARE_KEY",
+    "FmtExtension",
+    "indent_block",
+    "job_ids",
+    "toml_key",
+    "toml_value",
+    "yaml_list",
+]
+
+BARE_KEY: Annotated[
+    re.Pattern[str],
+    "A TOML key that needs no quotes; anything else (dots, spaces) is quoted.",
+] = re.compile(r"[A-Za-z0-9_-]+")
 
 
 class FmtExtension(Extension):
@@ -75,9 +89,21 @@ def toml_value(value: Any) -> str:
     if isinstance(value, list | tuple):
         return "[" + ", ".join(toml_value(item) for item in value) + "]"
     if isinstance(value, dict):
-        pairs = ", ".join(f"{key} = {toml_value(item)}" for key, item in value.items())
+        pairs = ", ".join(
+            f"{toml_key(str(key))} = {toml_value(item)}" for key, item in value.items()
+        )
         return "{ " + pairs + " }"
     raise TypeError(f"cannot render {type(value).__name__} as TOML")
+
+
+def toml_key(key: str) -> str:
+    """
+    Render a TOML key: bare if only letters, digits, ``_`` and ``-``, else quoted.
+
+    :param key: The key.
+    :returns: ``key`` or its quoted form, so ``editor.formatOnSave`` stays one key.
+    """
+    return key if BARE_KEY.fullmatch(key) else json.dumps(key)
 
 
 def yaml_list(values: list[Any] | tuple[Any, ...], width: int = 0) -> str:

@@ -30,6 +30,7 @@ jobs:
       && github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    environment: pages
     permissions:
       actions: read
       contents: write
@@ -40,26 +41,29 @@ jobs:
       - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
         with:
           ref: {{ ci.gh("github.event.repository.default_branch") }}
-{{ ci.setup() }}
-      - uses: {{ ci.uses.download_artifact }}
+      - id: meta
+        uses: ./.github/actions/pr-info
         with:
-          pattern: "{site,pr-meta}"
-          path: {{ ci.gh("runner.temp") }}/pr
+          token: {{ ci.gh("github.token") }}
+      # No site artifact means the docs did not change: keep the last preview, build nothing.
+      - name: Skip without a site artifact
+        if: steps.meta.outputs.number == '' || steps.meta.outputs.has-site != 'true'
+        run: echo "::notice::No site artifact on this run; the preview stays as it was"
+      - if: steps.meta.outputs.has-site == 'true'
+        uses: ./.github/actions/setup
+      - if: steps.meta.outputs.has-site == 'true'
+        uses: {{ ci.uses.download_artifact }}
+        with:
+          name: site
+          path: {{ ci.gh("runner.temp") }}/site
           run-id: {{ ci.gh("github.event.workflow_run.id") }}
           github-token: {{ ci.gh("github.token") }}
       - name: Publish /pr-<n>/
+        if: steps.meta.outputs.has-site == 'true'
         env:
-          GH_TOKEN: {{ ci.gh("github.token") }}
-          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
-          PR_DIR: {{ ci.gh("runner.temp") }}/pr
+          PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
+          SITE_DIR: {{ ci.gh("runner.temp") }}/site
         run: |-
-          number=$(jq -r '.number' "$PR_DIR/pr-meta/pr-meta.json")
-          case "$number" in '' | *[!0-9]*) echo "::error::pr-meta has no valid PR number"; exit 1 ;; esac
-          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.sha')
-          if [ "$head" != "$HEAD_SHA" ]; then
-            echo "::notice::PR #$number has moved on; a newer run publishes its preview"
-            exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mise run docs:preview --site "$PR_DIR/site" --push "$number"
+          mise run docs:preview --site "$SITE_DIR" --push "$PR_NUMBER"

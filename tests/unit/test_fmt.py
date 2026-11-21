@@ -70,3 +70,22 @@ class TestJobIds:
         """Only keys at the job indent count; comments and nested keys do not."""
         text = "  lint:\n    runs-on: x\n  # comment:\n  test-unit:\n    steps: []\n"
         assert fmt.job_ids(text) == ["lint", "test-unit"]
+
+
+class TestTomlKey:
+    """Test suite for toml_key."""
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        ("key", "expected"),
+        [
+            ("plain", "plain"),
+            ("python-dotenv", "python-dotenv"),
+            ("editor.formatOnSave", '"editor.formatOnSave"'),
+            ("has space", '"has space"'),
+        ],
+    )
+    def test_quotes_only_when_needed(self, key: str, expected: str) -> None:
+        """Dotted and spaced keys are quoted so they stay one key."""
+        assert fmt.toml_key(key) == expected
+        assert fmt.toml_value({key: 1}) == "{ " + expected + " = 1 }"

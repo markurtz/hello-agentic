@@ -168,3 +168,13 @@ class TestEditorConfig:
         mocker.patch.object(blocks, "load_blocks", return_value=fake)
         settings = blocks.editor_config(["docs"])["settings"]
         assert settings == {"x": {"a": 1, "b": 2}, "y": 2}
+
+
+class TestSizeError:
+    """Test suite for size_error."""
+
+    @pytest.mark.smoke
+    def test_sizes(self) -> None:
+        """Implemented sizes pass; later ones are refused by name."""
+        assert blocks.size_error("general") == ""
+        assert "not available yet" in blocks.size_error("python")

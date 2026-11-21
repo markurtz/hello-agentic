@@ -88,9 +88,11 @@ tags = ["v*"]
 
 [environments.bots]
 branches = ["main"]
+{%- if agent_workflows %}
 
 [environments.agents]
 branches = ["main"]
+{%- endif %}
 
 # ------------------------------------------------------------------ rulesets
 # `ci-ok` is the only required check. Admins may bypass, for emergencies only.

@@ -57,6 +57,7 @@ def render_example(
     vcs_ref: str = "HEAD",
     source: str | Path = ROOT_DIR,
     skip_tasks: bool = False,
+    overrides: dict[str, Any] | None = None,
 ) -> Path:
     """
     Render one example with copier and return the folder it was written to.
@@ -70,10 +71,12 @@ def render_example(
     :param source: The copier source, a local path or a git URL.
     :param skip_tasks: Skip copier's post-render tasks (``git init`` and
         ``mise run gen``), for checks that only inspect files.
+    :param overrides: Answers to change on top of the example's, for test
+        variants that cover other branches of the templates.
     :returns: The folder holding the render.
     :raises FileNotFoundError: If the example does not exist.
     """
-    answers = example_answers(name)
+    answers = {**example_answers(name), **(overrides or {})}
     output = Path(destination) if destination else RENDERS_DIR / name
     if output.exists():
         shutil.rmtree(output)

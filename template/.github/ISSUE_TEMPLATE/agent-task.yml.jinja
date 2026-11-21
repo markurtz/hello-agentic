@@ -4,7 +4,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 # Agent-task form (A5.3): a well-scoped task an AI coding agent can pick up.
+{%- if agent_workflows %}
 # A maintainer adds the agent:ready label to start a CI agent run.
+{%- else %}
+# Picked up in local agent sessions until the CI agent workflows ship.
+{%- endif %}
 name: 🤖 Agent Task
 description: A well-scoped task for an AI coding agent, with checks that prove it is done
 body:
@@ -12,7 +16,11 @@ body:
     attributes:
       value: |
         Agent tasks follow [AI_POLICY.md]({{ links.blob }}/AI_POLICY.md). Keep the task small enough for one pull request.
+{%- if agent_workflows %}
         A maintainer reviews the task and adds the `agent:ready` label to start a run; the agent opens a draft pull request.
+{%- else %}
+        A maintainer reviews the task and runs it in a local agent session (see the agents guide); the agent's work arrives as a pull request.
+{%- endif %}
   - type: textarea
     id: goal
     attributes:

@@ -4,8 +4,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 # PR report (A2.2): after each pr.yml run, labels the PR by path, labels protected-path
-# changes needs-human (A5.10) and upserts one report comment. It has a write token,
-# so it never checks out or runs PR code; pr-meta is data and is checked against the API.
+# changes needs-human (A5.10) and upserts one report comment. It has a write token, so
+# it runs only the default branch's code and reads nothing the PR run wrote: the PR,
+# its files and the protected list come from the API and main's .config/agents.toml.
 name: pr-report
 
 on:
@@ -29,31 +30,11 @@ jobs:
       issues: write
       pull-requests: write
     steps:
-      - uses: {{ ci.uses.download_artifact }}
+{{ ci.checkout(ref=ci.gh("github.event.repository.default_branch")) }}
+      - id: meta
+        uses: ./.github/actions/pr-info
         with:
-          name: pr-meta
-          run-id: {{ ci.gh("github.event.workflow_run.id") }}
-          github-token: {{ ci.gh("github.token") }}
-      - name: Check pr-meta against the API
-        id: meta
-        uses: {{ ci.uses.github_script }}
-        env:
-          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
-        with:
-          script: |
-            const fs = require("fs");
-            const meta = JSON.parse(fs.readFileSync("pr-meta.json", "utf8"));
-            const number = Number(meta.number);
-            if (!Number.isInteger(number) || number < 1) throw new Error("pr-meta has no valid PR number");
-            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
-            if (pr.head.sha !== process.env.HEAD_SHA) {
-              core.notice(`PR #${number} has moved on from ${process.env.HEAD_SHA}; skipping this report`);
-              return;
-            }
-            const protectedPaths = (Array.isArray(meta.protected) ? meta.protected : []).map(String);
-            core.setOutput("number", String(number));
-            core.setOutput("same_repo", String(pr.head.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`));
-            core.setOutput("protected", JSON.stringify(protectedPaths));
+          token: {{ ci.gh("github.token") }}
       - name: Label by path
         if: steps.meta.outputs.number
         uses: {{ ci.uses.labeler }}
@@ -64,7 +45,8 @@ jobs:
         uses: {{ ci.uses.github_script }}
         env:
           PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
-          SAME_REPO: {{ ci.gh("steps.meta.outputs.same_repo") }}
+          SAME_REPO: {{ ci.gh("steps.meta.outputs.same-repo") }}
+          HAS_SITE: {{ ci.gh("steps.meta.outputs.has-site") }}
           PROTECTED: {{ ci.gh("steps.meta.outputs.protected") }}
           CONCLUSION: {{ ci.gh("github.event.workflow_run.conclusion") }}
           RUN_URL: {{ ci.gh("github.event.workflow_run.html_url") }}
@@ -76,13 +58,17 @@ jobs:
             const lines = [marker, "### PR report", ""];
             lines.push(`- **CI:** [${process.env.CONCLUSION}](${process.env.RUN_URL})`);
 {%- if 'docs' in enabled_blocks and pages %}
-            if (process.env.SAME_REPO === "true") {
+            if (process.env.HAS_SITE !== "true") {
+              lines.push("- **Docs preview:** none for this run (the docs did not change, or the build did not finish).");
+            } else if (process.env.SAME_REPO === "true") {
               lines.push(`- **Docs preview:** {{ links.docs }}/pr-${issue_number}/ (deployed by previews.yml)`);
             } else {
               lines.push(`- **Docs preview:** fork PRs get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
             }
 {%- elif 'docs' in enabled_blocks %}
-            lines.push(`- **Docs:** the built site is the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
+            if (process.env.HAS_SITE === "true") {
+              lines.push(`- **Docs:** the built site is the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
+            }
 {%- endif %}
             lines.push("- **Coverage:** no block in this repo reports coverage yet.");
             if (protectedPaths.length) {

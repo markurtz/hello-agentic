@@ -104,3 +104,16 @@ class TestNameWarnings:
         monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
         mocker.patch.object(names, "_is_taken", return_value=True)
         assert names.name_warnings({"pypi": "name"}) == ["pypi: name is already taken"]
+
+
+class TestRegistryNames:
+    """Test suite for registry_names."""
+
+    @pytest.mark.smoke
+    def test_maps_chosen_registries(self) -> None:
+        """Each chosen registry maps to its publish name; ghcr has no lookup."""
+        assert names.registry_names(["pypi", "npm", "ghcr"], "text-stats", "@me") == {
+            "pypi": "text-stats",
+            "npm": "@me/text-stats",
+        }
+        assert names.registry_names(None, "x") == {}

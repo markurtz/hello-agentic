@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # PR pipeline (A2.4): the PR checks plus the stage pipeline in ci.yml, then `ci-ok`,
 # the only required check. Read-only token; fork PRs run the same jobs with no secrets.
-# pr-report.yml and previews.yml pick up the `pr-meta` and `site` artifacts afterwards.
+# pr-report.yml and previews.yml run after it from main's copy of their files.
 name: pr
 
 on:
@@ -87,34 +87,22 @@ jobs:
       contents: read
       pull-requests: read
     steps:
-      # Read the protected list from the base branch, so a PR cannot shrink it for itself.
+      # Advisory: annotates protected paths in the PR. pr.yml runs the PR's own copy of
+      # this file, so the needs-human label is set by pr-report.yml from main's list.
 {{ ci.checkout(ref=ci.gh("github.event.pull_request.base.sha")) }}
-      - name: List protected paths this PR touches
+      - name: Annotate protected paths this PR touches
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
           PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
-          HEAD_REPO: {{ ci.gh("github.event.pull_request.head.repo.full_name") }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > changed.txt
-          python3 - <<'PY'
-          import fnmatch, json, os, tomllib
+        run: |-
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' >"$RUNNER_TEMP/changed.txt"
+          python3 - "$RUNNER_TEMP/changed.txt" <<'PY'
+          import fnmatch, sys, tomllib
           protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
-          changed = [line for line in open("changed.txt").read().splitlines() if line]
-          hits = sorted({path for path in changed for glob in protected if fnmatch.fnmatch(path, glob)})
-          meta = {
-              "number": int(os.environ["PR_NUMBER"]),
-              "same_repo": os.environ["HEAD_REPO"] == os.environ["GITHUB_REPOSITORY"],
-              "protected": hits,
-          }
-          json.dump(meta, open("pr-meta.json", "w"), indent=2)
-          for path in hits:
-              print(f"::notice file={path}::protected path: needs the owner's review (labelled needs-human)")
+          changed = [line for line in open(sys.argv[1]).read().splitlines() if line]
+          for path in sorted({path for path in changed for glob in protected if fnmatch.fnmatch(path, glob)}):
+              print(f"::notice file={path}::protected path: needs the owner's review (A5.10)")
           PY
-      - uses: {{ ci.uses.upload_artifact }}
-        with:
-          name: pr-meta
-          path: pr-meta.json
-          retention-days: 14
 
   ci:
     name: ci

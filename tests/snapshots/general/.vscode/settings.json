@@ -1,0 +1,28 @@
+{
+  "[markdown]": {
+    "editor.defaultFormatter": "rvben.rumdl"
+  },
+  "[shellscript]": {
+    "editor.defaultFormatter": "mkhl.shfmt"
+  },
+  "[toml]": {
+    "editor.defaultFormatter": "tamasfe.even-better-toml"
+  },
+  "[yaml]": {
+    "editor.formatOnSave": false
+  },
+  "editor.formatOnSave": true,
+  "evenBetterToml.taplo.configFile.path": ".config/taplo.toml",
+  "files.eol": "\n",
+  "files.exclude": {
+    "**/.venv": true,
+    "**/__pycache__": true
+  },
+  "files.insertFinalNewline": true,
+  "files.trimFinalNewlines": true,
+  "files.trimTrailingWhitespace": true,
+  "search.exclude": {
+    ".lycheecache": true,
+    "site": true
+  }
+}

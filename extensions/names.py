@@ -42,6 +42,7 @@ __all__ = [
     "npm_scope_error",
     "package_error",
     "package_name",
+    "registry_names",
     "repo_name_error",
     "slug_error",
     "slugify",
@@ -83,7 +84,7 @@ class NamesExtension(Extension):
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
-    ``npm_scope_error`` and ``name_warnings``.
+    ``npm_scope_error``, ``name_warnings`` and ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -96,6 +97,7 @@ class NamesExtension(Extension):
         )
         environment.globals.update(
             name_warnings=name_warnings,
+            registry_names=registry_names,
             npm_scope_error=npm_scope_error,
             package_error=package_error,
             slug_error=slug_error,
@@ -213,6 +215,26 @@ def name_warnings(names: dict[str, str]) -> list[str]:
         if url and _is_taken(url.format(name=name)):
             warnings.append(f"{registry}: {name} is already taken")
     return warnings
+
+
+def registry_names(
+    registries: list[str] | None, slug: str, npm_scope: str = ""
+) -> dict[str, str]:
+    """
+    Map each chosen publish registry to the name the repo would publish under.
+
+    :param registries: The ``registries`` answer (``pypi``, ``crates``, ``npm``, ...).
+    :param slug: The repo slug.
+    :param npm_scope: The npm scope, used for the npm package name.
+    :returns: Registry key to package name, for :func:`name_warnings`. Registries
+        without a name lookup (such as ``ghcr``) are left out.
+    """
+    names = {
+        "pypi": slug,
+        "crates": crate_name(slug),
+        "npm": npm_name(slug, npm_scope) if npm_scope else slug,
+    }
+    return {key: names[key] for key in registries or () if key in names}
 
 
 def _is_taken(url: str) -> bool | None:

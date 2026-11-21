@@ -12,6 +12,6 @@ Adding a block is a new folder plus a list entry.
 1. Add fragments for the shared files the block touches: CI jobs in `ci/<stage>.yml.jinja` (one file per stage: quality, functional, integrity, build, e2e; `ci.yml` gates each stage on its jobs), `gitignore.jinja`, `env.toml.jinja` and so on. Block-specific ignores and secrets go in `block.toml` (`ignore`, `[[secrets]]`).
 1. Add the files the block owns under `template/`, each guarded by a `{% raw %}{% if '<block>' in enabled_blocks %}{% endraw %}` name.
 1. Offer the block in `SIZE_CHOICES` in `extensions/blocks.py` and add a pin-file stub in `template/.config/mise/conf.d/`.
-1. Add or extend an example in `examples/` and update the snapshots.
+1. Add or extend an example in `examples/`, run `mise run snapshots`, and commit the refreshed `tests/snapshots/` with the block so the review shows every rendered file.
 
 The integration tests check that every declared verb has a task, that every file parses, and that the block's files appear only when it is on.

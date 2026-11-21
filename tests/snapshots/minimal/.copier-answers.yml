@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: /home/user/template
+agent_engine: claude
+agent_intake:
+- local
+- form
+- mention
+- label
+agent_review: on-request
+author_email: ''
+author_name: Mark Kurtz
+blocks: []
+description: Smallest render of the standard, core block only
+github_discussions: false
+license_holder: Mark Kurtz
+owner: markurtz
+project_name: minimal-example
+providers:
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+repo_name: minimal-example
+size: general
+slug: minimal-example

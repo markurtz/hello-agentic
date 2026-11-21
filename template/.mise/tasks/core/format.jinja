@@ -15,10 +15,12 @@ set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_lib.sh
 source "$(dirname "$0")/_lib.sh"
 
-mapfile -t markdown < <(core_files '*.md')
-mapfile -t yaml < <(core_files '*.yml' '*.yaml')
-mapfile -t toml < <(core_files '*.toml')
-mapfile -t shell < <(core_shell_files)
+# core_read fills these; declared here so shellcheck sees them.
+markdown=() yaml=() toml=() shell=()
+core_read markdown core_files '*.md'
+core_read yaml core_files '*.yml' '*.yaml'
+core_read toml core_files '*.toml'
+core_read shell core_shell_files
 
 # Each tool's "report only" flag, or its "write" flag.
 if [ "${usage_check:-false}" = "true" ]; then
@@ -29,18 +31,18 @@ fi
 
 if [ ${#markdown[@]} -gt 0 ]; then
 	if [ "${CORE_MARKDOWN:-rumdl}" = "mdformat" ]; then
-		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat "${mdformat_mode[@]}" "${markdown[@]}"
+		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
 	else
-		core_run "markdown" rumdl fmt "${rumdl_mode[@]}" --config .config/rumdl.toml "${markdown[@]}"
+		core_run "markdown" rumdl fmt ${rumdl_mode[@]+"${rumdl_mode[@]}"} --config .config/rumdl.toml ${markdown[@]+"${markdown[@]}"}
 	fi
 fi
 if [ ${#yaml[@]} -gt 0 ]; then
-	core_run "yaml" yamlfmt -conf .config/yamlfmt.yaml "${yamlfmt_mode[@]}" "${yaml[@]}"
+	core_run "yaml" yamlfmt -conf .config/yamlfmt.yaml ${yamlfmt_mode[@]+"${yamlfmt_mode[@]}"} ${yaml[@]+"${yaml[@]}"}
 fi
 if [ ${#toml[@]} -gt 0 ]; then
-	core_run "toml" env RUST_LOG="${RUST_LOG:-warn}" taplo fmt "${taplo_mode[@]}" --config .config/taplo.toml "${toml[@]}"
+	core_run "toml" env RUST_LOG="${RUST_LOG:-warn}" taplo fmt ${taplo_mode[@]+"${taplo_mode[@]}"} --config .config/taplo.toml ${toml[@]+"${toml[@]}"}
 fi
 if [ ${#shell[@]} -gt 0 ]; then
-	core_run "shell" shfmt "${shfmt_mode[@]}" "${shell[@]}"
+	core_run "shell" shfmt ${shfmt_mode[@]+"${shfmt_mode[@]}"} ${shell[@]+"${shell[@]}"}
 fi
 {% endraw %}

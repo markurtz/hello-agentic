@@ -22,10 +22,11 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
-from template_tools.render import render_example
+from template_tools.render import EXAMPLES_DIR, render_example
+from template_tools.snapshots import update_snapshot
 from template_tools.version import __version__
 
-__all__ = ["app", "main", "main_callback", "render"]
+__all__ = ["app", "main", "main_callback", "render", "snapshots"]
 
 app: Annotated[
     typer.Typer,
@@ -88,6 +89,25 @@ def render(
     """
     output = render_example(example, destination=destination, skip_tasks=skip_tasks)
     console.print(f"rendered [bold]{example}[/] into {output}")
+
+
+@app.command()
+def snapshots(
+    examples: Annotated[
+        list[str] | None,
+        typer.Argument(help="Examples to refresh (default: every example)."),
+    ] = None,
+) -> None:
+    """
+    Re-render examples into ``tests/snapshots/`` after a change to rendered output.
+
+    :param examples: Example folder names; every example when omitted.
+    """
+    names = examples or sorted(
+        path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml")
+    )
+    for name in names:
+        console.print(f"updated snapshot [bold]{name}[/] in {update_snapshot(name)}")
 
 
 if __name__ == "__main__":

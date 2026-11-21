@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Line endings, diffs and GitHub linguist hints (A3.5).
+* text=auto eol=lf
+
+# Binary files: no line-ending changes and no text diffs.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.gz binary
+
+# Lockfiles and generated files collapse in reviews and are left out of language stats.
+*.lock linguist-generated=true
+uv.lock linguist-generated=true
+Cargo.lock linguist-generated=true
+pnpm-lock.yaml linguist-generated=true
+*.pyi linguist-generated=true
+SECRETS.md linguist-generated=true
+llms.txt linguist-generated=true
+llms-full.txt linguist-generated=true
+.copier-answers.yml linguist-generated=true
+.config/blocks.toml linguist-generated=true
+
+# Docs count as documentation, not code.
+docs/** linguist-documentation=true

@@ -24,11 +24,15 @@ on:
 permissions: {}
 
 jobs:
+  # GitHub's documented pattern: on `pull_request`, Dependabot's runs get a read-only
+  # token unless the workflow asks for more, and these job permissions do (see
+  # docs.github.com, "Automating Dependabot with GitHub Actions"). No PR code runs here.
   dependabot-automerge:
     name: dependabot / auto-merge
     if: >-
       github.event_name == 'pull_request' && github.event.action != 'closed'
       && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -59,12 +63,6 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: write
-{%- if 'docs' in enabled_blocks and pages %}
-      contents: write
-    concurrency:
-      group: gh-pages
-      cancel-in-progress: false
-{%- endif %}
     steps:
       - name: Evict the PR's caches
         env:
@@ -76,18 +74,13 @@ jobs:
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
           done
 {%- if 'docs' in enabled_blocks and pages %}
-      # docs:prune pushes the gh-pages branch, so this checkout keeps its credentials.
-      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
-        with:
-          ref: {{ ci.gh("github.event.repository.default_branch") }}
-{{ ci.setup() }}
+      # The preview goes from the default branch, inside the pages environment, which
+      # this PR-ref run cannot enter: dispatch the cleanup job on the default branch.
       - name: Remove the PR's docs preview
         env:
-          PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mise run docs:prune --pr "$PR_NUMBER" --push
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          DEFAULT_BRANCH: {{ ci.gh("github.event.repository.default_branch") }}
+        run: gh workflow run maintenance.yml -R "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f job=cleanup
 {%- endif %}
 
   cleanup-daily:
@@ -95,6 +88,9 @@ jobs:
     if: github.event.schedule == '0 5 * * *' || inputs.job == 'cleanup'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+{%- if 'docs' in enabled_blocks and pages %}
+    environment: pages
+{%- endif %}
     permissions:
       actions: write
 {%- if 'docs' in enabled_blocks and pages %}
@@ -125,11 +121,15 @@ jobs:
       # docs:prune pushes the gh-pages branch, so this checkout keeps its credentials.
       - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
 {{ ci.setup() }}
-      - name: Prune docs previews older than 30 days
+      - name: Remove previews of closed PRs and any older than 30 days
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mise run docs:prune --days 30 --push
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number' | tr '\n' ' ')
+          # 0 is never a PR number; it keeps the list non-empty when no PR is open.
+          mise run docs:prune --days 30 --open "0 $open" --push
 {%- endif %}
 
   stale:
@@ -201,7 +201,7 @@ jobs:
         run: |-
           mise run template:update
           labels=(--label "type:chore")
-          if git grep -qE '^<{7} ' -- . ':!*.rej'; then labels+=(--label needs-human); fi
+          if git grep --untracked -qE '^<{7} ' -- .; then labels+=(--label needs-human); fi
           mise run repo:pr --branch copier/update "${labels[@]}" \
             "chore(core): update from markurtz/template" \
             "Weekly \`copier update\` from markurtz/template. Review the diff; resolve any inline conflict markers before merging."

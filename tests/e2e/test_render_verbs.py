@@ -5,6 +5,8 @@
 
 from __future__ import annotations
 
+import secrets
+import string
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
@@ -157,6 +159,57 @@ class TestGitHooks:
         )
         assert result.returncode == 0, _output(result)
 
+    @pytest.mark.regression
+    def test_secret_blocks_commit(self, project: Path) -> None:
+        """A staged GitHub token fails the commit and nothing is recorded."""
+        # Built at run time so no token-shaped string is ever committed here.
+        alphabet = string.ascii_letters + string.digits
+        token = "ghp_" + "".join(secrets.choice(alphabet) for _ in range(36))
+        leak = project / "leak.env"
+        leak.write_text(f"GITHUB_TOKEN={token}\n", encoding="utf-8")
+        git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
+        before = subprocess.run(
+            [*git, "rev-parse", "--verify", "--quiet", "HEAD"],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            check=False,
+        ).stdout
+        try:
+            subprocess.run([*git, "add", "leak.env"], cwd=project, check=True)
+            result = subprocess.run(
+                [*git, "commit", "--quiet", "-m", "chore: add settings"],
+                cwd=project,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            after = subprocess.run(
+                [*git, "rev-parse", "--verify", "--quiet", "HEAD"],
+                cwd=project,
+                capture_output=True,
+                text=True,
+                check=False,
+            ).stdout
+        finally:
+            subprocess.run(
+                [
+                    *git,
+                    "rm",
+                    "--quiet",
+                    "--cached",
+                    "--force",
+                    "--ignore-unmatch",
+                    "leak.env",
+                ],
+                cwd=project,
+                check=True,
+            )
+            leak.unlink(missing_ok=True)
+        assert result.returncode != 0, _output(result)
+        assert "leak" in _output(result).lower(), _output(result)
+        assert after == before
+
 
 class TestRepoTasks:
     """repo:apply plans every settings area offline; release tasks check their tags."""
@@ -194,21 +247,34 @@ class TestDocsPreviews:
             "GIT_COMMITTER_NAME": "e2e",
             "GIT_COMMITTER_EMAIL": "e2e@example.com",
         }
-        assert run("docs:preview", "7", **env).returncode == 0
-        tree = subprocess.run(
-            ["git", "ls-tree", "--name-only", "gh-pages"],
-            cwd=project,
-            capture_output=True,
-            text=True,
-            check=True,
-        ).stdout.split()
-        assert "pr-7" in tree
+        for number in ("7", "8"):
+            result = run("docs:preview", number, **env)
+            assert result.returncode == 0, _output(result)
+        assert {"pr-7", "pr-8"} <= _pages_tree(project)
         assert run("docs:prune", "--pr", "7", **env).returncode == 0
-        tree = subprocess.run(
+        assert "pr-7" not in _pages_tree(project)
+        assert "pr-8" in _pages_tree(project)
+        # --open lists the PRs still open; every other preview goes.
+        assert run("docs:prune", "--open", "9", **env).returncode == 0
+        assert "pr-8" not in _pages_tree(project)
+
+    @pytest.mark.regression
+    def test_preview_needs_a_built_site(self, project: Path, run: Runner) -> None:
+        """--site pointing at a missing folder fails instead of publishing nothing."""
+        if not (project / ".mise/tasks/docs/preview").is_file():
+            pytest.skip("docs block is off for this example")
+        result = run("docs:preview", "3", "--site", str(project / "no-such-site"))
+        assert result.returncode != 0, _output(result)
+
+
+def _pages_tree(project: Path) -> set[str]:
+    """The top-level names on the local gh-pages branch."""
+    return set(
+        subprocess.run(
             ["git", "ls-tree", "--name-only", "gh-pages"],
             cwd=project,
             capture_output=True,
             text=True,
             check=True,
         ).stdout.split()
-        assert "pr-7" not in tree
+    )

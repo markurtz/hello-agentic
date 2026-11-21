@@ -30,7 +30,7 @@ _tasks:
     when: "{{ _copier_operation == 'copy' }}"
   - command: >-
       if command -v mise >/dev/null 2>&1; then
-      mise trust --quiet . && mise run --quiet gen;
+      mise trust --quiet . && mise install --quiet uv && mise run --quiet gen;
       else echo 'mise not found: run `mise run gen` after installing mise (https://mise.jdx.dev)';
       fi
     when: "{{ _copier_operation == 'copy' }}"
@@ -41,12 +41,14 @@ _message_after_copy: |
     cd {{ _copier_conf.dst_path }}
     mise run setup
     mise run check
-  {%- set taken = name_warnings({'pypi': slug}) if size != 'general' else [] %}
+  {%- set taken = name_warnings(registry_names(registries | default([]), slug, npm_scope | default(''))) %}
   {%- for w in taken %}
   Warning: {{ w }}
   {%- endfor %}
 
 # ---------------------------------------------------------------- Identity
+# owner and author default to the generator's maintainer (A4.2); pass your own
+# with --data or answer the prompts when rendering a repo for someone else.
 project_name:
   type: str
   help: Project name, shown in docs and the README
@@ -89,12 +91,12 @@ author_name:
 
 author_email:
   type: str
-  help: Author email (leave empty to omit it from metadata)
+  help: Author email for CITATION.cff and package metadata (leave empty to omit it)
   default: ""
 
 license_holder:
   type: str
-  help: Copyright holder for LICENSE and NOTICE
+  help: Copyright holder named in NOTICE (file headers credit the project's contributors)
   default: "{{ author_name }}"
 
 year:
@@ -114,10 +116,16 @@ npm_scope:
 size:
   type: str
   help: Repo size (A3.10)
+  # Sizes from later phases show as disabled choices and are refused on --data too.
   choices:
     general: general
-    python: python
-    polyglot: polyglot
+    python (later release):
+      value: python
+      validator: "{{ size_error('python') }}"
+    polyglot (later release):
+      value: polyglot
+      validator: "{{ size_error('polyglot') }}"
+  validator: "{{ size_error(size) }}"
   # TODO(phase 2): default becomes python once the python block lands.
   default: general
 
@@ -241,13 +249,13 @@ providers:
 
 agent_engine:
   type: str
-  help: Default engine for CI agent jobs
+  help: Default engine for CI agent jobs (recorded now; the CI agent workflows ship in a later template release)
   choices: [claude, codex, copilot]
   default: claude
 
 agent_intake:
   type: str
-  help: Work intake channels
+  help: Work intake channels (local and form work now; the others wait for the CI agent workflows)
   multiselect: true
   choices:
     Local sessions: local
@@ -262,7 +270,7 @@ agent_intake:
 
 agent_review:
   type: str
-  help: When agents review PRs
+  help: When agents review PRs (once the CI agent workflows ship)
   choices:
     On request: on-request
     Every PR: always

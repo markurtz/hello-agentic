@@ -13,6 +13,15 @@ type: software
 abstract: {{ description | tojson }}
 license: Apache-2.0
 authors:
+{%- set names = author_name.split() %}
+{%- if names | length > 1 %}
+  - given-names: {{ names[:-1] | join(' ') | tojson }}
+    family-names: {{ names[-1] | tojson }}
+{%- else %}
   - name: {{ author_name | tojson }}
+{%- endif %}
+{%- if author_email %}
+    email: {{ author_email | tojson }}
+{%- endif %}
 repository-code: {{ links.repo | tojson }}
 url: {{ links.docs | tojson }}

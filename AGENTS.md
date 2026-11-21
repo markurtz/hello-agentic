@@ -36,9 +36,9 @@ mise run setup
 | Command | Does |
 | :-- | :-- |
 | `mise run format` | Rewrite files (`--check` only reports) |
-| `mise run lint` | ruff, rumdl, taplo and typos |
+| `mise run lint` | ruff, rumdl, taplo, typos, actionlint and reuse |
 | `mise run types` | ty over `src/`, `extensions/`, `tests/` and `docs/.gen/` |
-| `mise run security` | Ruff security rules |
+| `mise run security` | Ruff security rules and zizmor over `.github/` |
 | `mise run test-unit` | Unit tests |
 | `mise run test-int` | Render every example and check the trees |
 | `mise run test-e2e` | Run each render's own `setup` and `check` |
@@ -46,6 +46,7 @@ mise run setup
 | `mise run check` | format check, lint, types and unit tests |
 | `mise run docs:build` | Build the docs site |
 | `mise run render <example>` | Render `examples/<example>` into `.renders/<example>` |
+| `mise run snapshots [examples]` | Refresh `tests/snapshots/` after a change to rendered output |
 
 Run `mise run check` before every commit and `mise run test-int` after any change under `template/`, `blocks/`, `includes/` or `extensions/`.
 
@@ -61,5 +62,6 @@ Run `mise run check` before every commit and `mise run test-int` after any chang
 ## Boundaries
 
 - Never edit `.copier-answers.yml` in a render by hand, or committed snapshots without re-rendering.
-- A change to rendered output must update `tests/snapshots/`.
+- A change to rendered output must update `tests/snapshots/` with `mise run snapshots`, committed with the change.
+- Rendered shell tasks must run on bash 3.2 (macOS `/bin/bash`): no `mapfile`, and expand arrays that may be empty as `${arr[@]+"${arr[@]}"}`.
 - Commits and PR titles are Conventional Commits with a block scope (`core`, `docs`, ...) or `deps`, `ci`, `docs`, `release`.

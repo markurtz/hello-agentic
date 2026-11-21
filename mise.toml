@@ -58,6 +58,7 @@ run = [
   "rumdl check --config .config/rumdl.toml .",
   "taplo lint --config .config/taplo.toml",
   "typos --config .config/typos.toml",
+  "actionlint",
   "reuse lint --quiet",
 ]
 
@@ -68,8 +69,9 @@ if [ "$PYTHON_TYPES" = "mypy" ]; then uv run mypy src extensions tests; else uv 
 """
 
 [tasks.security]
-description = "Security lint rules"
-run = "uv run ruff check --select S ."
+description = "Security lint rules and the workflow audit"
+# --select drops the configured ignores, so the two subprocess rules are restated.
+run = ["uv run ruff check --select S --ignore S603,S607 .", "zizmor --offline .github"]
 
 
 # ==============================================================================
@@ -116,6 +118,11 @@ run = "uv run zensical serve"
 # ==============================================================================
 # Generator
 # ==============================================================================
+
+[tasks.snapshots]
+description = "Refresh tests/snapshots/ from the examples after changing rendered output"
+usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
+run = "uv run template-tools snapshots ${usage_examples:-}"
 
 [tasks.render]
 description = "Render an example into .renders/<example> from the working tree"

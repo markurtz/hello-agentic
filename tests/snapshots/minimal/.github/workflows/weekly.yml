@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Weekly (A2.5): each swap tool through its verb (A1.14), the full link check without
+# the cache, and settings drift. The mise bump and copier update PRs live in
+# maintenance.yml, so they run even when this workflow fails.
+name: weekly
+
+on:
+  schedule:
+    - cron: "0 7 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: weekly
+  cancel-in-progress: false
+
+jobs:
+  swaps:
+    name: swap / ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: pre-commit for prek
+            variable: CORE_HOOKS
+            value: pre-commit
+            task: core:hooks
+          - name: mdformat for rumdl
+            variable: CORE_MARKDOWN
+            value: mdformat
+            task: core:format
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # The fallback must still run through the same verb; its output is not compared.
+      - name: Run ${{ matrix.task }} with ${{ matrix.variable }}=${{ matrix.value }}
+        env:
+          SWAP_VARIABLE: ${{ matrix.variable }}
+          SWAP_VALUE: ${{ matrix.value }}
+          SWAP_TASK: ${{ matrix.task }}
+        run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
+
+  links:
+    name: links / full check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      # No cache restore: every link is checked again.
+      - run: mise run test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  settings-drift:
+    name: settings / drift
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-administration: read
+          permission-environments: read
+          permission-secrets: read
+          permission-pages: read
+          permission-issues: write
+      # Opens or updates the settings-drift issue, and closes it once nothing differs (A2.15).
+      - run: mise run repo:apply --check --issue
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}
+
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["swaps", "links", "settings-drift"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: bots
+    permissions: {}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-issues: write
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ steps.bots.outputs.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

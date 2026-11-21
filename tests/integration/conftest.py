@@ -11,18 +11,27 @@ tasks skipped, so these tests need copier but no other tools.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from template_tools.render import EXAMPLES_DIR, render_example
 
 EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"))
+# Extra renders over template branches the examples do not take: name, base
+# example and the answers changed. Variants have no snapshot.
+VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
+    "docs-no-pages": ("general", {"pages": False, "github_discussions": True}),
+}
 
 
-@pytest.fixture(scope="session", params=EXAMPLES)
+@pytest.fixture(scope="session", params=[*EXAMPLES, *VARIANTS])
 def rendered(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> Path:
-    """A fresh render of each example."""
+    """A fresh render of each example and each variant."""
     destination = tmp_path_factory.mktemp("render") / request.param
-    return render_example(request.param, destination=destination, skip_tasks=True)
+    base, overrides = VARIANTS.get(request.param, (request.param, {}))
+    return render_example(
+        base, destination=destination, skip_tasks=True, overrides=overrides
+    )

@@ -1,0 +1,216 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Maintenance automation (A2.17): Dependabot auto-merge, cleanup when a PR closes and
+# daily, stale issues and PRs, and the weekly mise bump and template update PRs.
+# Dispatch with a job name to run one job now.
+name: maintenance
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # daily: cleanup, stale
+    - cron: "30 5 * * 1" # weekly: mise bump, template update
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [cleanup, stale, mise-bump, template-update]
+
+permissions: {}
+
+jobs:
+  # GitHub's documented pattern: on `pull_request`, Dependabot's runs get a read-only
+  # token unless the workflow asks for more, and these job permissions do (see
+  # docs.github.com, "Automating Dependabot with GitHub Actions"). No PR code runs here.
+  dependabot-automerge:
+    name: dependabot / auto-merge
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+      # Patch and minor updates to dev groups, actions and Docker digests land when ci-ok
+      # passes; runtime dependencies and every major update wait for the owner.
+      - name: Turn on auto-merge
+        if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-major'
+          && (steps.meta.outputs.dependency-type == 'direct:development'
+          || steps.meta.outputs.package-ecosystem == 'github_actions'
+          || steps.meta.outputs.package-ecosystem == 'docker')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+  cleanup-pr:
+    name: cleanup / closed pr
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - name: Evict the PR's caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/pull/$PR_NUMBER/merge" --paginate \
+            --jq '.actions_caches[].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+          done
+      # The preview goes from the default branch, inside the pages environment, which
+      # this PR-ref run cannot enter: dispatch the cleanup job on the default branch.
+      - name: Remove the PR's docs preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run maintenance.yml -R "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f job=cleanup
+
+  cleanup-daily:
+    name: cleanup / daily
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'cleanup'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: pages
+    permissions:
+      actions: write
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - name: Evict caches of closed PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number')
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches" --paginate --jq '.actions_caches[] | "\(.id) \(.ref)"' |
+            while read -r id ref; do
+              case "$ref" in
+                refs/pull/*/merge)
+                  number=${ref#refs/pull/}
+                  number=${number%/merge}
+                  if ! grep -qx "$number" <<<"$open"; then
+                    gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+                  fi
+                  ;;
+              esac
+            done
+      # docs:prune pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+      - uses: ./.github/actions/setup
+      - name: Remove previews of closed PRs and any older than 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number' | tr '\n' ' ')
+          # 0 is never a PR number; it keeps the list non-empty when no PR is open.
+          mise run docs:prune --days 30 --open "0 $open" --push
+
+  stale:
+    name: stale
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'stale'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-stale: 90
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          stale-issue-message: >-
+            This issue has had no activity for 90 days and is marked stale. It closes in
+            14 days unless someone comments, or a maintainer adds the `pinned` label.
+          stale-pr-message: >-
+            This pull request has had no activity for 90 days and is marked stale. It
+            closes in 14 days unless someone pushes or comments, or a maintainer adds `pinned`.
+          exempt-issue-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent:claude,agent:codex,agent:copilot
+          exempt-pr-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent:claude,agent:codex,agent:copilot
+          exempt-all-assignees: true
+          exempt-all-milestones: true
+
+  mise-bump:
+    name: mise / bump
+    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'mise-bump'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - name: Bump the tool pins and open or update the PR
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}
+          BOTS_SLUG: ${{ steps.bots.outputs.app-slug }}
+        run: |
+          mise upgrade --bump
+          mise run repo:pr --branch mise/bump --label deps --auto-merge \
+            "deps(core): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
+
+  template-update:
+    name: template / update
+    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'template-update'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+          permission-issues: write
+          permission-workflows: write
+      # Conflicts stay as inline markers and the PR is labelled needs-human (A2.17).
+      - name: Update from the template and open or update the PR
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}
+          BOTS_SLUG: ${{ steps.bots.outputs.app-slug }}
+        run: |-
+          mise run template:update
+          labels=(--label "type:chore")
+          if git grep --untracked -qE '^<{7} ' -- .; then labels+=(--label needs-human); fi
+          mise run repo:pr --branch copier/update "${labels[@]}" \
+            "chore(core): update from markurtz/template" \
+            "Weekly \`copier update\` from markurtz/template. Review the diff; resolve any inline conflict markers before merging."

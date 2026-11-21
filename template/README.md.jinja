@@ -20,8 +20,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   <a href="{{ links.repo }}/actions/workflows/main.yml">
     <img src="{{ links.repo }}/actions/workflows/main.yml/badge.svg" alt="CI Status">
   </a>
-  <a href="{{ links.repo }}/actions/workflows/agents-verify.yml">
-    <img src="{{ links.repo }}/actions/workflows/agents-verify.yml/badge.svg" alt="Agent Ready">
+  <a href="{{ links.repo }}/actions/workflows/security.yml">
+    <img src="{{ links.repo }}/actions/workflows/security.yml/badge.svg" alt="Security">
   </a>
   <br/>
   <!-- Issues & License -->
@@ -125,7 +125,8 @@ If you use this repository or the resulting software in your research, please ci
 
 ```bibtex
 @software{ {{- slug | replace('-', '_') }},
-  author = { {{- author_name -}} },
+{%- set names = author_name.split() %}
+  author = { {{- (names[-1] ~ ', ' ~ names[:-1] | join(' ')) if names | length > 1 else author_name -}} },
   title = { {{- project_name -}} },
   year = {{ year }},
   url = { {{- links.repo -}} }

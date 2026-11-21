@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+"""
+Integration tests: the rendered Python tasks and hooks, function by function.
+
+agents:gen, repo:gen, repo:apply, template:blocks and the format-on-edit hook
+are stdlib scripts rendered into every repo. These tests load them straight
+from a render and exercise their edge cases offline; the e2e tier runs them as
+tasks.
+"""
+
+from __future__ import annotations
+
+import importlib.machinery
+import importlib.util
+import os
+import sys
+import tomllib
+from collections.abc import Iterator
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+pytestmark = pytest.mark.integration
+
+
+def _load(path: Path) -> ModuleType:
+    """Import a rendered script (no .py suffix) as a module."""
+    loader = importlib.machinery.SourceFileLoader(
+        path.name.replace("-", "_"), str(path)
+    )
+    spec = importlib.util.spec_from_loader(loader.name, loader)
+    assert spec is not None
+    module = importlib.util.module_from_spec(spec)
+    # dataclasses look their module up in sys.modules while the module executes.
+    sys.modules[loader.name] = module
+    try:
+        loader.exec_module(module)
+    finally:
+        sys.modules.pop(loader.name, None)
+    return module
+
+
+@pytest.fixture
+def scripts(rendered: Path) -> Iterator[dict[str, ModuleType]]:
+    """The rendered scripts, imported with the render as the working folder."""
+    previous = Path.cwd()
+    os.chdir(rendered)
+    try:
+        yield {
+            "agents": _load(rendered / ".mise/tasks/agents/gen"),
+            "repo": _load(rendered / ".mise/tasks/repo/gen"),
+            "apply": _load(rendered / ".mise/tasks/repo/apply"),
+            "blocks": _load(rendered / ".mise/tasks/template/blocks"),
+            "hook": _load(rendered / ".agents/hooks/format-edited.py"),
+        }
+    finally:
+        os.chdir(previous)
+
+
+class TestRepoApply:
+    """repo:apply's plan and drift comparison."""
+
+    @pytest.mark.smoke
+    def test_offline_plan_covers_every_area(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """The dry-run plan has a call for every settings area."""
+        apply = scripts["apply"]
+        settings = tomllib.loads(
+            (rendered / ".github/settings.toml").read_text(encoding="utf-8")
+        )
+        calls = apply.plan(settings, apply.Gh(offline=True))
+        areas = {call.area for call in calls}
+        assert {"general", "security", "actions", "environments", "rulesets"} <= areas
+
+    @pytest.mark.sanity
+    def test_diff_is_a_subset_check(self, scripts: dict[str, ModuleType]) -> None:
+        """Extra keys on GitHub are fine; a changed or missing value is drift."""
+        diff = scripts["apply"].diff
+        assert diff({"a": 1}, {"a": 1, "b": 2}) == []
+        assert diff({"a": 1}, {"a": 2}) == ["a: want 1, have 2"]
+        assert diff({"a": {"b": True}}, {}) == ['a: want {"b": true}, have null']
+
+    @pytest.mark.sanity
+    def test_diff_matches_lists_of_dicts_in_any_order(
+        self, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Rules compare by content, not position."""
+        diff = scripts["apply"].diff
+        want = [{"type": "deletion"}, {"type": "pull_request", "parameters": {"x": 1}}]
+        have = [
+            {"type": "pull_request", "parameters": {"x": 1, "y": 2}},
+            {"type": "deletion"},
+        ]
+        assert diff(want, have) == []
+        assert diff(want, have[:1]) == ['value: missing {"type": "deletion"}']
+
+    @pytest.mark.regression
+    def test_bots_bypass_needs_the_app_slug(
+        self, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Without an app slug the tag ruleset gets no bypass and says why."""
+        apply = scripts["apply"]
+        spec = {"target": "tag", "include": ["refs/tags/v*"], "bypass": ["bots"]}
+        call = apply.ruleset_call("repos/o/r", "tags", spec, "", None, apply.Gh(True))
+        assert call.payload["bypass_actors"] == []
+        assert "app_slug" in call.note
+        call = apply.ruleset_call(
+            "repos/o/r", "tags", spec, "bots", None, apply.Gh(True)
+        )
+        assert call.payload["bypass_actors"][0]["actor_type"] == "Integration"
+
+
+class TestRepoGen:
+    """repo:gen's derived files."""
+
+    @pytest.mark.sanity
+    def test_no_engine_secrets_without_agent_workflows(
+        self, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Engine keys and agent labels wait for the CI agent workflows."""
+        repo = scripts["repo"]
+        agents = {"providers": {"claude": True}, "engine": {"default": "claude"}}
+        assert not repo.ci_agents_installed()
+        assert "ANTHROPIC_API_KEY" not in repo.secrets("x", {}, agents)
+        labels = "\n".join(repo.labels_section({}, agents))
+        assert "agent:ready" not in labels
+        assert "needs-human" in labels
+
+    @pytest.mark.regression
+    def test_splice_keeps_text_outside_markers(
+        self, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Only the lines between the markers change."""
+        repo = scripts["repo"]
+        text = "keep\n# >>> repo:gen >>>\nold\n# <<< repo:gen <<<\nafter\n"
+        assert repo._splice(text, ["new"]) == (
+            "keep\n# >>> repo:gen >>>\nnew\n# <<< repo:gen <<<\nafter\n"
+        )
+
+
+class TestAgentsGen:
+    """agents:gen's front matter reader."""
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("name: run\ndescription: Run checks", "Run checks"),
+            ('name: run\ndescription: "Quoted: yes"', "Quoted: yes"),
+            ("name: run\ndescription: 'It''s here'", "It's here"),
+            (
+                "name: run\ndescription: >\n  Folded\n  over lines\n",
+                "Folded over lines",
+            ),
+        ],
+    )
+    def test_front_matter(
+        self, scripts: dict[str, ModuleType], text: str, expected: str
+    ) -> None:
+        """Plain, quoted and folded descriptions all read as one string."""
+        assert scripts["agents"]._front_matter(text)["description"] == expected
+
+
+class TestTemplateBlocks:
+    """template:blocks reads and changes the blocks answer."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        ("answers", "expected"),
+        [
+            ("blocks:\n- docs\n- web\nowner: x\n", ["docs", "web"]),
+            ("blocks: [docs, 'web']\n", ["docs", "web"]),
+            ("blocks: []\n", []),
+            ("owner: x\n", []),
+        ],
+    )
+    def test_current_blocks(
+        self, scripts: dict[str, ModuleType], answers: str, expected: list[str]
+    ) -> None:
+        """Both YAML list forms parse."""
+        assert scripts["blocks"].current_blocks(answers) == expected
+
+    @pytest.mark.sanity
+    def test_next_blocks(self, scripts: dict[str, ModuleType]) -> None:
+        """Order is kept, additions append, and core can never be removed."""
+        blocks = scripts["blocks"]
+        assert blocks.next_blocks(["docs"], ["web", "docs"], []) == ["docs", "web"]
+        assert blocks.next_blocks(["docs", "web"], [], ["docs"]) == ["web"]
+        with pytest.raises(SystemExit):
+            blocks.next_blocks([], [], ["core"])
+
+
+class TestFormatHook:
+    """The format-on-edit hook only touches files inside the repo."""
+
+    @pytest.mark.regression
+    def test_rejects_paths_outside_the_repo(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Absolute and ../ paths outside the root are dropped."""
+        previous = Path.cwd()
+        os.chdir(rendered)
+        try:
+            event = {"tool_input": {"file_path": "../../etc/passwd"}}
+            found = scripts["hook"].edited_paths(event, ["/etc/hosts", "README.md"])
+        finally:
+            os.chdir(previous)
+        assert found == ["README.md"]
