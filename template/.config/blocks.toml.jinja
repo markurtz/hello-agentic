@@ -1,0 +1,16 @@
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Enabled blocks, resolved for this repo (A4.3). Input to `mise run gen`.
+# Change blocks with `mise run template:blocks`, never by hand.
+{%- for b in enabled_blocks %}
+{%- set m = block(b) %}
+
+[{{ b }}]
+description = {{ m.description | toml_value }}
+kind = {{ m.kind | toml_value }}
+folder = {{ block_folders[b] | toml_value }}
+requires = {{ m.requires | toml_value }}
+ecosystems = {{ m.ecosystems | toml_value }}
+verbs = {{ m.verbs | toml_value }}
+paths = {{ m.paths | toml_value }}
+owners = {{ m.owners | replace('{owner}', owner) | toml_value }}
+{%- endfor %}

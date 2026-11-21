@@ -27,3 +27,8 @@ def test_toml_value_rejects_unknown() -> None:
 def test_yaml_list() -> None:
     assert yaml.safe_load(fmt.yaml_list(["a", "b: c", 1])) == ["a", "b: c", 1]
     assert fmt.yaml_list([]) == "[]"
+
+
+def test_job_ids() -> None:
+    text = "  lint:\n    runs-on: x\n  # comment:\n  test-unit:\n    steps: []\n"
+    assert fmt.job_ids(text) == ["lint", "test-unit"]

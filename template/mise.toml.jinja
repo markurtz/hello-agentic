@@ -1,0 +1,57 @@
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
+# `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
+min_version = "2026.11.0"
+
+[env]
+_.file = ".env"
+# Swaps for pre-1.0 tools (A1.14): uncomment to run the fallback through the same verb.
+# CORE_HOOKS = "pre-commit"
+# CORE_MARKDOWN = "mdformat"
+{%- for b in enabled_blocks %}{% include 'blocks/' ~ b ~ '/env.toml.jinja' ignore missing %}{% endfor %}
+
+# ------------------------------------------------------------------ root verbs
+{%- for verb, help in root_verbs.items() %}
+{%- set owners = blocks | verb_blocks(verb) %}
+
+[tasks.{{ verb | tojson }}]
+description = {{ help | tojson }}
+{%- if verb == 'format' %}
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+{%- for b in owners %}
+mise run --quiet {{ b }}:format ${usage_check:+--check} ${usage_files:-}
+{%- endfor %}
+"""
+{%- elif owners %}
+depends = {{ owners | map('regex_replace', '$', ':' ~ verb) | list | toml_value }}
+{%- else %}
+run = "echo '{{ verb }}: skipped, no enabled block has this verb'"
+{%- endif %}
+{%- endfor %}
+
+[tasks.check]
+description = "format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "format check, lint and types on changed files only"
+env = { CHANGED_ONLY = "1" }
+depends = ["format --check", "lint", "types"]
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+{%- for b in enabled_blocks %}
+
+{% include 'blocks/' ~ b ~ '/mise.toml.jinja' ignore missing %}
+{%- endfor %}

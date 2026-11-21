@@ -1,0 +1,33 @@
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# PR pipeline (A2.4): stages chained with `needs`, then `ci-ok`, the only required check.
+name: pr
+
+on:
+  pull_request:
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: pr-${{ '{{' }} github.event.pull_request.number || github.ref {{ '}}' }}
+  cancel-in-progress: true
+
+{%- set jobs %}
+{%- for b in enabled_blocks %}
+{% include 'blocks/' ~ b ~ '/pr-jobs.yml.jinja' ignore missing %}
+{%- endfor %}
+{%- endset %}
+
+jobs:
+{{ jobs.rstrip() }}
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: {{ jobs | job_ids | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Fail if any needed job failed or was cancelled
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

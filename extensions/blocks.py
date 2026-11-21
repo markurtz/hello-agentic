@@ -11,6 +11,7 @@ from functools import cache
 from pathlib import Path
 from typing import Any
 
+from copier_template_extensions import ContextHook
 from jinja2 import pass_context
 from jinja2.ext import Extension
 
@@ -31,6 +32,23 @@ SIZE_DEFAULTS: dict[str, tuple[str, ...]] = {
     "polyglot": ("docs",),
 }
 IMPLEMENTED_SIZES = ("general",)
+
+# Standard verbs that fan out from the root to every enabled block (A1.2).
+ROOT_VERBS: dict[str, str] = {
+    "setup": "Install tools, dependencies and git hooks. Never prompts",
+    "format": "Rewrite files (--check only reports)",
+    "lint": "Static checks that do not need types",
+    "types": "Type checking",
+    "security": "Secret, dependency, config and license scans",
+    "test-unit": "Unit tests",
+    "test-int": "Integration tests",
+    "test-e2e": "End-to-end tests against built artifacts",
+    "test-docs": "Code samples in the docs",
+    "cov": "Coverage reports (lcov and Markdown)",
+    "build": "Build artifacts and run package checks",
+    "docs": "Build API reference for each block",
+    "compat": "API and minimum-version compatibility",
+}
 
 
 class BlockError(ValueError):
@@ -146,7 +164,17 @@ class BlocksExtension(Extension):
             paths=paths,
             all_blocks=lambda: sorted(load_blocks()),
             block_errors=block_errors,
+            root_verbs=ROOT_VERBS,
             size_choices=lambda size: list(SIZE_CHOICES.get(size, ())),
             size_defaults=lambda size: list(SIZE_DEFAULTS.get(size, ())),
         )
         environment.filters.update(enabled_blocks=order_blocks, verb_blocks=verb_blocks)
+
+
+class BlocksContext(ContextHook):
+    """Adds ``enabled_blocks`` and ``block_folders`` to the render context."""
+
+    def hook(self, context: dict[str, Any]) -> None:
+        enabled = order_blocks(context.get("blocks") or [])
+        context["enabled_blocks"] = enabled
+        context["block_folders"] = {b: block_folder(b, context.get("primary")) for b in enabled}

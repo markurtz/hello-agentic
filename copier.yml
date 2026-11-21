@@ -8,6 +8,7 @@ _answers_file: .copier-answers.yml
 _jinja_extensions:
   - copier_template_extensions.TemplateExtensionLoader
   - extensions/blocks.py:BlocksExtension
+  - extensions/blocks.py:BlocksContext
   - extensions/names.py:NamesExtension
   - extensions/versions.py:VersionsExtension
   - extensions/fmt.py:FmtExtension

@@ -1,0 +1,8 @@
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = ["mise install --quiet", "mise run --quiet core:hooks"]
+
+[tasks."core:hooks"]
+description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
+run = "${CORE_HOOKS:-prek} install --config .config/prek.toml --overwrite --hook-type pre-commit --hook-type commit-msg"

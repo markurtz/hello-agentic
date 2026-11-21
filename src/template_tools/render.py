@@ -25,6 +25,7 @@ def render_showcase(
     dest: str | Path | None = None,
     vcs_ref: str = "HEAD",
     src: str | Path = ROOT,
+    skip_tasks: bool = False,
 ) -> Path:
     """Render ``showcases/<name>.yml`` into ``dest`` with copier and return the folder."""
     import yaml  # noqa: PLC0415 - keeps CLI start fast
@@ -41,5 +42,6 @@ def render_showcase(
         defaults=True,
         unsafe=True,
         quiet=True,
+        skip_tasks=skip_tasks,
     )
     return out

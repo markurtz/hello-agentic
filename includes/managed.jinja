@@ -1,0 +1,4 @@
+{#- Header for vendored files (A4.8). Usage: {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }} -#}
+{%- macro managed(comment='#') -%}
+{{ comment }} Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
+{%- endmacro -%}
