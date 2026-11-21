@@ -125,6 +125,12 @@ class TestCopierUpdate:
         release = _latest_release()
         if not release:
             pytest.skip("the generator has no release tag yet")
+        try:
+            _git(
+                ROOT_DIR, "cat-file", "-e", f"{release}:examples/{example}/answers.yml"
+            )
+        except subprocess.CalledProcessError:
+            pytest.skip(f"examples/{example} is newer than {release}")
         generator = tmp_path / "generator"
         _git(tmp_path, "clone", "--quiet", str(ROOT_DIR), str(generator))
         # Replace the clone's files with the working tree, deletions included.

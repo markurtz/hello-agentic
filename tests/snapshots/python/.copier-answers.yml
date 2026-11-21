@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+agent_engine: claude
+agent_intake:
+- local
+- form
+- mention
+- label
+agent_review: on-request
+author_email: ''
+author_name: Mark Kurtz
+blocks:
+- docs
+- python
+description: Python package template with uv, ruff, ty, pytest and a Zensical docs
+    site
+fuzzing: false
+github_discussions: false
+license_holder: Mark Kurtz
+owner: markurtz
+package_name: template_python
+pages: true
+project_name: template-python
+providers:
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries: []
+repo_name: template-python
+size: python
+slug: template-python

@@ -34,6 +34,12 @@ _tasks:
       else echo 'mise not found: run `mise run gen` after installing mise (https://mise.jdx.dev)';
       fi
     when: "{{ _copier_operation == 'copy' }}"
+  # uv.lock belongs to the repo, not the template: write it once after the first render.
+  - command: >-
+      if command -v mise >/dev/null 2>&1; then mise exec -- uv lock --quiet;
+      else echo 'mise not found: run `uv lock` after installing mise';
+      fi
+    when: "{{ _copier_operation == 'copy' and 'python' in (blocks | enabled_blocks) }}"
 _message_after_copy: |
   Rendered {{ project_name }} ({{ size }} size) with blocks: {{ blocks | enabled_blocks | join(', ') }}.
 
@@ -119,15 +125,12 @@ size:
   # Sizes from later phases show as disabled choices and are refused on --data too.
   choices:
     general: general
-    python (later release):
-      value: python
-      validator: "{{ size_error('python') }}"
+    python: python
     polyglot (later release):
       value: polyglot
       validator: "{{ size_error('polyglot') }}"
   validator: "{{ size_error(size) }}"
-  # TODO(phase 2): default becomes python once the python block lands.
-  default: general
+  default: python
 
 primary:
   type: str

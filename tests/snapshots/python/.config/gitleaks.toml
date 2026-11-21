@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# gitleaks: secret scanner (mise run security, and a prek hook on staged changes).
+# Extends the default rules. Add an allowlist entry only with a comment saying why.
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+title = "template-python gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example values and lockfiles"
+paths = ['''\.env\.example$''', '''(^|/)uv\.lock$''', '''(^|/)Cargo\.lock$''', '''(^|/)pnpm-lock\.yaml$''']

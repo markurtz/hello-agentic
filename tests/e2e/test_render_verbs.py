@@ -288,6 +288,50 @@ def _pages_tree(project: Path) -> set[str]:
     )
 
 
+class TestPythonVerbs:
+    """The python block's verbs pass in a fresh render."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        "verb",
+        ["python:test-int", "python:test-e2e", "python:test-docs", "python:cov"],
+    )
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each Python test verb passes on the rendered package."""
+        if not (project / "pyproject.toml").is_file():
+            pytest.skip("python block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.sanity
+    def test_version_is_stamped(self, project: Path) -> None:
+        """setup builds the package, which writes version.py from git."""
+        if not (project / "pyproject.toml").is_file():
+            pytest.skip("python block is off for this example")
+        assert list(project.glob("src/*/version.py"))
+
+    @pytest.mark.regression
+    def test_lint_catches_a_bad_file(self, project: Path, run: Runner) -> None:
+        """A security finding fails python:lint, so the S rules are live."""
+        if not (project / "pyproject.toml").is_file():
+            pytest.skip("python block is off for this example")
+        package = next(project.glob("src/*/__init__.py")).parent
+        bad = package / "unsafe.py"
+        bad.write_text(
+            '"""Unsafe."""\n\nimport subprocess\n\n\n'
+            "def run(command: str) -> None:\n"
+            '    """Run a command."""\n'
+            "    subprocess.run(command, shell=True, check=False)\n",
+            encoding="utf-8",
+        )
+        try:
+            result = run("python:lint")
+        finally:
+            bad.unlink()
+        assert result.returncode != 0
+        assert "S602" in _output(result)
+
+
 class TestTemplateInit:
     """template:init turns a showcase copy into a new repo."""
 

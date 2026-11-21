@@ -21,8 +21,9 @@ Each folder here is one complete set of copier answers plus a README that explai
 | :-- | :-- | :-- | :-- | :-- |
 | **[`general/`](general/)** | general | core, docs | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | The general showcase: community and policy files, the full `.github/`, mise verbs and a Zensical docs site, with no language code. |
 | **[`minimal/`](minimal/)** | general | core | Not published | The smallest legal render. Guards the core block against accidentally depending on another block. |
+| **[`python/`](python/)** | python | core, docs, python | [template-python](https://github.com/markurtz/template-python) | The python showcase: a root package built with hatchling and gitversioned, uv dependency groups, ruff, ty, pytest tiers, Sybil and coverage, plus the docs site. |
 
-Later phases add `python/` (template-python) and `polyglot/` (template-polyglot).
+A later phase adds `polyglot/` (template-polyglot).
 
 ## Rendering an Example
 
@@ -44,6 +45,6 @@ mise run check
 1. Create `examples/<name>/answers.yml` with only the answers that differ from the defaults.
 1. Add a `README.md` next to it describing what the render contains and why it exists.
 1. Add a row to the **Example Index** above.
-1. Run `mise run test-integration` and commit the new snapshot under `tests/snapshots/<name>/`.
+1. Run `mise run snapshots`, then `mise run test-int`, and commit the new snapshot under `tests/snapshots/<name>/`.
 
 For more details, see the [Contributing Guide](https://github.com/markurtz/template/blob/main/CONTRIBUTING.md).

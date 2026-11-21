@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers for the python showcase, published as markurtz/template-python (A0.2).
+# Render: mise run render python
+project_name: template-python
+description: Python package template with uv, ruff, ty, pytest and a Zensical docs site
+owner: markurtz
+author_name: Mark Kurtz
+license_holder: Mark Kurtz
+size: python
+blocks: [docs, python]
+pages: true
+github_discussions: false

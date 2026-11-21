@@ -9,6 +9,12 @@ description: Install the repo's pinned tools with mise and restore the tool cach
 runs:
   using: composite
   steps:
+    # Inline mise tasks use POSIX shell syntax; Windows runners run them with Git
+    # Bash instead of cmd. mise reads this setting only from the environment.
+    - name: Run mise tasks with bash on Windows
+      if: runner.os == 'Windows'
+      shell: bash
+      run: echo "MISE_WINDOWS_DEFAULT_INLINE_SHELL_ARGS=bash -c" >> "$GITHUB_ENV"
     - name: Install tools with mise
       uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
       with:

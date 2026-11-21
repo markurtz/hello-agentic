@@ -56,6 +56,7 @@ jobs:
       pull-requests: read
     with:
       full: true
+      matrix: full
 
   history:
     name: core / security (full history)

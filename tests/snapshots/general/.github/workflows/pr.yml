@@ -115,6 +115,7 @@ jobs:
       pull-requests: read
     with:
       full: ${{ github.event_name == 'merge_group' || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
+      matrix: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') && 'full' || contains(github.event.pull_request.labels.*.name, 'ci:full-os') && 'os' || 'pr' }}
 
   ci-ok:
     name: ci-ok

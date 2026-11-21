@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# rumdl: Markdown formatter and linter (mise run format / lint). Rules: https://rumdl.dev/rules/
+
+[global]
+# Generated or vendored Markdown is not checked.
+exclude = [".venv/**", "node_modules/**", "site/**", "CHANGELOG.md", "llms*.txt"]
+# Long lines are fine: prose wraps in editors, tables and links do not wrap well.
+line-length = 0
+
+# MD013 line length: off, see line-length above.
+[MD013]
+enabled = false
+
+# MD024 duplicate headings: allowed under different parents (Added / Fixed per release).
+[MD024]
+siblings-only = true
+
+# MD033 inline HTML: the README header, badges and the docs hero use it.
+[MD033]
+enabled = false
+
+[per-file-ignores]
+# GitHub issue and PR templates start with front matter or a comment, not a heading.
+".github/**/*.md" = ["MD041"]
+# Provider files are a single import line pointing at AGENTS.md (agents:gen).
+"CLAUDE.md" = ["MD041"]
+"GEMINI.md" = ["MD041"]
+# Docs pages that include a root file get their H1 from that file.
+"docs/community/*.md" = ["MD041"]

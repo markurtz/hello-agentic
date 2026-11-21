@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Enabled blocks, resolved for this repo (A4.3). Input to `mise run gen`.
+# Change blocks with `mise run template:blocks`, never by hand.
+
+[core]
+description = "Community and policy files, repo tooling, workflows and the derived-file tasks"
+kind = "core"
+folder = "."
+requires = []
+ecosystems = ["github-actions"]
+verbs = ["setup", "hooks", "format", "lint", "security", "test-int"]
+paths = [".github/**", ".config/**", ".mise/tasks/core/**", ".mise/tasks/agents/**", ".mise/tasks/repo/**", ".mise/tasks/release/**", ".mise/tasks/template/**", "mise.toml", "*.md"]
+owners = "@markurtz"
+ignore = []
+
+[[core.secrets]]
+name = "BOTS_APP_CLIENT_ID"
+kind = "variable"
+environment = "bots"
+used_by = "release-pr, release-manual, the weekly mise bump and copier update jobs, ci-failure and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets and pages read; install it on this repo and copy its Client ID"
+optional = false
+
+[[core.secrets]]
+name = "BOTS_APP_PRIVATE_KEY"
+kind = "secret"
+environment = "bots"
+used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token"
+how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
+optional = false
+
+[docs]
+description = "Zensical documentation site published to GitHub Pages"
+kind = "site"
+folder = "docs"
+requires = ["core"]
+ecosystems = []
+verbs = ["build", "serve", "deploy", "test-int"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+owners = "@markurtz"
+ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
+
+[python]
+description = "Root Python package: uv, ruff, ty, pytest, Sybil and coverage"
+kind = "lib"
+folder = "."
+requires = ["core"]
+ecosystems = ["uv"]
+verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov"]
+paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
+owners = "@markurtz"
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/"]

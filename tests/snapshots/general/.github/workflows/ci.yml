@@ -13,6 +13,10 @@ on:
         description: Run every block's jobs, whatever changed
         type: boolean
         default: false
+      matrix:
+        description: "Version and OS matrix (A2.4): pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
+        type: string
+        default: pr
 
 permissions: {}
 

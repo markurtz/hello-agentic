@@ -102,7 +102,7 @@ class TestBlockErrors:
         assert blocks.block_errors([], "general") == ""
 
     @pytest.mark.sanity
-    @pytest.mark.parametrize("size", ["python", "polyglot"])
+    @pytest.mark.parametrize("size", ["polyglot"])
     def test_unimplemented_size(self, size: str) -> None:
         """Sizes from later phases are refused with a clear message."""
         assert "not available yet" in blocks.block_errors(["docs"], size)
@@ -177,4 +177,20 @@ class TestSizeError:
     def test_sizes(self) -> None:
         """Implemented sizes pass; later ones are refused by name."""
         assert blocks.size_error("general") == ""
-        assert "not available yet" in blocks.size_error("python")
+        assert blocks.size_error("python") == ""
+        assert "not available yet" in blocks.size_error("polyglot")
+
+
+class TestSizeRequired:
+    """Test suite for the blocks a size cannot drop."""
+
+    @pytest.mark.sanity
+    def test_python_size_needs_python(self) -> None:
+        """The python size refuses a selection without the python block."""
+        assert blocks.block_errors(["docs", "python"], "python") == ""
+        assert "needs the python block" in blocks.block_errors(["docs"], "python")
+
+    @pytest.mark.regression
+    def test_general_does_not_offer_python(self) -> None:
+        """The general size refuses the python block (A3.10)."""
+        assert "not offered" in blocks.block_errors(["python"], "general")

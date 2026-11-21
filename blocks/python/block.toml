@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "python"
+description = "Root Python package: uv, ruff, ty, pytest, Sybil and coverage"
+kind = "lib"
+# The primary block sits at the root (A3.1); elsewhere Python is a library under packages/.
+folder = "packages/{name}"
+requires = ["core"]
+ecosystems = ["uv"]
+verbs = [
+  "setup",
+  "format",
+  "lint",
+  "types",
+  "test-unit",
+  "test-int",
+  "test-e2e",
+  "test-docs",
+  "cov",
+]
+paths = [
+  "src/**",
+  "tests/**",
+  "examples/**",
+  "conftest.py",
+  "pyproject.toml",
+  "uv.lock",
+  ".python-version",
+  ".mise/tasks/python/**",
+]
+owners = "@{owner}"
+swap = { ty = "mypy" }
+# Generated files, never committed (A3.5). repo:gen writes them into .gitignore.
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/"]
+
+# Editor recommendations, merged into .vscode/ and the devcontainer (A1.13).
+[editor]
+extensions = ["ms-python.python", "charliermarsh.ruff", "astral-sh.ty"]
+
+[editor.settings]
+"python.defaultInterpreterPath" = ".venv/bin/python"
+"python.testing.pytestEnabled" = true
+"python.testing.pytestArgs" = ["tests"]
+"python.languageServer" = "None"
+
+[editor.settings."[python]"]
+"editor.defaultFormatter" = "charliermarsh.ruff"
+"editor.codeActionsOnSave" = { "source.organizeImports" = "explicit", "source.fixAll" = "explicit" }

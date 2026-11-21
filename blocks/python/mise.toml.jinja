@@ -1,0 +1,52 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ python
+# python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
+# pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
+# CI sets UV_PYTHON to run the same tasks on each matrix version (A2.4).
+[tasks."python:setup"]
+description = "Install the Python environment from uv.lock (all dependency groups)"
+run = "uv sync --locked"
+
+[tasks."python:types"]
+description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
+run = """
+if [ "${PYTHON_TYPES:-ty}" = "mypy" ]; then
+  uv run --quiet --with mypy mypy
+else
+  uv run --quiet ty check
+fi
+"""
+
+[tasks."python:test-unit"]
+description = "Unit tests (tests/unit)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/unit ${usage_args:-}"
+
+[tasks."python:test-int"]
+description = "Integration tests (tests/integration)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/integration ${usage_args:-}"
+
+[tasks."python:test-e2e"]
+description = "End-to-end tests against the installed package (tests/e2e)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/e2e ${usage_args:-}"
+
+[tasks."python:test-docs"]
+description = "Run the Python code samples in README.md and docs/ with Sybil"
+run = """
+# Exit code 5 means no samples were found, which is not a failure.
+uv run pytest -p no:cacheprovider --no-header -n 0 README.md{% if 'docs' in enabled_blocks %} docs{% endif %} || [ $? -eq 5 ]
+"""
+
+[tasks."python:cov"]
+description = "Unit and integration tests with branch coverage, as lcov and Markdown in coverage/"
+run = """
+set -e
+mkdir -p coverage
+uv run pytest tests/unit tests/integration --cov --cov-report=term \
+  --cov-report=lcov:coverage/python.lcov --cov-report=markdown:coverage/python.md
+"""

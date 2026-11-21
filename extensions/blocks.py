@@ -44,6 +44,7 @@ __all__ = [
     "ROOT_VERBS",
     "SIZE_CHOICES",
     "SIZE_DEFAULTS",
+    "SIZE_REQUIRED",
     "BlockError",
     "BlocksContext",
     "BlocksExtension",
@@ -71,23 +72,29 @@ KINDS: Annotated[
 ] = frozenset({"app", "core", "crate", "lib", "root", "site"})
 IMPLEMENTED_SIZES: Annotated[
     tuple[str, ...],
-    "Sizes this release can render; python and polyglot arrive in phases 2 and 3.",
-] = ("general",)
+    "Sizes this release can render; polyglot arrives in phase 3.",
+] = ("general", "python")
 SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
 ] = {
     "general": ("docs",),
-    "python": ("docs",),
-    "polyglot": ("docs",),
+    "python": ("docs", "python"),
+    "polyglot": ("docs", "python"),
+}
+SIZE_REQUIRED: Annotated[
+    dict[str, tuple[str, ...]],
+    "Blocks a size cannot drop (A3.10): the python size is defined by its package.",
+] = {
+    "python": ("python",),
 }
 SIZE_DEFAULTS: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size turns on by default (A3.10).",
 ] = {
     "general": ("docs",),
-    "python": ("docs",),
-    "polyglot": ("docs",),
+    "python": ("docs", "python"),
+    "polyglot": ("docs", "python"),
 }
 AGENT_WORKFLOWS: Annotated[
     bool,
@@ -233,6 +240,11 @@ def block_errors(selected: list[str] | None, size: str = "general") -> str:
     problems = [
         f"{name} is not offered for the {size} size"
         for name in sorted(chosen - allowed)
+    ]
+    problems += [
+        f"the {size} size needs the {name} block"
+        for name in SIZE_REQUIRED.get(size, ())
+        if name not in chosen
     ]
     for name in sorted(chosen & metadata.keys()):
         missing = [req for req in metadata[name]["requires"] if req not in chosen]

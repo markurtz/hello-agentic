@@ -26,6 +26,7 @@ from jinja2.ext import Extension
 
 __all__ = [
     "NODE_LTS",
+    "PYTHON_PRERELEASES",
     "PYTHON_VERSIONS",
     "VersionsExtension",
     "current_year",
@@ -39,6 +40,10 @@ PYTHON_VERSIONS: Annotated[
     tuple[str, ...],
     "Python versions offered by the python_versions question (A1.4).",
 ] = ("3.11", "3.12", "3.13", "3.14", "3.15")
+PYTHON_PRERELEASES: Annotated[
+    tuple[str, ...],
+    "Offered versions with no final release yet; their CI cells may fail (A2.4).",
+] = ("3.15",)
 NODE_LTS: Annotated[
     tuple[str, ...],
     "Node LTS lines offered by the node_lts question; apps run on the first (A1.7).",
@@ -50,8 +55,8 @@ class VersionsExtension(Extension):
     Add the version helpers as Jinja filters and globals.
 
     Filters: ``sort_versions``, ``python_min``, ``python_classifiers`` and
-    ``pr_matrix``. Globals: ``current_year``, ``PYTHON_VERSIONS`` and
-    ``NODE_LTS``.
+    ``pr_matrix``. Globals: ``current_year``, ``PYTHON_VERSIONS``,
+    ``PYTHON_PRERELEASES`` and ``NODE_LTS``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -64,6 +69,7 @@ class VersionsExtension(Extension):
         )
         environment.globals.update(
             NODE_LTS=list(NODE_LTS),
+            PYTHON_PRERELEASES=list(PYTHON_PRERELEASES),
             PYTHON_VERSIONS=list(PYTHON_VERSIONS),
             current_year=current_year,
         )

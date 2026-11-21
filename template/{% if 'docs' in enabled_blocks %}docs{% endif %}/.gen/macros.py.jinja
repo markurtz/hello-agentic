@@ -23,10 +23,19 @@ import re
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["REPO_BLOB", "ROOT_DIR", "SITE_PAGES", "define_env", "env_reference", "include_root"]
+__all__ = [
+    "REPO_BLOB",
+    "ROOT_DIR",
+    "SITE_PAGES",
+    "define_env",
+    "env_reference",
+    "include_root",
+]
 
 ROOT_DIR: Annotated[Path, "The repository root."] = Path(__file__).resolve().parents[2]
-REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = "{{ links.blob }}"
+REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = (
+    "{{ links.blob }}"
+)
 SITE_PAGES: Annotated[
     dict[str, str],
     "Root files that have a page on the site, mapped to that page (relative to docs/).",

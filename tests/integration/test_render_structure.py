@@ -283,6 +283,73 @@ class TestDocsBlock:
             assert (rendered / "docs" / page).is_file(), page
 
 
+class TestPythonBlock:
+    """The python block renders a root package only when it is on (A1.4, A3.2)."""
+
+    FILES = (
+        "pyproject.toml",
+        ".python-version",
+        "conftest.py",
+        "tests/README.md",
+        "tests/conftest.py",
+        ".mise/tasks/python/format",
+        ".mise/tasks/python/lint",
+        ".config/mise/conf.d/python.toml",
+    )
+
+    @pytest.mark.smoke
+    def test_files_follow_the_block(self, rendered: Path) -> None:
+        """The package, tests and Python config exist exactly when python is on."""
+        enabled = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        for path in self.FILES:
+            assert (rendered / path).exists() == ("python" in enabled), path
+        assert (rendered / "src").is_dir() == ("python" in enabled)
+
+    @pytest.mark.sanity
+    def test_pyproject_follows_the_answers(self, rendered: Path) -> None:
+        """Name, Python floor, classifiers and the console script come from answers."""
+        if not (rendered / "pyproject.toml").is_file():
+            pytest.skip("python block is off for this example")
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        project = tomllib.loads(
+            (rendered / "pyproject.toml").read_text(encoding="utf-8")
+        )["project"]
+        versions = sorted(
+            answers["python_versions"], key=lambda v: tuple(map(int, v.split(".")))
+        )
+        assert project["name"] == answers["slug"]
+        assert project["requires-python"] == f">={versions[0]}"
+        assert (rendered / ".python-version").read_text().strip() == versions[0]
+        for version in versions:
+            assert (
+                f"Programming Language :: Python :: {version}" in project["classifiers"]
+            )
+        package = answers["package_name"]
+        assert project["scripts"][answers["slug"]] == f"{package}.__main__:main"
+        assert (rendered / "src" / package / "__init__.py").is_file()
+        assert (rendered / "src" / package / "py.typed").is_file()
+
+    @pytest.mark.regression
+    def test_tiers_carry_their_markers(self, rendered: Path) -> None:
+        """Every test module sets its tier marker, and every test one intent marker."""
+        if not (rendered / "tests/unit").is_dir():
+            pytest.skip("python block is off for this example")
+        tiers = {"unit": "unit", "integration": "integration", "e2e": "e2e"}
+        for folder, marker in tiers.items():
+            for module in (rendered / "tests" / folder).glob("test_*.py"):
+                text = module.read_text(encoding="utf-8")
+                assert f"pytestmark = pytest.mark.{marker}" in text, module
+                tests = len(re.findall(r"^    def test_", text, re.MULTILINE))
+                intents = len(
+                    re.findall(r"@pytest\.mark\.(smoke|sanity|regression)", text)
+                )
+                assert tests == intents, module
+
+
 class TestAgentSources:
     """The sources agents:gen and repo:gen read render from the answers (A5.1)."""
 

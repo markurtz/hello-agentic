@@ -1,0 +1,199 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
+# `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
+min_version = "2026.11.0"
+
+[env]
+_.file = ".env"
+# Swaps for pre-1.0 tools (A1.14): uncomment to run the fallback through the same verb.
+# CORE_HOOKS = "pre-commit"
+# CORE_MARKDOWN = "mdformat"
+# PYTHON_TYPES = "mypy"      # python: mypy instead of ty
+
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup", "python:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
+mise run --quiet python:format ${usage_check:+--check} ${usage_files:-}
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint", "python:lint"]
+
+[tasks."types"]
+description = "Type checking"
+depends = ["python:types"]
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+depends = ["python:test-unit"]
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int", "docs:test-int", "python:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["python:test-e2e"]
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+depends = ["python:test-docs"]
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+depends = ["python:cov"]
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+depends = ["docs:build"]
+
+[tasks."docs"]
+description = "Build API reference for each block"
+run = "echo 'docs: skipped, no enabled block has this verb'"
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+run = "echo 'compat: skipped, no enabled block has this verb'"
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check, lint and types on changed files only"
+env = { CHANGED_ONLY = "1" }
+depends = ["format --check", "lint", "types"]
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = ["mise install --quiet", "mise run --quiet core:hooks"]
+
+[tasks."core:hooks"]
+description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
+run = """
+if [ "${CORE_HOOKS:-prek}" = "pre-commit" ]; then
+  uvx pre-commit install --config .config/pre-commit.yaml --overwrite
+else
+  prek install --config .config/pre-commit.yaml --overwrite
+fi
+"""
+# core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
+
+# ------------------------------------------------------------------ docs
+[tasks."docs:build"]
+description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
+run = "zensical build --clean --strict"
+sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
+outputs = { auto = true }
+
+[tasks."docs:serve"]
+description = "Serve the docs site locally with live reload"
+run = "zensical serve"
+
+[tasks."docs:test-int"]
+description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
+depends = ["docs:build"]
+run = '''
+offline=""
+if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
+# Pages serve the site under /template-python/, so root-relative links carry that prefix.
+lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
+  --remap "^file://$PWD/site/template\-python/? file://$PWD/site/" 'site/**/*.html'
+'''
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit (A1.9).
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+set -e
+# Start from origin's gh-pages when there is one, so mike adds to what is published.
+git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+zensical_version=$(zensical --version | awk '{print $NF}')
+uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
+  --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+"""
+
+# ------------------------------------------------------------------ python
+# python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
+# pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
+# CI sets UV_PYTHON to run the same tasks on each matrix version (A2.4).
+[tasks."python:setup"]
+description = "Install the Python environment from uv.lock (all dependency groups)"
+run = "uv sync --locked"
+
+[tasks."python:types"]
+description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
+run = """
+if [ "${PYTHON_TYPES:-ty}" = "mypy" ]; then
+  uv run --quiet --with mypy mypy
+else
+  uv run --quiet ty check
+fi
+"""
+
+[tasks."python:test-unit"]
+description = "Unit tests (tests/unit)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/unit ${usage_args:-}"
+
+[tasks."python:test-int"]
+description = "Integration tests (tests/integration)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/integration ${usage_args:-}"
+
+[tasks."python:test-e2e"]
+description = "End-to-end tests against the installed package (tests/e2e)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = "uv run pytest tests/e2e ${usage_args:-}"
+
+[tasks."python:test-docs"]
+description = "Run the Python code samples in README.md and docs/ with Sybil"
+run = """
+# Exit code 5 means no samples were found, which is not a failure.
+uv run pytest -p no:cacheprovider --no-header -n 0 README.md docs || [ $? -eq 5 ]
+"""
+
+[tasks."python:cov"]
+description = "Unit and integration tests with branch coverage, as lcov and Markdown in coverage/"
+run = """
+set -e
+mkdir -p coverage
+uv run pytest tests/unit tests/integration --cov --cov-report=term \
+  --cov-report=lcov:coverage/python.lcov --cov-report=markdown:coverage/python.md
+"""

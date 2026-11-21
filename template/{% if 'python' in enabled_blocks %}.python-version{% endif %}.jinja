@@ -1,0 +1,5 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{{ python_versions | default(PYTHON_VERSIONS) | sort_versions | python_min }}

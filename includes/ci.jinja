@@ -32,6 +32,23 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- macro when(block) -%}
 ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.{{ block }} == 'true' {{ '}}' }}
 {%- endmacro -%}
+{#- The version and OS matrix of a job (A2.4), from the ci.yml `matrix` input:
+    pr = oldest and newest versions on Linux, os = the same on Linux, macOS and
+    Windows, full = every version on every runner. -#}
+{%- macro matrix(versions) -%}
+{%- set all = versions | sort_versions -%}
+{%- set pr = all | pr_matrix -%}
+{{ '' }}    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ all | tojson }}' || '{{ pr | tojson }}') {{ '}}' }}
+        os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') {{ '}}' }}
+{%- set pre = all | select('in', PYTHON_PRERELEASES) | list %}
+{%- if pre %}
+    # Pre-release Python versions may fail without failing CI.
+    continue-on-error: ${{ '{{' }} contains(fromJSON('{{ pre | tojson }}'), matrix.python) {{ '}}' }}
+{%- endif %}
+{%- endmacro -%}
 {#- Steps shared by many jobs, already indented for a job's `steps:` list. -#}
 {%- macro checkout(fetch_depth=none, ref=none) -%}
 {{ '' }}      - uses: {{ uses.checkout }}

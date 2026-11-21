@@ -1,0 +1,21 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  python-test-e2e:
+    name: python / test-e2e ({{ ci.gh("matrix.python") }}, {{ ci.gh("matrix.os") }})
+    if: {{ ci.when("python") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.gh("matrix.os") }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+{{ ci.matrix(python_versions | default(PYTHON_VERSIONS)) }}
+    env:
+      UV_PYTHON: {{ ci.gh("matrix.python") }}
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+      - run: mise run python:setup
+      - run: mise run python:test-e2e

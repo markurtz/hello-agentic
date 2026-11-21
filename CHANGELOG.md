@@ -9,6 +9,11 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- Python block and the python size (now the default): a root package in `src/<pkg>/` with a typer and rich CLI and stdlib logging, `pyproject.toml` built with hatchling and gitversioned, uv dependency groups, `.python-version` at the oldest supported version, and the `python:setup`, `format`, `lint` (ruff with the S rules, validate-pyproject), `types` (ty, mypy swap), `test-unit`, `test-int`, `test-e2e`, `test-docs` (Sybil) and `cov` verbs. CI runs the tests over the Python and OS matrix (oldest and newest on PRs, everything nightly, `ci:full-os` adds macOS and Windows), with pre-release Pythons allowed to fail. Post-render tasks write `uv.lock`.
+- The `examples/python` answers for template-python.
+
 ## [0.1.0] - 2026-11-21
 
 The first release: the generator skeleton and the general size (core and docs blocks).

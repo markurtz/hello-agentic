@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Release PR (A2.8): keeps one `release: vX.Y.Z` PR up to date from the Conventional
+# Commits since the last tag, and pushes the tag when that PR merges. Only this
+# workflow and release-manual.yml create `v*` tags, with the bots app token.
+#
+# Off until gitversioned ships `release-pr`: set the repository variable
+# RELEASE_PR_ENABLED=true to turn it on. Until then, release with release-manual.yml.
+name: release-pr
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    name: release / pr
+    if: vars.RELEASE_PR_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - run: mise run release:pr
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}

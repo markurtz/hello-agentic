@@ -1,0 +1,26 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+"""
+The {{ project_name }} package.
+
+{{ description }}
+
+The package logs through the standard library: every module calls
+``logging.getLogger(__name__)``, and only a ``NullHandler`` is attached here, so
+importing the package never configures logging for the application that uses
+it. The CLI in ``__main__`` sets up rich output (A1.4).
+"""
+
+from __future__ import annotations
+
+import logging
+
+from .version import __version__
+
+__all__ = ["__version__"]
+
+logging.getLogger(__name__).addHandler(logging.NullHandler())

@@ -92,7 +92,7 @@ mise run check
 | polyglot | template-polyglot | every block |
 
 > [!NOTE]
-> This release renders the **general** size. The python size arrives in phase 2 and polyglot in phase 3.
+> This release renders the **general** and **python** sizes. The polyglot size arrives in a later release.
 
 Answer non-interactively with `--defaults --data`:
 
