@@ -1,0 +1,34 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  core-quality:
+    name: core / quality
+    if: {{ ci.when("core") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+      - run: mise run core:format --check
+      - run: mise run core:lint
+
+  core-security:
+    name: core / security
+    if: {{ ci.when("core") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+      - run: mise run core:security
+        env:
+          # zizmor's online audits and the scanners' API calls use the read-only token.
+          GH_TOKEN: {{ ci.gh("github.token") }}

@@ -1,0 +1,25 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  core-test-int:
+    name: core / test-int
+    if: {{ ci.when("core") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+      - name: Restore the link check cache
+        uses: {{ ci.uses.cache }}
+        with:
+          path: .lycheecache
+          key: lychee-{{ ci.gh("github.run_id") }}
+          restore-keys: lychee-
+      - run: mise run core:test-int
+        env:
+          GITHUB_TOKEN: {{ ci.gh("github.token") }}

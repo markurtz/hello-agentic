@@ -1,0 +1,48 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Interim release path (phase 1): the owner enters a version, the job checks that
+# CHANGELOG.md has its section, and tags main with the bots app token, which starts
+# release.yml. Retired once release-pr.yml is on.
+name: release-manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 1.2.0 or 1.2.0-rc.1 (CHANGELOG.md needs a matching section)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-manual
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: release / tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+      - name: Check the version and its changelog section
+        env:
+          VERSION: {{ ci.gh("inputs.version") }}
+        run: mise run release:verify "v${VERSION#v}"
+{{ ci.bots_token({'contents': 'write'}) }}
+      - name: Tag main
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+          VERSION: {{ ci.gh("inputs.version") }}
+        run: |-
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v${VERSION#v}" -f sha="$GITHUB_SHA"
+          echo "::notice::Tagged v${VERSION#v} at $GITHUB_SHA; release.yml takes it from here"

@@ -1,0 +1,77 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- Shared pieces for rendered workflows (A2.1, A2.3). Usage:
+      {% import 'includes/ci.jinja' as ci with context %}
+      uses: {{ ci.uses.checkout }}            pinned action, SHA plus version comment
+      run: echo {{ ci.gh("github.ref") }}     a GitHub expression, ${{ ... }}
+      if: {{ ci.when("docs") }}               run a block's job only when it changed
+    Pins are resolved at generator release time; Dependabot keeps renders current. -#}
+{%- set uses = {
+  "checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
+  "mise": "jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0",
+  "cache": "actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+  "cache_restore": "actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0",
+  "paths_filter": "dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3",
+  "semantic_pr": "amannn/action-semantic-pull-request@c5e23b7e584519ee15caa684cf60d056aa9f035f # v6.1.3",
+  "labeler": "actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0",
+  "github_script": "actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0",
+  "app_token": "actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0",
+  "upload_artifact": "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2",
+  "download_artifact": "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2",
+  "codeql_init": "github/codeql-action/init@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4",
+  "codeql_analyze": "github/codeql-action/analyze@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4",
+  "codeql_upload": "github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4",
+  "scorecard": "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0",
+  "stale": "actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0",
+  "fetch_metadata": "dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0",
+  "attest": "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2",
+} -%}
+{%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
+{%- macro when(block) -%}
+${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.{{ block }} == 'true' {{ '}}' }}
+{%- endmacro -%}
+{#- Steps shared by many jobs, already indented for a job's `steps:` list. -#}
+{%- macro checkout(fetch_depth=none, ref=none) -%}
+{{ '' }}      - uses: {{ uses.checkout }}
+        with:
+          persist-credentials: false
+{%- if fetch_depth is not none %}
+          fetch-depth: {{ fetch_depth }}
+{%- endif %}
+{%- if ref is not none %}
+          ref: {{ ref }}
+{%- endif %}
+{%- endmacro -%}
+{%- macro setup() -%}
+{{ '' }}      - uses: ./.github/actions/setup
+{%- endmacro -%}
+{%- macro bots_token(permissions) -%}
+{{ '' }}      - name: Mint a short-lived bots app token
+        id: bots
+        uses: {{ uses.app_token }}
+        with:
+          client-id: ${{ '{{' }} vars.BOTS_APP_CLIENT_ID {{ '}}' }}
+          private-key: ${{ '{{' }} secrets.BOTS_APP_PRIVATE_KEY {{ '}}' }}
+{%- for name, level in permissions.items() %}
+          permission-{{ name }}: {{ level }}
+{%- endfor %}
+{%- endmacro -%}
+{%- macro failure_notice(needs) -%}
+{{ '' }}  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: bots
+    permissions: {}
+    steps:
+{{ checkout() }}
+{{ bots_token({'issues': 'write'}) }}
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ '{{' }} steps.bots.outputs.token {{ '}}' }}
+          status: ${{ '{{' }} (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' {{ '}}' }}
+{%- endmacro -%}

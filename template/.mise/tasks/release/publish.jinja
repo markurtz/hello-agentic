@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
+#MISE description="Create the GitHub release as a draft, upload dist/, then publish it (needs GH_TOKEN)"
+#USAGE arg "<tag>" help="The tag to release, such as v1.2.0"
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+tag=${usage_tag:?}
+version=$(release_version "$tag")
+notes=$(mktemp)
+release_notes "$version" >"$notes"
+prerelease=()
+case "$version" in *-*) prerelease=(--prerelease) ;; esac
+
+# Immutable releases cannot change once published, so a rerun only finishes a draft.
+state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)
+case "$state" in
+	false)
+		printf '%s\n' "-- release: $tag is already published"
+		exit 0
+		;;
+	missing)
+		gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file "$notes" "${prerelease[@]}"
+		;;
+esac
+gh release upload "$tag" dist/* --clobber
+gh release edit "$tag" --draft=false
+printf '%s\n' "-- release: $tag published"
+{% endraw %}

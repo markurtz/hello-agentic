@@ -191,6 +191,16 @@ class TestCoreBlock:
             assert (tasks / name).stat().st_mode & 0o111, name
             assert (tasks / name).read_text(encoding="utf-8").startswith("#!")
         assert not (tasks / "_lib.sh").stat().st_mode & 0o111
+        others = rendered / ".mise/tasks"
+        for name in (
+            "release/verify",
+            "release/build",
+            "release/publish",
+            "release/pr",
+            "repo/pr",
+            "template/update",
+        ):
+            assert (others / name).stat().st_mode & 0o111, name
 
     @pytest.mark.sanity
     def test_issue_forms(self, rendered: Path) -> None:
@@ -310,11 +320,141 @@ class TestAgentSources:
 
     @pytest.mark.sanity
     def test_gen_scripts_are_pep723(self, rendered: Path) -> None:
-        """Both gen tasks are executable uv scripts with no dependencies."""
-        for task in ("agents/gen", "repo/gen"):
+        """The gen and apply tasks are executable uv scripts with no dependencies."""
+        for task in ("agents/gen", "repo/gen", "repo/apply"):
             path = rendered / ".mise/tasks" / task
             text = path.read_text(encoding="utf-8")
             assert path.stat().st_mode & 0o111, task
             assert text.startswith("#!/usr/bin/env -S uv run --script")
             assert "# dependencies = []" in text
             compile(text, str(path), "exec")
+
+
+class TestWorkflows:
+    """Rendered workflows follow the A2.1 rules and wire ci-ok to every stage (A2.4)."""
+
+    WORKFLOWS = (
+        "ci.yml",
+        "pr.yml",
+        "main.yml",
+        "nightly.yml",
+        "weekly.yml",
+        "release-pr.yml",
+        "release.yml",
+        "release-manual.yml",
+        "security.yml",
+        "maintenance.yml",
+        "pr-report.yml",
+    )
+    PINNED = re.compile(r"^[\w.-]+/[\w./-]+@[0-9a-f]{40} # v\d")
+
+    @staticmethod
+    def _load(path: Path) -> dict:
+        # yaml reads the `on:` key as True; put it back so lookups read naturally.
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        if True in data:
+            data["on"] = data.pop(True)
+        return data
+
+    def _jobs(self, rendered: Path) -> dict[str, dict]:
+        return {
+            path.name: self._load(path)
+            for path in (rendered / ".github/workflows").glob("*.yml")
+        }
+
+    @pytest.mark.smoke
+    def test_workflow_files(self, rendered: Path) -> None:
+        """Every core workflow renders; previews only with the docs block and Pages."""
+        workflows = rendered / ".github/workflows"
+        for name in self.WORKFLOWS:
+            assert (workflows / name).is_file(), name
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        docs = "docs" in tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert (workflows / "previews.yml").is_file() == (docs and answers["pages"])
+
+    @pytest.mark.sanity
+    def test_least_privilege_and_timeouts(self, rendered: Path) -> None:
+        """Every file starts with no permissions; every runner job has a timeout."""
+        for name, workflow in self._jobs(rendered).items():
+            assert workflow["permissions"] == {}, name
+            for job_id, job in workflow["jobs"].items():
+                assert "permissions" in job, f"{name}:{job_id}"
+                if "uses" not in job:
+                    assert job.get("timeout-minutes"), f"{name}:{job_id}"
+
+    @pytest.mark.sanity
+    def test_actions_are_pinned(self, rendered: Path) -> None:
+        """Every remote action is pinned to a commit SHA with its version comment."""
+        files = [
+            *(rendered / ".github/workflows").glob("*.yml"),
+            *(rendered / ".github/actions").glob("*/action.yml"),
+        ]
+        for path in files:
+            for line in path.read_text(encoding="utf-8").splitlines():
+                ref = line.strip().removeprefix("- ").removeprefix("uses: ")
+                if not line.strip().removeprefix("- ").startswith("uses: "):
+                    continue
+                if ref.startswith("./"):
+                    continue
+                assert self.PINNED.match(ref), f"{path.name}: {ref}"
+
+    @pytest.mark.sanity
+    def test_ci_ok_needs_everything(self, rendered: Path) -> None:
+        """ci-ok needs every other pr.yml job and always runs."""
+        jobs = self._load(rendered / ".github/workflows/pr.yml")["jobs"]
+        assert jobs["ci-ok"]["if"] == "always()"
+        assert set(jobs["ci-ok"]["needs"]) == set(jobs) - {"ci-ok"}
+
+    @pytest.mark.regression
+    def test_stage_gates_chain(self, rendered: Path) -> None:
+        """Each stage gate needs every job of its stage and the gate before it."""
+        jobs = self._load(rendered / ".github/workflows/ci.yml")["jobs"]
+        gates = [job_id for job_id in jobs if job_id.startswith("stage-")]
+        assert gates[0] == "stage-quality"
+        previous = None
+        for gate in gates:
+            needs = set(jobs[gate]["needs"])
+            members = {
+                job_id
+                for job_id, job in jobs.items()
+                if not job_id.startswith("stage-")
+                and job_id != "changes"
+                and set(job.get("needs", [])) == {"changes", previous} - {None}
+            }
+            assert members, gate
+            assert members | {"changes"} | ({previous} - {None}) == needs, gate
+            previous = gate
+
+    @pytest.mark.regression
+    def test_filters_cover_every_block(self, rendered: Path) -> None:
+        """The changes job outputs a filter for every enabled block plus shared."""
+        enabled = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        outputs = self._load(rendered / ".github/workflows/ci.yml")["jobs"]["changes"][
+            "outputs"
+        ]
+        assert set(outputs) == {"shared", *enabled}
+
+
+class TestSettings:
+    """settings.toml renders every A2.15 area for repo:apply."""
+
+    @pytest.mark.smoke
+    def test_settings_areas(self, rendered: Path) -> None:
+        """The settings file names the repo and holds each area's table."""
+        settings = tomllib.loads(
+            (rendered / ".github/settings.toml").read_text(encoding="utf-8")
+        )
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        assert settings["repo"] == f"{answers['owner']}/{answers['repo_name']}"
+        for area in ("repository", "security", "actions", "environments", "rulesets"):
+            assert settings[area], area
+        assert settings["rulesets"]["main"]["required_status_checks"] == ["ci-ok"]
+        assert settings["repository"]["allow_merge_commit"] is False

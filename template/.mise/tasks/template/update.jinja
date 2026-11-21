@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
+#MISE description="Take the latest markurtz/template release with copier update; conflicts stay as inline markers"
+#USAGE arg "[args]..." help="Extra copier update arguments, such as --vcs-ref v0.2.0" var=#true
+#
+# copier and the extension loader are pinned here; maintenance.yml runs this weekly
+# and opens the copier/update PR. Commit or stash local changes first.
+set -euo pipefail
+
+COPIER_VERSION=9.19.1
+EXTENSIONS_VERSION=0.3.4
+# shellcheck disable=SC2086 # usage_args is a space-separated list
+uvx --from "copier==$COPIER_VERSION" --with "copier-template-extensions==$EXTENSIONS_VERSION" \
+	copier update --trust --defaults --conflict inline ${usage_args:-}
+{% endraw %}

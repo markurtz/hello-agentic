@@ -2,35 +2,136 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-# PR pipeline (A2.4): stages chained with `needs`, then `ci-ok`, the only required check.
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# PR pipeline (A2.4): the PR checks plus the stage pipeline in ci.yml, then `ci-ok`,
+# the only required check. Read-only token; fork PRs run the same jobs with no secrets.
+# pr-report.yml and previews.yml pick up the `pr-meta` and `site` artifacts afterwards.
 name: pr
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited, labeled]
   merge_group:
 
 permissions: {}
 
 concurrency:
-  group: pr-${{ '{{' }} github.event.pull_request.number || github.ref {{ '}}' }}
+  group: pr-{{ ci.gh("github.event.pull_request.number || github.ref") }}
   cancel-in-progress: true
 
-{%- set jobs %}
-{%- for b in enabled_blocks %}
-{% include 'blocks/' ~ b ~ '/pr-jobs.yml.jinja' ignore missing %}
-{%- endfor %}
-{%- endset %}
-
 jobs:
-{{ jobs.strip('\n') }}
+  pr-title:
+    name: pr / title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      # The squash commit takes the PR title: a Conventional Commit with a known scope (A2.15).
+      - uses: {{ ci.uses.semantic_pr }}
+        env:
+          GITHUB_TOKEN: {{ ci.gh("github.token") }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+            release
+          scopes: |
+{%- for scope in (enabled_blocks + ["deps", "ci", "docs", "release"]) | unique %}
+            {{ scope }}
+{%- endfor %}
+          requireScope: false
+
+  dco:
+    name: pr / dco
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are exempt.
+      - uses: {{ ci.uses.github_script }}
+        with:
+          script: |
+            const commits = await github.paginate(github.rest.pulls.listCommits, {
+              ...context.repo, pull_number: context.payload.pull_request.number, per_page: 100,
+            });
+            const missing = commits.filter((item) => {
+              const login = item.author?.login ?? "";
+              if (login.endsWith("[bot]")) return false;
+              return !/^Signed-off-by: .+ <.+>$/m.test(item.commit.message);
+            });
+            for (const item of missing) {
+              core.error(`${item.sha.slice(0, 7)} has no Signed-off-by line: ${item.commit.message.split("\n")[0]}`);
+            }
+            if (missing.length) {
+              core.setFailed("Sign off every commit with `git commit -s` (see CONTRIBUTING.md), then force-push.");
+            }
+
+  protected-paths:
+    name: pr / protected paths
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      # Read the protected list from the base branch, so a PR cannot shrink it for itself.
+{{ ci.checkout(ref=ci.gh("github.event.pull_request.base.sha")) }}
+      - name: List protected paths this PR touches
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
+          HEAD_REPO: {{ ci.gh("github.event.pull_request.head.repo.full_name") }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' > changed.txt
+          python3 - <<'PY'
+          import fnmatch, json, os, tomllib
+          protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
+          changed = [line for line in open("changed.txt").read().splitlines() if line]
+          hits = sorted({path for path in changed for glob in protected if fnmatch.fnmatch(path, glob)})
+          meta = {
+              "number": int(os.environ["PR_NUMBER"]),
+              "same_repo": os.environ["HEAD_REPO"] == os.environ["GITHUB_REPOSITORY"],
+              "protected": hits,
+          }
+          json.dump(meta, open("pr-meta.json", "w"), indent=2)
+          for path in hits:
+              print(f"::notice file={path}::protected path: needs the owner's review (labelled needs-human)")
+          PY
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: pr-meta
+          path: pr-meta.json
+          retention-days: 14
+
+  ci:
+    name: ci
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      full: {{ ci.gh("github.event_name == 'merge_group' || contains(github.event.pull_request.labels.*.name, 'ci:full')") }}
 
   ci-ok:
     name: ci-ok
     if: always()
-    needs: {{ jobs | job_ids | tojson }}
+    needs: [pr-title, dco, protected-paths, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    permissions: {}
     steps:
       - name: Fail if any needed job failed or was cancelled
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')

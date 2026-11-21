@@ -1,0 +1,57 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# After each merge to main (A2.4, A2.5): the full stage set once, then the /dev/ docs.
+# A failure opens or updates the ci-failure issue; the next green run closes it.
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: main-{{ ci.gh("github.sha") }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: ci
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      full: true
+{%- set needs = ["ci"] %}
+{%- if 'docs' in enabled_blocks and pages %}
+{%- set needs = needs + ["docs-dev"] %}
+
+  docs-dev:
+    name: docs / deploy dev
+    needs: [ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: pages
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      # mike pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Deploy /dev/ to gh-pages
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run docs:deploy dev --push
+{%- endif %}
+
+{{ ci.failure_notice(needs) }}

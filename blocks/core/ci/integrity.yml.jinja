@@ -1,0 +1,18 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  core-derived:
+    name: core / derived files
+    if: {{ ci.when("core") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check

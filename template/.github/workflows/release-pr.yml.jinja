@@ -1,0 +1,40 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Release PR (A2.8): keeps one `release: vX.Y.Z` PR up to date from the Conventional
+# Commits since the last tag, and pushes the tag when that PR merges. Only this
+# workflow and release-manual.yml create `v*` tags, with the bots app token.
+#
+# Off until gitversioned ships `release-pr`: set the repository variable
+# RELEASE_PR_ENABLED=true to turn it on. Until then, release with release-manual.yml.
+name: release-pr
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-pr
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    name: release / pr
+    if: vars.RELEASE_PR_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
+      - run: mise run release:pr
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}

@@ -156,3 +156,59 @@ class TestGitHooks:
             check=False,
         )
         assert result.returncode == 0, _output(result)
+
+
+class TestRepoTasks:
+    """repo:apply plans every settings area offline; release tasks check their tags."""
+
+    @pytest.mark.smoke
+    def test_apply_dry_run(self, run: Runner) -> None:
+        """--dry-run prints the full settings plan without any network call."""
+        result = run("repo:apply", "--dry-run", GH_TOKEN="", GH_HOST="invalid.invalid")
+        assert result.returncode == 0, _output(result)
+        for area in ("general", "security", "actions", "environments", "rulesets"):
+            assert f"[{area}]" in result.stdout, area
+        assert "PATCH /repos/" in result.stdout
+        assert "call(s) planned" in result.stdout
+
+    @pytest.mark.sanity
+    def test_release_verify_needs_changelog(self, run: Runner) -> None:
+        """A version without a CHANGELOG.md section is refused, as is a bad tag."""
+        missing = run("release:verify", "v9.9.9")
+        assert missing.returncode != 0
+        assert 'no "## [9.9.9]" section' in _output(missing)
+        assert run("release:verify", "9.9").returncode != 0
+
+
+class TestDocsPreviews:
+    """PR previews land on and leave the local gh-pages branch."""
+
+    @pytest.mark.regression
+    def test_preview_and_prune(self, project: Path, run: Runner) -> None:
+        """docs:preview adds pr-<n>/ and docs:prune --pr removes it again."""
+        if not (project / ".mise/tasks/docs/preview").is_file():
+            pytest.skip("docs block is off for this example")
+        env = {
+            "GIT_AUTHOR_NAME": "e2e",
+            "GIT_AUTHOR_EMAIL": "e2e@example.com",
+            "GIT_COMMITTER_NAME": "e2e",
+            "GIT_COMMITTER_EMAIL": "e2e@example.com",
+        }
+        assert run("docs:preview", "7", **env).returncode == 0
+        tree = subprocess.run(
+            ["git", "ls-tree", "--name-only", "gh-pages"],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        assert "pr-7" in tree
+        assert run("docs:prune", "--pr", "7", **env).returncode == 0
+        tree = subprocess.run(
+            ["git", "ls-tree", "--name-only", "gh-pages"],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.split()
+        assert "pr-7" not in tree

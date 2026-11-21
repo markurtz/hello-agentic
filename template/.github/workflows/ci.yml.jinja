@@ -1,0 +1,66 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# The stage pipeline (A2.4), called by pr, main and nightly so every event runs the
+# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
+# only when its paths or the shared config changed, unless `full` is set.
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every block's jobs, whatever changed
+        type: boolean
+        default: false
+
+permissions: {}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      shared: {{ ci.gh("steps.filter.outputs.shared") }}
+{%- for b in enabled_blocks %}
+      {{ b }}: {{ ci.gh("steps.filter.outputs." ~ b) }}
+{%- endfor %}
+    steps:
+{{ ci.checkout() }}
+      - name: Detect changed blocks
+        id: filter
+        if: {{ ci.gh("!inputs.full") }}
+        uses: {{ ci.uses.paths_filter }}
+        with:
+          filters: .github/filters.yml
+{%- set ns = namespace(gate="changes", gates=[]) %}
+{%- for stage in ["quality", "functional", "integrity", "build", "e2e"] %}
+{%- set needs = ["changes"] if ns.gate == "changes" else ["changes", ns.gate] %}
+{%- set jobs %}
+{%- for b in enabled_blocks %}{% include 'blocks/' ~ b ~ '/ci/' ~ stage ~ '.yml.jinja' ignore missing %}{% endfor %}
+{%- endset %}
+{%- if jobs | trim %}
+
+  # ---------------------------------------------------------------- {{ stage }}
+{{ jobs.strip('\n') }}
+
+  stage-{{ stage }}:
+    name: stage / {{ stage }}
+    if: always()
+    needs: {{ (needs + (jobs | job_ids)) | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any {{ stage }} job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+{%- set ns.gate = "stage-" ~ stage %}
+{%- endif %}
+{%- endfor %}

@@ -251,7 +251,7 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     rows.append(("AGENT_ENGINE", "variable", "repository", "CI agent jobs", f"Set to claude, codex or copilot to change the default engine ({engine})", True))
     for provider, (secret, how) in ENGINE_SECRETS.items():
         if providers.get(provider):
-            rows.append((secret, "secret", "repository", f"CI agent jobs on the {provider} engine", how, provider != engine))
+            rows.append((secret, "secret", "agents", f"CI agent jobs on the {provider} engine", how, provider != engine))
     lines = [
         "<!--",
         LICENSE_TAG,
@@ -261,7 +261,7 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
         "",
         "# Secrets and Variables",
         "",
-        "Every secret and variable the workflows read. Set them under **Settings > Secrets and variables > Actions** (or on the named environment). `mise run repo:apply` reports which required ones are missing.",
+        "Every secret and variable the workflows read. Secrets live in an environment, never at repository level (A2.14): set them under **Settings > Environments > <name>**, and repository variables under **Settings > Secrets and variables > Actions**. `mise run repo:apply` creates the environments and reports which required entries are missing.",
         "",
         "| Name | Kind | Where | Required | Used by | How to create |",
         "| :--- | :--- | :---- | :------- | :------ | :------------ |",

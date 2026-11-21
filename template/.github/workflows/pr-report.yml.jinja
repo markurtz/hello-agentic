@@ -1,0 +1,100 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
+# PR report (A2.2): after each pr.yml run, labels the PR by path, labels protected-path
+# changes needs-human (A5.10) and upserts one report comment. It has a write token,
+# so it never checks out or runs PR code; pr-meta is data and is checked against the API.
+name: pr-report
+
+on:
+  # workflow_run runs with a write token on the default branch's workflow file. Safe
+  # here: no PR code is checked out or run, and PR artifacts are checked against the API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [pr]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  report:
+    name: pr / report
+    if: github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: pr-meta
+          run-id: {{ ci.gh("github.event.workflow_run.id") }}
+          github-token: {{ ci.gh("github.token") }}
+      - name: Check pr-meta against the API
+        id: meta
+        uses: {{ ci.uses.github_script }}
+        env:
+          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
+        with:
+          script: |
+            const fs = require("fs");
+            const meta = JSON.parse(fs.readFileSync("pr-meta.json", "utf8"));
+            const number = Number(meta.number);
+            if (!Number.isInteger(number) || number < 1) throw new Error("pr-meta has no valid PR number");
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: number });
+            if (pr.head.sha !== process.env.HEAD_SHA) {
+              core.notice(`PR #${number} has moved on from ${process.env.HEAD_SHA}; skipping this report`);
+              return;
+            }
+            const protectedPaths = (Array.isArray(meta.protected) ? meta.protected : []).map(String);
+            core.setOutput("number", String(number));
+            core.setOutput("same_repo", String(pr.head.repo?.full_name === `${context.repo.owner}/${context.repo.repo}`));
+            core.setOutput("protected", JSON.stringify(protectedPaths));
+      - name: Label by path
+        if: steps.meta.outputs.number
+        uses: {{ ci.uses.labeler }}
+        with:
+          pr-number: {{ ci.gh("steps.meta.outputs.number") }}
+      - name: Upsert the report comment
+        if: steps.meta.outputs.number
+        uses: {{ ci.uses.github_script }}
+        env:
+          PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
+          SAME_REPO: {{ ci.gh("steps.meta.outputs.same_repo") }}
+          PROTECTED: {{ ci.gh("steps.meta.outputs.protected") }}
+          CONCLUSION: {{ ci.gh("github.event.workflow_run.conclusion") }}
+          RUN_URL: {{ ci.gh("github.event.workflow_run.html_url") }}
+        with:
+          script: |-
+            const marker = "<!-- pr-report -->";
+            const issue_number = Number(process.env.PR_NUMBER);
+            const protectedPaths = JSON.parse(process.env.PROTECTED);
+            const lines = [marker, "### PR report", ""];
+            lines.push(`- **CI:** [${process.env.CONCLUSION}](${process.env.RUN_URL})`);
+{%- if 'docs' in enabled_blocks and pages %}
+            if (process.env.SAME_REPO === "true") {
+              lines.push(`- **Docs preview:** {{ links.docs }}/pr-${issue_number}/ (deployed by previews.yml)`);
+            } else {
+              lines.push(`- **Docs preview:** fork PRs get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
+            }
+{%- elif 'docs' in enabled_blocks %}
+            lines.push(`- **Docs:** the built site is the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
+{%- endif %}
+            lines.push("- **Coverage:** no block in this repo reports coverage yet.");
+            if (protectedPaths.length) {
+              await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ["needs-human"] });
+              lines.push("", "**Protected paths** (need the owner's review, A5.10):", "");
+              for (const path of protectedPaths) lines.push(`- \`${path.replace(/`/g, "")}\``);
+            }
+            const body = lines.join("\n");
+            const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number, per_page: 100 });
+            const mine = comments.find((item) => item.user?.type === "Bot" && item.body?.startsWith(marker));
+            if (mine) {
+              await github.rest.issues.updateComment({ ...context.repo, comment_id: mine.id, body });
+            } else {
+              await github.rest.issues.createComment({ ...context.repo, issue_number, body });
+            }

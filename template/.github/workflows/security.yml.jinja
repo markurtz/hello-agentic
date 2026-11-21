@@ -1,0 +1,70 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Security (A2.2): CodeQL for the workflows, OpenSSF Scorecard, and the core security
+# verb (zizmor online, gitleaks over the full history) on main and weekly.
+name: security
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-{{ ci.gh("github.ref") }}
+  cancel-in-progress: false
+
+jobs:
+  codeql:
+    name: security / codeql
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+      security-events: write
+    steps:
+{{ ci.checkout() }}
+      - uses: {{ ci.uses.codeql_init }}
+        with:
+          languages: actions
+      - uses: {{ ci.uses.codeql_analyze }}
+
+  scorecard:
+    name: security / scorecard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+      security-events: write
+    steps:
+{{ ci.checkout() }}
+      - uses: {{ ci.uses.scorecard }}
+        with:
+          results_file: scorecard.sarif
+          results_format: sarif
+          publish_results: true
+      - uses: {{ ci.uses.codeql_upload }}
+        with:
+          sarif_file: scorecard.sarif
+
+  scans:
+    name: core / security (full history)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+      - run: mise run core:security
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}

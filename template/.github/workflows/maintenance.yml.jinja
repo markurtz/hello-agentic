@@ -1,0 +1,207 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Maintenance automation (A2.17): Dependabot auto-merge, cleanup when a PR closes and
+# daily, stale issues and PRs, and the weekly mise bump and template update PRs.
+# Dispatch with a job name to run one job now.
+name: maintenance
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # daily: cleanup, stale
+    - cron: "30 5 * * 1" # weekly: mise bump, template update
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [cleanup, stale, mise-bump, template-update]
+
+permissions: {}
+
+jobs:
+  dependabot-automerge:
+    name: dependabot / auto-merge
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed'
+      && github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - id: meta
+        uses: {{ ci.uses.fetch_metadata }}
+      # Patch and minor updates to dev groups, actions and Docker digests land when ci-ok
+      # passes; runtime dependencies and every major update wait for the owner.
+      - name: Turn on auto-merge
+        if: >-
+          steps.meta.outputs.update-type != 'version-update:semver-major'
+          && (steps.meta.outputs.dependency-type == 'direct:development'
+          || steps.meta.outputs.package-ecosystem == 'github_actions'
+          || steps.meta.outputs.package-ecosystem == 'docker')
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          PR_URL: {{ ci.gh("github.event.pull_request.html_url") }}
+        run: gh pr merge --auto --squash "$PR_URL"
+
+  cleanup-pr:
+    name: cleanup / closed pr
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+{%- if 'docs' in enabled_blocks and pages %}
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+{%- endif %}
+    steps:
+      - name: Evict the PR's caches
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/pull/$PR_NUMBER/merge" --paginate \
+            --jq '.actions_caches[].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+          done
+{%- if 'docs' in enabled_blocks and pages %}
+      # docs:prune pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
+        with:
+          ref: {{ ci.gh("github.event.repository.default_branch") }}
+{{ ci.setup() }}
+      - name: Remove the PR's docs preview
+        env:
+          PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run docs:prune --pr "$PR_NUMBER" --push
+{%- endif %}
+
+  cleanup-daily:
+    name: cleanup / daily
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'cleanup'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      actions: write
+{%- if 'docs' in enabled_blocks and pages %}
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+{%- endif %}
+    steps:
+      - name: Evict caches of closed PRs
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number')
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches" --paginate --jq '.actions_caches[] | "\(.id) \(.ref)"' |
+            while read -r id ref; do
+              case "$ref" in
+                refs/pull/*/merge)
+                  number=${ref#refs/pull/}
+                  number=${number%/merge}
+                  if ! grep -qx "$number" <<<"$open"; then
+                    gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+                  fi
+                  ;;
+              esac
+            done
+{%- if 'docs' in enabled_blocks and pages %}
+      # docs:prune pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
+{{ ci.setup() }}
+      - name: Prune docs previews older than 30 days
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run docs:prune --days 30 --push
+{%- endif %}
+
+  stale:
+    name: stale
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'stale'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: {{ ci.uses.stale }}
+        with:
+          days-before-stale: 90
+          days-before-close: 14
+          stale-issue-label: stale
+          stale-pr-label: stale
+          stale-issue-message: >-
+            This issue has had no activity for 90 days and is marked stale. It closes in
+            14 days unless someone comments, or a maintainer adds the `pinned` label.
+          stale-pr-message: >-
+            This pull request has had no activity for 90 days and is marked stale. It
+            closes in 14 days unless someone pushes or comments, or a maintainer adds `pinned`.
+{%- set agent_labels = providers | select("in", ["claude", "codex", "copilot"]) | map("regex_replace", "^", "agent:") | list %}
+{%- set exempt = ["pinned", "type:security", "confirmed", "release:rc", "release:skip", "ci-failure", "settings-drift", "needs-human", "agent:ready", "agent:review"] + agent_labels %}
+          exempt-issue-labels: {{ exempt | join(",") }}
+          exempt-pr-labels: {{ exempt | join(",") }}
+          exempt-all-assignees: true
+          exempt-all-milestones: true
+
+  mise-bump:
+    name: mise / bump
+    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'mise-bump'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
+      - name: Bump the tool pins and open or update the PR
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+          BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
+        run: |
+          mise upgrade --bump
+          mise run repo:pr --branch mise/bump --label deps --auto-merge \
+            "deps(core): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
+
+  template-update:
+    name: template / update
+    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'template-update'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write', 'issues': 'write', 'workflows': 'write'}) }}
+      # Conflicts stay as inline markers and the PR is labelled needs-human (A2.17).
+      - name: Update from the template and open or update the PR
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+          BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
+        run: |-
+          mise run template:update
+          labels=(--label "type:chore")
+          if git grep -qE '^<{7} ' -- . ':!*.rej'; then labels+=(--label needs-human); fi
+          mise run repo:pr --branch copier/update "${labels[@]}" \
+            "chore(core): update from markurtz/template" \
+            "Weekly \`copier update\` from markurtz/template. Review the diff; resolve any inline conflict markers before merging."

@@ -1,0 +1,65 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Docs previews (A2.12): after a green pr.yml run on a same-repo PR, publishes the
+# built site at /pr-<n>/ on gh-pages. Fork PRs never get here; their site stays an
+# artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
+name: previews
+
+on:
+  # workflow_run runs with a write token on the default branch's workflow file. Safe
+  # here: no PR code is checked out or run, and PR artifacts are checked against the API.
+  workflow_run: # zizmor: ignore[dangerous-triggers]
+    workflows: [pr]
+    types: [completed]
+
+permissions: {}
+
+concurrency:
+  group: gh-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: docs / preview
+    if: >-
+      github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: write
+      pull-requests: read
+    steps:
+      # The default branch, never the PR: only the built site comes from the PR run.
+      # docs:preview pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
+        with:
+          ref: {{ ci.gh("github.event.repository.default_branch") }}
+{{ ci.setup() }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: "{site,pr-meta}"
+          path: {{ ci.gh("runner.temp") }}/pr
+          run-id: {{ ci.gh("github.event.workflow_run.id") }}
+          github-token: {{ ci.gh("github.token") }}
+      - name: Publish /pr-<n>/
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
+          PR_DIR: {{ ci.gh("runner.temp") }}/pr
+        run: |-
+          number=$(jq -r '.number' "$PR_DIR/pr-meta/pr-meta.json")
+          case "$number" in '' | *[!0-9]*) echo "::error::pr-meta has no valid PR number"; exit 1 ;; esac
+          head=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" --jq '.head.sha')
+          if [ "$head" != "$HEAD_SHA" ]; then
+            echo "::notice::PR #$number has moved on; a newer run publishes its preview"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run docs:preview --site "$PR_DIR/site" --push "$number"

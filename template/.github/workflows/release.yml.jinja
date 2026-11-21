@@ -1,0 +1,119 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Release (A2.8): verify, build, one owner approval in the `release` environment,
+# then a draft GitHub release with assets and attestations, published at the end
+# (works with immutable releases), and the versioned docs.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to release again, such as v1.2.0
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-{{ ci.gh("inputs.tag || github.ref_name") }}
+  cancel-in-progress: false
+
+env:
+  TAG: {{ ci.gh("inputs.tag || github.ref_name") }}
+
+jobs:
+  verify:
+    name: release / verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag || github.ref")) }}
+{{ ci.setup() }}
+      - run: mise run release:verify --tagged "$TAG"
+
+  build:
+    name: release / build
+    needs: [verify]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag || github.ref")) }}
+{{ ci.setup() }}
+      - run: mise run release:build "$TAG"
+      - uses: {{ ci.uses.attest }}
+        with:
+          subject-path: dist/*
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  approve:
+    name: release / approve
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    steps:
+      - run: echo "::notice::$TAG approved"
+
+  finish:
+    name: release / finish
+    needs: [approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+{%- if 'docs' in enabled_blocks and pages %}
+    environment: pages
+{%- endif %}
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+{%- if 'docs' in enabled_blocks and pages %}
+      # mike pushes the gh-pages branch, so this checkout keeps its credentials.
+      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
+        with:
+          fetch-depth: 0
+          ref: {{ ci.gh("inputs.tag || github.ref") }}
+{%- else %}
+{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag || github.ref")) }}
+{%- endif %}
+{{ ci.setup() }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: dist
+          path: dist/
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+        run: mise run release:publish "$TAG"
+{%- if 'docs' in enabled_blocks and pages %}
+      - name: Deploy the versioned docs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version="${TAG#v}"
+          case "$version" in
+            *-*) echo "::notice::$TAG is a pre-release; /latest/ docs stay where they are" ;;
+            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --push ;;
+          esac
+{%- endif %}
+
+{{ ci.failure_notice(["verify", "build", "approve", "finish"]) }}
