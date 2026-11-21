@@ -1,3 +1,19 @@
+# Copyright 2026 markurtz
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Unit tests for the block metadata extension (extensions/blocks.py)."""
+
 from __future__ import annotations
 
 from pathlib import Path
@@ -6,51 +22,123 @@ import pytest
 
 from extensions import blocks
 
-
-def test_every_block_loads() -> None:
-    meta = blocks.load_blocks()
-    assert {"core", "docs"} <= meta.keys()
-    for name, info in meta.items():
-        assert info["name"] == name
-        assert info["verbs"], f"{name} declares no verbs"
+pytestmark = pytest.mark.unit
 
 
-def test_order_puts_core_first_and_is_deterministic() -> None:
-    assert blocks.order_blocks(["docs"]) == ["core", "docs"]
-    assert blocks.order_blocks([]) == ["core"]
-    assert blocks.order_blocks(None) == ["core"]
+class TestLoadBlocks:
+    """Test suite for load_blocks."""
+
+    @pytest.mark.smoke
+    def test_loads_every_block(self) -> None:
+        """Every block folder loads with its name, kind and verbs."""
+        metadata = blocks.load_blocks()
+        assert {"core", "docs"} <= metadata.keys()
+        for name, info in metadata.items():
+            assert info["name"] == name
+            assert info["kind"] in blocks.KINDS
+            assert info["verbs"], f"{name} declares no verbs"
+
+    @pytest.mark.sanity
+    def test_defaults_missing_fields(self, tmp_path: Path) -> None:
+        """Optional list and table fields default to empty values."""
+        (tmp_path / "solo").mkdir()
+        (tmp_path / "solo" / "block.toml").write_text('name = "solo"\nkind = "lib"\n')
+        info = blocks.load_blocks.__wrapped__(tmp_path)["solo"]
+        assert info["requires"] == info["verbs"] == info["paths"] == []
+        assert info["swap"] == {}
+
+    @pytest.mark.sanity
+    def test_rejects_name_mismatch(self, tmp_path: Path) -> None:
+        """A block whose name differs from its folder is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text('name = "beta"\nkind = "core"\n')
+        with pytest.raises(blocks.BlockError, match="must match its folder"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+
+    @pytest.mark.sanity
+    def test_rejects_unknown_kind(self, tmp_path: Path) -> None:
+        """A block with an unknown kind is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "widget"\n'
+        )
+        with pytest.raises(blocks.BlockError, match="kind"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+
+    @pytest.mark.sanity
+    def test_rejects_unknown_requirement(self, tmp_path: Path) -> None:
+        """A block that requires a missing block is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\nrequires = ["missing"]\n'
+        )
+        with pytest.raises(blocks.BlockError, match="unknown blocks"):
+            blocks.load_blocks.__wrapped__(tmp_path)
 
 
-def test_unknown_block_rejected() -> None:
-    with pytest.raises(blocks.BlockError, match="unknown blocks: nope"):
-        blocks.order_blocks(["nope"])
+class TestOrderBlocks:
+    """Test suite for order_blocks."""
+
+    @pytest.mark.smoke
+    def test_core_first(self) -> None:
+        """core is always on and always first."""
+        assert blocks.order_blocks(["docs"]) == ["core", "docs"]
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("selected", [[], None, ()])
+    def test_empty_selection(self, selected: list[str] | None) -> None:
+        """An empty selection still enables core."""
+        assert blocks.order_blocks(selected) == ["core"]
+
+    @pytest.mark.sanity
+    def test_rejects_unknown(self) -> None:
+        """Unknown block names are rejected with their names."""
+        with pytest.raises(blocks.BlockError, match="unknown blocks: nope"):
+            blocks.order_blocks(["nope"])
+
+    @pytest.mark.regression
+    def test_deterministic(self) -> None:
+        """The same selection always gives the same order."""
+        assert blocks.order_blocks(["docs"]) == blocks.order_blocks(["docs", "docs"])
 
 
-def test_block_errors() -> None:
-    assert blocks.block_errors(["docs"], "general") == ""
-    assert "not available yet" in blocks.block_errors(["docs"], "polyglot")
+class TestBlockErrors:
+    """Test suite for block_errors."""
+
+    @pytest.mark.smoke
+    def test_legal_selection(self) -> None:
+        """A legal general selection has no errors."""
+        assert blocks.block_errors(["docs"], "general") == ""
+        assert blocks.block_errors([], "general") == ""
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("size", ["python", "polyglot"])
+    def test_unimplemented_size(self, size: str) -> None:
+        """Sizes from later phases are refused with a clear message."""
+        assert "not available yet" in blocks.block_errors(["docs"], size)
 
 
-def test_folder_resolution() -> None:
-    assert blocks.block_folder("core") == "."
-    assert blocks.block_folder("docs") == "docs"
+class TestBlockFolder:
+    """Test suite for block_folder."""
+
+    @pytest.mark.smoke
+    def test_resolves_folders(self) -> None:
+        """core renders at the root and docs in docs/."""
+        assert blocks.block_folder("core") == "."
+        assert blocks.block_folder("docs") == "docs"
+
+    @pytest.mark.sanity
+    def test_primary_sits_at_root(self) -> None:
+        """The primary block always resolves to the root."""
+        assert blocks.block_folder("docs", primary="docs") == "."
 
 
-def test_verb_blocks() -> None:
-    assert blocks.verb_blocks(["docs"], "lint") == ["core"]
-    assert blocks.verb_blocks(["docs"], "build") == ["docs"]
-    assert blocks.verb_blocks(["docs"], "types") == []
+class TestVerbBlocks:
+    """Test suite for verb_blocks."""
 
-
-def test_bad_block_toml(tmp_path: Path) -> None:
-    (tmp_path / "x").mkdir()
-    (tmp_path / "x" / "block.toml").write_text('name = "y"\nkind = "core"\n')
-    with pytest.raises(blocks.BlockError, match="must match its folder"):
-        blocks.load_blocks.__wrapped__(tmp_path)
-
-
-def test_missing_requirement(tmp_path: Path) -> None:
-    (tmp_path / "a").mkdir()
-    (tmp_path / "a" / "block.toml").write_text('name = "a"\nkind = "lib"\nrequires = ["zzz"]\n')
-    with pytest.raises(blocks.BlockError, match="unknown blocks"):
-        blocks.load_blocks.__wrapped__(tmp_path)
+    @pytest.mark.smoke
+    def test_owners_per_verb(self) -> None:
+        """Only blocks that declare a verb own it."""
+        assert blocks.verb_blocks(["docs"], "lint") == ["core"]
+        assert blocks.verb_blocks(["docs"], "build") == ["docs"]
+        assert blocks.verb_blocks(["docs"], "types") == []

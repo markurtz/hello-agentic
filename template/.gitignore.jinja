@@ -1,0 +1,9 @@
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Sections below come from the enabled blocks. Add repo-specific patterns at the
+# end, below the generated section; `mise run repo:gen` only rewrites that section.
+{% for name in enabled_blocks %}
+{% include 'blocks/' ~ name ~ '/gitignore.jinja' ignore missing %}
+{%- endfor %}
+
+# >>> repo:gen >>>
+# <<< repo:gen <<<

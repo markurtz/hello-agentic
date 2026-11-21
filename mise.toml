@@ -1,27 +1,62 @@
-# The generator's own verbs. Same names as a rendered Python-size repo (A1.2).
-# Tool pins live in .config/mise/conf.d/ (A4.9); this file holds settings, env and tasks only.
-min_version = "2026.11.0"
+# Copyright 2026 markurtz
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
 
-[settings]
-experimental = true
+# ==============================================================================
+# mise: the generator's verbs
+# ==============================================================================
+# Same verb names as a rendered Python-size repo (A1.2). Tool pins live in
+# .config/mise/conf.d/ (A4.9); this file holds settings, env and tasks only.
+
+min_version = "2026.11.0"
 
 [env]
 _.python.venv = { path = ".venv", create = true }
+# Skip registry name checks in renders made by tasks and tests.
+TEMPLATE_OFFLINE = "1"
+# Swap for ty (A1.14): set to "mypy" after uncommenting mypy in the lint group.
+PYTHON_TYPES = "ty"
+
+
+# ==============================================================================
+# Setup
+# ==============================================================================
 
 [tasks.setup]
 description = "Install tools, dependencies and git hooks. Never prompts"
-run = ["uv sync --locked", "prek install --config .config/prek.toml --overwrite"]
+run = [
+  "mise install --quiet",
+  "uv sync --locked",
+  "prek install --config .config/prek.toml --overwrite",
+]
+
+
+# ==============================================================================
+# Quality
+# ==============================================================================
 
 [tasks.format]
-description = "Rewrite files (pass --check to only report)"
+description = "Rewrite files (--check only reports)"
 usage = 'flag "--check" help="Only report files that would change"'
 run = """
 if [ "${usage_check:-false}" = "true" ]; then
-  uv run ruff format --check . && uv run ruff check --select I .
+  uv run ruff format --check .
+  uv run ruff check --select I .
   rumdl fmt --check --config .config/rumdl.toml .
   taplo fmt --check --config .config/taplo.toml
 else
-  uv run ruff format . && uv run ruff check --select I --fix .
+  uv run ruff format .
+  uv run ruff check --select I --fix .
   rumdl fmt --config .config/rumdl.toml .
   taplo fmt --config .config/taplo.toml
 fi
@@ -37,26 +72,62 @@ run = [
 ]
 
 [tasks.types]
-description = "Type checking with ty"
-run = "uv run ty check"
+description = "Type checking (ty; PYTHON_TYPES=mypy swaps it)"
+run = """
+if [ "$PYTHON_TYPES" = "mypy" ]; then uv run mypy src extensions tests; else uv run ty check; fi
+"""
+
+[tasks.security]
+description = "Security lint rules"
+run = "uv run ruff check --select S ."
+
+
+# ==============================================================================
+# Tests
+# ==============================================================================
 
 [tasks.test-unit]
-description = "Unit tests for extensions and helpers"
+description = "Unit tests for extensions and tooling"
 run = "uv run pytest tests/unit"
 
-[tasks.test-render]
-description = "Render the showcases and run their checks"
-run = "uv run pytest -m render tests/render"
+[tasks.test-int]
+description = "Render every example and check the rendered trees"
+run = "uv run pytest tests/integration"
 
-[tasks.test-update]
-description = "copier update tests from the last tag to HEAD"
-run = "uv run pytest -m update tests/update"
+[tasks.test-e2e]
+description = "Render every example and run each render's own setup and check"
+run = "uv run pytest tests/e2e"
+
+[tasks.cov]
+description = "Unit and integration tests with branch coverage (Markdown and lcov)"
+run = [
+  "mkdir -p coverage",
+  "uv run pytest tests/unit tests/integration --cov --cov-report=term --cov-report=lcov:coverage/coverage.lcov --cov-report=markdown:coverage/coverage.md",
+]
 
 [tasks.check]
 description = "Format check, lint, types and unit tests"
 depends = ["format --check", "lint", "types", "test-unit"]
 
-[tasks."render"]
-description = "Render a showcase into .renders/<name> from the working tree"
-usage = 'arg "<showcase>" default="general"'
-run = "uv run template-tools render ${usage_showcase}"
+
+# ==============================================================================
+# Docs
+# ==============================================================================
+
+[tasks."docs:build"]
+description = "Build the generator's docs site into site/"
+run = "uv run zensical build --clean"
+
+[tasks."docs:serve"]
+description = "Serve the docs site locally with live reload"
+run = "uv run zensical serve"
+
+
+# ==============================================================================
+# Generator
+# ==============================================================================
+
+[tasks.render]
+description = "Render an example into .renders/<example> from the working tree"
+usage = 'arg "<example>" default="general" help="Example under examples/"'
+run = "uv run template-tools render ${usage_example}"

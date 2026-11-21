@@ -1,4 +1,33 @@
-"""Name derivation and availability warnings (A4.5)."""
+# Copyright 2026 markurtz
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Name derivation, validation and registry availability warnings (A4.5).
+
+The ``slug``, ``package_name`` and ``npm_scope`` questions derive their defaults
+and run their validators through these helpers. Availability checks look the
+derived names up on PyPI, crates.io and npm and only ever warn: they are skipped
+when offline, on any network error, or when ``TEMPLATE_OFFLINE`` is set.
+
+Example:
+    .. code-block:: python
+
+        from extensions.names import package_name, slugify
+
+        assert slugify("Text Stats!") == "text-stats"
+        assert package_name("text-stats") == "text_stats"
+"""
 
 from __future__ import annotations
 
@@ -6,98 +35,188 @@ import os
 import re
 import urllib.error
 import urllib.request
-from typing import Any
+from typing import Annotated, Any
 
 from jinja2.ext import Extension
 
-SLUG_RE = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
-PACKAGE_RE = re.compile(r"^[a-z_][a-z0-9_]*$")
-NPM_SCOPE_RE = re.compile(r"^@[a-z0-9][a-z0-9._~-]*$")
-TIMEOUT_SECONDS = 3
+__all__ = [
+    "NPM_SCOPE_PATTERN",
+    "PACKAGE_PATTERN",
+    "REGISTRY_URLS",
+    "SLUG_PATTERN",
+    "TIMEOUT_SECONDS",
+    "NamesExtension",
+    "crate_name",
+    "name_warnings",
+    "npm_name",
+    "npm_scope_error",
+    "package_error",
+    "package_name",
+    "slug_error",
+    "slugify",
+]
+
+SLUG_PATTERN: Annotated[
+    re.Pattern[str],
+    "Repo slug: lowercase words of letters and digits joined by single hyphens.",
+] = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+PACKAGE_PATTERN: Annotated[
+    re.Pattern[str],
+    "Python import name: lowercase letters, digits and underscores.",
+] = re.compile(r"^[a-z_][a-z0-9_]*$")
+NPM_SCOPE_PATTERN: Annotated[
+    re.Pattern[str],
+    "npm scope such as @owner.",
+] = re.compile(r"^@[a-z0-9][a-z0-9._~-]*$")
+REGISTRY_URLS: Annotated[
+    dict[str, str],
+    "Lookup URL per registry; a 200 response means the name is taken.",
+] = {
+    "pypi": "https://pypi.org/pypi/{name}/json",
+    "crates": "https://crates.io/api/v1/crates/{name}",
+    "npm": "https://registry.npmjs.org/{name}",
+}
+TIMEOUT_SECONDS: Annotated[
+    float,
+    "Per-request timeout for availability checks, kept short so renders stay fast.",
+] = 3.0
+
+
+class NamesExtension(Extension):
+    """
+    Add the name helpers as Jinja filters and globals.
+
+    Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
+    Globals: ``slug_error``, ``package_error``, ``npm_scope_error`` and
+    ``name_warnings``.
+    """
+
+    def __init__(self, environment: Any) -> None:
+        super().__init__(environment)
+        environment.filters.update(
+            crate_name=crate_name,
+            npm_name=npm_name,
+            package_name=package_name,
+            slugify=slugify,
+        )
+        environment.globals.update(
+            name_warnings=name_warnings,
+            npm_scope_error=npm_scope_error,
+            package_error=package_error,
+            slug_error=slug_error,
+        )
 
 
 def slugify(text: str) -> str:
-    """``My Project!`` -> ``my-project``."""
+    """
+    Turn free text into a repo slug.
+
+    :param text: Any text, such as the project name.
+    :returns: Lowercase words joined by hyphens, with leading digits removed.
+    """
     slug = re.sub(r"[^a-z0-9]+", "-", str(text).lower()).strip("-")
     return re.sub(r"^[0-9-]+", "", slug)
 
 
 def package_name(slug: str) -> str:
-    """Python import name: ``my-project`` -> ``my_project``."""
+    """
+    Derive the Python import name from a slug.
+
+    :param slug: Repo slug or free text.
+    :returns: The slug with hyphens replaced by underscores.
+    """
     return slugify(slug).replace("-", "_")
 
 
 def crate_name(slug: str) -> str:
+    """
+    Derive the crates.io name from a slug.
+
+    :param slug: Repo slug or free text.
+    :returns: The normalized slug; crates.io accepts hyphens.
+    """
     return slugify(slug)
 
 
 def npm_name(slug: str, scope: str) -> str:
+    """
+    Derive a scoped npm package name.
+
+    :param slug: Repo slug or free text.
+    :param scope: npm scope, such as ``@markurtz``.
+    :returns: ``<scope>/<slug>``.
+    """
     return f"{scope}/{slugify(slug)}"
 
 
 def slug_error(value: str) -> str:
-    if SLUG_RE.match(str(value)):
+    """
+    Validate a slug answer.
+
+    :param value: The answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    if SLUG_PATTERN.match(str(value)):
         return ""
     return "use lowercase letters, digits and single hyphens, starting with a letter"
 
 
 def package_error(value: str) -> str:
-    if PACKAGE_RE.match(str(value)):
+    """
+    Validate a Python package name answer.
+
+    :param value: The answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    if PACKAGE_PATTERN.match(str(value)):
         return ""
     return "use a valid Python import name: lowercase letters, digits and underscores"
 
 
 def npm_scope_error(value: str) -> str:
-    if NPM_SCOPE_RE.match(str(value)):
+    """
+    Validate an npm scope answer.
+
+    :param value: The answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    if NPM_SCOPE_PATTERN.match(str(value)):
         return ""
     return "use an npm scope such as @owner"
 
 
-REGISTRY_URLS = {
-    "pypi": "https://pypi.org/pypi/{name}/json",
-    "crates": "https://crates.io/api/v1/crates/{name}",
-    "npm": "https://registry.npmjs.org/{name}",
-}
-
-
-def _taken(url: str) -> bool | None:
-    request = urllib.request.Request(url, headers={"User-Agent": "template-name-check"})  # noqa: S310
-    try:
-        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS):  # noqa: S310
-            return True
-    except urllib.error.HTTPError as err:
-        return False if err.code == 404 else None
-    except (urllib.error.URLError, TimeoutError, OSError):
-        return None
-
-
 def name_warnings(names: dict[str, str]) -> list[str]:
-    """Warn about registry names already taken. Never fatal; skipped when offline.
+    """
+    Warn about registry names that are already taken. Never fatal.
 
-    Set ``TEMPLATE_OFFLINE=1`` to skip the network entirely.
+    :param names: Name to check per registry key (``pypi``, ``crates``, ``npm``).
+    :returns: One message per taken name; empty when offline, on any network
+        error, or when ``TEMPLATE_OFFLINE`` is set.
     """
     if os.environ.get("TEMPLATE_OFFLINE"):
         return []
     warnings: list[str] = []
     for registry, name in names.items():
         url = REGISTRY_URLS.get(registry)
-        if url and _taken(url.format(name=name)):
+        if url and _is_taken(url.format(name=name)):
             warnings.append(f"{registry}: {name} is already taken")
     return warnings
 
 
-class NamesExtension(Extension):
-    def __init__(self, environment: Any) -> None:
-        super().__init__(environment)
-        environment.filters.update(
-            slugify=slugify,
-            package_name=package_name,
-            crate_name=crate_name,
-            npm_name=npm_name,
-        )
-        environment.globals.update(
-            slug_error=slug_error,
-            package_error=package_error,
-            npm_scope_error=npm_scope_error,
-            name_warnings=name_warnings,
-        )
+def _is_taken(url: str) -> bool | None:
+    """
+    Look a name up on a registry.
+
+    :param url: The registry lookup URL for one name.
+    :returns: ``True`` if taken, ``False`` if free, ``None`` if unknown.
+    """
+    request = urllib.request.Request(  # noqa: S310 - fixed https registry URLs only
+        url, headers={"User-Agent": "template-name-check"}
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=TIMEOUT_SECONDS):  # noqa: S310
+            return True
+    except urllib.error.HTTPError as error:
+        return False if error.code == 404 else None  # noqa: PLR2004 - HTTP Not Found
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return None

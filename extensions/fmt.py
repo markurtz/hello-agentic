@@ -1,4 +1,30 @@
-"""Formatting helpers that keep included fragments valid TOML and YAML (A4.5)."""
+# Copyright 2026 markurtz
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""
+Formatting helpers that keep included fragments valid TOML and YAML (A4.5).
+
+Shared files are thin shells that include one fragment per enabled block, so
+indentation and value quoting must be exact. These filters do that work in one
+place instead of in every template.
+
+Example:
+    .. code-block:: jinja
+
+        needs: {{ jobs | job_ids | tojson }}
+        requires = {{ block.requires | toml_value }}
+"""
 
 from __future__ import annotations
 
@@ -7,20 +33,50 @@ from typing import Any
 
 from jinja2.ext import Extension
 
+__all__ = ["FmtExtension", "indent_block", "job_ids", "toml_value", "yaml_list"]
+
+
+class FmtExtension(Extension):
+    """Add indent_block, toml_value, yaml_list and job_ids as Jinja filters."""
+
+    def __init__(self, environment: Any) -> None:
+        super().__init__(environment)
+        environment.filters.update(
+            indent_block=indent_block,
+            job_ids=job_ids,
+            toml_value=toml_value,
+            yaml_list=yaml_list,
+        )
+
 
 def indent_block(text: str, width: int = 2, *, first: bool = True) -> str:
-    """Indent every non-empty line by ``width`` spaces; blank lines stay empty."""
+    """
+    Indent every non-empty line; blank lines stay empty.
+
+    Unlike Jinja's ``indent``, blank lines never gain trailing spaces, which
+    keeps yamllint and editorconfig checks clean.
+
+    :param text: The fragment to indent.
+    :param width: Spaces to add.
+    :param first: Indent the first line too.
+    :returns: The indented fragment without leading or trailing blank lines.
+    """
     pad = " " * width
     lines = str(text).strip("\n").split("\n")
-    out = [
-        (pad + line if line.strip() and (first or i) else line.rstrip())
-        for i, line in enumerate(lines)
-    ]
-    return "\n".join(out)
+    return "\n".join(
+        pad + line if line.strip() and (first or index) else line.rstrip()
+        for index, line in enumerate(lines)
+    )
 
 
 def toml_value(value: Any) -> str:
-    """Render a Python value as a TOML inline value."""
+    """
+    Render a Python value as a TOML inline value.
+
+    :param value: A bool, number, string, list, tuple or dict of those.
+    :returns: The TOML text for the value.
+    :raises TypeError: For any other type.
+    """
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, int | float):
@@ -28,36 +84,47 @@ def toml_value(value: Any) -> str:
     if isinstance(value, str):
         return json.dumps(value)
     if isinstance(value, list | tuple):
-        return "[" + ", ".join(toml_value(v) for v in value) + "]"
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
     if isinstance(value, dict):
-        return "{ " + ", ".join(f"{k} = {toml_value(v)}" for k, v in value.items()) + " }"
-    msg = f"cannot render {type(value).__name__} as TOML"
-    raise TypeError(msg)
+        pairs = ", ".join(f"{key} = {toml_value(item)}" for key, item in value.items())
+        return "{ " + pairs + " }"
+    raise TypeError(f"cannot render {type(value).__name__} as TOML")
 
 
 def yaml_list(values: list[Any] | tuple[Any, ...], width: int = 0) -> str:
-    """Render a block-style YAML list of JSON scalars, indented by ``width``."""
+    """
+    Render a block-style YAML list of scalars.
+
+    :param values: Scalars to list; each is JSON-quoted, which YAML accepts.
+    :param width: Spaces before each dash.
+    :returns: The YAML list, or ``[]`` when empty.
+    """
     pad = " " * width
     if not values:
         return pad + "[]"
-    return "\n".join(f"{pad}- {json.dumps(v)}" for v in values)
+    return "\n".join(f"{pad}- {json.dumps(item)}" for item in values)
 
 
 def job_ids(text: str, width: int = 2) -> list[str]:
-    """Job ids in a rendered ``jobs:`` fragment: keys indented by exactly ``width`` spaces."""
+    """
+    List the job ids in a rendered ``jobs:`` fragment.
+
+    Workflow shells use this to build ``ci-ok``'s ``needs`` list from whatever
+    jobs the enabled blocks contributed, so no list is maintained by hand.
+
+    :param text: The rendered fragment.
+    :param width: Indentation of job keys.
+    :returns: Keys indented by exactly ``width`` spaces, in order.
+    """
     pad = " " * width
-    ids = []
+    found: list[str] = []
     for line in str(text).splitlines():
-        if line.startswith(pad) and not line.startswith(pad + " ") and line.rstrip().endswith(":"):
+        if (
+            line.startswith(pad)
+            and not line.startswith(pad + " ")
+            and line.rstrip().endswith(":")
+        ):
             key = line.strip()[:-1]
             if key and not key.startswith("#"):
-                ids.append(key)
-    return ids
-
-
-class FmtExtension(Extension):
-    def __init__(self, environment: Any) -> None:
-        super().__init__(environment)
-        environment.filters.update(
-            indent_block=indent_block, toml_value=toml_value, yaml_list=yaml_list, job_ids=job_ids
-        )
+                found.append(key)
+    return found
