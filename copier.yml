@@ -1,0 +1,260 @@
+# markurtz/template: questions, validators and composition settings (A4.2).
+# Every question has a default: `copier copy --trust --defaults --data project_name=x <dir>` works.
+
+_min_copier_version: "9.19"
+_subdirectory: template
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+_jinja_extensions:
+  - copier_template_extensions.TemplateExtensionLoader
+  - extensions/blocks.py:BlocksExtension
+  - extensions/names.py:NamesExtension
+  - extensions/versions.py:VersionsExtension
+  - extensions/fmt.py:FmtExtension
+_skip_if_exists:
+  # Tool pins are written once; each repo's weekly `mise upgrade --bump` owns them (A4.9).
+  - ".config/mise/conf.d/*.toml"
+_exclude:
+  - "copier.yml"
+  - "~*"
+  - "*.py[co]"
+  - "__pycache__"
+  - ".DS_Store"
+_migrations: []
+_tasks:
+  - command: "git init --quiet --initial-branch=main"
+    when: "{{ _copier_operation == 'copy' }}"
+  - command: >-
+      if command -v mise >/dev/null 2>&1; then
+      mise trust --quiet . && mise run --quiet gen;
+      else echo 'mise not found: run `mise run gen` after installing mise (https://mise.jdx.dev)';
+      fi
+    when: "{{ _copier_operation == 'copy' }}"
+_message_after_copy: |
+  Rendered {{ project_name }} ({{ size }} size) with blocks: {{ blocks | enabled_blocks | join(', ') }}.
+
+  Next steps:
+    cd {{ _copier_conf.dst_path }}
+    mise run setup
+    mise run check
+  {%- set taken = name_warnings({'pypi': slug}) if size != 'general' else [] %}
+  {%- for w in taken %}
+  Warning: {{ w }}
+  {%- endfor %}
+
+# ---------------------------------------------------------------- Identity
+project_name:
+  type: str
+  help: Project name, shown in docs and the README
+  validator: "{% if not project_name | trim %}project_name is required{% endif %}"
+  default: ""
+
+slug:
+  type: str
+  help: Repo and package slug
+  default: "{{ project_name | slugify }}"
+  validator: "{{ slug_error(slug) }}"
+
+package_name:
+  type: str
+  help: Python import name
+  default: "{{ slug | package_name }}"
+  validator: "{{ package_error(package_name) }}"
+  when: "{{ size != 'general' }}"
+
+description:
+  type: str
+  help: One-line description
+  default: "{{ project_name }}"
+
+owner:
+  type: str
+  help: GitHub owner (user or organization)
+  default: markurtz
+
+author_name:
+  type: str
+  help: Author name for metadata and CITATION.cff
+  default: Mark Kurtz
+
+author_email:
+  type: str
+  help: Author email (leave empty to omit it from metadata)
+  default: ""
+
+license_holder:
+  type: str
+  help: Copyright holder for LICENSE and NOTICE
+  default: "{{ author_name }}"
+
+year:
+  type: int
+  help: Copyright year
+  default: "{{ current_year() }}"
+  when: false
+
+npm_scope:
+  type: str
+  help: npm scope for published packages
+  default: "@{{ owner }}"
+  validator: "{{ npm_scope_error(npm_scope) }}"
+  when: "{{ 'wasm' in blocks or 'contract' in blocks or 'web' in blocks }}"
+
+# ---------------------------------------------------------------- Shape
+size:
+  type: str
+  help: Repo size (A3.10)
+  choices:
+    general: general
+    python: python
+    polyglot: polyglot
+  # TODO(phase 2): default becomes python once the python block lands.
+  default: general
+
+primary:
+  type: str
+  help: Block at the repo root
+  choices:
+    python: python
+    rust: rust
+    web: web
+  default: python
+  when: "{{ size == 'polyglot' }}"
+
+blocks:
+  type: str
+  help: Blocks to turn on (core is always on)
+  multiselect: true
+  choices: "{{ size_choices(size) | tojson }}"
+  default: "{{ size_defaults(size) | tojson }}"
+  validator: "{{ block_errors(blocks, size) }}"
+
+# ---------------------------------------------------------------- Block options
+web_framework:
+  type: str
+  help: Web framework
+  choices: [next, astro]
+  default: next
+  when: "{{ 'web' in blocks }}"
+
+rust_cli:
+  type: bool
+  help: Ship a Rust CLI crate
+  default: true
+  when: "{{ 'rust' in blocks }}"
+
+benchmarks:
+  type: bool
+  help: Add criterion benchmarks
+  default: false
+  when: "{{ 'rust' in blocks }}"
+
+fuzzing:
+  type: bool
+  help: Add fuzz targets and hypothesis property tests
+  default: false
+  when: "{{ 'rust' in blocks or 'python' in blocks }}"
+
+db_engine:
+  type: str
+  help: Database engine (SQLite is used in unit tests)
+  choices: [postgres]
+  default: postgres
+  when: "{{ 'db' in blocks }}"
+
+python_versions:
+  type: str
+  help: Supported Python versions
+  multiselect: true
+  choices: "{{ PYTHON_VERSIONS | tojson }}"
+  default: "{{ PYTHON_VERSIONS | tojson }}"
+  when: "{{ 'python' in blocks or size != 'general' }}"
+
+node_lts:
+  type: str
+  help: Node LTS lines (apps run on the first)
+  multiselect: true
+  choices: "{{ NODE_LTS | tojson }}"
+  default: "{{ NODE_LTS | tojson }}"
+  when: "{{ 'web' in blocks or 'wasm' in blocks }}"
+
+# ---------------------------------------------------------------- Release
+registries:
+  type: str
+  help: Registries to publish to
+  multiselect: true
+  choices:
+    PyPI:
+      value: pypi
+      validator: "{% if 'python' not in blocks and size == 'general' %}needs a Python package{% endif %}"
+    crates.io:
+      value: crates
+      validator: "{% if 'rust' not in blocks %}needs the rust block{% endif %}"
+    npm:
+      value: npm
+      validator: "{% if 'wasm' not in blocks and 'contract' not in blocks %}needs an npm package{% endif %}"
+    GHCR:
+      value: ghcr
+      validator: "{% if 'oci' not in blocks %}needs the oci block{% endif %}"
+  default: "[]"
+  when: "{{ size != 'general' or 'oci' in blocks }}"
+
+desktop_signing:
+  type: bool
+  help: Sign desktop bundles when secrets exist
+  default: true
+  when: "{{ 'desktop' in blocks }}"
+
+pages:
+  type: bool
+  help: Publish docs to GitHub Pages
+  default: true
+  when: "{{ 'docs' in blocks }}"
+
+github_discussions:
+  type: bool
+  help: Turn on GitHub Discussions
+  default: false
+
+# ---------------------------------------------------------------- Agents (A5.1)
+providers:
+  type: str
+  help: Agent providers to generate files for
+  multiselect: true
+  choices:
+    Claude: claude
+    Codex: codex
+    Copilot: copilot
+    Cursor: cursor
+    Gemini (local only): gemini
+  default: '["claude", "codex", "copilot", "cursor", "gemini"]'
+
+agent_engine:
+  type: str
+  help: Default engine for CI agent jobs
+  choices: [claude, codex, copilot]
+  default: claude
+
+agent_intake:
+  type: str
+  help: Work intake channels
+  multiselect: true
+  choices:
+    Local sessions: local
+    Agent-task issue form: form
+    Mentions in issues and PRs: mention
+    agent:ready label: label
+    CI failure issues: ci_failure
+    Bot PRs (Dependabot, copier): bot_prs
+    Issue triage: triage
+    Weekly health report: health_report
+  default: '["local", "form", "mention", "label"]'
+
+agent_review:
+  type: str
+  help: When agents review PRs
+  choices:
+    On request: on-request
+    Every PR: always
+    Never: never
+  default: on-request

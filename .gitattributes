@@ -1,0 +1,4 @@
+* text=auto eol=lf
+uv.lock linguist-generated=true
+tests/snapshots/** linguist-generated=true -diff
+*.jinja linguist-language=Jinja

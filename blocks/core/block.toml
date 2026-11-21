@@ -1,0 +1,20 @@
+name = "core"
+description = "Community and policy files, repo tooling, workflows and the derived-file tasks"
+kind = "core"
+folder = "."
+requires = []
+ecosystems = ["github-actions"]
+verbs = ["setup", "hooks", "format", "lint", "security", "test-int"]
+paths = [
+  ".github/**",
+  ".config/**",
+  ".mise/tasks/core/**",
+  ".mise/tasks/agents/**",
+  ".mise/tasks/repo/**",
+  ".mise/tasks/release/**",
+  ".mise/tasks/template/**",
+  "mise.toml",
+  "*.md",
+]
+owners = "@{owner}"
+swap = { prek = "pre-commit", rumdl = "mdformat" }

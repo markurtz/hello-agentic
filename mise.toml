@@ -1,0 +1,62 @@
+# The generator's own verbs. Same names as a rendered Python-size repo (A1.2).
+# Tool pins live in .config/mise/conf.d/ (A4.9); this file holds settings, env and tasks only.
+min_version = "2026.11.0"
+
+[settings]
+experimental = true
+
+[env]
+_.python.venv = { path = ".venv", create = true }
+
+[tasks.setup]
+description = "Install tools, dependencies and git hooks. Never prompts"
+run = ["uv sync --locked", "prek install --config .config/prek.toml --overwrite"]
+
+[tasks.format]
+description = "Rewrite files (pass --check to only report)"
+usage = 'flag "--check" help="Only report files that would change"'
+run = """
+if [ "${usage_check:-false}" = "true" ]; then
+  uv run ruff format --check . && uv run ruff check --select I .
+  rumdl fmt --check --config .config/rumdl.toml .
+  taplo fmt --check --config .config/taplo.toml
+else
+  uv run ruff format . && uv run ruff check --select I --fix .
+  rumdl fmt --config .config/rumdl.toml .
+  taplo fmt --config .config/taplo.toml
+fi
+"""
+
+[tasks.lint]
+description = "Static checks that do not need types"
+run = [
+  "uv run ruff check .",
+  "rumdl check --config .config/rumdl.toml .",
+  "taplo lint --config .config/taplo.toml",
+  "typos --config .config/typos.toml",
+]
+
+[tasks.types]
+description = "Type checking with ty"
+run = "uv run ty check"
+
+[tasks.test-unit]
+description = "Unit tests for extensions and helpers"
+run = "uv run pytest tests/unit"
+
+[tasks.test-render]
+description = "Render the showcases and run their checks"
+run = "uv run pytest -m render tests/render"
+
+[tasks.test-update]
+description = "copier update tests from the last tag to HEAD"
+run = "uv run pytest -m update tests/update"
+
+[tasks.check]
+description = "Format check, lint, types and unit tests"
+depends = ["format --check", "lint", "types", "test-unit"]
+
+[tasks."render"]
+description = "Render a showcase into .renders/<name> from the working tree"
+usage = 'arg "<showcase>" default="general"'
+run = "uv run template-tools render ${usage_showcase}"

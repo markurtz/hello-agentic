@@ -1,0 +1,10 @@
+name = "docs"
+description = "Zensical documentation site published to GitHub Pages"
+kind = "site"
+folder = "docs"
+requires = ["core"]
+ecosystems = []
+verbs = ["build", "serve", "deploy"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+owners = "@{owner}"
+swap = { zensical = "mkdocs" }

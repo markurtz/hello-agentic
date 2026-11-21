@@ -1,0 +1,79 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "template-tools"
+version = "0.1.0"
+description = "Tooling and Jinja extensions for the markurtz/template copier generator."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Mark Kurtz" }]
+requires-python = ">=3.11"
+classifiers = [
+  "Private :: Do Not Upload",
+  "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+  "Programming Language :: Python :: 3.15",
+]
+dependencies = ["copier>=9.19", "copier-template-extensions>=0.3.4", "jinja2>=3.1", "pyyaml>=6"]
+
+[project.scripts]
+template-tools = "template_tools.__main__:main"
+
+[dependency-groups]
+test = ["pytest>=9", "pytest-xdist>=3.8", "pytest-cov>=7"]
+lint = ["ruff>=0.17", "ty>=0.0.107"]
+dev = [{ include-group = "test" }, { include-group = "lint" }]
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/template_tools", "extensions"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-n auto --strict-markers"
+markers = [
+  "unit: fast tests of extensions and helpers",
+  "render: renders the template and runs checks inside the render",
+  "update: copier update tests between versions",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["template", "blocks", "tests/snapshots"]
+
+[tool.ruff.lint]
+select = [
+  "E",
+  "W",
+  "F",
+  "I",
+  "B",
+  "UP",
+  "SIM",
+  "RUF",
+  "PL",
+  "PT",
+  "S",
+  "N",
+  "C4",
+  "PTH",
+  "TRY",
+  "ERA",
+]
+ignore = ["PLR2004", "TRY003", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR0913"]
+
+[tool.ty.src]
+include = ["src", "extensions", "tests"]
+exclude = ["tests/snapshots"]

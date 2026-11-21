@@ -1,0 +1,11 @@
+# Tool pins for the generator itself. Bumped weekly by `mise upgrade --bump`.
+[tools]
+python = "3.13"
+uv = "0.11"
+prek = "0.5.11"
+rumdl = "0.3.5"
+yamlfmt = "0.21.0"
+taplo = "0.10.0"
+typos = "1.52.2"
+actionlint = "1.7.12"
+zizmor = "1.32.0"

@@ -1,0 +1,8 @@
+include = ["**/*.toml"]
+exclude = ["template/**", "blocks/**", "tests/snapshots/**", ".renders/**", ".venv/**"]
+
+[formatting]
+align_entries = false
+array_auto_collapse = true
+column_width = 100
+indent_string = "  "

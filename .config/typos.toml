@@ -1,0 +1,2 @@
+[files]
+extend-exclude = ["LICENSE", "uv.lock", "tests/snapshots/**", ".renders/**"]

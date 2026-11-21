@@ -1,0 +1,6 @@
+[global]
+exclude = ["template/**", "blocks/**", "tests/snapshots/**", ".renders/**", ".venv/**", "site/**"]
+line-length = 0
+
+[MD013]
+enabled = false
