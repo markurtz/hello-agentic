@@ -1,0 +1,18 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx('#') }}
+
+# Citation metadata (https://citation-file-format.github.io). GitHub shows a
+# "Cite this repository" button from it; the README's BibTeX matches it.
+cff-version: 1.2.0
+title: {{ project_name | tojson }}
+message: "If you use this software, please cite it as below."
+type: software
+abstract: {{ description | tojson }}
+license: Apache-2.0
+authors:
+  - name: {{ author_name | tojson }}
+repository-code: {{ links.repo | tojson }}
+url: {{ links.docs | tojson }}

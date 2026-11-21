@@ -1,0 +1,66 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
+# Agent-task form (A5.3): a well-scoped task an AI coding agent can pick up.
+# A maintainer adds the agent:ready label to start a CI agent run.
+name: 🤖 Agent Task
+description: A well-scoped task for an AI coding agent, with checks that prove it is done
+labels: [agent-task, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Agent tasks follow [AI_POLICY.md]({{ links.blob }}/AI_POLICY.md). Keep the task small enough for one pull request.
+        A maintainer reviews the task and adds the `agent:ready` label to start a run; the agent opens a draft pull request.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What should be true when the task is done? One or two sentences.
+      placeholder: The config loader accepts TOML files as well as YAML.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: Commands that must pass, one per line. `mise run check` always runs as well.
+      placeholder: |
+        mise run test-unit
+        mise run lint
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: in_scope
+    attributes:
+      label: Files in scope
+      description: Paths or globs the agent may change.
+      placeholder: |
+        src/config/**
+        tests/unit/test_config.py
+    validations:
+      required: true
+  - type: textarea
+    id: out_of_scope
+    attributes:
+      label: Out of scope
+      description: What the agent must not do or change. Protected paths are always out of scope.
+      placeholder: No new dependencies. Do not change the public API.
+    validations:
+      required: false
+  - type: dropdown
+    id: engine
+    attributes:
+      label: Preferred engine
+      description: Leave as default to use the repository's default engine.
+      options:
+        - default ({{ agent_engine }})
+{%- for engine in ['claude', 'codex', 'copilot'] if engine in providers %}
+        - {{ engine }}
+{%- endfor %}
+      default: 0
+    validations:
+      required: true

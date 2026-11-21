@@ -6,6 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     managed-file line for vendored files (A4.8). Usage:
       {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
       {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+      {% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
       {% from 'includes/managed.jinja' import managed_html with context %}{{ managed_html() }}
     REUSE-IgnoreStart -#}
 {%- macro spdx(comment='#') -%}
@@ -15,6 +16,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- macro managed(comment='#') -%}
 {{ spdx(comment) }}
 {{ comment }} Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
+{%- endmacro -%}
+{%- macro spdx_html() -%}
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+-->
 {%- endmacro -%}
 {%- macro managed_html() -%}
 <!--

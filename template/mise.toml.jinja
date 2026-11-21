@@ -56,6 +56,9 @@ mise run --quiet agents:gen ${usage_check:+--check}
 mise run --quiet repo:gen ${usage_check:+--check}
 """
 {%- for b in enabled_blocks %}
+{%- set fragment %}{% include 'blocks/' ~ b ~ '/mise.toml.jinja' ignore missing %}{% endset %}
+{%- if fragment | trim %}
 
-{% include 'blocks/' ~ b ~ '/mise.toml.jinja' ignore missing %}
+{{ fragment | trim }}
+{%- endif %}
 {%- endfor %}

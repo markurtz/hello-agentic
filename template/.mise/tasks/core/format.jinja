@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
+#MISE description="Format Markdown, YAML, TOML and shell files (--check only reports)"
+#USAGE flag "--check" help="Only report files that would change"
+#USAGE arg "[files]..." help="Limit to these files" var=#true
+#
+# Formatters: rumdl (Markdown; CORE_MARKDOWN=mdformat swaps it), yamlfmt,
+# taplo and shfmt. Each reads its config from .config/ (shfmt from
+# .editorconfig). CHANGED_ONLY=1 limits every tool to changed files.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+mapfile -t markdown < <(core_files '*.md')
+mapfile -t yaml < <(core_files '*.yml' '*.yaml')
+mapfile -t toml < <(core_files '*.toml')
+mapfile -t shell < <(core_shell_files)
+
+# Each tool's "report only" flag, or its "write" flag.
+if [ "${usage_check:-false}" = "true" ]; then
+	rumdl_mode=(--check) mdformat_mode=(--check) yamlfmt_mode=(-lint) taplo_mode=(--check) shfmt_mode=(--diff)
+else
+	rumdl_mode=() mdformat_mode=() yamlfmt_mode=() taplo_mode=() shfmt_mode=(--write)
+fi
+
+if [ ${#markdown[@]} -gt 0 ]; then
+	if [ "${CORE_MARKDOWN:-rumdl}" = "mdformat" ]; then
+		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat "${mdformat_mode[@]}" "${markdown[@]}"
+	else
+		core_run "markdown" rumdl fmt "${rumdl_mode[@]}" --config .config/rumdl.toml "${markdown[@]}"
+	fi
+fi
+if [ ${#yaml[@]} -gt 0 ]; then
+	core_run "yaml" yamlfmt -conf .config/yamlfmt.yaml "${yamlfmt_mode[@]}" "${yaml[@]}"
+fi
+if [ ${#toml[@]} -gt 0 ]; then
+	core_run "toml" env RUST_LOG="${RUST_LOG:-warn}" taplo fmt "${taplo_mode[@]}" --config .config/taplo.toml "${toml[@]}"
+fi
+if [ ${#shell[@]} -gt 0 ]; then
+	core_run "shell" shfmt "${shfmt_mode[@]}" "${shell[@]}"
+fi
+{% endraw %}

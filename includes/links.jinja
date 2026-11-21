@@ -1,0 +1,17 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- Shared URLs for rendered files. Usage:
+      {% import 'includes/links.jinja' as links with context %}{{ links.repo }}
+    `help_url` and `help_name` point at Discussions when they are on, else Issues. -#}
+{%- set repo = "https://github.com/" ~ owner ~ "/" ~ repo_name -%}
+{%- set blob = repo ~ "/blob/main" -%}
+{%- set issues = repo ~ "/issues" -%}
+{%- set discussions = repo ~ "/discussions" -%}
+{%- set advisories = repo ~ "/security/advisories/new" -%}
+{%- if 'docs' in enabled_blocks and pages -%}{%- set docs = "https://" ~ owner ~ ".github.io/" ~ repo_name -%}
+{%- elif 'docs' in enabled_blocks -%}{%- set docs = repo ~ "/tree/main/docs" -%}
+{%- else -%}{%- set docs = repo ~ "#readme" -%}{%- endif -%}
+{%- set help_url = discussions if github_discussions else issues -%}
+{%- set help_name = "GitHub Discussions" if github_discussions else "GitHub Issues" -%}

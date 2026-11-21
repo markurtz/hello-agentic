@@ -49,6 +49,7 @@ __all__ = [
     "block_errors",
     "block_folder",
     "block_info",
+    "editor_config",
     "load_blocks",
     "order_blocks",
     "verb_blocks",
@@ -115,9 +116,9 @@ class BlocksExtension(Extension):
     Add the block helpers as Jinja globals and filters.
 
     Globals: ``block(name)``, ``paths(name)``, ``all_blocks()``,
-    ``block_errors(selected, size)``, ``size_choices(size)``,
-    ``size_defaults(size)`` and ``root_verbs``. Filters: ``enabled_blocks``
-    and ``verb_blocks(verb)``.
+    ``block_errors(selected, size)``, ``editor_config(selected)``,
+    ``size_choices(size)``, ``size_defaults(size)`` and ``root_verbs``.
+    Filters: ``enabled_blocks`` and ``verb_blocks(verb)``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -131,6 +132,7 @@ class BlocksExtension(Extension):
             all_blocks=lambda: sorted(load_blocks()),
             block=block_info,
             block_errors=block_errors,
+            editor_config=editor_config,
             paths=paths,
             root_verbs=ROOT_VERBS,
             size_choices=lambda size: list(SIZE_CHOICES.get(size, ())),
@@ -231,6 +233,33 @@ def verb_blocks(selected: list[str] | None, verb: str) -> list[str]:
     return [name for name in order_blocks(selected) if verb in metadata[name]["verbs"]]
 
 
+def editor_config(selected: list[str] | None) -> dict[str, Any]:
+    """
+    Merge the ``[editor]`` tables of the enabled blocks (A1.13).
+
+    Extensions keep their first-seen order without duplicates. Settings merge
+    one level deep, so two blocks can both add keys to ``"[python]"`` or
+    ``"files.exclude"``; for any other key, a later block wins.
+
+    :param selected: Block names from the ``blocks`` answer.
+    :returns: ``{"extensions": [...], "settings": {...}}`` for
+        ``.vscode/`` and the devcontainer.
+    """
+    extensions: list[str] = []
+    settings: dict[str, Any] = {}
+    for name in order_blocks(selected):
+        editor = load_blocks()[name]["editor"]
+        for extension in editor.get("extensions", []):
+            if extension not in extensions:
+                extensions.append(extension)
+        for key, value in editor.get("settings", {}).items():
+            if isinstance(value, dict) and isinstance(settings.get(key), dict):
+                settings[key] = {**settings[key], **value}
+            else:
+                settings[key] = value
+    return {"extensions": extensions, "settings": settings}
+
+
 def block_folder(name: str, primary: str | None = None) -> str:
     """
     Resolve a block's folder for the repo's primary (A3.1).
@@ -282,6 +311,7 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
         for field in ("requires", "ecosystems", "verbs", "paths"):
             metadata.setdefault(field, [])
         metadata.setdefault("swap", {})
+        metadata.setdefault("editor", {})
         metadata.setdefault("description", "")
         found[name] = metadata
     for name, metadata in found.items():

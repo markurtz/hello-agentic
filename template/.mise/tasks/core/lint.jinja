@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
+#MISE description="Lint Markdown, YAML, TOML, shell, spelling, workflows and license headers"
+#
+# Linters: rumdl, yamllint, taplo (schemas), shellcheck, typos, actionlint
+# (with shellcheck for run steps) and reuse (SPDX headers and REUSE.toml).
+# CHANGED_ONLY=1 limits the per-file tools to changed files; typos,
+# actionlint and reuse always check the whole repo, they are fast.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+mapfile -t markdown < <(core_files '*.md')
+mapfile -t yaml < <(core_files '*.yml' '*.yaml')
+mapfile -t toml < <(core_files '*.toml')
+mapfile -t shell < <(core_shell_files)
+
+if [ ${#markdown[@]} -gt 0 ]; then
+	core_run "markdown" rumdl check --config .config/rumdl.toml "${markdown[@]}"
+fi
+if [ ${#yaml[@]} -gt 0 ]; then
+	core_run "yaml" yamllint --strict --config-file .config/yamllint.yaml "${yaml[@]}"
+fi
+if [ ${#toml[@]} -gt 0 ]; then
+	core_run "toml" env RUST_LOG="${RUST_LOG:-warn}" taplo lint --config .config/taplo.toml "${toml[@]}"
+fi
+if [ ${#shell[@]} -gt 0 ]; then
+	core_run "shell" shellcheck --external-sources "${shell[@]}"
+fi
+core_run "spelling" typos --config .config/typos.toml
+if [ -d .github/workflows ]; then
+	core_run "workflows" actionlint
+fi
+core_run "licensing" reuse lint --quiet
+{% endraw %}

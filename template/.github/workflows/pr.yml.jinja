@@ -23,7 +23,7 @@ concurrency:
 {%- endset %}
 
 jobs:
-{{ jobs.rstrip() }}
+{{ jobs.strip('\n') }}
 
   ci-ok:
     name: ci-ok

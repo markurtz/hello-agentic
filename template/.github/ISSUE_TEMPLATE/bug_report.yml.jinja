@@ -1,0 +1,73 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
+name: 🐛 Bug Report
+description: Report something that does not work as documented in {{ project_name }}
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug in `{{ project_name }}`!
+        > [!IMPORTANT]
+        > If you have found a **security vulnerability**, please follow our [Security Policy]({{ links.blob }}/SECURITY.md) and do not open a public issue.
+
+        For general help and Q&A, please use [{{ links.help_name }}]({{ links.help_url }}) instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Search before asking
+      description: Please confirm that you have checked the following before submitting your bug report.
+      options:
+        - label: I have searched the [existing issues]({{ links.issues }}) and could not find a similar bug.
+          required: true
+        - label: I have read the [documentation]({{ links.docs }}).
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of what the bug is.
+      placeholder: Tell us what happened...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Provide a minimal, reproducible example or the exact steps to reproduce the behavior.
+      placeholder: |
+        1. Run '...'
+        2. With configuration '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: A clear and concise description of what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Please provide details about your environment.
+      value: |
+        - OS (e.g., Linux, macOS, Windows):
+        - `{{ project_name }}` version or commit:
+        - Runtime and tool versions (`mise ls --current`):
+        - Other relevant details:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs or Screenshots
+      description: If applicable, add screenshots or paste command output and logs. They are rendered as a code block.
+      render: shell
+    validations:
+      required: false

@@ -42,7 +42,7 @@ class TestDerivedNames:
 
 
 class TestValidators:
-    """Test suite for slug_error, package_error and npm_scope_error."""
+    """Test suite for slug_error, repo_name_error, package_error and npm_scope_error."""
 
     @pytest.mark.smoke
     def test_valid_values(self) -> None:
@@ -58,6 +58,18 @@ class TestValidators:
     def test_invalid_slugs(self, value: str) -> None:
         """Invalid slugs produce a message."""
         assert names.slug_error(value)
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("value", ["template-apache2.0", "Repo_Name", "a"])
+    def test_valid_repo_names(self, value: str) -> None:
+        """GitHub repo names may hold dots, underscores and capitals."""
+        assert names.repo_name_error(value) == ""
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("value", ["", ".", "..", "has space", "x" * 101])
+    def test_invalid_repo_names(self, value: str) -> None:
+        """Empty, reserved, spaced and overlong repo names produce a message."""
+        assert names.repo_name_error(value)
 
     @pytest.mark.sanity
     def test_invalid_package_and_scope(self) -> None:

@@ -8,6 +8,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
+from pytest_mock import MockerFixture
 
 from extensions import blocks
 
@@ -131,3 +132,39 @@ class TestVerbBlocks:
         assert blocks.verb_blocks(["docs"], "lint") == ["core"]
         assert blocks.verb_blocks(["docs"], "build") == ["docs"]
         assert blocks.verb_blocks(["docs"], "types") == []
+
+
+class TestEditorConfig:
+    """Test suite for editor_config."""
+
+    @pytest.mark.smoke
+    def test_core_recommendations(self) -> None:
+        """Core alone recommends mise and turns on format on save."""
+        editor = blocks.editor_config([])
+        assert "hverlin.mise-vscode" in editor["extensions"]
+        assert editor["settings"]["editor.formatOnSave"] is True
+
+    @pytest.mark.sanity
+    def test_extensions_have_no_duplicates(self) -> None:
+        """Extensions keep first-seen order without duplicates."""
+        extensions = blocks.editor_config(["docs"])["extensions"]
+        assert len(extensions) == len(set(extensions))
+
+    @pytest.mark.regression
+    def test_settings_merge_one_level_deep(self, mocker: MockerFixture) -> None:
+        """Two blocks adding keys to the same table both keep their keys."""
+        fake = {
+            "core": {
+                "requires": [],
+                "verbs": [],
+                "editor": {"settings": {"x": {"a": 1}, "y": 1}},
+            },
+            "docs": {
+                "requires": ["core"],
+                "verbs": [],
+                "editor": {"settings": {"x": {"b": 2}, "y": 2}},
+            },
+        }
+        mocker.patch.object(blocks, "load_blocks", return_value=fake)
+        settings = blocks.editor_config(["docs"])["settings"]
+        assert settings == {"x": {"a": 1, "b": 2}, "y": 2}

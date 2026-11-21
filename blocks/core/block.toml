@@ -21,3 +21,32 @@ paths = [
 ]
 owners = "@{owner}"
 swap = { prek = "pre-commit", rumdl = "mdformat" }
+
+# Editor recommendations, merged across enabled blocks into .vscode/ and the devcontainer (A1.13).
+[editor]
+extensions = [
+  "editorconfig.editorconfig",
+  "hverlin.mise-vscode",
+  "tamasfe.even-better-toml",
+  "redhat.vscode-yaml",
+  "rvben.rumdl",
+  "timonwong.shellcheck",
+  "mkhl.shfmt",
+  "tekumara.typos-vscode",
+  "github.vscode-github-actions",
+]
+
+[editor.settings]
+"editor.formatOnSave" = true
+"files.eol" = "\n"
+"files.insertFinalNewline" = true
+"files.trimFinalNewlines" = true
+"files.trimTrailingWhitespace" = true
+"evenBetterToml.taplo.configFile.path" = ".config/taplo.toml"
+"[markdown]" = { "editor.defaultFormatter" = "rvben.rumdl" }
+"[toml]" = { "editor.defaultFormatter" = "tamasfe.even-better-toml" }
+"[shellscript]" = { "editor.defaultFormatter" = "mkhl.shfmt" }
+# yamlfmt formats YAML through `mise run format`; the YAML extension only validates.
+"[yaml]" = { "editor.formatOnSave" = false }
+"files.exclude" = { "**/.venv" = true, "**/__pycache__" = true }
+"search.exclude" = { "site" = true, ".lycheecache" = true }

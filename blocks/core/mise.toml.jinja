@@ -9,4 +9,11 @@ run = ["mise install --quiet", "mise run --quiet core:hooks"]
 
 [tasks."core:hooks"]
 description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
-run = "${CORE_HOOKS:-prek} install --config .config/prek.toml --overwrite --hook-type pre-commit --hook-type commit-msg"
+run = """
+if [ "${CORE_HOOKS:-prek}" = "pre-commit" ]; then
+  uvx pre-commit install --config .config/pre-commit.yaml --overwrite
+else
+  prek install --config .config/pre-commit.yaml --overwrite
+fi
+"""
+# core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.

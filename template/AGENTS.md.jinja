@@ -1,0 +1,22 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- TODO(M5): replaced by the output of `mise run agents:gen`. -#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+
+# AGENTS.md
+
+Instructions for people and AI coding agents working in {{ project_name }}.
+
+## Setup
+
+```bash
+mise trust && mise run setup
+```
+
+## Before every pull request
+
+```bash
+mise run check
+```

@@ -59,6 +59,12 @@ slug:
   default: "{{ project_name | slugify }}"
   validator: "{{ slug_error(slug) }}"
 
+repo_name:
+  type: str
+  help: GitHub repository name (may differ from the slug, e.g. template-apache2.0)
+  default: "{{ slug }}"
+  validator: "{{ repo_name_error(repo_name) }}"
+
 package_name:
   type: str
   help: Python import name

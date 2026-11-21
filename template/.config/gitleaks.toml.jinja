@@ -1,0 +1,16 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# gitleaks: secret scanner (mise run security, and a prek hook on staged changes).
+# Extends the default rules. Add an allowlist entry only with a comment saying why.
+# Docs: https://github.com/gitleaks/gitleaks#configuration
+title = "{{ project_name }} gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Example values and lockfiles"
+paths = ['''\.env\.example$''', '''(^|/)uv\.lock$''', '''(^|/)Cargo\.lock$''', '''(^|/)pnpm-lock\.yaml$''']

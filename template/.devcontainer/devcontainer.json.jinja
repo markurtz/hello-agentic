@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- No Dockerfile: the mise feature installs mise and `mise run setup` installs
+    everything else, the same path as laptops and CI (A3.2). -#}
+{%- set editor = editor_config(enabled_blocks) -%}
+{{ {
+  "name": slug,
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "containerEnv": {"MISE_YES": "1", "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}"},
+  "postCreateCommand": "mise run setup",
+  "customizations": {"vscode": {"extensions": editor.extensions, "settings": editor.settings}},
+  "remoteUser": "vscode"
+} | tojson(indent=2) }}

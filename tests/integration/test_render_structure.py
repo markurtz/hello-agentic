@@ -15,6 +15,9 @@ import yaml
 
 pytestmark = pytest.mark.integration
 
+# Built at runtime so reuse does not read this file's own literal as a tag.
+SPDX_LICENSE_TAG = "-".join(("SPDX", "License", "Identifier")) + ": Apache-2.0"
+
 
 def _files(root: Path, *suffixes: str) -> list[Path]:
     return [
@@ -68,10 +71,6 @@ class TestBlockWiring:
             assert (rendered / f".config/mise/conf.d/{name}.toml").is_file()
 
     @pytest.mark.sanity
-    @pytest.mark.xfail(
-        reason="TODO(M3, M4): core and docs verb tasks are written in M3 and M4",
-        strict=True,
-    )
     def test_every_declared_verb_has_a_task(self, rendered: Path) -> None:
         """Every verb a block declares exists as a mise task (A4.10 lint check)."""
         enabled = tomllib.loads(
@@ -95,6 +94,8 @@ class TestBlockWiring:
             for verb in info["verbs"]
             if f"{name}:{verb}" not in known
         ]
+        if missing and all(item.startswith("docs:") for item in missing):
+            pytest.xfail(f"TODO(M4): docs verb tasks are written in M4: {missing}")
         assert not missing, f"blocks declare verbs with no task: {missing}"
 
     @pytest.mark.regression
@@ -138,3 +139,88 @@ class TestLicensing:
         assert header[0].endswith("Apache-2.0")
         assert header[0].startswith("# SPDX-License-Identifier")
         assert "markurtz/template project" not in header[1]
+
+
+class TestCoreBlock:
+    """The core block renders its community files, tool configs and tasks (A1.3)."""
+
+    COMMUNITY_FILES = (
+        "README.md",
+        "CHANGELOG.md",
+        "CITATION.cff",
+        "CODE_OF_CONDUCT.md",
+        "CONTRIBUTING.md",
+        "DEVELOPING.md",
+        "SECURITY.md",
+        "SUPPORT.md",
+        "GOVERNANCE.md",
+        "MAINTAINERS.md",
+        "AI_POLICY.md",
+    )
+    TOOL_CONFIGS = (
+        "gitleaks.toml",
+        "lychee.toml",
+        "osv-scanner.toml",
+        "pre-commit.yaml",
+        "rumdl.toml",
+        "taplo.toml",
+        "trivy.yaml",
+        "typos.toml",
+        "yamlfmt.yaml",
+        "yamllint.yaml",
+        "zizmor.yml",
+    )
+
+    @pytest.mark.smoke
+    def test_community_files(self, rendered: Path) -> None:
+        """Every community and policy file renders with the project's SPDX header."""
+        for name in self.COMMUNITY_FILES:
+            text = (rendered / name).read_text(encoding="utf-8")
+            assert SPDX_LICENSE_TAG in text, name
+
+    @pytest.mark.smoke
+    def test_tool_configs(self, rendered: Path) -> None:
+        """Every core tool config renders under .config/."""
+        for name in self.TOOL_CONFIGS:
+            assert (rendered / ".config" / name).is_file(), name
+
+    @pytest.mark.sanity
+    def test_file_tasks_are_executable(self, rendered: Path) -> None:
+        """Core file tasks keep their executable bit; the sourced helper does not."""
+        tasks = rendered / ".mise/tasks/core"
+        for name in ("format", "lint", "security", "test-int"):
+            assert (tasks / name).stat().st_mode & 0o111, name
+            assert (tasks / name).read_text(encoding="utf-8").startswith("#!")
+        assert not (tasks / "_lib.sh").stat().st_mode & 0o111
+
+    @pytest.mark.sanity
+    def test_issue_forms(self, rendered: Path) -> None:
+        """Bug, feature and agent-task forms carry a name, description and body."""
+        forms = rendered / ".github/ISSUE_TEMPLATE"
+        for name in ("bug_report.yml", "feature_request.yml", "agent-task.yml"):
+            form = yaml.safe_load((forms / name).read_text(encoding="utf-8"))
+            assert {"name", "description", "body"} <= form.keys(), name
+        config = yaml.safe_load((forms / "config.yml").read_text(encoding="utf-8"))
+        assert config["blank_issues_enabled"] is False
+
+    @pytest.mark.sanity
+    def test_editor_settings_merge_blocks(self, rendered: Path) -> None:
+        """VS Code and the devcontainer recommend the same extensions."""
+        extensions = json.loads(
+            (rendered / ".vscode/extensions.json").read_text(encoding="utf-8")
+        )["recommendations"]
+        devcontainer = json.loads(
+            (rendered / ".devcontainer/devcontainer.json").read_text(encoding="utf-8")
+        )
+        assert "hverlin.mise-vscode" in extensions
+        assert devcontainer["customizations"]["vscode"]["extensions"] == extensions
+        assert devcontainer["postCreateCommand"] == "mise run setup"
+
+    @pytest.mark.regression
+    def test_links_use_repo_name(self, rendered: Path) -> None:
+        """Repo links use the repo_name answer, which may differ from the slug."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        readme = (rendered / "README.md").read_text(encoding="utf-8")
+        assert f"github.com/{answers['owner']}/{answers['repo_name']}" in readme

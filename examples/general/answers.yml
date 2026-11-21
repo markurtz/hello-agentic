@@ -5,6 +5,7 @@
 # Render: mise run render general
 project_name: template-apache2.0
 slug: template-apache2-0
+repo_name: template-apache2.0
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license
 owner: markurtz
 author_name: Mark Kurtz

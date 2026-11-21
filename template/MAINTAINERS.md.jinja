@@ -1,0 +1,22 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+
+# Maintainers of {{ project_name }}
+
+The people below maintain {{ project_name }}. Their responsibilities are described in [GOVERNANCE.md](GOVERNANCE.md). To reach the maintainers privately about a security issue, follow [SECURITY.md](SECURITY.md).
+
+## Current Maintainers
+
+| Name               | GitHub                                       | Areas |
+| :----------------- | :------------------------------------------- | :---- |
+| {{ author_name }} | [@{{ owner }}](https://github.com/{{ owner }}) | Lead; all areas |
+
+## Emeritus Maintainers
+
+We thank the following people for their past contributions as maintainers.
+
+| Name | GitHub | Years |
+| :--- | :----- | :---- |

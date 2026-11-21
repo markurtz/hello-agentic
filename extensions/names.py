@@ -32,6 +32,7 @@ __all__ = [
     "NPM_SCOPE_PATTERN",
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
+    "REPO_NAME_PATTERN",
     "SLUG_PATTERN",
     "TIMEOUT_SECONDS",
     "NamesExtension",
@@ -41,10 +42,15 @@ __all__ = [
     "npm_scope_error",
     "package_error",
     "package_name",
+    "repo_name_error",
     "slug_error",
     "slugify",
 ]
 
+REPO_NAME_PATTERN: Annotated[
+    re.Pattern[str],
+    "Legal GitHub repository names.",
+] = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
 SLUG_PATTERN: Annotated[
     re.Pattern[str],
     "Repo slug: lowercase words of letters and digits joined by single hyphens.",
@@ -76,8 +82,8 @@ class NamesExtension(Extension):
     Add the name helpers as Jinja filters and globals.
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
-    Globals: ``slug_error``, ``package_error``, ``npm_scope_error`` and
-    ``name_warnings``.
+    Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
+    ``npm_scope_error`` and ``name_warnings``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -93,6 +99,7 @@ class NamesExtension(Extension):
             npm_scope_error=npm_scope_error,
             package_error=package_error,
             slug_error=slug_error,
+            repo_name_error=repo_name_error,
         )
 
 
@@ -148,6 +155,22 @@ def slug_error(value: str) -> str:
     if SLUG_PATTERN.match(str(value)):
         return ""
     return "use lowercase letters, digits and single hyphens, starting with a letter"
+
+
+def repo_name_error(value: str) -> str:
+    """
+    Validate a GitHub repository name answer.
+
+    GitHub allows letters, digits, hyphens, underscores and dots, up to 100
+    characters; ``.`` and ``..`` are reserved.
+
+    :param value: The answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    text = str(value)
+    if REPO_NAME_PATTERN.match(text) and text not in {".", ".."}:
+        return ""
+    return "use letters, digits, '-', '_' or '.', at most 100 characters"
 
 
 def package_error(value: str) -> str:

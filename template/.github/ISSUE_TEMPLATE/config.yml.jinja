@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
+# Issue chooser: forms only, plus links for questions and private reports.
+blank_issues_enabled: false
+contact_links:
+  - name: 🔒 Report a security vulnerability
+    url: {{ links.advisories }}
+    about: Please report vulnerabilities privately, never in a public issue. See SECURITY.md.
+{%- if github_discussions %}
+  - name: 💬 Ask a question
+    url: {{ links.discussions }}
+    about: Questions, ideas and general help belong in GitHub Discussions.
+{%- endif %}
+  - name: 📖 Read the documentation
+    url: {{ links.docs }}
+    about: Guides and reference pages for {{ project_name }}.
