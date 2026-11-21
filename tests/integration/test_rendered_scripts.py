@@ -4,7 +4,8 @@
 """
 Integration tests: the rendered Python tasks and hooks, function by function.
 
-agents:gen, repo:gen, repo:apply, template:blocks and the format-on-edit hook
+agents:gen, repo:gen, repo:apply, template:blocks, template:init and the
+format-on-edit hook
 are stdlib scripts rendered into every repo. These tests load them straight
 from a render and exercise their edge cases offline; the e2e tier runs them as
 tasks.
@@ -54,6 +55,7 @@ def scripts(rendered: Path) -> Iterator[dict[str, ModuleType]]:
             "repo": _load(rendered / ".mise/tasks/repo/gen"),
             "apply": _load(rendered / ".mise/tasks/repo/apply"),
             "blocks": _load(rendered / ".mise/tasks/template/blocks"),
+            "init": _load(rendered / ".mise/tasks/template/init"),
             "hook": _load(rendered / ".agents/hooks/format-edited.py"),
         }
     finally:
@@ -192,6 +194,43 @@ class TestTemplateBlocks:
         assert blocks.next_blocks(["docs", "web"], [], ["docs"]) == ["web"]
         with pytest.raises(SystemExit):
             blocks.next_blocks([], [], ["core"])
+
+
+class TestTemplateInit:
+    """template:init reads the template source and swaps in a fresh render."""
+
+    @pytest.mark.smoke
+    def test_template_source(self, scripts: dict[str, ModuleType]) -> None:
+        """Plain and quoted values both read; a missing key stops the task."""
+        init = scripts["init"]
+        answers = "_commit: v0.1.0\n_src_path: 'gh:markurtz/template'\nowner: x\n"
+        assert init.template_source(answers) == ("gh:markurtz/template", "v0.1.0")
+        with pytest.raises(SystemExit):
+            init.template_source("owner: x\n")
+
+    @pytest.mark.sanity
+    def test_replace_tree(self, scripts: dict[str, ModuleType], tmp_path: Path) -> None:
+        """Showcase-only files go, rendered files land, and .git is untouched."""
+        repo = tmp_path / "repo"
+        render = tmp_path / "render"
+        for path, text in {
+            "README.md": "showcase\n",
+            "src/showcase/__init__.py": "",
+            ".git/HEAD": "ref: refs/heads/main\n",
+        }.items():
+            (repo / path).parent.mkdir(parents=True, exist_ok=True)
+            (repo / path).write_text(text, encoding="utf-8")
+        for path in ("README.md", "src/mine/__init__.py"):
+            (render / path).parent.mkdir(parents=True, exist_ok=True)
+            (render / path).write_text("mine\n", encoding="utf-8")
+        removed = scripts["init"].replace_tree(
+            repo, render, ["README.md", "src/showcase/__init__.py"]
+        )
+        assert removed == ["src/showcase/__init__.py"]
+        assert not (repo / "src/showcase").exists()
+        assert (repo / "README.md").read_text(encoding="utf-8") == "mine\n"
+        assert (repo / "src/mine/__init__.py").is_file()
+        assert (repo / ".git/HEAD").is_file()
 
 
 class TestFormatHook:

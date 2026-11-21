@@ -10,8 +10,9 @@ output shows up as a diff of these files in review, and the integration tests
 fail until the snapshots are refreshed with ``mise run snapshots``.
 
 The template commit that rendered a tree appears in ``.copier-answers.yml`` and
-in every managed-file header; both are replaced by a fixed marker so snapshots
-only change when output does.
+in every managed-file header, and the answers file also records where the
+generator was checked out. Both are replaced by fixed markers so snapshots only
+change when output does, on any machine.
 
 Example:
     .. code-block:: python
@@ -35,6 +36,7 @@ from template_tools.render import ROOT_DIR, render_example
 __all__ = [
     "COMMIT_MARKER",
     "SNAPSHOTS_DIR",
+    "SOURCE_MARKER",
     "compare_snapshot",
     "normalize",
     "tree_files",
@@ -49,11 +51,16 @@ COMMIT_MARKER: Annotated[
     str,
     "Stands in for the template commit in snapshot files.",
 ] = "SNAPSHOT"
+SOURCE_MARKER: Annotated[
+    str,
+    "Stands in for the generator's local path in snapshot files.",
+] = "SOURCE"
 VOLATILE: Annotated[
     list[tuple[re.Pattern[str], str]],
-    "Patterns for the template commit, which changes with every generator commit.",
+    "Template commit and source path patterns; they vary by commit and machine.",
 ] = [
     (re.compile(r"^(_commit: ).*$", re.MULTILINE), rf"\g<1>{COMMIT_MARKER}"),
+    (re.compile(r"^(_src_path: ).*$", re.MULTILINE), rf"\g<1>{SOURCE_MARKER}"),
     (
         re.compile(r"(Managed by markurtz/template )\S+"),
         rf"\g<1>{COMMIT_MARKER}",
@@ -125,7 +132,7 @@ def tree_files(root: Path) -> dict[str, bytes]:
 
 def normalize(content: bytes) -> bytes:
     """
-    Replace the rendering commit with :data:`COMMIT_MARKER`.
+    Replace the rendering commit and source path with their markers.
 
     :param content: A file's bytes; binary files pass through unchanged.
     :returns: The normalized bytes.

@@ -7,7 +7,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 All notable changes to the generator are listed here. Each release has a **Migrations** heading when rendered repos need to move files or take manual steps.
 
-## Unreleased
+## [Unreleased]
+
+## [0.1.0] - 2026-11-21
+
+The first release: the generator skeleton and the general size (core and docs blocks).
 
 ### Added
 
@@ -22,6 +26,7 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Docs block (general form): `zensical.toml`, the standard `docs/` tree with community pages included from the root files, a configuration page generated from `.env.example`, `llms.txt` at build time, and the `docs:build`, `docs:serve`, `docs:test-int` and `docs:deploy` (mike for Zensical, pinned) tasks.
 - Derived files: `.config/agents.toml` from the answers, seven agent skills, the format-on-edit hook, and the `agents:gen` and `repo:gen` uv scripts that write AGENTS.md, the provider files, `docs/agents/`, CODEOWNERS, Dependabot, labeler and path filters, SECRETS.md, the label list and the `.gitignore` block section, all drift-checked by `mise run check`.
 - Workflows and settings: the `setup` and `ci-failure` composite actions; a reusable staged `ci.yml` (changes, quality, functional, integrity, build, e2e, with stage gates) called by `pr.yml`, `main.yml` and `nightly.yml`; `weekly`, `release-pr` (off behind `RELEASE_PR_ENABLED`), `release`, `release-manual`, `security`, `maintenance`, `pr-report` and `previews`; every action SHA-pinned and checked by actionlint and zizmor. `.github/settings.toml` with `repo:apply` (`--dry-run`, `--check`, `--issue`), plus the `release:*`, `repo:pr`, `template:update`, `docs:preview` and `docs:prune` tasks.
+- `template:init` task that turns a "Use this template" copy of a showcase into a new repo: it renders the same template version fresh under new answers and replaces the showcase's files.
 - `template:blocks` task to add or remove blocks in a rendered repo through `copier update`, and a pinned copier (with copier-template-extensions) in the core tools so `template:update` needs nothing installed globally.
 - Committed snapshots of every example render (`tests/snapshots/`, refreshed with `mise run snapshots`), a `copier update` integration test across two template releases, edge-case render variants, and tests of the rendered Python tasks and hooks.
 - End-to-end tests that the git hooks block a commit holding a token and that `docs:prune --open` removes closed PRs' previews.
@@ -47,4 +52,5 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Rendered shell tasks run on bash 3.2: no `mapfile`, guarded empty-array expansions, and a gh-pages bootstrap that works without `git worktree add --orphan`.
 - Temporary files and worktrees are removed by `EXIT` traps.
 - The merge-conflict scan includes untracked files; release refs resolve for manual runs; the gh-pages concurrency group renders only with docs and pages.
+- Snapshots mask the generator's local path, so they match on any machine.
 - TOML keys with dots or spaces are quoted; registry name checks use each registry's own name; `agents:gen` reads quoted and folded skill descriptions.

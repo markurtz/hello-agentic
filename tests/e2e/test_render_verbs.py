@@ -5,7 +5,9 @@
 
 from __future__ import annotations
 
+import os
 import secrets
+import shutil
 import string
 import subprocess
 from collections.abc import Callable
@@ -13,7 +15,13 @@ from pathlib import Path
 
 import pytest
 
+from template_tools.render import ROOT_DIR, render_example
+
 pytestmark = pytest.mark.e2e
+
+GENERATOR_IGNORED = shutil.ignore_patterns(
+    ".git", ".venv", ".renders", "site", "__pycache__", ".pytest_cache", "coverage"
+)
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -278,3 +286,50 @@ def _pages_tree(project: Path) -> set[str]:
             check=True,
         ).stdout.split()
     )
+
+
+class TestTemplateInit:
+    """template:init turns a showcase copy into a new repo."""
+
+    @pytest.mark.regression
+    def test_init_renames_the_showcase(self, tmp_path: Path, mise: str) -> None:
+        """A one-commit copy re-renders under new answers and keeps its history."""
+        git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
+        # A committed copy of the generator, so the answers' _commit resolves
+        # even when the working tree has uncommitted changes.
+        generator = tmp_path / "generator"
+        shutil.copytree(ROOT_DIR, generator, ignore=GENERATOR_IGNORED, symlinks=True)
+        for command in (
+            [*git, "init", "--quiet", "--initial-branch=main"],
+            [*git, "add", "--all"],
+            [*git, "commit", "--quiet", "--no-verify", "-m", "generator"],
+        ):
+            subprocess.run(command, cwd=generator, check=True, capture_output=True)
+        project = render_example(
+            "minimal", destination=tmp_path / "copy", source=generator, skip_tasks=True
+        )
+        for command in (
+            [*git, "init", "--quiet", "--initial-branch=main"],
+            [*git, "add", "--all"],
+            [*git, "commit", "--quiet", "--no-verify", "-m", "Initial commit"],
+            [mise, "trust", "--quiet", "."],
+        ):
+            subprocess.run(command, cwd=project, check=True)
+        result = subprocess.run(
+            [
+                *(mise, "run", "template:init", "--", "--defaults"),
+                *("--data", "project_name=Fresh Thing", "--data", "owner=someone"),
+            ],
+            cwd=project,
+            env={**os.environ, "MISE_YES": "1"},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, _output(result)
+        readme = (project / "README.md").read_text(encoding="utf-8")
+        assert "Fresh Thing" in readme
+        assert "someone/fresh-thing" in readme
+        assert (project / ".git").is_dir()
+        answers = (project / ".copier-answers.yml").read_text(encoding="utf-8")
+        assert "project_name: Fresh Thing" in answers

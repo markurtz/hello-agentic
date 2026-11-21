@@ -25,7 +25,8 @@ copier copy --trust --defaults --data project_name="My Project" gh:markurtz/temp
 ## From a showcase
 
 1. Click **Use this template** on a showcase repo, such as [template-apache2.0](https://github.com/markurtz/template-apache2.0).
-1. Clone your copy and run `mise run template:init`. It asks for the name and options, re-renders through copier, and removes the demo code if you ask.
+1. Clone your copy and run `mise run template:init`. It asks every question, renders the same template version fresh, replaces the showcase's files and runs `mise run gen`. Add `--strip` to also remove the demo code. It refuses to run on a repo with more than the one template commit unless you pass `--force`.
+1. Review with `git status` and commit.
 
 Both paths end with a `.copier-answers.yml`, so `copier update` keeps working.
 

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
-_src_path: /home/user/template
+_src_path: SOURCE
 agent_engine: claude
 agent_intake:
 - local

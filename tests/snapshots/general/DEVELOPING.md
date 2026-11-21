@@ -158,14 +158,17 @@ Running a suite without filters runs every pathway.
 
 ## Updating from the Template
 
-This repository was generated from [markurtz/template](https://github.com/markurtz/template). The answers used are recorded in `.copier-answers.yml`. To pull in template improvements:
+This repository was generated from [markurtz/template](https://github.com/markurtz/template). The answers used are recorded in `.copier-answers.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. A weekly workflow opens a `copier update` pull request; to do the same by hand:
 
 ```bash
-copier update --trust --skip-answered
-mise run gen && mise run check
+mise run template:update            # latest release; conflicts stay as inline markers
+mise run template:blocks --add docs # turn a block on or off at the current version
+mise run check
 ```
 
-Files that start with a "Managed by markurtz/template" header come from the template; local edits to them are kept, but may conflict on update.
+Commit or stash local changes first. Files that start with a "Managed by markurtz/template" header come from the template; local edits to them are kept, but may conflict on update.
+
+If this repository was created with GitHub's **Use this template**, run `mise run template:init` once to answer the questions for your project and replace the showcase files.
 
 ## Continuous Integration
 
