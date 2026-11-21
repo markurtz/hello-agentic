@@ -3,6 +3,43 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ docs
+[tasks."docs:build"]
+description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
+run = "zensical build --clean --strict"
+sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
+outputs = { auto = true }
+
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"
 run = "zensical serve"
+
+[tasks."docs:test-int"]
+description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
+depends = ["docs:build"]
+run = '''
+offline=""
+if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
+{%- if pages %}
+# Pages serve the site under /{{ repo_name }}/, so root-relative links carry that prefix.
+lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
+  --remap "^file://$PWD/site/{{ repo_name | regex_escape }}/? file://$PWD/site/" 'site/**/*.html'
+{%- else %}
+lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" 'site/**/*.html'
+{%- endif %}
+'''
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit (A1.9).
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+set -e
+zensical_version=$(zensical --version | awk '{print $NF}')
+uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
+  --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+"""

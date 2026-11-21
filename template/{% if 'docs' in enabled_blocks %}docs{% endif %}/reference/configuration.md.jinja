@@ -1,0 +1,11 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+
+# Configuration
+
+mise loads a gitignored `.env` file for every task. Copy `.env.example` to `.env` and set the keys you need; CI sets the same keys from repository variables or secrets. This table is generated from [`.env.example`]({{ links.blob }}/.env.example) at build time.
+
+{{ '{{' }} env_reference() {{ '}}' }}

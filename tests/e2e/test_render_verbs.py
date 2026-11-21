@@ -63,6 +63,19 @@ class TestCoreVerbs:
         assert result.returncode == 0, _output(result)
 
 
+class TestDocsVerbs:
+    """The docs site builds strictly and its links resolve."""
+
+    @pytest.mark.sanity
+    def test_build_and_links(self, project: Path, run: Runner) -> None:
+        """docs:test-int builds the site and checks every local link in it."""
+        if not (project / "zensical.toml").is_file():
+            pytest.skip("docs block is off for this example")
+        result = run("docs:test-int")
+        assert result.returncode == 0, _output(result)
+        assert (project / "site/llms.txt").is_file()
+
+
 class TestGitHooks:
     """The hooks installed by setup pass on the first commit."""
 

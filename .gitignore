@@ -154,6 +154,7 @@ AGENTS.local.md
 .env
 .env.*
 !.env.example
+!.env.example.jinja
 .envrc.local
 *.local.toml
 *.pem

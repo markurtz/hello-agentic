@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import json
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -94,8 +95,6 @@ class TestBlockWiring:
             for verb in info["verbs"]
             if f"{name}:{verb}" not in known
         ]
-        if missing and all(item.startswith("docs:") for item in missing):
-            pytest.xfail(f"TODO(M4): docs verb tasks are written in M4: {missing}")
         assert not missing, f"blocks declare verbs with no task: {missing}"
 
     @pytest.mark.regression
@@ -224,3 +223,49 @@ class TestCoreBlock:
         )
         readme = (rendered / "README.md").read_text(encoding="utf-8")
         assert f"github.com/{answers['owner']}/{answers['repo_name']}" in readme
+
+
+class TestDocsBlock:
+    """The docs block renders a Zensical site only when it is on (A1.9, A3.6)."""
+
+    PAGES = (
+        "index.md",
+        "getting-started/index.md",
+        "getting-started/installation.md",
+        "getting-started/quickstart.md",
+        "guides/index.md",
+        "examples/index.md",
+        "reference/index.md",
+        "reference/configuration.md",
+        "community/index.md",
+        "community/contributing.md",
+        "community/ai-policy.md",
+        "agents/index.md",
+        ".gen/macros.py",
+    )
+
+    @pytest.mark.smoke
+    def test_site_files_follow_the_block(self, rendered: Path) -> None:
+        """zensical.toml and docs/ exist exactly when the docs block is on."""
+        enabled = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert (rendered / "zensical.toml").is_file() == ("docs" in enabled)
+        assert (rendered / "docs").is_dir() == ("docs" in enabled)
+
+    @pytest.mark.sanity
+    def test_pages(self, rendered: Path) -> None:
+        """Every standard page renders when the docs block is on."""
+        if not (rendered / "docs").is_dir():
+            pytest.skip("docs block is off for this example")
+        for page in self.PAGES:
+            assert (rendered / "docs" / page).is_file(), page
+
+    @pytest.mark.regression
+    def test_community_pages_cover_root_files(self, rendered: Path) -> None:
+        """Every root file the macros map to a page has that page."""
+        if not (rendered / "docs").is_dir():
+            pytest.skip("docs block is off for this example")
+        macros = (rendered / "docs/.gen/macros.py").read_text(encoding="utf-8")
+        for page in re.findall(r'"(community/[a-z-]+\.md)"', macros):
+            assert (rendered / "docs" / page).is_file(), page

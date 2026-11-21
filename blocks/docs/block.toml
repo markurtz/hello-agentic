@@ -7,7 +7,7 @@ kind = "site"
 folder = "docs"
 requires = ["core"]
 ecosystems = []
-verbs = ["build", "serve", "deploy"]
+verbs = ["build", "serve", "deploy", "test-int"]
 paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
 owners = "@{owner}"
 swap = { zensical = "mkdocs" }

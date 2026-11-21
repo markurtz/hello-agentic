@@ -1,0 +1,83 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
+
+# ==============================================================================
+# Site (A1.9): built by `mise run docs:build`, served by `mise run docs:serve`
+# ==============================================================================
+# Options: https://zensical.org/docs/setup/basics/
+
+[project]
+site_name = {{ project_name | tojson }}
+{%- if pages %}
+site_url = {{ (links.docs ~ "/") | tojson }}
+{%- endif %}
+site_description = {{ description | tojson }}
+site_author = {{ author_name | tojson }}
+repo_url = {{ links.repo | tojson }}
+repo_name = {{ (owner ~ "/" ~ repo_name) | tojson }}
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+copyright = {{ ("Copyright contributors to the " ~ project_name ~ " project. Apache-2.0.") | tojson }}
+# Macro sources and helpers are not pages.
+exclude_docs = """
+.gen/
+"""
+
+# Versioned deploys (A2.12): /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+[project.extra]
+social = [{ icon = "fontawesome/brands/github", link = {{ links.repo | tojson }} }]
+
+
+# ==============================================================================
+# Theme
+# ==============================================================================
+
+[project.theme]
+variant = "modern"
+features = [
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+
+# ==============================================================================
+# Plugins (A1.9): macros, plus llms.txt generated at build time (not committed)
+# ==============================================================================
+
+[project.plugins.macros]
+module_name = "docs/.gen/macros"
+
+[project.plugins.llmstxt]
+markdown_description = {{ description | tojson }}
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Getting started" = ["getting-started/*.md"]
+Guides = ["guides/*.md"]
+Reference = ["reference/*.md"]
+Community = ["community/*.md"]

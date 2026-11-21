@@ -19,3 +19,4 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Core block: community and policy files (README, CHANGELOG, CITATION.cff, CODE_OF_CONDUCT, CONTRIBUTING, DEVELOPING, SECURITY, SUPPORT, GOVERNANCE, MAINTAINERS, AI_POLICY), issue forms (bug, feature, agent-task), the PR template, `.config/` tool configs, editor and devcontainer settings, and the `core:format`, `core:lint`, `core:security` and `core:test-int` file tasks.
 - `repo_name` question for repos whose GitHub name differs from the slug (for example `template-apache2.0`).
 - End-to-end tests that render each example and run its own setup, verbs and git hooks.
+- Docs block (general form): `zensical.toml`, the standard `docs/` tree with community pages included from the root files, a configuration page generated from `.env.example`, `llms.txt` at build time, and the `docs:build`, `docs:serve`, `docs:test-int` and `docs:deploy` (mike for Zensical, pinned) tasks.
