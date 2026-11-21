@@ -1,4 +1,26 @@
-{#- Header for vendored files (A4.8). Usage: {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }} -#}
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- Headers for rendered files: the rendered project's SPDX tags plus the
+    managed-file line for vendored files (A4.8). Usage:
+      {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+      {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+      {% from 'includes/managed.jinja' import managed_html with context %}{{ managed_html() }}
+    REUSE-IgnoreStart -#}
+{%- macro spdx(comment='#') -%}
+{{ comment }} SPDX-License-Identifier: Apache-2.0
+{{ comment }} SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+{%- endmacro -%}
 {%- macro managed(comment='#') -%}
+{{ spdx(comment) }}
 {{ comment }} Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
 {%- endmacro -%}
+{%- macro managed_html() -%}
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
+-->
+{%- endmacro -%}
+{#- REUSE-IgnoreEnd -#}

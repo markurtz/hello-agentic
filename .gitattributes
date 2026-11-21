@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
 * text=auto eol=lf
 uv.lock linguist-generated=true
 tests/snapshots/** linguist-generated=true -diff

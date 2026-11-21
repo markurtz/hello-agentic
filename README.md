@@ -1,17 +1,6 @@
 <!--
-Copyright 2026 markurtz
-
-Licensed under the Apache License, Version 2.0 (the "License");
-you may not use this file except in compliance with the License.
-You may obtain a copy of the License at
-
-    http://www.apache.org/licenses/LICENSE-2.0
-
-Unless required by applicable law or agreed to in writing, software
-distributed under the License is distributed on an "AS IS" BASIS,
-WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-See the License for the specific language governing permissions and
-limitations under the License.
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -->
 
 <h1 align="center">markurtz/template</h1>
@@ -140,7 +129,9 @@ Ensure you adhere to our [Code of Conduct](https://github.com/markurtz/template/
 
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) file for details.
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details.
+
+The repo follows the [REUSE specification](https://reuse.software/): every file carries a two-line SPDX header, [`REUSE.toml`](https://github.com/markurtz/template/blob/main/REUSE.toml) covers files that cannot hold comments, and `mise run lint` runs `reuse lint`. Repos rendered from the template get the same setup with their own project name as the copyright holder.
 
 ## Citations
 

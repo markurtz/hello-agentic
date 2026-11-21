@@ -1,0 +1,31 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+
+# ==============================================================================
+# REUSE: licensing for files that cannot carry an SPDX comment header
+# ==============================================================================
+# Spec: https://reuse.software/spec-3.3/. Checked by `mise run lint` (reuse lint).
+# Every other file carries its own two-line SPDX header.
+# REUSE-IgnoreStart
+
+version = 1
+SPDX-PackageName = {{ project_name | tojson }}
+SPDX-PackageSupplier = {{ author_name | tojson }}
+SPDX-PackageDownloadLocation = "https://github.com/{{ owner }}/{{ slug }}"
+
+[[annotations]]
+# Lockfiles, generated files and marker files.
+path = [
+  "NOTICE",
+  "**/*.lock",
+  "**/py.typed",
+  "**/*.json",
+  "pnpm-lock.yaml",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright contributors to the {{ project_name }} project"
+SPDX-License-Identifier = "Apache-2.0"
+# REUSE-IgnoreEnd

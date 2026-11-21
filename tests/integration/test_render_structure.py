@@ -1,22 +1,12 @@
-# Copyright 2026 markurtz
-#
-# Licensed under the Apache License, Version 2.0 (the "License");
-# you may not use this file except in compliance with the License.
-# You may obtain a copy of the License at
-#
-#     http://www.apache.org/licenses/LICENSE-2.0
-#
-# Unless required by applicable law or agreed to in writing, software
-# distributed under the License is distributed on an "AS IS" BASIS,
-# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-# See the License for the specific language governing permissions and
-# limitations under the License.
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """Integration tests: structural checks on every example render (A4.10)."""
 
 from __future__ import annotations
 
 import json
+import subprocess
 import tomllib
 from pathlib import Path
 
@@ -116,3 +106,35 @@ class TestBlockWiring:
         assert (rendered / ".config/mise/conf.d/docs.toml").exists() == (
             "docs" in enabled
         )
+
+
+class TestLicensing:
+    """Every render is REUSE compliant with the rendered project's own notices."""
+
+    @pytest.mark.smoke
+    def test_legal_files(self, rendered: Path) -> None:
+        """LICENSE, LICENSES/Apache-2.0.txt, NOTICE and REUSE.toml render."""
+        for name in ("LICENSE", "LICENSES/Apache-2.0.txt", "NOTICE", "REUSE.toml"):
+            assert (rendered / name).is_file(), name
+
+    @pytest.mark.sanity
+    def test_reuse_lint(self, rendered: Path, tmp_path: Path) -> None:
+        """reuse lint passes on a git copy of the render."""
+        copy = tmp_path / rendered.name
+        subprocess.run(["cp", "-r", str(rendered), str(copy)], check=True)
+        subprocess.run(["git", "init", "--quiet", str(copy)], check=True)
+        result = subprocess.run(
+            ["reuse", "--root", str(copy), "lint"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout
+
+    @pytest.mark.regression
+    def test_headers_name_the_project(self, rendered: Path) -> None:
+        """Rendered SPDX headers credit the rendered project, not the generator."""
+        header = (rendered / "mise.toml").read_text(encoding="utf-8").splitlines()[:2]
+        assert header[0].endswith("Apache-2.0")
+        assert header[0].startswith("# SPDX-License-Identifier")
+        assert "markurtz/template project" not in header[1]

@@ -1,3 +1,7 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
 # `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.

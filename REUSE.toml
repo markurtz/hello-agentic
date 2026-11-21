@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# ==============================================================================
+# REUSE: licensing for files that cannot carry an SPDX comment header
+# ==============================================================================
+# Spec: https://reuse.software/spec-3.3/. Check with `mise run lint` (reuse lint).
+# Every other file carries its own two-line SPDX header.
+
+version = 1
+SPDX-PackageName = "markurtz/template"
+SPDX-PackageSupplier = "Mark Kurtz"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/template"
+
+[[annotations]]
+# Lockfiles, marker files, the license texts and rendered snapshots.
+path = [
+  "uv.lock",
+  "NOTICE",
+  "**/py.typed",
+  "tests/snapshots/**",
+  "template/LICENSE",
+  "template/LICENSES/**",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-License-Identifier = "Apache-2.0"
