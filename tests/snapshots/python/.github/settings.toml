@@ -83,6 +83,14 @@ tags = ["v*"]
 branches = ["main"]
 tags = ["v*"]
 
+# Image builds pull Docker Hardened Images with these credentials on every branch.
+[environments.dhi]
+
+# Publishing to GHCR: dev images from main, releases from v* tags.
+[environments.ghcr]
+branches = ["main"]
+tags = ["v*"]
+
 [environments.bots]
 branches = ["main"]
 

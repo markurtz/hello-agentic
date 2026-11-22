@@ -116,6 +116,24 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 {%- endif %}
 {%- endif %}
+{%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
+{%- set _ = publish.append('ghcr') %}
+
+  # X.Y.Z, X.Y, X and latest; a pre-release gets only its own tag.
+  ghcr:
+    name: release / ghcr
+    needs: [approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.image_publish("dist", ["type=semver,pattern={{version}}", "type=semver,pattern={{major}}.{{minor}}", "type=semver,pattern={{major}}"]) }}
+{%- endif %}
 
   github-release:
     name: release / github

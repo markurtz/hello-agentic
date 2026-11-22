@@ -32,6 +32,7 @@ jobs:
       shared: ${{ steps.filter.outputs.shared }}
       core: ${{ steps.filter.outputs.core }}
       docs: ${{ steps.filter.outputs.docs }}
+      oci: ${{ steps.filter.outputs.oci }}
       python: ${{ steps.filter.outputs.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -284,6 +285,61 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
+  # (multi-arch, with attestations) happen in main.yml and release.yml.
+  oci-build:
+    name: oci / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
+      - run: mise run python:build
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: ${{ secrets.DHI_TOKEN != '' }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: template-python:ci
+          cache-from: type=gha,scope=oci
+          cache-to: type=gha,mode=max,scope=oci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:test-e2e
+        env:
+          OCI_IMAGE: template-python:ci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:security
+        env:
+          OCI_IMAGE: template-python:ci
+
   python-build:
     name: python / build
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
@@ -310,7 +366,7 @@ jobs:
   stage-build:
     name: stage / build
     if: always()
-    needs: ["changes", "stage-integrity", "docs-build", "python-build"]
+    needs: ["changes", "stage-integrity", "docs-build", "oci-build", "python-build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

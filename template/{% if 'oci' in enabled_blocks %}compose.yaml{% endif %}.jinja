@@ -1,0 +1,18 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Shared services. Docker Compose reads compose.override.yaml (local builds) on its
+# own; the production-like stack is compose.yaml plus compose.deploy.yaml, as the
+# e2e tier runs it: docker compose -f compose.yaml -f compose.deploy.yaml up
+name: {{ slug }}
+
+services:
+  app:
+    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:${IMAGE_TAG:-dev}
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

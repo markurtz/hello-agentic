@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# container-structure-test: checks on the built image (mise run oci:test-e2e).
+# Docs: https://github.com/GoogleContainerTools/container-structure-test
+schemaVersion: 2.0.0
+
+metadataTest:
+  user: nonroot
+{%- if 'python' in enabled_blocks %}
+  workdir: /app
+  entrypoint: ["{{ slug }}"]
+
+commandTests:
+  - name: the CLI reports its version
+    command: {{ slug }}
+    args: ["--version"]
+    exitCode: 0
+    expectedOutput: ["{{ slug }} "]
+{%- endif %}
+
+fileExistenceTests:
+  - name: the runtime image has no shell
+    path: /bin/sh
+    shouldExist: false
+{%- if 'python' not in enabled_blocks %}
+  - name: the notices ship with the image
+    path: /usr/share/doc/{{ slug }}/NOTICE
+    shouldExist: true
+{%- endif %}

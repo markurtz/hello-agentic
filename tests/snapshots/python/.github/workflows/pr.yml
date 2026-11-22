@@ -48,6 +48,7 @@ jobs:
           scopes: |
             core
             docs
+            oci
             python
             deps
             deps-dev

@@ -1,0 +1,10 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# dclint: compose file linter and formatter (mise run lint, mise run format).
+# Docs: https://github.com/zavoloklom/docker-compose-linter
+rules:
+  # compose.override.yaml builds the local image under its own name, which needs both.
+  no-build-and-image: 0

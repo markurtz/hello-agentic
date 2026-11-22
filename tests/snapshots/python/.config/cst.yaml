@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# container-structure-test: checks on the built image (mise run oci:test-e2e).
+# Docs: https://github.com/GoogleContainerTools/container-structure-test
+schemaVersion: 2.0.0
+
+metadataTest:
+  user: nonroot
+  workdir: /app
+  entrypoint: ["template-python"]
+
+commandTests:
+  - name: the CLI reports its version
+    command: template-python
+    args: ["--version"]
+    exitCode: 0
+    expectedOutput: ["template-python "]
+
+fileExistenceTests:
+  - name: the runtime image has no shell
+    path: /bin/sh
+    shouldExist: false

@@ -9,6 +9,8 @@
     "mkhl.shfmt",
     "tekumara.typos-vscode",
     "github.vscode-github-actions",
+    "docker.docker",
+    "exiasr.hadolint",
     "ms-python.python",
     "charliermarsh.ruff",
     "astral-sh.ty"

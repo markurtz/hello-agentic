@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Production-like: always pull the published image, never build.
+name: template-python
+
+services:
+  app:
+    restart: "no"
+    pull_policy: always

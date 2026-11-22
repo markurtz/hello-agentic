@@ -606,6 +606,80 @@ class TestWorkflows:
         assert set(outputs) == {"shared", *enabled}
 
 
+class TestOciBlock:
+    """The oci block's Dockerfile, build context, compose files and publishing."""
+
+    @pytest.fixture
+    def oci(self, rendered: Path) -> Path:
+        """The render, or a skip when the oci block is off."""
+        if not (rendered / "Dockerfile").is_file():
+            pytest.skip("oci block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_syntax_directive_comes_first(self, oci: Path) -> None:
+        """BuildKit reads `# syntax=` only on the first line, before any comment."""
+        first = (oci / "Dockerfile").read_text(encoding="utf-8").splitlines()[0]
+        assert first == "# syntax=docker/dockerfile:1"
+
+    @pytest.mark.sanity
+    def test_bases_are_hardened_images(self, oci: Path) -> None:
+        """Every base image comes from dhi.io, and the runtime stage runs as nonroot."""
+        text = (oci / "Dockerfile").read_text(encoding="utf-8")
+        bases = re.findall(r"^FROM (\S+)", text, re.MULTILINE)
+        assert bases
+        assert all(base.startswith("dhi.io/") for base in bases)
+        runtime = text.split(" AS runtime", 1)[1]
+        assert "USER nonroot" in runtime
+
+    @pytest.mark.regression
+    def test_context_is_an_allowlist(self, oci: Path) -> None:
+        """The build context starts from nothing, so .git and .env never reach it."""
+        lines = [
+            line
+            for line in (oci / ".dockerignore").read_text(encoding="utf-8").splitlines()
+            if line and not line.startswith("#")
+        ]
+        assert lines[0] == "*"
+        assert all(line.startswith("!") for line in lines[1:])
+
+    @pytest.mark.sanity
+    def test_compose_files_share_a_name(self, oci: Path) -> None:
+        """All three compose files name the same project and service."""
+        names = set()
+        for name in ("compose.yaml", "compose.override.yaml", "compose.deploy.yaml"):
+            data = yaml.safe_load((oci / name).read_text(encoding="utf-8"))
+            names.add(data["name"])
+            assert set(data["services"]) == {"app"}
+        assert len(names) == 1
+
+    @pytest.mark.regression
+    def test_publishing_follows_the_registry_answer(self, oci: Path) -> None:
+        """GHCR jobs exist only with ghcr in registries, in the ghcr environment."""
+        answers = yaml.safe_load(
+            (oci / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        main = yaml.safe_load(
+            (oci / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        )
+        release = yaml.safe_load(
+            (oci / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )
+        publishes = "ghcr" in answers.get("registries", [])
+        assert ("image-dev" in main["jobs"]) is publishes
+        assert ("ghcr" in release["jobs"]) is publishes
+        if publishes:
+            assert release["jobs"]["ghcr"]["environment"] == "ghcr"
+            tags = str(release["jobs"]["ghcr"]["steps"])
+            assert "pattern={{major}}.{{minor}}" in tags
+
+    @pytest.mark.regression
+    def test_release_build_skips_images(self, oci: Path) -> None:
+        """release:build builds packages only; the ghcr job builds the image."""
+        text = (oci / ".mise/tasks/release/build").read_text(encoding="utf-8")
+        assert "OCI_BUILD=skip mise run --quiet build" in text
+
+
 class TestSettings:
     """settings.toml renders every A2.15 area for repo:apply."""
 

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Shared services. Docker Compose reads compose.override.yaml (local builds) on its
+# own; the production-like stack is compose.yaml plus compose.deploy.yaml, as the
+# e2e tier runs it: docker compose -f compose.yaml -f compose.deploy.yaml up
+name: template-python
+
+services:
+  app:
+    image: ghcr.io/markurtz/template-python:${IMAGE_TAG:-dev}
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

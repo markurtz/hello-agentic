@@ -10,6 +10,8 @@ _.file = ".env"
 # Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
 # CORE_HOOKS = "pre-commit"
 # CORE_MARKDOWN = "mdformat"
+# OCI_PLATFORMS = "linux/amd64,linux/arm64"  # oci: platforms for oci:build (default: this machine's)
+
 # PYTHON_TYPES = "mypy"      # python: mypy instead of ty
 
 
@@ -28,12 +30,13 @@ arg "[files]..." help="Limit to these files" var=#true
 run = """
 set -e
 mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
+mise run --quiet oci:format ${usage_check:+--check} ${usage_files:-}
 mise run --quiet python:format ${usage_check:+--check} ${usage_files:-}
 """
 
 [tasks."lint"]
 description = "Static checks that do not need types"
-depends = ["core:lint", "python:lint"]
+depends = ["core:lint", "oci:lint", "python:lint"]
 
 [tasks."types"]
 description = "Type checking"
@@ -41,7 +44,7 @@ depends = ["python:types"]
 
 [tasks."security"]
 description = "Secret, dependency, config and license scans"
-depends = ["core:security"]
+depends = ["core:security", "oci:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
@@ -53,7 +56,7 @@ depends = ["core:test-int", "docs:test-int", "python:test-int"]
 
 [tasks."test-e2e"]
 description = "End-to-end tests against built artifacts"
-depends = ["python:test-e2e"]
+depends = ["oci:test-e2e", "python:test-e2e"]
 
 [tasks."test-docs"]
 description = "Code samples in the docs"
@@ -65,7 +68,7 @@ depends = ["python:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["docs:build", "python:build"]
+depends = ["docs:build", "oci:build", "python:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
@@ -155,6 +158,95 @@ trap 'rm -f "$requirements"' EXIT
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
 uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
   --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+"""
+
+# ------------------------------------------------------------------ oci
+# Tasks that need Docker skip with a note when no Docker daemon answers, so setup
+# and check work in a bare container. Images build from Docker Hardened Images on
+# dhi.io: run `docker login dhi.io` once with a Docker account.
+[tasks."oci:lint"]
+description = "Lint the Dockerfile with hadolint and the compose files with dclint"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml Dockerfile
+dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+if docker compose version >/dev/null 2>&1; then
+  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+else
+  echo "-- oci: docker compose config skipped (no docker compose)"
+fi
+"""
+
+[tasks."oci:format"]
+description = "Format the compose files with dclint (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: the compose files are always formatted together" var=#true
+'''
+run = """
+if [ "${usage_check:-false}" = "true" ]; then
+  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+else
+  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+fi
+"""
+
+[tasks."oci:build"]
+description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
+# The image installs the wheel python:build checked, over the locked dependencies.
+depends = ["python:build"]
+run = """
+set -e
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- oci: build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- oci: build skipped (no Docker daemon)"
+  exit 0
+fi
+# Without a dhi.io login the base images cannot be read: say so instead of failing.
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+docker buildx build ${platforms:+--platform "$platforms"} \\
+  --sbom=true --provenance=mode=max --load \\
+  --tag "${OCI_IMAGE:-template-python:local}" .
+"""
+
+[tasks."oci:test-e2e"]
+description = "Run container-structure-test against the built image (oci:build first)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-python:local}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+container-structure-test test --image "$image" --config .config/cst.yaml
+"""
+
+[tasks."oci:security"]
+description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-python:local}
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
 """
 
 # ------------------------------------------------------------------ python

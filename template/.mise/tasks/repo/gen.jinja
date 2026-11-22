@@ -172,7 +172,18 @@ def dependabot(name: str, blocks: dict[str, Any]) -> str:
             folder = "/" if ecosystem == "github-actions" else _repo_dir(info.get("folder", "."))
             if (ecosystem, folder) not in entries:
                 entries.append((ecosystem, folder))
-    lines = [*_hash_header(name), "version: 2", "updates:"]
+    lines = [*_hash_header(name), "version: 2"]
+    if any(ecosystem == "docker" for ecosystem, _ in entries):
+        # Docker Hardened Images need a login to read tags; set both as Dependabot secrets.
+        lines += [
+            "registries:",
+            "  dhi:",
+            "    type: docker-registry",
+            "    url: dhi.io",
+            "    username: ${{secrets.DHI_USERNAME}}",
+            "    password: ${{secrets.DHI_TOKEN}}",
+        ]
+    lines.append("updates:")
     for ecosystem, folder in entries:
         lines += [
             f"  - package-ecosystem: {json.dumps(ecosystem)}",
@@ -189,8 +200,11 @@ def dependabot(name: str, blocks: dict[str, Any]) -> str:
             "      include: scope",
             "    groups:",
         ]
-        if ecosystem == "github-actions":
+        if ecosystem in {"github-actions", "docker"}:
+            # These ecosystems have no development/production split.
             lines += [f"      {ecosystem}:", "        patterns: ['*']", "        update-types: [minor, patch]"]
+            if ecosystem == "docker":
+                lines.append("    registries: [dhi]")
         else:
             # Development and production updates stay apart, so auto-merge can tell them apart.
             for kind in ("development", "production"):

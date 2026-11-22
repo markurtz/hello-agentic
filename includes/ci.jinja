@@ -28,6 +28,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "fetch_metadata": "dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0",
   "attest": "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2",
   "pypi_publish": "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
+  "docker_login": "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0",
+  "docker_qemu": "docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0",
+  "docker_buildx": "docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1",
+  "docker_meta": "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0",
+  "docker_build": "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0",
 } -%}
 {%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
 {%- macro when(block) -%}
@@ -106,4 +111,54 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.chang
 {%- else %}
           status: ${{ '{{' }} (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' {{ '}}' }}
 {%- endif %}
+{%- endmacro -%}
+
+{#- Build the multi-arch image and push it to GHCR with SBOM, provenance and a
+    GitHub attestation. `artifact` names the Python dist artifact holding the wheel;
+    `tags` are docker/metadata-action tag rules, one per line. -#}
+{%- macro image_publish(artifact, tags) -%}
+{%- set image = "ghcr.io/" ~ (owner | lower) ~ "/" ~ (repo_name | lower) %}
+{{ checkout() }}
+{%- if 'python' in enabled_blocks %}
+      - uses: {{ uses.download_artifact }}
+        with:
+          name: {{ artifact }}
+          path: dist/
+{%- endif %}
+      - uses: {{ uses.docker_login }}
+        with:
+          registry: dhi.io
+          username: ${{ '{{' }} vars.DHI_USERNAME {{ '}}' }}
+          password: ${{ '{{' }} secrets.DHI_TOKEN {{ '}}' }}
+      - uses: {{ uses.docker_login }}
+        with:
+          registry: ghcr.io
+          username: ${{ '{{' }} github.actor {{ '}}' }}
+          password: ${{ '{{' }} github.token {{ '}}' }}
+      - uses: {{ uses.docker_qemu }}
+      - uses: {{ uses.docker_buildx }}
+      - id: meta
+        uses: {{ uses.docker_meta }}
+        with:
+          images: {{ image }}
+          tags: |
+{%- for rule in tags %}
+            {{ rule }}
+{%- endfor %}
+      # No build cache here: a published image never reuses layers a PR could write.
+      - id: push
+        uses: {{ uses.docker_build }}
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ '{{' }} steps.meta.outputs.tags {{ '}}' }}
+          labels: ${{ '{{' }} steps.meta.outputs.labels {{ '}}' }}
+          sbom: true
+          provenance: mode=max
+      - uses: {{ uses.attest }}
+        with:
+          subject-name: {{ image }}
+          subject-digest: ${{ '{{' }} steps.push.outputs.digest {{ '}}' }}
+          push-to-registry: true
 {%- endmacro -%}

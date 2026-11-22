@@ -1,0 +1,59 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+{%- set image = repo_name | lower ~ ":ci" %}
+  # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
+  # (multi-arch, with attestations) happen in main.yml and release.yml.
+  oci-build:
+    name: oci / build
+    if: {{ ci.when("oci") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0 if 'python' in enabled_blocks else none) }}
+{{ ci.setup() }}
+{%- if 'python' in enabled_blocks %}
+      # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
+      - run: mise run python:build
+{%- endif %}
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: {{ ci.gh("secrets.DHI_TOKEN != ''") }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: {{ ci.uses.docker_login }}
+        with:
+          registry: dhi.io
+          username: {{ ci.gh("vars.DHI_USERNAME") }}
+          password: {{ ci.gh("secrets.DHI_TOKEN") }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: {{ ci.uses.docker_buildx }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: {{ ci.uses.docker_build }}
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: {{ image }}
+          cache-from: type=gha,scope=oci
+          cache-to: type=gha,mode=max,scope=oci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:test-e2e
+        env:
+          OCI_IMAGE: {{ image }}
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:security
+        env:
+          OCI_IMAGE: {{ image }}

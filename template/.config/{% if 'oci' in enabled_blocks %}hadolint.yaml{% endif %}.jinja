@@ -1,0 +1,13 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# hadolint: Dockerfile linter (mise run lint). Docs: https://github.com/hadolint/hadolint
+failure-threshold: warning
+ignored:
+  # Docker Hardened Images name their runtime user nonroot; the name is the contract.
+  - DL3066
+# Base images come only from Docker Hardened Images (DL3026).
+trustedRegistries:
+  - dhi.io

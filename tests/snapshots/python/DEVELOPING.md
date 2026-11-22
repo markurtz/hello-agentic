@@ -82,6 +82,7 @@ This repository is composed of **blocks**: each block owns a folder, its tool pi
 | :---- | :----- | :---------- |
 | `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
+| `oci` | `.` | Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing |
 | `python` | `.` | Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
 
 Key locations:
@@ -101,16 +102,16 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | Verb | Description | Implemented by |
 | :--- | :---------- | :------------- |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `python:setup` |
-| `mise run format` | Rewrite files (--check only reports) | `core:format`, `python:format` |
-| `mise run lint` | Static checks that do not need types | `core:lint`, `python:lint` |
+| `mise run format` | Rewrite files (--check only reports) | `core:format`, `oci:format`, `python:format` |
+| `mise run lint` | Static checks that do not need types | `core:lint`, `oci:lint`, `python:lint` |
 | `mise run types` | Type checking | `python:types` |
-| `mise run security` | Secret, dependency, config and license scans | `core:security` |
+| `mise run security` | Secret, dependency, config and license scans | `core:security`, `oci:security` |
 | `mise run test-unit` | Unit tests | `python:test-unit` |
 | `mise run test-int` | Integration tests | `core:test-int`, `docs:test-int`, `python:test-int` |
-| `mise run test-e2e` | End-to-end tests against built artifacts | `python:test-e2e` |
+| `mise run test-e2e` | End-to-end tests against built artifacts | `oci:test-e2e`, `python:test-e2e` |
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
 | `mise run cov` | Coverage reports (lcov and Markdown) | `python:cov` |
-| `mise run build` | Build artifacts and run package checks | `docs:build`, `python:build` |
+| `mise run build` | Build artifacts and run package checks | `docs:build`, `oci:build`, `python:build` |
 | `mise run docs` | Build API reference for each block | `python:docs` |
 | `mise run compat` | API and minimum-version compatibility | *(no block yet)* |
 | `mise run check` | Format check, lint, types, unit tests, and derived files up to date | the verbs above |
@@ -183,6 +184,20 @@ The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine
 mise run build
 PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 ```
+
+## Container Image
+
+The `Dockerfile` builds on [Docker Hardened Images](https://docs.docker.com/dhi/) from `dhi.io`: a `-dev` build stage installs the locked runtime dependencies and the wheel from `mise run python:build`, and the runtime stage has no shell and runs as the `nonroot` user. The build context is an allowlist (`.dockerignore`), so nothing else in the checkout reaches it.
+
+```bash
+docker login dhi.io      # once, with a Docker account
+mise run oci:build       # this machine's platform; OCI_PLATFORMS=linux/amd64,linux/arm64 for both
+mise run oci:test-e2e    # container-structure-test (.config/cst.yaml)
+mise run oci:security    # trivy image scan
+docker compose up        # compose.yaml plus compose.override.yaml, from the local image
+```
+
+Without Docker, or without a `dhi.io` login, these tasks skip with a note, so `setup` and `check` still pass. In CI the build stage builds and tests an amd64 image on every PR (it needs `DHI_USERNAME` and `DHI_TOKEN` in the `dhi` environment, see `SECRETS.md`). `main.yml` pushes a multi-arch `ghcr.io/markurtz/template-python:dev` and each release pushes `X.Y.Z`, `X.Y`, `X` and `latest`, all with an SBOM, provenance and a GitHub attestation.
 
 ## Releasing
 

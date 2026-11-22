@@ -78,9 +78,9 @@ SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
 ] = {
-    "general": ("docs",),
-    "python": ("docs", "python"),
-    "polyglot": ("docs", "python"),
+    "general": ("docs", "oci"),
+    "python": ("docs", "python", "oci"),
+    "polyglot": ("docs", "python", "oci"),
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
@@ -93,8 +93,8 @@ SIZE_DEFAULTS: Annotated[
     "Blocks each size turns on by default (A3.10).",
 ] = {
     "general": ("docs",),
-    "python": ("docs", "python"),
-    "polyglot": ("docs", "python"),
+    "python": ("docs", "python", "oci"),
+    "polyglot": ("docs", "python", "oci"),
 }
 AGENT_WORKFLOWS: Annotated[
     bool,

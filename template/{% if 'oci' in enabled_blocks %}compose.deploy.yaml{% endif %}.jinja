@@ -1,0 +1,12 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Production-like: always pull the published image, never build.
+name: {{ slug }}
+
+services:
+  app:
+    restart: "no"
+    pull_policy: always

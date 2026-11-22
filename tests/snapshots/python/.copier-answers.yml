@@ -15,6 +15,7 @@ author_name: Mark Kurtz
 blocks:
 - docs
 - python
+- oci
 description: Python package template with uv, ruff, ty, pytest and a Zensical docs
     site
 fuzzing: false
@@ -40,6 +41,7 @@ python_versions:
 - '3.15'
 registries:
 - pypi
+- ghcr
 repo_name: template-python
 size: python
 slug: template-python

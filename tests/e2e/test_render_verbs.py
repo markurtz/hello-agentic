@@ -508,3 +508,55 @@ class TestTemplateInit:
         assert (project / ".git").is_dir()
         answers = (project / ".copier-answers.yml").read_text(encoding="utf-8")
         assert "project_name: Fresh Thing" in answers
+
+
+class TestOciVerbs:
+    """oci verbs are safe without Docker and build for real with a dhi.io login."""
+
+    @pytest.mark.smoke
+    def test_verbs_skip_without_an_image(self, project: Path, run: Runner) -> None:
+        """oci:test-e2e and oci:security explain the skip when nothing is built."""
+        if not (project / "Dockerfile").is_file():
+            pytest.skip("oci block is off for this example")
+        for task in ("oci:test-e2e", "oci:security"):
+            result = run(task, OCI_IMAGE="no-such-image:never")
+            assert result.returncode == 0, _output(result)
+            assert "skipped" in result.stdout
+
+    @pytest.mark.regression
+    def test_image_builds_and_passes_structure_test(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """With Docker and a dhi.io login, the image builds and passes its tests."""
+        if not (project / "Dockerfile").is_file():
+            pytest.skip("oci block is off for this example")
+        base = next(
+            line.split()[1]
+            for line in (project / "Dockerfile")
+            .read_text(encoding="utf-8")
+            .splitlines()
+            if line.startswith("FROM dhi.io/")
+        )
+        probe = (
+            subprocess.run(
+                ["docker", "buildx", "imagetools", "inspect", base],
+                capture_output=True,
+                check=False,
+            )
+            if shutil.which("docker")
+            else None
+        )
+        if probe is None or probe.returncode:
+            pytest.skip("needs Docker and a dhi.io login (docker login dhi.io)")
+        _, run = _scratch_copy(project, tmp_path, mise)
+        image = f"e2e-{secrets.token_hex(4)}:local"
+        try:
+            result = run("oci:build", OCI_IMAGE=image)
+            assert result.returncode == 0, _output(result)
+            result = run("oci:test-e2e", OCI_IMAGE=image)
+            assert result.returncode == 0, _output(result)
+            assert "PASS" in result.stdout
+        finally:
+            subprocess.run(
+                ["docker", "image", "rm", "-f", image], capture_output=True, check=False
+            )

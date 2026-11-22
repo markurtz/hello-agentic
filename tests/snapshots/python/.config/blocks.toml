@@ -42,6 +42,49 @@ paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
 owners = "@markurtz"
 ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
 
+[oci]
+description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"
+kind = "app"
+folder = "."
+requires = ["core"]
+ecosystems = ["docker"]
+verbs = ["lint", "format", "security", "build", "test-e2e"]
+paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]
+owners = "@markurtz"
+ignore = []
+
+[[oci.secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "dhi"
+used_by = "Image builds in CI (dhi.io pulls), and Dependabot's Docker updates"
+how = "Your Docker Hub user name; Docker Hardened Images on dhi.io need a free Docker account"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "dhi"
+used_by = "Image builds in CI (dhi.io pulls)"
+how = "A Docker Hub personal access token with read-only scope. Also add DHI_USERNAME and DHI_TOKEN as Dependabot secrets so Dependabot can read dhi.io tags"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "ghcr"
+used_by = "GHCR publishing on main and release tags (dhi.io pulls)"
+how = "The same Docker Hub user name as in the dhi environment"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "ghcr"
+used_by = "GHCR publishing on main and release tags (dhi.io pulls)"
+how = "The same read-only Docker Hub token as in the dhi environment"
+optional = false
+
 [python]
 description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"

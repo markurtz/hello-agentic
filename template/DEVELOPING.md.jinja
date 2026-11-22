@@ -181,6 +181,22 @@ mise run build
 PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 ```
 {%- endif %}
+{%- if 'oci' in enabled_blocks %}
+
+## Container Image
+
+The `Dockerfile` builds on [Docker Hardened Images](https://docs.docker.com/dhi/) from `dhi.io`: a `-dev` build stage{% if 'python' in enabled_blocks %} installs the locked runtime dependencies and the wheel from `mise run python:build`{% endif %}, and the runtime stage has no shell and runs as the `nonroot` user. The build context is an allowlist (`.dockerignore`), so nothing else in the checkout reaches it.
+
+```bash
+docker login dhi.io      # once, with a Docker account
+mise run oci:build       # this machine's platform; OCI_PLATFORMS=linux/amd64,linux/arm64 for both
+mise run oci:test-e2e    # container-structure-test (.config/cst.yaml)
+mise run oci:security    # trivy image scan
+docker compose up        # compose.yaml plus compose.override.yaml, from the local image
+```
+
+Without Docker, or without a `dhi.io` login, these tasks skip with a note, so `setup` and `check` still pass. In CI the build stage builds and tests an amd64 image on every PR (it needs `DHI_USERNAME` and `DHI_TOKEN` in the `dhi` environment, see `SECRETS.md`).{% if 'ghcr' in registries | default([]) %} `main.yml` pushes a multi-arch `ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:dev` and each release pushes `X.Y.Z`, `X.Y`, `X` and `latest`, all with an SBOM, provenance and a GitHub attestation.{% endif %}
+{%- endif %}
 
 ## Releasing
 

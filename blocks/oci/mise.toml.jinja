@@ -1,0 +1,95 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ oci
+{%- set image = repo_name | lower ~ ":local" %}
+# Tasks that need Docker skip with a note when no Docker daemon answers, so setup
+# and check work in a bare container. Images build from Docker Hardened Images on
+# dhi.io: run `docker login dhi.io` once with a Docker account.
+[tasks."oci:lint"]
+description = "Lint the Dockerfile with hadolint and the compose files with dclint"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml Dockerfile
+dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+if docker compose version >/dev/null 2>&1; then
+  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+else
+  echo "-- oci: docker compose config skipped (no docker compose)"
+fi
+"""
+
+[tasks."oci:format"]
+description = "Format the compose files with dclint (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: the compose files are always formatted together" var=#true
+'''
+run = """
+if [ "${usage_check:-false}" = "true" ]; then
+  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+else
+  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+fi
+"""
+
+[tasks."oci:build"]
+description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
+{%- if 'python' in enabled_blocks %}
+# The image installs the wheel python:build checked, over the locked dependencies.
+depends = ["python:build"]
+{%- endif %}
+run = """
+set -e
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- oci: build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- oci: build skipped (no Docker daemon)"
+  exit 0
+fi
+# Without a dhi.io login the base images cannot be read: say so instead of failing.
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+docker buildx build ${platforms:+--platform "$platforms"} \\
+  --sbom=true --provenance=mode=max --load \\
+  --tag "${OCI_IMAGE:-{{ image }}}" .
+"""
+
+[tasks."oci:test-e2e"]
+description = "Run container-structure-test against the built image (oci:build first)"
+run = """
+set -e
+image=${OCI_IMAGE:-{{ image }}}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+container-structure-test test --image "$image" --config .config/cst.yaml
+"""
+
+[tasks."oci:security"]
+description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
+run = """
+set -e
+image=${OCI_IMAGE:-{{ image }}}
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
+"""

@@ -1,0 +1,17 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# An allowlist: the build context holds only what the Dockerfile reads, so secrets,
+# .git and local environments never reach the builder.
+*
+{%- if 'python' in enabled_blocks %}
+!pyproject.toml
+!uv.lock
+!dist/*.whl
+{%- else %}
+!README.md
+!LICENSE
+!NOTICE
+{%- endif %}
