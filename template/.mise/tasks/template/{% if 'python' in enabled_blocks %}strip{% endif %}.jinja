@@ -1,0 +1,176 @@
+#!/usr/bin/env -S uv run --script --quiet
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
+#MISE description="Remove the text-stats demo: its modules, tests, examples and marked lines"
+#USAGE flag "--dry-run" help="List what would change without changing it"
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+
+"""
+template:strip: remove the demo feature from a new repo (A3.11).
+
+The template ships a small working feature (text-stats) so that every tool
+has real code to check. Its pieces carry markers:
+
+- a file whose first lines hold ``template:demo-file:`` in a comment is deleted;
+- the lines from a ``>>> template:demo`` comment to the matching
+  ``<<< template:demo`` comment are deleted, markers included;
+- a line that ends in a ``# template:demo`` (or ``// template:demo`` or
+  ``<!-- template:demo -->``) comment is deleted.
+
+Folders left empty are removed, then ``mise run gen`` refreshes the derived
+files. Running it again changes nothing. ``copier update`` keeps the files
+deleted, because it replays your changes onto each new template version.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+from typing import Annotated
+
+__all__ = ["demo_file", "main", "strip_text"]
+
+COMMENT = r"(?:#|//|<!--)"
+FILE_MARKER: Annotated[re.Pattern[str], "A demo file's marker line."] = re.compile(
+    rf"^\s*{COMMENT}\s*template:demo-file:"
+)
+START: Annotated[re.Pattern[str], "Opens a demo region."] = re.compile(
+    rf"^\s*{COMMENT}\s*>>> template:demo\b"
+)
+END: Annotated[re.Pattern[str], "Closes a demo region."] = re.compile(
+    rf"^\s*{COMMENT}\s*<<< template:demo\b"
+)
+LINE: Annotated[re.Pattern[str], "Ends a single demo line."] = re.compile(
+    r"\s(?:#|//)\s*template:demo\s*$|<!--\s*template:demo\s*-->\s*$"
+)
+HEAD_LINES: Annotated[int, "How many leading lines may hold the file marker."] = 12
+SELF: Annotated[str, "This task, which names the markers without carrying them."] = (
+    ".mise/tasks/template/strip"
+)
+
+
+def main() -> int:
+    """
+    Strip the demo from the repo in the working folder.
+
+    :returns: 0 on success, otherwise the failing step's exit code.
+    """
+    repo = Path.cwd()
+    dry_run = os.environ.get("usage_dry_run") == "true"
+    deleted: list[str] = []
+    edited: list[str] = []
+    for name in _files(repo):
+        path = repo / name
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if demo_file(text):
+            deleted.append(name)
+            if not dry_run:
+                path.unlink()
+            continue
+        stripped = strip_text(text, name)
+        if stripped != text:
+            edited.append(name)
+            if not dry_run:
+                path.write_text(stripped, encoding="utf-8")
+    for name in deleted:
+        print(f"{'would delete' if dry_run else 'deleted'} {name}")
+    for name in edited:
+        print(f"{'would edit' if dry_run else 'edited'} {name}")
+    if dry_run or not (deleted or edited):
+        if not (deleted or edited):
+            print("template:strip: no demo code left")
+        return 0
+    _prune_empty(repo, deleted)
+    return subprocess.run(["mise", "run", "gen"], check=False).returncode
+
+
+def demo_file(text: str) -> bool:
+    """
+    Tell whether a file is a demo file.
+
+    :param text: The file's text.
+    :returns: True when one of its first lines is a demo-file marker.
+    """
+    return any(FILE_MARKER.match(line) for line in text.splitlines()[:HEAD_LINES])
+
+
+def strip_text(text: str, name: str = "<text>") -> str:
+    """
+    Remove the demo regions and demo lines from a file's text.
+
+    Blank lines that follow a removed region are dropped when the kept text
+    already ends in a blank line, so the spacing around the cut stays as it was,
+    and a region cut from the end of the file takes its trailing blank lines.
+
+    :param text: The file's text.
+    :param name: The file's path, for error messages.
+    :returns: The text without its demo parts.
+    :raises ValueError: If a region is not closed or a close has no open.
+    """
+    kept: list[str] = []
+    depth = 0
+    trim = False
+    for number, line in enumerate(text.splitlines(keepends=True), start=1):
+        if START.match(line):
+            depth += 1
+            continue
+        if END.match(line):
+            if depth == 0:
+                raise ValueError(f"{name}:{number}: '<<< template:demo' without '>>>'")
+            depth -= 1
+            trim = depth == 0 and (not kept or not kept[-1].strip())
+            continue
+        if depth:
+            continue
+        if trim and not line.strip():
+            continue
+        trim = False
+        if LINE.search(line.rstrip("\n")):
+            continue
+        kept.append(line)
+    if depth:
+        raise ValueError(f"{name}: '>>> template:demo' is never closed")
+    stripped = "".join(kept)
+    if stripped != text and stripped.endswith("\n\n"):
+        # A region cut from the end of a file leaves its leading blank lines.
+        stripped = stripped.rstrip("\n") + "\n"
+    return stripped
+
+
+def _files(repo: Path) -> list[str]:
+    """Tracked and untracked, not ignored, files; this task is left out."""
+    listed = subprocess.run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    names = {name for name in listed.split("\0") if name and name != SELF}
+    return sorted(name for name in names if (repo / name).is_file())
+
+
+def _prune_empty(repo: Path, deleted: list[str]) -> None:
+    """Remove the folders that deleting files left empty, deepest first."""
+    folders = {parent for name in deleted for parent in Path(name).parents}
+    for folder in sorted(folders, key=lambda path: len(path.parts), reverse=True):
+        path = repo / folder
+        if folder.parts and path.is_dir() and not any(path.iterdir()):
+            path.rmdir()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+{% endraw %}

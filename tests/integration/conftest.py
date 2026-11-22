@@ -22,6 +22,7 @@ EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"
 # example and the answers changed. Variants have no snapshot.
 VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
     "docs-no-pages": ("general", {"pages": False, "github_discussions": True}),
+    "python-fuzzing": ("python", {"fuzzing": True}),
 }
 
 

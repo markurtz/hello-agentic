@@ -13,6 +13,13 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 - Python block and the python size (now the default): a root package in `src/<pkg>/` with a typer and rich CLI and stdlib logging, `pyproject.toml` built with hatchling and gitversioned, uv dependency groups, `.python-version` at the oldest supported version, and the `python:setup`, `format`, `lint` (ruff with the S rules, validate-pyproject), `types` (ty, mypy swap), `test-unit`, `test-int`, `test-e2e`, `test-docs` (Sybil) and `cov` verbs. CI runs the tests over the Python and OS matrix (oldest and newest on PRs, everything nightly, `ci:full-os` adds macOS and Windows), with pre-release Pythons allowed to fail. Post-render tasks write `uv.lock`.
 - The `examples/python` answers for template-python.
+- The text-stats demo in the python size: a `stats` command over a file or URL (httpx, mocked with respx in tests), a frozen pydantic result model, pydantic-settings `Settings` with an env prefix and optional OpenTelemetry logging, unit, integration and end-to-end tests (with hypothesis profiles when `fuzzing` is on), `examples/text-stats/` run by the e2e tier, and a Sybil-tested README sample.
+- `template:strip` task that removes the demo: files marked `template:demo-file:`, regions between `>>> template:demo` and `<<< template:demo`, and lines ending in a `template:demo` comment. It is idempotent and the e2e tier proves `check` passes after it.
+
+### Fixed
+
+- The typos config ignores the `-g<sha>` suffix of `git describe` versions in managed headers.
+- `python:setup` installs every extra, so type checks see optional imports such as OpenTelemetry.
 
 ## [0.1.0] - 2026-11-21
 

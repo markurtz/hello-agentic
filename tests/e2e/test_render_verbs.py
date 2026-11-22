@@ -332,6 +332,42 @@ class TestPythonVerbs:
         assert "S602" in _output(result)
 
 
+class TestTemplateStrip:
+    """template:strip leaves a repo whose checks still pass."""
+
+    @pytest.mark.sanity
+    def test_strip_then_check(self, project: Path, tmp_path: Path, mise: str) -> None:
+        """Demo files go, marked lines go, and check and the test tiers pass."""
+        if not (project / ".mise/tasks/template/strip").is_file():
+            pytest.skip("this size ships no demo code")
+        repo = tmp_path / project.name
+        shutil.copytree(project, repo, symlinks=True, ignore=GENERATOR_IGNORED)
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+
+        def run(*args: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [mise, "run", "--quiet", *args],
+                cwd=repo,
+                env={**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        subprocess.run([mise, "trust", "--quiet", "."], cwd=repo, check=True)
+        result = run("template:strip")
+        assert result.returncode == 0, _output(result)
+        assert not list(repo.glob("src/*/stats.py"))
+        assert not (repo / "examples").exists()
+        assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
+        again = run("template:strip")
+        assert "no demo code left" in _output(again)
+        for verb in ("setup", "check", "test-int", "test-e2e", "test-docs"):
+            result = run(verb)
+            assert result.returncode == 0, f"{verb}\n{_output(result)}"
+
+
 class TestTemplateInit:
     """template:init turns a showcase copy into a new repo."""
 

@@ -4,11 +4,10 @@
 """
 Integration tests: the rendered Python tasks and hooks, function by function.
 
-agents:gen, repo:gen, repo:apply, template:blocks, template:init and the
-format-on-edit hook
-are stdlib scripts rendered into every repo. These tests load them straight
-from a render and exercise their edge cases offline; the e2e tier runs them as
-tasks.
+agents:gen, repo:gen, repo:apply, template:blocks, template:init,
+template:strip and the format-on-edit hook are stdlib scripts rendered into
+every repo. These tests load them straight from a render and exercise their
+edge cases offline; the e2e tier runs them as tasks.
 """
 
 from __future__ import annotations
@@ -56,6 +55,11 @@ def scripts(rendered: Path) -> Iterator[dict[str, ModuleType]]:
             "apply": _load(rendered / ".mise/tasks/repo/apply"),
             "blocks": _load(rendered / ".mise/tasks/template/blocks"),
             "init": _load(rendered / ".mise/tasks/template/init"),
+            **(
+                {"strip": _load(strip)}
+                if (strip := rendered / ".mise/tasks/template/strip").is_file()
+                else {}
+            ),
             "hook": _load(rendered / ".agents/hooks/format-edited.py"),
         }
     finally:
@@ -231,6 +235,66 @@ class TestTemplateInit:
         assert (repo / "README.md").read_text(encoding="utf-8") == "mine\n"
         assert (repo / "src/mine/__init__.py").is_file()
         assert (repo / ".git/HEAD").is_file()
+
+
+class TestTemplateStrip:
+    """template:strip's marker handling."""
+
+    @pytest.fixture
+    def strip(self, scripts: dict[str, ModuleType]) -> ModuleType:
+        """The strip script, for sizes that ship the demo."""
+        if "strip" not in scripts:
+            pytest.skip("this size ships no demo code")
+        return scripts["strip"]
+
+    @pytest.mark.smoke
+    def test_regions_and_lines(self, strip: ModuleType) -> None:
+        """Regions and marked lines go; the spacing around a cut is kept."""
+        text = (
+            "import a\n"
+            "import demo  # template:demo\n"
+            "\n\n"
+            "# >>> template:demo\n"
+            "def demo():\n"
+            "    pass\n"
+            "# <<< template:demo\n"
+            "\n\n"
+            "def kept():\n"
+            "    pass\n"
+        )
+        assert strip.strip_text(text) == "import a\n\n\ndef kept():\n    pass\n"
+
+    @pytest.mark.sanity
+    def test_markdown_and_trailing_region(self, strip: ModuleType) -> None:
+        """HTML comment markers work, and a cut at the end leaves one newline."""
+        text = (
+            "# Title\n\n<!-- >>> template:demo -->\nDemo.\n<!-- <<< template:demo -->\n"
+        )
+        assert strip.strip_text(text) == "# Title\n"
+        assert strip.strip_text("a <!-- template:demo -->\nb\n") == "b\n"
+
+    @pytest.mark.sanity
+    def test_demo_file(self, strip: ModuleType) -> None:
+        """Only a marker comment near the top marks a demo file."""
+        assert strip.demo_file("# header\n# template:demo-file: gone\n")
+        assert strip.demo_file("<!-- template:demo-file: gone -->\n")
+        assert not strip.demo_file('text = "# template:demo-file: no"\n')
+        assert not strip.demo_file("\n" * 20 + "# template:demo-file: too late\n")
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "text", ["# >>> template:demo\nx\n", "x\n# <<< template:demo\n"]
+    )
+    def test_unbalanced_markers(self, strip: ModuleType, text: str) -> None:
+        """An unclosed or unopened region is an error, not a silent cut."""
+        with pytest.raises(ValueError, match="template:demo"):
+            strip.strip_text(text, "f.py")
+
+    @pytest.mark.regression
+    def test_unchanged_text(self, strip: ModuleType) -> None:
+        """Text without markers comes back as it was, blank lines included."""
+        text = "a\n\n\n"
+        assert strip.strip_text(text) == text
 
 
 class TestFormatHook:

@@ -90,6 +90,26 @@ mise run check
 # List every task, including each block's own tasks
 mise tasks
 ```
+{%- if 'python' in enabled_blocks %}
+
+<!-- >>> template:demo -->
+Count the words in a file from the command line:
+
+```bash
+uv run {{ slug }} stats README.md --top 5
+```
+
+Or from Python (this sample runs as a test with `mise run test-docs`):
+
+```python
+from {{ package_name }} import analyze
+
+stats = analyze("the cat and the hat", top=1)
+assert stats.words == 5
+assert stats.top_words == [("the", 2)]
+```
+<!-- <<< template:demo -->
+{%- endif %}
 
 ## Component Architecture
 

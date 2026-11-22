@@ -89,6 +89,24 @@ mise run check
 mise tasks
 ```
 
+<!-- >>> template:demo -->
+Count the words in a file from the command line:
+
+```bash
+uv run template-python stats README.md --top 5
+```
+
+Or from Python (this sample runs as a test with `mise run test-docs`):
+
+```python
+from template_python import analyze
+
+stats = analyze("the cat and the hat", top=1)
+assert stats.words == 5
+assert stats.top_words == [("the", 2)]
+```
+<!-- <<< template:demo -->
+
 ## Component Architecture
 
 - `/` (core): Community and policy files, repo tooling, workflows and the derived-file tasks.

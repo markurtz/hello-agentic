@@ -154,8 +154,8 @@ uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
 # pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
 # CI sets UV_PYTHON to run the same tasks on each matrix version (A2.4).
 [tasks."python:setup"]
-description = "Install the Python environment from uv.lock (all dependency groups)"
-run = "uv sync --locked"
+description = "Install the Python environment from uv.lock (all extras and dependency groups)"
+run = "uv sync --locked --all-extras"
 
 [tasks."python:types"]
 description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"

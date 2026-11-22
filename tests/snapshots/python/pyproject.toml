@@ -205,6 +205,10 @@ ignore = [
   "SLF001",  # tests may reach into private helpers
   "INP001",  # test folders are not packages
 ]
+"examples/**/*.py" = [
+  "INP001", # each example is a standalone script
+  "T201",   # examples print their results
+]
 # Files the template manages (their header line names the template version, so
 # E501 is off): the root conftest, the agent hooks and the docs build macros.
 "conftest.py" = ["INP001", "E501"]

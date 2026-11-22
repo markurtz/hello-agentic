@@ -171,6 +171,8 @@ Commit or stash local changes first. Files that start with a "Managed by markurt
 
 If this repository was created with GitHub's **Use this template**, run `mise run template:init` once to answer the questions for your project and replace the showcase files.
 
+The package ships a small demo feature, text-stats (the `stats` command, `stats.py`, `sources.py`, their tests and `examples/text-stats/`), so every tool has real code to check from the first commit. When you are ready to replace it, run `mise run template:strip` (add `--dry-run` to preview). It deletes files marked `template:demo-file:`, removes the lines between `>>> template:demo` and `<<< template:demo` comments and lines that end in a `template:demo` comment, and refreshes the derived files. Later `copier update` runs keep the demo removed.
+
 ## Continuous Integration
 
 The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine. Its `ci-ok` job is the only required check and passes when every other job passes.
