@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-# Enabled blocks, resolved for this repo (A4.3). Input to `mise run gen`.
+# Enabled blocks, resolved for this repo. Input to `mise run gen`.
 # Change blocks with `mise run template:blocks`, never by hand.
 {%- for b in enabled_blocks %}
 {%- set m = block(b) %}

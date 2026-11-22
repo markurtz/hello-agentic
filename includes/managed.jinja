@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {#- Headers for rendered files: the rendered project's SPDX tags plus the
-    managed-file line for vendored files (A4.8). Usage:
+    managed-file line for vendored files. Usage:
       {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
       {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
       {% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endmacro -%}
 {%- macro managed(comment='#') -%}
 {{ spdx(comment) }}
-{{ comment }} Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
+{{ comment }} Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 {%- endmacro -%}
 {%- macro spdx_html() -%}
 <!--
@@ -27,7 +27,7 @@ SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
-Managed by markurtz/template {{ _copier_answers._commit | default('dev') }} — local edits are kept by copier update but may conflict
+Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 {%- endmacro -%}
 {#- REUSE-IgnoreEnd -#}

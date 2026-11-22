@@ -3,39 +3,38 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Release (A2.8): verify, build, one owner approval in the `release` environment,
-# then the package registries, a draft GitHub release with assets and attestations,
+# Release: verify, build, one owner approval in the `release` environment, then
+# the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
+# It runs on a pushed v* tag. To release a tag again, run this workflow by hand
+# and pick the tag (not a branch) under "Use workflow from".
 name: release
 
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to release again, such as v1.2.0
-        type: string
-        required: true
 
 permissions: {}
 
 concurrency:
-  group: release-{{ ci.gh("inputs.tag || github.ref_name") }}
+  group: release-{{ ci.gh("github.ref_name") }}
   cancel-in-progress: false
 
 env:
-  TAG: {{ ci.gh("inputs.tag || github.ref_name") }}
+  TAG: {{ ci.gh("github.ref_name") }}
 
 jobs:
   verify:
     name: release / verify
+    # Environments only admit v* tags, so a run from a branch stops here.
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref")) }}
+{{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       - run: mise run release:verify --tagged "$TAG"
 
@@ -49,12 +48,20 @@ jobs:
       id-token: write
       attestations: write
     steps:
-{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref")) }}
+{{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       - run: mise run release:build "$TAG"
-      - uses: {{ ci.uses.attest }}
+      - name: Name the SBOM
+        run: echo "SBOM=dist/{{ repo_name }}-${TAG#v}.spdx.json" >>"$GITHUB_ENV"
+      - name: Attest build provenance
+        uses: {{ ci.uses.attest }}
         with:
           subject-path: dist/*
+      - name: Attest the SBOM for the source archive
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: dist/*-source.tar.gz
+          sbom-path: ${{ '{{' }} env.SBOM {{ '}}' }}
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: dist
@@ -76,7 +83,7 @@ jobs:
 {%- set testpypi = pypi_repository | default('pypi') == 'testpypi' %}
 {%- set _ = publish.append('pypi') %}
 
-  # Trusted publishing (A2.8): PyPI trusts this workflow and the `pypi` environment,
+  # Trusted publishing: PyPI trusts this workflow and the `pypi` environment,
   # so no token is stored. Register the publisher on {{ 'test.pypi.org' if testpypi else 'pypi.org' }} first.
   pypi:
     name: release / pypi
@@ -93,8 +100,15 @@ jobs:
         with:
           name: dist
           path: dist/
+      # Only the wheel and sdist go to the index; the source archive ends in -source.
       - name: Pick the Python distributions
-        run: mkdir pypi && mv dist/{{ slug | replace('-', '_') }}-*.whl dist/{{ slug | replace('-', '_') }}-*.tar.gz pypi/
+        run: |
+          mkdir pypi
+          mv dist/*.whl pypi/
+          for sdist in dist/{{ slug | replace('-', '_') }}-*.tar.gz; do
+            case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
+          done
+          ls pypi
       - uses: {{ ci.uses.pypi_publish }}
         with:
           packages-dir: pypi/
@@ -103,31 +117,15 @@ jobs:
 {%- endif %}
 {%- endif %}
 
-  finish:
-    name: release / finish
+  github-release:
+    name: release / github
     needs: {{ (['approve'] + publish) | tojson }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-{%- if 'docs' in enabled_blocks and pages %}
-    environment: pages
-{%- endif %}
+    timeout-minutes: 15
     permissions:
       contents: write
-{%- if 'docs' in enabled_blocks and pages %}
-    concurrency:
-      group: gh-pages
-      cancel-in-progress: false
-{%- endif %}
     steps:
-{%- if 'docs' in enabled_blocks and pages %}
-      # mike pushes the gh-pages branch, so this checkout keeps its credentials.
-      - uses: {{ ci.uses.checkout }} # zizmor: ignore[artipacked]
-        with:
-          fetch-depth: 0
-          ref: {{ ci.gh("inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref") }}
-{%- else %}
-{{ ci.checkout(fetch_depth=0, ref=ci.gh("inputs.tag && format('refs/tags/{0}', inputs.tag) || github.ref")) }}
-{%- endif %}
+{{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       - uses: {{ ci.uses.download_artifact }}
         with:
@@ -137,9 +135,31 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
         run: mise run release:publish "$TAG"
+{%- set finish = ['github-release'] %}
 {%- if 'docs' in enabled_blocks and pages %}
+{%- set _ = finish.append('docs-release') %}
+
+  # A separate job, so waiting for the gh-pages lock can never cancel the release.
+  docs-release:
+    name: release / docs
+    needs: [github-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: pages
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
       - name: Deploy the versioned docs
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
         run: |
+          # The token reaches git only in this step, not at checkout.
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           version="${TAG#v}"
@@ -149,4 +169,4 @@ jobs:
           esac
 {%- endif %}
 
-{{ ci.failure_notice(["verify", "build", "approve"] + publish + ["finish"]) }}
+{{ ci.failure_notice(["verify", "build", "approve"] + publish + finish) }}

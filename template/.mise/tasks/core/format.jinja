@@ -31,7 +31,7 @@ fi
 
 if [ ${#markdown[@]} -gt 0 ]; then
 	if [ "${CORE_MARKDOWN:-rumdl}" = "mdformat" ]; then
-		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
+		core_run "markdown (mdformat)" uvx --with mdformat-gfm --with mdformat-frontmatter mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
 	else
 		core_run "markdown" rumdl fmt ${rumdl_mode[@]+"${rumdl_mode[@]}"} --config .config/rumdl.toml ${markdown[@]+"${markdown[@]}"}
 	fi

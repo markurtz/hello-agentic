@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       - run: mise run python:build
-      # The e2e stage tests this wheel instead of an editable install (A1.11).
+      # The e2e stage tests this wheel instead of an editable install.
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: python-dist

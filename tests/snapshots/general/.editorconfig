@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Editor basics for every editor (https://editorconfig.org). shfmt reads the shell section.
 root = true
 
@@ -27,6 +27,11 @@ indent_size = 4
 shell_variant = bash
 binary_next_line = true
 switch_case_indent = true
+
+# The Python file tasks (PEP 723 scripts) follow Python's four spaces.
+[.mise/tasks/{agents/gen,repo/apply,repo/gen,template/blocks,template/init,template/strip}]
+indent_style = space
+indent_size = 4
 
 [{Makefile,*.mk,go.mod,go.sum,*.go}]
 indent_style = tab

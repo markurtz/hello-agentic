@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Security (A2.2): CodeQL for the workflows, OpenSSF Scorecard, and the core security
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Security: CodeQL for the workflows, OpenSSF Scorecard, and the core security
 # verb (zizmor online, gitleaks over the full history) on main and weekly.
 name: security
 

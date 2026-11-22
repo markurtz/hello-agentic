@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# After each merge to main (A2.4, A2.5): the full stage set once, then the /dev/ docs.
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# After each merge to main: the full stage set once, then the /dev/ docs.
 # A failure opens or updates the ci-failure issue; the next green run closes it.
 name: main
 
@@ -37,13 +37,17 @@ jobs:
       group: gh-pages
       cancel-in-progress: false
     steps:
-      # mike pushes the gh-pages branch, so this checkout keeps its credentials.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
       - name: Deploy /dev/ to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          # mike pushes gh-pages; the token reaches git only in this step.
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:deploy dev --push
@@ -54,20 +58,19 @@ jobs:
     needs: ["ci", "docs-dev"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    environment: bots
-    permissions: {}
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Mint a short-lived bots app token
-        id: bots
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
-          permission-issues: write
       - uses: ./.github/actions/ci-failure
         with:
-          token: ${{ steps.bots.outputs.token }}
+          token: ${{ github.token }}
           status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

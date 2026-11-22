@@ -77,6 +77,22 @@ class TestValidators:
         assert names.package_error("bad-name")
         assert names.npm_scope_error("owner")
 
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "value", ["", "me@example.com", "first.last+tag@mail.example.org"]
+    )
+    def test_valid_emails(self, value: str) -> None:
+        """An empty answer or a plausible address passes."""
+        assert names.email_error(value) == ""
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "value", ["me", "me@localhost", "me @example.com", "a@b@c.com"]
+    )
+    def test_invalid_emails(self, value: str) -> None:
+        """Malformed addresses produce a message."""
+        assert names.email_error(value)
+
 
 class TestNameWarnings:
     """Test suite for name_warnings."""

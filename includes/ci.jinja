@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{#- Shared pieces for rendered workflows (A2.1, A2.3). Usage:
+{#- Shared pieces for rendered workflows. Usage:
       {% import 'includes/ci.jinja' as ci with context %}
       uses: {{ ci.uses.checkout }}            pinned action, SHA plus version comment
       run: echo {{ ci.gh("github.ref") }}     a GitHub expression, ${{ ... }}
@@ -33,12 +33,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- macro when(block) -%}
 ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.{{ block }} == 'true' {{ '}}' }}
 {%- endmacro -%}
-{#- The version and OS matrix of a job (A2.4), from the ci.yml `matrix` input:
-    pr = oldest and newest versions on Linux, os = the same on Linux, macOS and
+{#- The version and OS matrix of a job, from the ci.yml `matrix` input:
+    pr = oldest and newest final versions on Linux, os = the same on Linux, macOS and
     Windows, full = every version on every runner. -#}
 {%- macro matrix(versions) -%}
 {%- set all = versions | sort_versions -%}
-{%- set pr = all | pr_matrix -%}
+{#- PR runs skip pre-releases, so the newest final version is always tested. -#}
+{%- set pr = (all | reject('in', PYTHON_PRERELEASES) | list or all) | pr_matrix -%}
 {{ '' }}    strategy:
       fail-fast: false
       matrix:
@@ -76,20 +77,33 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.chang
           permission-{{ name }}: {{ level }}
 {%- endfor %}
 {%- endmacro -%}
-{%- macro failure_notice(needs) -%}
+{#- ci-failure opens, updates or closes one issue per workflow. It uses the job's
+    GITHUB_TOKEN, so it needs no environment and works on tags and before the
+    bots app exists. `skip_if` is an expression that is true when the run did
+    nothing (nightly's freshness gate); such a run leaves the issue alone. -#}
+{%- macro failure_notice(needs, skip_if=none) -%}
 {{ '' }}  ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    environment: bots
-    permissions: {}
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ '{{' }} github.workflow {{ '}}' }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
     steps:
 {{ checkout() }}
-{{ bots_token({'issues': 'write'}) }}
       - uses: ./.github/actions/ci-failure
         with:
-          token: ${{ '{{' }} steps.bots.outputs.token {{ '}}' }}
+          token: ${{ '{{' }} github.token {{ '}}' }}
+{%- if skip_if %}
+          status: ${{ '{{' }} (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || ({{ skip_if }} && 'skipped' || 'success') {{ '}}' }}
+{%- else %}
           status: ${{ '{{' }} (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' {{ '}}' }}
+{%- endif %}
 {%- endmacro -%}

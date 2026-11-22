@@ -38,16 +38,18 @@ __all__ = [
 
 PYTHON_VERSIONS: Annotated[
     tuple[str, ...],
-    "Python versions offered by the python_versions question (A1.4).",
+    "Python versions offered by the python_versions question.",
 ] = ("3.11", "3.12", "3.13", "3.14", "3.15")
 PYTHON_PRERELEASES: Annotated[
     tuple[str, ...],
-    "Offered versions with no final release yet; their CI cells may fail (A2.4).",
-] = ("3.15",)
+    "Offered versions with no final release yet; their CI cells may fail. "
+    "Empty while every offered version is final.",
+] = ()
 NODE_LTS: Annotated[
     tuple[str, ...],
-    "Node LTS lines offered by the node_lts question; apps run on the first (A1.7).",
-] = ("24", "26")
+    "Node LTS lines offered by the node_lts question, newest first; "
+    "apps run on the first.",
+] = ("26", "24")
 
 
 class VersionsExtension(Extension):
@@ -109,7 +111,7 @@ def python_classifiers(versions: list[str] | None) -> list[str]:
 
 def pr_matrix(versions: list[str] | None) -> list[str]:
     """
-    Pick the versions PR runs test: the oldest and the newest (A2.4).
+    Pick the versions PR runs test: the oldest and the newest.
 
     :param versions: Supported versions.
     :returns: The first and last version, or all of them when there are two or fewer.

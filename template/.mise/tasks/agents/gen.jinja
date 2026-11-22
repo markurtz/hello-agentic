@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # ///
 
 """
-agents:gen: derive every agent file from the repository's own sources (A4.7, A5).
+agents:gen: derive every agent file from the repository's own sources.
 
 Reads ``mise tasks --json`` (verbs and descriptions), ``.config/blocks.toml``,
 ``.config/agents.toml``, ``.env.example`` and the skills in
@@ -48,6 +48,7 @@ __all__ = [
     "KEEP_DEFAULTS",
     "NATIVE_SKILLS",
     "PROVIDER_FILES",
+    "UNSAFE_TASKS",
     "Link",
     "Sources",
     "build",
@@ -73,10 +74,16 @@ NATIVE_SKILLS: Annotated[
 ] = {
     "claude": ".claude/skills",
     "codex": None,
-    "copilot": ".github/skills",
+    "copilot": None,
     "cursor": None,
-    "gemini": ".gemini/skills",
+    "gemini": None,
 }
+# Built at runtime so template:strip never reads this line as a marker.
+DEMO_MARKER: Annotated[str, "template:strip's marker; marker lines are not key descriptions."] = ":".join(("template", "demo"))
+UNSAFE_TASKS: Annotated[
+    tuple[str, ...],
+    "Task name prefixes that push, publish, deploy or change GitHub or the template answers; agents ask before these.",
+] = ("release:", "repo:apply", "repo:pr", "docs:deploy", "docs:preview", "docs:prune", "template:")
 PROVIDER_FILES: Annotated[
     dict[str, tuple[str, ...]],
     "Every file agents:gen may write per provider, so a disabled provider's files are removed.",
@@ -95,7 +102,7 @@ KEEP_DEFAULTS: Annotated[
 }
 INTAKE_HELP: Annotated[
     dict[str, tuple[str, str]],
-    "Intake channels (A5.3): title and how to use each.",
+    "Intake channels: title and how to use each.",
 ] = {
     "local": ("Local agents", "Open the repo in any supported CLI or IDE agent; `mise run setup` prepares everything."),
     "form": ("Agent-task issue form", "Open an issue with the Agent Task form: goal, acceptance checks, files in scope."),
@@ -108,7 +115,7 @@ INTAKE_HELP: Annotated[
 }
 CI_CHANNELS: Annotated[
     frozenset[str],
-    "Intake channels that need the CI agent workflows (A5.5); the rest work locally.",
+    "Intake channels that need the CI agent workflows; the rest work locally.",
 ] = frozenset({"mention", "label", "ci_failure", "bot_prs", "triage", "health_report"})
 KEEP_PATTERN: Annotated[
     re.Pattern[str],
@@ -205,7 +212,7 @@ def build(src: Sources) -> dict[str, str | Link]:
             files[link] = Link(os.path.relpath(".agents/skills", Path(link).parent))
     if "claude" in providers:
         files["CLAUDE.md"] = _md_header(name) + "@AGENTS.md\n"
-        files[".claude/settings.json"] = _json(claude_settings(hooks, protected))
+        files[".claude/settings.json"] = _json(claude_settings(hooks, protected, safe_tasks(src)))
         if servers:
             files[".mcp.json"] = _json({"mcpServers": servers})
     if "codex" in providers:
@@ -333,28 +340,45 @@ def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def claude_settings(hooks: dict[str, Any], protected: list[str]) -> dict[str, Any]:
+def safe_tasks(src: Sources) -> list[str]:
     """
-    Build .claude/settings.json: the mise allowlist, protected-path denies and hooks.
+    List the tasks an agent may run without asking: everything local to the checkout.
+
+    Tasks that push, publish, deploy or change GitHub or the template answers
+    (``UNSAFE_TASKS``) always ask first.
+
+    :param src: The parsed sources.
+    :returns: Sorted task names.
+    """
+    return sorted(task["name"] for task in src.tasks if not task["name"].startswith(UNSAFE_TASKS))
+
+
+def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[str]) -> dict[str, Any]:
+    """
+    Build .claude/settings.json: the safe-task allowlist, protected-path denies and hooks.
 
     :param hooks: The ``[hooks]`` table.
     :param protected: Protected path globs.
+    :param tasks: The tasks to allow, from :func:`safe_tasks`.
     :returns: The settings object.
     """
+    # A trailing " *" also matches the bare command; each part of a compound command must match.
+    allow = ["Bash(mise tasks *)", *(f"Bash(mise run {task} *)" for task in tasks)]
+    allow += [f"Bash(git {command} *)" for command in ("status", "diff", "log")]
     settings: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/claude-code-settings.json",
         "permissions": {
-            "allow": ["Bash(mise run:*)", "Bash(mise tasks:*)", "Bash(mise exec:*)", "Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)"],
+            "allow": allow,
             "deny": [f"{tool}({path})" for path in protected for tool in ("Edit", "Write")],
         },
     }
     events: dict[str, Any] = {}
     if hooks.get("setup_on_start"):
-        events["SessionStart"] = [{"hooks": [{"type": "command", "command": "mise run --quiet setup"}]}]
+        events["SessionStart"] = [{"matcher": "startup", "hooks": [{"type": "command", "command": "mise run --quiet setup"}]}]
     if hooks.get("format_on_edit"):
         events["PostToolUse"] = [{"matcher": "Edit|MultiEdit|Write", "hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/format-edited.py"}]}]
     if hooks.get("check_before_stop"):
-        events["Stop"] = [{"hooks": [{"type": "command", "command": "mise run --quiet check:fast"}]}]
+        events["Stop"] = [{"hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/check-before-stop.py"}]}]
     if events:
         settings["hooks"] = events
     return settings
@@ -371,18 +395,21 @@ def cursor_hook_config(hooks: dict[str, Any]) -> dict[str, Any]:
     if hooks.get("format_on_edit"):
         events["afterFileEdit"] = [{"command": "mise exec -- python .agents/hooks/format-edited.py"}]
     if hooks.get("check_before_stop"):
-        events["stop"] = [{"command": "mise run --quiet check:fast"}]
+        events["stop"] = [{"command": "mise exec -- python .agents/hooks/check-before-stop.py --cursor"}]
     return {"version": 1, "hooks": events}
 
 
 def cursor_permissions(protected: list[str]) -> dict[str, Any]:
     """
-    Build .cursor/cli.json: allow mise and read-only git, deny protected-path writes.
+    Build .cursor/cli.json: deny protected-path writes.
+
+    Cursor's ``Shell()`` rules match only the command's first word, so an allow
+    for ``mise`` would cover publishing tasks too; shell commands always ask.
 
     :param protected: Protected path globs.
     :returns: The permissions object.
     """
-    return {"permissions": {"allow": ["Shell(mise)", "Shell(git status)", "Shell(git diff)", "Shell(git log)"], "deny": [f"Write({path})" for path in protected]}}
+    return {"permissions": {"allow": [], "deny": [f"Write({path})" for path in protected]}}
 
 
 def codex_config(name: str, servers: dict[str, Any]) -> str:
@@ -403,13 +430,32 @@ def codex_config(name: str, servers: dict[str, Any]) -> str:
     ]
     for server, spec in servers.items():
         lines += ["", f"[mcp_servers.{server}]"]
-        lines += [f"{key} = {json.dumps(value)}" for key, value in spec.items()]
+        lines += [f"{key} = {toml_value(value)}" for key, value in spec.items()]
     return "\n".join(lines) + "\n"
+
+
+def toml_value(value: Any) -> str:
+    """
+    Write a JSON-like value as an inline TOML value.
+
+    :param value: A string, number, boolean, list or table.
+    :returns: TOML text; tables become inline tables.
+    :raises TypeError: For a value TOML cannot hold, such as None.
+    """
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, int | float | str):
+        return json.dumps(value)
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    if isinstance(value, dict):
+        return "{ " + ", ".join(f"{json.dumps(str(key))} = {toml_value(item)}" for key, item in value.items()) + " }"
+    raise TypeError(f"no TOML form for {value!r}")
 
 
 def agents_page(src: Sources, providers: set[str]) -> str:
     """
-    Render docs/agents/index.md, the "Working with agents" page (A5.13).
+    Render docs/agents/index.md, the "Working with agents" page.
 
     :param src: The parsed sources.
     :param providers: The enabled providers.
@@ -478,7 +524,7 @@ def agents_page(src: Sources, providers: set[str]) -> str:
 
 def ci_agents_installed() -> bool:
     """
-    Report whether the repo has CI agent workflows (A5.5) yet.
+    Report whether the repo has CI agent workflows yet.
 
     :returns: True when ``agents-verify.yml`` or an ``agent-*.md`` workflow exists.
     """
@@ -516,7 +562,7 @@ def _env_keys(path: Path) -> list[tuple[str, str]]:
         if setting:
             keys.append((setting.group(1), " ".join(notes)))
             notes = []
-        elif not line or line.startswith("# ---"):
+        elif not line or line.startswith("# ---") or DEMO_MARKER in line:
             notes = []
         elif line.startswith("#") and "SPDX" not in line:
             notes.append(line.lstrip("# ").strip())

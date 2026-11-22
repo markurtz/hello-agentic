@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Format Python files with ruff and sort imports (--check only reports)"
 #USAGE flag "--check" help="Only report files that would change"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
@@ -21,6 +21,7 @@ if [ "${usage_check:-false}" = "true" ]; then
 	core_run "format" uv run --quiet ruff format --check ${python[@]+"${python[@]}"}
 	core_run "imports" uv run --quiet ruff check --select I ${python[@]+"${python[@]}"}
 else
-	core_run "format" uv run --quiet ruff format ${python[@]+"${python[@]}"}
+	# Imports first, then format, as ruff recommends: sorting can change the layout.
 	core_run "imports" uv run --quiet ruff check --select I --fix ${python[@]+"${python[@]}"}
+	core_run "format" uv run --quiet ruff format ${python[@]+"${python[@]}"}
 fi

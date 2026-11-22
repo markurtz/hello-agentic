@@ -23,7 +23,7 @@ outputs:
     description: true when the PR comes from a branch of this repository
     value: {% raw %}${{ steps.info.outputs.same-repo }}{% endraw %}
   protected:
-    description: JSON list of protected paths (A5.10) the PR changes
+    description: JSON list of protected paths the PR changes
     value: {% raw %}${{ steps.info.outputs.protected }}{% endraw %}
   has-site:
     description: true when the run uploaded a `site` artifact

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Agent-task form (A5.3): a well-scoped task an AI coding agent can pick up.
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Agent-task form: a well-scoped task an AI coding agent can pick up.
 # Picked up in local agent sessions until the CI agent workflows ship.
 name: 🤖 Agent Task
 description: A well-scoped task for an AI coding agent, with checks that prove it is done

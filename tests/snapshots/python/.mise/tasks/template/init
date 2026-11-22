@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Make a repo created with \"Use this template\" your own: answer the questions, re-render, replace the showcase files"
 #USAGE flag "--strip" help="Also remove the demo code, tests and examples (template:strip)"
 #USAGE flag "--force" help="Run even when the repo has commits or changes beyond the template copy"
@@ -12,7 +12,7 @@
 # ///
 
 """
-template:init: turn a showcase copy into a new repo (A3.11).
+template:init: turn a showcase copy into a new repo.
 
 GitHub's "Use this template" copies a showcase, answers file included, as one
 commit. This task renders the same template version fresh, asking every
@@ -65,6 +65,9 @@ def main() -> int:
         removed = replace_tree(repo, render, _tracked(repo))
     print(f"template:init: replaced the showcase files ({len(removed)} removed)")
     steps = [["mise", "trust", "--quiet", "."], ["mise", "run", "gen"]]
+    # uv.lock belongs to the repo, not the template, so the fresh render has none.
+    if (repo / "pyproject.toml").is_file():
+        steps.append(["mise", "exec", "--", "uv", "lock", "--quiet"])
     if os.environ.get("usage_strip") == "true":
         if (repo / ".mise/tasks/template/strip").is_file():
             steps.append(["mise", "run", "template:strip"])

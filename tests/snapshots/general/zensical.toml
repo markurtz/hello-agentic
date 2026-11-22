@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
-# Site (A1.9): built by `mise run docs:build`, served by `mise run docs:serve`
+# Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
 
@@ -23,7 +23,7 @@ exclude_docs = """
 .gen/
 """
 
-# Versioned deploys (A2.12): /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
+# Versioned deploys: /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
 [project.extra.version]
 provider = "mike"
 default = "latest"
@@ -62,12 +62,13 @@ toggle.name = "Switch to light mode"
 
 
 # ==============================================================================
-# Plugins (A1.9): macros, plus llms.txt generated at build time (not committed)
+# Plugins: macros, plus llms.txt generated at build time (not committed)
 # ==============================================================================
 
 [project.plugins.macros]
 module_name = "docs/.gen/macros"
 
+# llms.txt needs site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
 markdown_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license"
 full_output = "llms-full.txt"

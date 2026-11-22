@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # osv-scanner: dependency vulnerability scan over every lockfile (mise run security).
-# Each ignore needs a reason and an expiry date (A1.12); expired ignores fail the scan again.
+# Each ignore needs a reason and an expiry date; expired ignores fail the scan again.
 # Docs: https://google.github.io/osv-scanner/configuration/
 #
 # [[IgnoredVulns]]

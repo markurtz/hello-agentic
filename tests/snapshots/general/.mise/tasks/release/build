@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
 #USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
 set -euo pipefail
@@ -15,8 +15,18 @@ rm -rf dist && mkdir dist
 # Every block's packages (`mise run build`), then their license notices.
 mise run --quiet build
 mise run --quiet release:notices
-git archive --format=tar.gz --prefix="$name-$version/" --output="dist/$name-$version.tar.gz" "$tag"
-syft scan "dir:." --quiet --source-name "$name" --source-version "$version" \
+# The source archive ends in -source, so it never collides with a Python sdist.
+archive="dist/$name-$version-source.tar.gz"
+git archive --format=tar.gz --prefix="$name-$version/" --output="$archive" "$tag"
+# The SBOM describes exactly the released tree, not the local .venv, site/ or dist/.
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
+tar -xzf "$archive" -C "$tree"
+syft scan "dir:$tree/$name-$version" --quiet --source-name "$name" --source-version "$version" \
 	--output "spdx-json=dist/$name-$version.spdx.json"
-(cd dist && sha256sum -- * >SHA256SUMS)
+if command -v sha256sum >/dev/null 2>&1; then
+	(cd dist && sha256sum -- * >SHA256SUMS)
+else
+	(cd dist && shasum -a 256 -- * >SHA256SUMS)
+fi
 ls -l dist

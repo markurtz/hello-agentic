@@ -9,7 +9,7 @@ Python package template with uv, ruff, ty, pytest and a Zensical docs site
 The package logs through the standard library: every module calls
 ``logging.getLogger(__name__)``, and only a ``NullHandler`` is attached here, so
 importing the package never configures logging for the application that uses
-it. The CLI in ``__main__`` sets up rich output (A1.4).
+it. The CLI in ``__main__`` sets up rich output.
 
 Example:
     .. code-block:: python

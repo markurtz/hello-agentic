@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# The stage pipeline (A2.4), called by pr, main and nightly so every event runs the
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# The stage pipeline, called by pr, main and nightly so every event runs the
 # same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
 # only when its paths or the shared config changed, unless `full` is set.
 name: ci
@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
       matrix:
-        description: "Version and OS matrix (A2.4): pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
+        description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
         type: string
         default: pr
 

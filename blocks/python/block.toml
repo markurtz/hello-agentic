@@ -4,7 +4,7 @@
 name = "python"
 description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"
-# The primary block sits at the root (A3.1); elsewhere Python is a library under packages/.
+# The primary block sits at the root; elsewhere Python is a library under packages/.
 folder = "packages/{name}"
 requires = ["core"]
 ecosystems = ["uv"]
@@ -33,7 +33,7 @@ paths = [
 ]
 owners = "@{owner}"
 swap = { ty = "mypy" }
-# Generated files, never committed (A3.5). repo:gen writes them into .gitignore.
+# Generated files, never committed. repo:gen writes them into .gitignore.
 ignore = [
   "/src/*/version.py",
   "/coverage/",
@@ -42,7 +42,7 @@ ignore = [
   "/docs/reference/cli.md",
 ]
 
-# Editor recommendations, merged into .vscode/ and the devcontainer (A1.13).
+# Editor recommendations, merged into .vscode/ and the devcontainer.
 [editor]
 extensions = ["ms-python.python", "charliermarsh.ruff", "astral-sh.ty"]
 

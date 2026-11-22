@@ -18,10 +18,39 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Python build and release: `python:build` (uv build, twine, check-wheel-contents and pydistcheck, then the wheel's CLI in a clean environment), the `build` CI stage uploading the wheel that the e2e stage tests (`PYTHON_WHEEL`), `release:notices` writing the runtime dependencies' licenses with pip-licenses, `release:build` running every package build and checking the wheel carries the tag's version, and a `pypi` release job with trusted publishing in a `pypi` environment. The new `pypi_repository` question picks PyPI or TestPyPI; the python showcase uses TestPyPI.
 - Python form of the docs block: `python:docs` (the new `docs` verb, run by `docs:build` and `docs:deploy`) writes a mkdocstrings page per public module and a CLI page from `typer ... utils docs` into gitignored `docs/reference/`; a griffe extension renders Sphinx `.. code-block::` examples as fenced code, and the generator's own docs use the same extension. With python on, Zensical and mkdocstrings-python come from the uv `docs` group instead of a mise pin, and `docs:deploy` gives mike the locked docs group.
 
+### Changed
+
+- Agent permissions: Claude allows `mise run <task>` only for tasks that stay in the checkout (release, repo, deploy, preview and template tasks always ask) and no longer allows `mise exec`; Cursor allows no shell commands, since its rules match only the first word. The stop hook runs through `.agents/hooks/check-before-stop.py`, which sends Claude back with exit 2, gives Cursor a `followup_message`, and lets the agent stop when the hook already sent it back once. Claude's setup hook runs on `startup` only. Copilot and Gemini read `.agents/skills/` natively, so their skill links are gone.
+- `release.yml` runs only from a tag push (no manual tag input), names the git archive `-source.tar.gz` so it never replaces the sdist, attests the SBOM, and publishes the GitHub release and the docs in their own jobs. The failure notice uses the job token, so it works on tags and before the bots app exists.
+- Jobs that need the bots app (`mise-bump`, `template-update`, settings drift) skip until `BOTS_APP_CLIENT_ID` is set, and the release-tags ruleset lets the bots app and admins through.
+- `pr.yml` runs on opened, synchronize and reopened only, adds the `deps-dev` scope, and Dependabot groups split development and production updates with `chore(deps)` and `chore(deps-dev)` titles. Dependabot auto-merge covers patch and minor updates to development dependencies, actions and Docker digests, opened by Dependabot.
+- Workflows push to gh-pages with `gh auth setup-git` in the one step that needs it, and previews skip bot authors.
+- `template:init` writes `uv.lock` for Python renders, and the quickstart runs `mise trust && mise install` first.
+- Managed headers no longer carry the template version (`.copier-answers.yml` records it), so updates stop rewriting every header.
+- The `year` question is asked and recorded, so `copier update` no longer moves the NOTICE year; the examples pin 2026.
+- Python 3.15 is final, so no CI cell is allowed to fail; PR runs always test the newest final Python. Node LTS lines are offered newest first (26, 24).
+- The OpenTelemetry extra uses the handler from `opentelemetry-instrumentation-logging` (the SDK's own is deprecated) and sends records to the global logger provider.
+- Log levels match in any case (`DEBUG` or `debug`).
+- Rendered files no longer cite the generator's spec sections or phases, and a test keeps it that way.
+- New validators: `author_email` must look like an address, and `agent_engine` must be an enabled provider.
+- The weekly workflow swaps mypy for ty when python is on, and its full link check runs only with the docs block.
+- The uv cache in CI lives under the runner's temp folder on every OS and is keyed by architecture.
+
 ### Fixed
 
+- Conditional tool pins render as `python.toml` and `docs.toml` instead of a bare `.toml`.
+- `.cursor/cli.json` is no longer gitignored, so a fresh clone passes `gen --check`.
+- `repo:pr` adds labels with `--add-label` when it edits an existing PR, skips the push when the branch is unchanged, and warns when auto-merge cannot be turned on.
+- `docs:build` passes with `pages` off: llms.txt and the mike version selector need `site_url`, so they render only with Pages.
+- `repo:apply` handles team and org reviewers, more than 100 items in a list, label case, and endpoints that answer 404 when a feature is off.
+- Codex MCP servers with table values render as valid TOML.
+- The configuration page and AGENTS.md no longer show demo markers as descriptions, and `template:strip` also removes the demo section of DEVELOPING.md.
+- `read_source` reports a file that is not UTF-8 as a `SourceError`.
+- `.editorconfig` gives the Python file tasks four spaces instead of tabs; yamlfmt excludes match with doublestar globs; ruff sorts imports before formatting; the mdformat swap keeps front matter.
+- The ruff rule set selects `RET` (the `R` selector matched nothing useful).
+- SECURITY.md and CODE_OF_CONDUCT.md no longer point to GitHub direct messages, which do not exist; they use the author email when one is set.
+- Only one ci-failure issue opens per workflow when two runs fail together.
 - The wheel no longer ships the license text twice, and sdist include patterns are anchored at the root.
-- The typos config ignores the `-g<sha>` suffix of `git describe` versions in managed headers.
 - CLI help no longer loses `(default: settings)`, which rich read as markup.
 - `python:setup` installs every extra, so type checks see optional imports such as OpenTelemetry.
 

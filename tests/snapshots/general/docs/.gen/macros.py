@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 """
 Macros for the docs site, loaded by Zensical's macros extension.
@@ -30,6 +30,10 @@ __all__ = [
     "include_root",
 ]
 
+# Built at runtime so template:strip never reads this line as a marker.
+DEMO_MARKER: Annotated[
+    str, "template:strip's marker; marker lines describe no setting."
+] = ":".join(("template", "demo"))
 ROOT_DIR: Annotated[Path, "The repository root."] = Path(__file__).resolve().parents[2]
 REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = (
     "https://github.com/markurtz/template-apache2.0/blob/main"
@@ -113,7 +117,7 @@ def env_reference(file_path: str = ".env.example") -> str:
             default = f"`{value}`" if value else "*(unset)*"
             rows.append(f"| `{key}` | {default} | {' '.join(notes)} |")
             notes = []
-        elif line.startswith("# ---") or not line:
+        elif line.startswith("# ---") or not line or DEMO_MARKER in line:
             notes = []
         elif line.startswith("#") and not line.startswith("# SPDX"):
             notes.append(line.lstrip("# ").strip())

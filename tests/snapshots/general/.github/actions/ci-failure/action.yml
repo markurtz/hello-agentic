@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Failure notice (A2.17): one open `ci-failure` issue per workflow. A failed run opens
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Failure notice: one open `ci-failure` issue per workflow. A failed run opens
 # it or adds a comment with the failed jobs; the next green run closes it.
 name: ci-failure
 description: Open, update or close the ci-failure issue for this workflow
 
 inputs:
   token:
-    description: A token with issues write (the bots app token, so the issue can trigger workflows)
+    description: A token with issues write and actions read (the job's GITHUB_TOKEN)
     required: true
   status:
-    description: The run's outcome, failure or success
+    description: The run's outcome, failure, success or skipped (skipped changes nothing)
     required: true
 
 runs:
@@ -24,6 +24,9 @@ runs:
       with:
         github-token: ${{ inputs.token }}
         script: |-
+          if (process.env.RUN_STATUS === "skipped") {
+            return;
+          }
           const { owner, repo } = context.repo;
           const title = `ci-failure: ${context.workflow}`;
           const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;

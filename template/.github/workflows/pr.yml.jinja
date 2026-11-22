@@ -3,14 +3,16 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# PR pipeline (A2.4): the PR checks plus the stage pipeline in ci.yml, then `ci-ok`,
-# the only required check. Read-only token; fork PRs run the same jobs with no secrets.
+# PR pipeline: the PR checks plus the stage pipeline in ci.yml, then `ci-ok`, the
+# only required check. Read-only token; fork PRs run the same jobs with no secrets.
 # pr-report.yml and previews.yml run after it from main's copy of their files.
+# Title edits and labels do not restart CI (each restart would cancel a running
+# pipeline): after fixing the title or adding a ci:full label, re-run this workflow.
 name: pr
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened, edited, labeled]
+    types: [opened, synchronize, reopened]
   merge_group:
 
 permissions: {}
@@ -28,7 +30,7 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      # The squash commit takes the PR title: a Conventional Commit with a known scope (A2.15).
+      # The squash commit takes the PR title: a Conventional Commit with a known scope.
       - uses: {{ ci.uses.semantic_pr }}
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
@@ -46,7 +48,7 @@ jobs:
             revert
             release
           scopes: |
-{%- for scope in (enabled_blocks + ["deps", "ci", "docs", "release"]) | unique %}
+{%- for scope in (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique %}
             {{ scope }}
 {%- endfor %}
           requireScope: false
@@ -59,7 +61,8 @@ jobs:
     permissions:
       pull-requests: read
     steps:
-      # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are exempt.
+      # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are
+      # exempt only when GitHub verified their signature, so a forged author is not enough.
       - uses: {{ ci.uses.github_script }}
         with:
           script: |
@@ -68,7 +71,7 @@ jobs:
             });
             const missing = commits.filter((item) => {
               const login = item.author?.login ?? "";
-              if (login.endsWith("[bot]")) return false;
+              if (login.endsWith("[bot]") && item.commit.verification?.verified === true) return false;
               return !/^Signed-off-by: .+ <.+>$/m.test(item.commit.message);
             });
             for (const item of missing) {
@@ -95,13 +98,20 @@ jobs:
           GH_TOKEN: {{ ci.gh("github.token") }}
           PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
         run: |-
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate --jq '.[].filename' >"$RUNNER_TEMP/changed.txt"
+          # A rename counts for both its old and new path.
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files" --paginate \
+            --jq '.[] | .filename, (.previous_filename // empty)' >"$RUNNER_TEMP/changed.txt"
           python3 - "$RUNNER_TEMP/changed.txt" <<'PY'
           import fnmatch, sys, tomllib
+          def escape(value):
+              # Workflow-command property escaping, so a file name cannot inject a command.
+              for raw, code in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"), (":", "%3A"), (",", "%2C")):
+                  value = value.replace(raw, code)
+              return value
           protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
           changed = [line for line in open(sys.argv[1]).read().splitlines() if line]
           for path in sorted({path for path in changed for glob in protected if fnmatch.fnmatch(path, glob)}):
-              print(f"::notice file={path}::protected path: needs the owner's review (A5.10)")
+              print(f"::notice file={escape(path)}::protected path: needs the owner's review")
           PY
 
   ci:

@@ -58,3 +58,11 @@ class TestReadSource:
         """A missing file becomes a SourceError, not an OSError."""
         with pytest.raises(SourceError, match="could not read"):
             read_source(str(tmp_path / "missing.txt"))
+
+    @pytest.mark.regression
+    def test_binary_file(self, tmp_path: Path) -> None:
+        """A file that is not UTF-8 becomes a SourceError, not a UnicodeDecodeError."""
+        path = tmp_path / "image.bin"
+        path.write_bytes(b"\xff\xfe\x00binary")
+        with pytest.raises(SourceError, match="not UTF-8"):
+            read_source(str(path))

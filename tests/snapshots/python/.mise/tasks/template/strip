@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Remove the text-stats demo: its modules, tests, examples and marked lines"
 #USAGE flag "--dry-run" help="List what would change without changing it"
 # /// script
@@ -10,7 +10,7 @@
 # ///
 
 """
-template:strip: remove the demo feature from a new repo (A3.11).
+template:strip: remove the demo feature from a new repo.
 
 The template ships a small working feature (text-stats) so that every tool
 has real code to check. Its pieces carry markers:

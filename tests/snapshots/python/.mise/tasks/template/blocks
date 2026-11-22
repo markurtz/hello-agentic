@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="List, add or remove template blocks: copier update with a new blocks answer, at the current template version"
 #USAGE flag "--add <block>" var=#true help="Block to turn on; repeat for more"
 #USAGE flag "--remove <block>" var=#true help="Block to turn off; repeat for more"
@@ -11,7 +11,7 @@
 # ///
 
 """
-template:blocks: change which blocks this repo renders (A4.2).
+template:blocks: change which blocks this repo renders.
 
 With no flags, lists the enabled blocks from ``.copier-answers.yml``. With
 ``--add`` or ``--remove``, reruns ``copier update`` at the template version the

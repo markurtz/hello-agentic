@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {#- No Dockerfile: the mise feature installs mise and `mise run setup` installs
-    everything else, the same path as laptops and CI (A3.2). -#}
+    everything else, the same path as laptops and CI. -#}
 {%- set editor = editor_config(enabled_blocks) -%}
 {{ {
   "name": slug,

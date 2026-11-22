@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set dist_name = slug | replace('-', '_') %}
 # python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
 # pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
-# CI sets UV_PYTHON to run the same tasks on each matrix version (A2.4).
+# CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
 description = "Install the Python environment from uv.lock (all extras and dependency groups)"
 run = "uv sync --locked --all-extras"

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Apply .github/settings.toml to the GitHub repo (--dry-run: print the plan; --check: report drift)"
 #USAGE flag "--dry-run" help="Print every API call with its payload and send nothing"
 #USAGE flag "--check" help="Compare GitHub with the file and exit 1 on any difference"
@@ -12,7 +12,7 @@
 # ///
 
 """
-repo:apply: repository settings as code (A2.15).
+repo:apply: repository settings as code.
 
 Reads ``.github/settings.toml`` and turns each table into GitHub REST calls made
 through ``gh api``: general settings, security toggles, Actions policy, Pages,
@@ -61,7 +61,7 @@ PULL_REQUEST_DEFAULTS: Annotated[
 }
 ENGINE_SECRETS: Annotated[
     dict[str, str],
-    "The API secret each CI agent engine needs (A5.4), kept in the agents environment.",
+    "The API secret each CI agent engine needs, kept in the agents environment.",
 ] = {"claude": "ANTHROPIC_API_KEY", "codex": "OPENAI_API_KEY", "copilot": "COPILOT_GITHUB_TOKEN"}
 
 
@@ -110,6 +110,9 @@ class Gh:
             check=False,
         )
         head, _, body = result.stdout.replace("\r\n", "\n").partition("\n\n")
+        # Proxies and `100 Continue` add header blocks; the last one holds the status.
+        while body.startswith("HTTP/"):
+            head, _, body = body.partition("\n\n")
         status = int(head.split()[1]) if head.startswith("HTTP/") else 0
         if status == 0:
             raise SystemExit(f"repo:apply: gh api {method} {endpoint} failed: {result.stderr.strip()}")
@@ -135,14 +138,29 @@ class Gh:
             if not body:
                 return items
             items += body
+            if len(body) < 100:
+                return items
             page += 1
 
-    def user_id(self, login: str) -> Any:
-        """A user's numeric id, or a placeholder offline."""
+    def reviewer(self, login: str) -> dict[str, Any] | None:
+        """
+        An environment reviewer: ``org/team`` is a team, anything else a user.
+
+        :param login: A user login or an ``org/team`` slug.
+        :returns: The API's reviewer object, or None for an organization login,
+            which cannot review (name one of its teams instead).
+        """
         if self.offline:
-            return f"<id of user {login}>"
+            kind = "Team" if "/" in login else "User"
+            return {"type": kind, "id": f"<id of {kind.lower()} {login}>"}
+        if "/" in login:
+            org, team = login.split("/", 1)
+            found = self.get(f"orgs/{org}/teams/{team}")
+            return {"type": "Team", "id": found["id"]} if found else None
         user = self.get(f"users/{login}")
-        return user["id"] if user else None
+        if not user or user.get("type") == "Organization":
+            return None
+        return {"type": "User", "id": user["id"]}
 
     def app_id(self, slug: str) -> Any:
         """A GitHub App's numeric id, or a placeholder offline."""
@@ -231,11 +249,12 @@ def plan(settings: dict[str, Any], gh: Gh) -> list[Call]:
     for name, spec in settings.get("rulesets", {}).items():
         calls.append(ruleset_call(base, name, spec, bots, existing.get(name), gh))
 
-    current = {} if gh.offline else {item["name"]: item for item in gh.pages(f"{base}/labels")}
+    # GitHub label names are case-insensitive.
+    current = {} if gh.offline else {item["name"].lower(): item for item in gh.pages(f"{base}/labels")}
     for label in settings.get("labels", []):
         body = {"name": label["name"], "color": label["color"], "description": label.get("description", "")}
-        endpoint = f"{base}/labels/{quote(label['name'], safe='')}"
-        if label["name"] in current or gh.offline:
+        endpoint = f"{base}/labels/{quote(current.get(label['name'].lower(), label)['name'], safe='')}"
+        if label["name"].lower() in current or gh.offline:
             method = "PATCH" if not gh.offline else "POST or PATCH"
             calls.append(Call("labels", method, endpoint if not gh.offline else f"{base}/labels", body, read=endpoint, want=body))
         else:
@@ -261,7 +280,9 @@ def pages_call(base: str, pages: dict[str, Any], gh: Gh) -> Call:
 def environment_call(base: str, name: str, env: dict[str, Any], gh: Gh) -> Call:
     """Create or update an environment, then add its missing deployment rules."""
     endpoint = f"{base}/environments/{name}"
-    reviewers = [{"type": "User", "id": gh.user_id(login)} for login in env.get("reviewers", [])]
+    found = {login: gh.reviewer(login) for login in env.get("reviewers", [])}
+    reviewers = [item for item in found.values() if item]
+    skipped = [login for login, item in found.items() if not item]
     rules = [("branch", item) for item in env.get("branches", [])] + [("tag", item) for item in env.get("tags", [])]
     payload: dict[str, Any] = {
         "wait_timer": 0,
@@ -273,6 +294,8 @@ def environment_call(base: str, name: str, env: dict[str, Any], gh: Gh) -> Call:
         "deployment_branch_policy": payload["deployment_branch_policy"],
     }
     call = Call("environments", "PUT", endpoint, payload, read=endpoint, want=want)
+    if skipped:
+        call.note = f"not reviewers (organizations or unknown; name a team as org/team): {', '.join(skipped)}"
     existing = set()
     if not gh.offline and gh.get(endpoint):
         existing = {(item["type"], item["name"]) for item in gh.pages(f"{endpoint}/deployment-branch-policies")}
@@ -416,6 +439,8 @@ def check_calls(gh: Gh, calls: list[Call]) -> list[str]:
             if (status == 204) != bool(call.want):
                 problems.append(f"{call.area}: /{call.read} should be {'on' if call.want else 'off'}")
             continue
+        if status == 404 and call.want == {"enabled": False}:
+            continue  # a switch that is off reads as missing
         if status >= 300:
             if not call.skip:
                 problems.append(f"{call.area}: /{call.read} is missing")

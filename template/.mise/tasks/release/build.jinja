@@ -23,9 +23,19 @@ if ! compgen -G "dist/{{ slug | replace('-', '_') }}-$pep440-*.whl" >/dev/null; 
 	echo "release:build: no wheel for version $pep440 in dist/; is $tag checked out?" >&2
 	exit 1
 fi
-{% endif %}{% raw %}git archive --format=tar.gz --prefix="$name-$version/" --output="dist/$name-$version.tar.gz" "$tag"
-syft scan "dir:." --quiet --source-name "$name" --source-version "$version" \
+{% endif %}{% raw %}# The source archive ends in -source, so it never collides with a Python sdist.
+archive="dist/$name-$version-source.tar.gz"
+git archive --format=tar.gz --prefix="$name-$version/" --output="$archive" "$tag"
+# The SBOM describes exactly the released tree, not the local .venv, site/ or dist/.
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
+tar -xzf "$archive" -C "$tree"
+syft scan "dir:$tree/$name-$version" --quiet --source-name "$name" --source-version "$version" \
 	--output "spdx-json=dist/$name-$version.spdx.json"
-(cd dist && sha256sum -- * >SHA256SUMS)
+if command -v sha256sum >/dev/null 2>&1; then
+	(cd dist && sha256sum -- * >SHA256SUMS)
+else
+	(cd dist && shasum -a 256 -- * >SHA256SUMS)
+fi
 ls -l dist
 {% endraw %}

@@ -116,6 +116,28 @@ class TestDerivedFiles:
         result = run("gen", "--check")
         assert result.returncode == 0, _output(result)
 
+    @pytest.mark.regression
+    def test_fresh_clone_is_current(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """No derived file is gitignored: a clean clone passes gen --check."""
+        repo, _ = _scratch_copy(project, tmp_path, mise)
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(
+            [*git, "commit", "-qm", "init", "--no-verify"], cwd=repo, check=True
+        )
+        clone = tmp_path / "clone"
+        subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
+        subprocess.run([mise, "trust", "--quiet", "."], cwd=clone, check=True)
+        result = subprocess.run(
+            [mise, "run", "--quiet", "gen", "--check"],
+            cwd=clone,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, _output(result)
+
     @pytest.mark.sanity
     def test_provider_files(self, project: Path) -> None:
         """Every default provider gets its files, and Claude its skills link."""
@@ -160,6 +182,36 @@ class TestDocsVerbs:
         result = run("docs:test-int")
         assert result.returncode == 0, _output(result)
         assert (project / "site/llms.txt").is_file()
+
+    @pytest.mark.regression
+    def test_build_without_pages(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """With pages off (no site_url), strict docs:build passes, sans llms.txt."""
+        if project.name != "general":
+            pytest.skip("one docs example is enough")
+        repo = tmp_path / "no-pages"
+        render_example(
+            "general", destination=repo, skip_tasks=True, overrides={"pages": False}
+        )
+        env = {**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"}
+        for command in (
+            ["git", "init", "-q", "-b", "main"],
+            [mise, "trust", "--quiet", "."],
+            [mise, "run", "--quiet", "gen"],
+        ):
+            subprocess.run(command, cwd=repo, env=env, check=True)
+        result = subprocess.run(
+            [mise, "run", "--quiet", "docs:build"],
+            cwd=repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, _output(result)
+        assert (repo / "site/index.html").is_file()
+        assert not (repo / "site/llms.txt").exists()
 
 
 class TestGitHooks:
@@ -380,6 +432,9 @@ class TestPythonRelease:
         assert len(wheels) == 1, names
         assert "THIRD_PARTY_LICENSES.txt" in names
         assert "SHA256SUMS" in names
+        # The git archive must not overwrite the sdist of the same version.
+        assert [name for name in names if name.endswith("-0.1.0-source.tar.gz")], names
+        assert [name for name in names if name.endswith("-0.1.0.tar.gz")], names
         notices = (repo / "dist/THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
         assert "httpx" in notices
         result = run("python:test-e2e", PYTHON_WHEEL=str(repo / "dist" / wheels[0]))

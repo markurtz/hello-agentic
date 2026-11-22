@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Release PR (A2.8): keeps one `release: vX.Y.Z` PR up to date from the Conventional
+# Release PR: keeps one `release: vX.Y.Z` PR up to date from the Conventional
 # Commits since the last tag, and pushes the tag when that PR merges. Only this
 # workflow and release-manual.yml create `v*` tags, with the bots app token.
 #

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
-# Python block pins (A1.4, A1.11). Written once by the template; `mise upgrade --bump`
+# Python block pins. Written once by the template; `mise upgrade --bump`
 # owns them afterwards. uv (a core pin) installs the interpreter in .python-version;
 # ruff, ty and pytest are uv dependency groups in pyproject.toml, bumped by Dependabot.
 [tools]

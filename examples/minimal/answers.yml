@@ -7,6 +7,7 @@ project_name: minimal-example
 description: Smallest render of the standard, core block only
 owner: markurtz
 author_name: Mark Kurtz
+year: 2026
 license_holder: Mark Kurtz
 size: general
 blocks: []

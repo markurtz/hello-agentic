@@ -23,7 +23,7 @@ owners = "@{owner}"
 swap = { prek = "pre-commit", rumdl = "mdformat" }
 ignore = []
 
-# Secrets and variables the block's workflows read; repo:gen lists them in SECRETS.md (A2.15).
+# Secrets and variables the block's workflows read; repo:gen lists them in SECRETS.md.
 [[secrets]]
 name = "BOTS_APP_CLIENT_ID"
 kind = "variable"
@@ -40,7 +40,7 @@ used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token"
 how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
 optional = false
 
-# Editor recommendations, merged across enabled blocks into .vscode/ and the devcontainer (A1.13).
+# Editor recommendations, merged across enabled blocks into .vscode/ and the devcontainer.
 [editor]
 extensions = [
   "editorconfig.editorconfig",

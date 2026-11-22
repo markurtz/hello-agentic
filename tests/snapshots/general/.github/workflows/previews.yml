@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Docs previews (A2.12): after a green pr.yml run on a same-repo PR, publishes the
-# built site at /pr-<n>/ on gh-pages. Fork PRs never get here; their site stays an
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
+# the built site at /pr-<n>/ on gh-pages. Previews share the site's origin, so PRs
+# from forks and from bots (Dependabot, agents) never get one; their site stays an
 # artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
 name: previews
 
@@ -26,6 +27,8 @@ jobs:
       github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.head_repository.full_name == github.repository
+      && github.event.workflow_run.actor.type != 'Bot'
+      && !endsWith(github.event.workflow_run.actor.login, '[bot]')
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: pages
@@ -35,9 +38,9 @@ jobs:
       pull-requests: read
     steps:
       # The default branch, never the PR: only the built site comes from the PR run.
-      # docs:preview pushes the gh-pages branch, so this checkout keeps its credentials.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 # zizmor: ignore[artipacked]
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
       - id: meta
         uses: ./.github/actions/pr-info
@@ -59,9 +62,12 @@ jobs:
       - name: Publish /pr-<n>/
         if: steps.meta.outputs.has-site == 'true'
         env:
+          GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.meta.outputs.number }}
           SITE_DIR: ${{ runner.temp }}/site
         run: |-
+          # docs:preview pushes gh-pages; the token reaches git only in this step.
+          gh auth setup-git
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:preview --site "$SITE_DIR" --push "$PR_NUMBER"

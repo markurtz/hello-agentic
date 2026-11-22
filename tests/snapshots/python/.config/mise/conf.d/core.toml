@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
-# Core tool pins (A1.3). Written once by the template; `mise upgrade --bump` owns them afterwards.
+# Core tool pins. Written once by the template; `mise upgrade --bump` owns them afterwards.
 [tools]
 prek = "0.5.11"
 rumdl = "0.3.5"

@@ -23,6 +23,16 @@ EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"
 VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
     "docs-no-pages": ("general", {"pages": False, "github_discussions": True}),
     "python-fuzzing": ("python", {"fuzzing": True}),
+    # A one-word slug, where slug, repo, package and dist names all coincide.
+    "python-one-word": (
+        "python",
+        {
+            "project_name": "wordy",
+            "slug": "wordy",
+            "repo_name": "wordy",
+            "package_name": "wordy",
+        },
+    ),
 }
 
 

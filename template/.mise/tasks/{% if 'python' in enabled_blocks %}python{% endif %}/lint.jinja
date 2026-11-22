@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #MISE description="Lint Python files with ruff (security rules included) and validate pyproject.toml"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
 #
-# ruff reads pyproject.toml, whose rule set includes the S (bandit) rules (A1.4).
+# ruff reads pyproject.toml, whose rule set includes the S (bandit) rules.
 # validate-pyproject checks pyproject.toml against the packaging and tool
 # schemas. CHANGED_ONLY=1 limits ruff to changed files.
 set -euo pipefail

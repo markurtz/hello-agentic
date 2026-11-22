@@ -29,6 +29,7 @@ from typing import Annotated, Any
 from jinja2.ext import Extension
 
 __all__ = [
+    "EMAIL_PATTERN",
     "NPM_SCOPE_PATTERN",
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
@@ -37,6 +38,7 @@ __all__ = [
     "TIMEOUT_SECONDS",
     "NamesExtension",
     "crate_name",
+    "email_error",
     "name_warnings",
     "npm_name",
     "npm_scope_error",
@@ -64,6 +66,10 @@ NPM_SCOPE_PATTERN: Annotated[
     re.Pattern[str],
     "npm scope such as @owner.",
 ] = re.compile(r"^@[a-z0-9][a-z0-9._~-]*$")
+EMAIL_PATTERN: Annotated[
+    re.Pattern[str],
+    "A plausible email address: one @, no spaces, a dot in the domain.",
+] = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 REGISTRY_URLS: Annotated[
     dict[str, str],
     "Lookup URL per registry; a 200 response means the name is taken.",
@@ -84,7 +90,7 @@ class NamesExtension(Extension):
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
-    ``npm_scope_error``, ``name_warnings`` and ``registry_names``.
+    ``npm_scope_error``, ``email_error``, ``name_warnings`` and ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -96,6 +102,7 @@ class NamesExtension(Extension):
             slugify=slugify,
         )
         environment.globals.update(
+            email_error=email_error,
             name_warnings=name_warnings,
             registry_names=registry_names,
             npm_scope_error=npm_scope_error,
@@ -197,6 +204,19 @@ def npm_scope_error(value: str) -> str:
     if NPM_SCOPE_PATTERN.match(str(value)):
         return ""
     return "use an npm scope such as @owner"
+
+
+def email_error(value: str) -> str:
+    """
+    Validate an optional email answer.
+
+    :param value: The answer; empty means no email.
+    :returns: An empty string when empty or valid, otherwise the validator message.
+    """
+    text = str(value or "").strip()
+    if not text or EMAIL_PATTERN.match(text):
+        return ""
+    return "use an address such as name@example.com, or leave it empty"
 
 
 def name_warnings(names: dict[str, str]) -> list[str]:

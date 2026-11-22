@@ -9,7 +9,7 @@ min_version = "2026.11.0"
 
 [env]
 _.file = ".env"
-# Swaps for pre-1.0 tools (A1.14): uncomment to run the fallback through the same verb.
+# Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
 # CORE_HOOKS = "pre-commit"
 # CORE_MARKDOWN = "mdformat"
 {%- for b in enabled_blocks %}{% include 'blocks/' ~ b ~ '/env.toml.jinja' ignore missing %}{% endfor %}

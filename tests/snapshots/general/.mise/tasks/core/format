@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Format Markdown, YAML, TOML and shell files (--check only reports)"
 #USAGE flag "--check" help="Only report files that would change"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
@@ -29,7 +29,7 @@ fi
 
 if [ ${#markdown[@]} -gt 0 ]; then
 	if [ "${CORE_MARKDOWN:-rumdl}" = "mdformat" ]; then
-		core_run "markdown (mdformat)" uvx --with mdformat-gfm mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
+		core_run "markdown (mdformat)" uvx --with mdformat-gfm --with mdformat-frontmatter mdformat ${mdformat_mode[@]+"${mdformat_mode[@]}"} ${markdown[@]+"${markdown[@]}"}
 	else
 		core_run "markdown" rumdl fmt ${rumdl_mode[@]+"${rumdl_mode[@]}"} --config .config/rumdl.toml ${markdown[@]+"${markdown[@]}"}
 	fi

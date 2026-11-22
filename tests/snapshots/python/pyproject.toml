@@ -5,7 +5,7 @@
 # Build System
 # ==============================================================================
 # hatchling builds the package; gitversioned derives the version from git tags,
-# so releases never edit this file (A1.4, A2.8).
+# so releases never edit this file.
 
 [build-system]
 requires = ["hatchling>=1.33", "gitversioned>=0.3.1"]
@@ -41,7 +41,7 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
   "Typing :: Typed",
 ]
-# Runtime libraries of the root package (A1.4); other packages do not inherit them.
+# Runtime libraries of the root package; other packages do not inherit them.
 dependencies = [
   "httpx>=0.28",             # HTTP client, mocked with respx in tests
   "pydantic>=2.14",          # data models
@@ -51,8 +51,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Adds an OpenTelemetry log handler when installed and enabled in settings (A1.4).
-opentelemetry = ["opentelemetry-api>=1.45", "opentelemetry-sdk>=1.45"]
+# Adds an OpenTelemetry log handler when installed and enabled in settings.
+# The handler lives in opentelemetry-instrumentation-logging (the SDK's own is
+# deprecated); contrib packages only publish beta versions.
+opentelemetry = [
+  "opentelemetry-api>=1.45",
+  "opentelemetry-sdk>=1.45",
+  "opentelemetry-instrumentation-logging>=0.66b2",
+]
 
 [project.scripts]
 template-python = "template_python.__main__:main"
@@ -69,7 +75,7 @@ Changelog = "https://github.com/markurtz/template-python/blob/main/CHANGELOG.md"
 # Dependency Groups (uv)
 # ==============================================================================
 # Python tools that import or inspect the code live here; standalone binaries
-# are pinned in .config/mise/conf.d/ (A1.1). `dev` is installed by default.
+# are pinned in .config/mise/conf.d/. `dev` is installed by default.
 
 [dependency-groups]
 test = [
@@ -86,7 +92,7 @@ test = [
 lint = [
   "ruff>=0.17,<1",
   "ty>=0.0.107",
-  # Swap for ty (A1.14): uncomment and set PYTHON_TYPES=mypy in mise.toml.
+  # Swap for ty: uncomment and set PYTHON_TYPES=mypy in mise.toml.
   # "mypy>=2.4,<3",
 ]
 docs = [
@@ -166,7 +172,7 @@ select = [
   "C90", # mccabe: cyclomatic complexity limit
   "ISC", # flake8-implicit-str-concat: no accidental string concatenation
   "PIE", # flake8-pie: misc. unnecessary code
-  "R",   # refactor: return and control-flow simplifications
+  "RET", # flake8-return: return and control-flow simplifications
   "SIM", # flake8-simplify: simpler expressions
 
   # Code Security / Bug Prevention
@@ -179,7 +185,7 @@ select = [
   "PGH",   # pygrep-hooks: no blanket type: ignore / noqa
   "PL",    # Pylint: broad correctness and convention checks
   "RSE",   # flake8-raise: correct raise statements
-  "S",     # flake8-bandit: security issues (A1.4)
+  "S",     # flake8-bandit: security issues
   "SLF",   # flake8-self: no private member access across objects
   "T10",   # flake8-debugger: no debugger calls
   "T20",   # flake8-print: no print statements
@@ -221,8 +227,8 @@ ignore = [
   "INP001", # each example is a standalone script
   "T201",   # examples print their results
 ]
-# Files the template manages (their header line names the template version, so
-# E501 is off): the root conftest, the agent hooks and the docs build macros.
+# Files the template manages, whose long header line keeps E501 off: the root
+# conftest, the agent hooks and the docs build macros.
 "conftest.py" = ["INP001", "E501"]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
@@ -249,7 +255,7 @@ max-complexity = 12
 # ==============================================================================
 # ty: Type Checking
 # ==============================================================================
-# PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope (A1.14).
+# PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 
 [tool.ty.src]
 include = ["src", "tests"]
@@ -291,7 +297,7 @@ markers = [
 # ==============================================================================
 # Coverage
 # ==============================================================================
-# Branch coverage per tier; the PR gate compares each block with main (A2.7).
+# Branch coverage per tier; the PR gate compares each block with main.
 
 [tool.coverage.run]
 branch = true

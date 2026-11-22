@@ -73,8 +73,34 @@ class TestBlockWiring:
             (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
         )
         assert next(iter(enabled)) == "core"
-        for name in enabled:
-            assert (rendered / f".config/mise/conf.d/{name}.toml").is_file()
+        pins = {path.name for path in (rendered / ".config/mise/conf.d").iterdir()}
+        assert pins == {f"{name}.toml" for name in enabled}
+
+    @pytest.mark.regression
+    def test_no_nameless_files(self, rendered: Path) -> None:
+        """A conditional file name never renders to a bare extension such as .toml."""
+        bare = {".toml", ".yml", ".yaml", ".json", ".md", ".py", ".sh", ".txt"}
+        nameless = [
+            path.relative_to(rendered).as_posix()
+            for path in rendered.rglob("*")
+            if path.name in bare and ".git" not in path.parts
+        ]
+        assert nameless == []
+
+    @pytest.mark.regression
+    def test_no_spec_references(self, rendered: Path) -> None:
+        """No rendered file cites the generator's internal spec (A1.4) or phases."""
+        pattern = re.compile(r"\bA[0-5]\.[0-9]+\b|\bphase [0-9]\b", re.IGNORECASE)
+        leaks = [
+            f"{path.relative_to(rendered).as_posix()}: {match.group()}"
+            for path in rendered.rglob("*")
+            if path.is_file() and ".git" not in path.parts
+            for match in [
+                pattern.search(path.read_text(encoding="utf-8", errors="ignore"))
+            ]
+            if match
+        ]
+        assert leaks == []
 
     @pytest.mark.sanity
     def test_every_declared_verb_has_a_task(self, rendered: Path) -> None:

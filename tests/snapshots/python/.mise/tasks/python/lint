@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Lint Python files with ruff (security rules included) and validate pyproject.toml"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
 #
-# ruff reads pyproject.toml, whose rule set includes the S (bandit) rules (A1.4).
+# ruff reads pyproject.toml, whose rule set includes the S (bandit) rules.
 # validate-pyproject checks pyproject.toml against the packaging and tool
 # schemas. CHANGED_ONLY=1 limits ruff to changed files.
 set -euo pipefail

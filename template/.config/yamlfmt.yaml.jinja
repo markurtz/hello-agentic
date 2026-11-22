@@ -4,6 +4,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # yamlfmt: YAML formatter (mise run format). Options: https://github.com/google/yamlfmt/blob/main/docs/config-file.md
+# Match include and exclude with doublestar globs, so ** spans folders.
+doublestar: true
 exclude:
   - .venv/**
   - node_modules/**

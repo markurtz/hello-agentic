@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 """
-Agent hook: format the file an agent just edited (A5.8, format_on_edit).
+Agent hook: format the file an agent just edited (format_on_edit).
 
 Providers call this after a file edit with a JSON event on stdin. The edited
 path is read from the first key that holds one (Claude: ``tool_input.file_path``;

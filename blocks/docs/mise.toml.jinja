@@ -42,7 +42,7 @@ arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
 arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
 flag "--push" help="Push gh-pages to origin; without it the commit stays local"
 '''
-# The Zensical fork of mike installs from GitHub at a pinned commit (A1.9).
+# The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
 set -e

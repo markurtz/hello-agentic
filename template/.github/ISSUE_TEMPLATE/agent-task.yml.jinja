@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
-# Agent-task form (A5.3): a well-scoped task an AI coding agent can pick up.
+# Agent-task form: a well-scoped task an AI coding agent can pick up.
 {%- if agent_workflows %}
 # A maintainer adds the agent:ready label to start a CI agent run.
 {%- else %}

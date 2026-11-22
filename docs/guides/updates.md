@@ -15,7 +15,7 @@ Every rendered repo receives template changes through a weekly `copier update` P
 
 ## Local edits
 
-Vendored files carry a header line, `Managed by markurtz/template vX.Y.Z`. copier keeps your edits to them, but an edit near a template change can conflict. Prefer the hand-written sections that derived files keep between `<!-- agents:keep:<id> -->` markers.
+Vendored files carry a header line, `Managed by markurtz/template`, with no version, so updates do not rewrite every header; `.copier-answers.yml` records the version. copier keeps your edits to them, but an edit near a template change can conflict. Prefer the hand-written sections that derived files keep between `<!-- agents:keep:<id> -->` markers.
 
 ## Migrations
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Interim release path (phase 1): the owner enters a version, the job checks that
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Interim release path: the owner enters a version, the job checks that
 # CHANGELOG.md has its section, and tags main with the bots app token, which starts
 # release.yml. Retired once release-pr.yml is on.
 name: release-manual

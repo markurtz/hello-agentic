@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Nightly (A2.5): the full stage set and a full-history secret scan, skipped when main
+# Nightly: the full stage set and a full-history secret scan, skipped when main
 # has not changed since the last successful nightly. Dispatch with force to run anyway.
 name: nightly
 
@@ -76,4 +76,4 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
 
-{{ ci.failure_notice(["freshness", "ci", "history"]) }}
+{{ ci.failure_notice(["freshness", "ci", "history"], skip_if="needs.freshness.outputs.changed != 'true'") }}

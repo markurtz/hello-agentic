@@ -3,8 +3,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Weekly (A2.5): each swap tool through its verb (A1.14), the full link check without
-# the cache, and settings drift. The mise bump and copier update PRs live in
+# Weekly: each swap tool through its verb, the full link check without
+# the cache (docs block), and settings drift. The mise bump and copier update PRs live in
 # maintenance.yml, so they run even when this workflow fails.
 name: weekly
 
@@ -38,6 +38,12 @@ jobs:
             variable: CORE_MARKDOWN
             value: mdformat
             task: core:format
+{%- if 'python' in enabled_blocks %}
+          - name: mypy for ty
+            variable: PYTHON_TYPES
+            value: mypy
+            task: python:types
+{%- endif %}
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
@@ -49,6 +55,8 @@ jobs:
           SWAP_TASK: {{ ci.gh("matrix.task") }}
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
+{%- if 'docs' in enabled_blocks %}
+
   links:
     name: links / full check
     runs-on: ubuntu-24.04
@@ -58,13 +66,16 @@ jobs:
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
-      # No cache restore: every link is checked again.
-      - run: mise run test-int
+      # No cache restore: every link, external ones included, is checked again.
+      - run: mise run docs:test-int
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
+{%- endif %}
 
   settings-drift:
     name: settings / drift
+    # Needs the bots app (SECRETS.md); until it exists the job is skipped.
+    if: vars.BOTS_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: bots
@@ -74,9 +85,9 @@ jobs:
 {{ ci.checkout() }}
 {{ ci.setup() }}
 {{ ci.bots_token({'administration': 'read', 'environments': 'read', 'secrets': 'read', 'pages': 'read', 'issues': 'write'}) }}
-      # Opens or updates the settings-drift issue, and closes it once nothing differs (A2.15).
+      # Opens or updates the settings-drift issue, and closes it once nothing differs.
       - run: mise run repo:apply --check --issue
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps", "links", "settings-drift"]) }}
+{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + ["settings-drift"]) }}

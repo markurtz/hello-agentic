@@ -25,14 +25,6 @@ class TestNormalize:
             b"_commit: SNAPSHOT\n_src_path: SOURCE\nowner: x\n"
         )
 
-    @pytest.mark.sanity
-    def test_managed_header_is_masked(self) -> None:
-        """The managed-file header loses its template version."""
-        text = b"# Managed by markurtz/template v0.1.0 - local edits are kept\n"
-        assert snapshots.normalize(text) == (
-            b"# Managed by markurtz/template SNAPSHOT - local edits are kept\n"
-        )
-
     @pytest.mark.regression
     def test_binary_passes_through(self) -> None:
         """Bytes that are not UTF-8 are returned unchanged."""

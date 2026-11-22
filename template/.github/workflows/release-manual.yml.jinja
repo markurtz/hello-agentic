@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Interim release path (phase 1): the owner enters a version, the job checks that
+# Interim release path: the owner enters a version, the job checks that
 # CHANGELOG.md has its section, and tags main with the bots app token, which starts
 # release.yml. Retired once release-pr.yml is on.
 name: release-manual

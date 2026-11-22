@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Enabled blocks, resolved for this repo (A4.3). Input to `mise run gen`.
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Enabled blocks, resolved for this repo. Input to `mise run gen`.
 # Change blocks with `mise run template:blocks`, never by hand.
 
 [core]

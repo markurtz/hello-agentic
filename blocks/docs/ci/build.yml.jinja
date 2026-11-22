@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout() }}
 {{ ci.setup() }}
       - run: mise run docs:build
-      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it (A2.12).
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: site

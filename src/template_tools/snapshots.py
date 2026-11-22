@@ -57,14 +57,11 @@ SOURCE_MARKER: Annotated[
 ] = "SOURCE"
 VOLATILE: Annotated[
     list[tuple[re.Pattern[str], str]],
-    "Template commit and source path patterns; they vary by commit and machine.",
+    "Template commit and source path patterns in the answers file; "
+    "they vary by commit and machine.",
 ] = [
     (re.compile(r"^(_commit: ).*$", re.MULTILINE), rf"\g<1>{COMMIT_MARKER}"),
     (re.compile(r"^(_src_path: ).*$", re.MULTILINE), rf"\g<1>{SOURCE_MARKER}"),
-    (
-        re.compile(r"(Managed by markurtz/template )\S+"),
-        rf"\g<1>{COMMIT_MARKER}",
-    ),
 ]
 
 

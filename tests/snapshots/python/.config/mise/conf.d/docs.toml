@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
-# Docs tool pins (A1.9). Written once by the template; `mise upgrade --bump` owns them afterwards.
+# Docs tool pins. Written once by the template; `mise upgrade --bump` owns them afterwards.
 [tools]
 # Zensical is in pyproject.toml's docs group instead, with mkdocstrings for the API
 # reference, so uv.lock pins both and Dependabot bumps them.

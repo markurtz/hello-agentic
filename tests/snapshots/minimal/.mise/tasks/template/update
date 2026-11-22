@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Take the latest markurtz/template release with copier update; conflicts stay as inline markers"
 #USAGE arg "[args]..." help="Extra copier update arguments, such as --vcs-ref v0.2.0" var=#true
 #

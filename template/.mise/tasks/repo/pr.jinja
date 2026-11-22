@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # workflows. BOTS_SLUG (the app's slug) names the commit author.
 set -euo pipefail
 
-if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard)" ]; then
+if [ -z "$(git status --porcelain)" ]; then
 	printf '%s\n' "-- repo:pr: nothing changed, no PR"
 	exit 0
 fi
@@ -28,25 +28,40 @@ git config user.name "${slug}[bot]"
 git config user.email "$id+${slug}[bot]@users.noreply.github.com"
 git switch --quiet --force-create "$branch"
 git add -A
-git commit --quiet --signoff --message "$title"
+# CI installs no git hooks; --no-verify keeps a local hook runner out of bot commits.
+git commit --quiet --no-verify --signoff --message "$title"
 # gh serves GH_TOKEN to git as a credential helper, so the token never appears in a
 # URL, the process list or .git/config.
 : "${GH_TOKEN:?repo:pr needs GH_TOKEN}"
 gh auth setup-git
-git push --quiet --force origin "HEAD:refs/heads/$branch"
+# Skip the push when the open branch already holds this exact tree, so a weekly
+# run with nothing new does not restart its CI.
+remote_tree=$(git ls-remote --quiet origin "refs/heads/$branch" | cut -f1)
+if [ -n "$remote_tree" ] && git fetch --quiet origin "refs/heads/$branch" 2>/dev/null \
+	&& [ "$(git rev-parse "FETCH_HEAD^{tree}")" = "$(git rev-parse "HEAD^{tree}")" ]; then
+	printf '%s\n' "-- repo:pr: $branch already has these changes"
+else
+	git push --quiet --force origin "HEAD:refs/heads/$branch"
+fi
 
-labels=()
+create_labels=()
+edit_labels=()
 # shellcheck disable=SC2086 # usage_label is a space-separated list
-for label in ${usage_label:-}; do labels+=(--label "$label"); done
+for label in ${usage_label:-}; do
+	create_labels+=(--label "$label")
+	edit_labels+=(--add-label "$label") # gh pr edit has no --label
+done
 number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number // empty')
 if [ -n "$number" ]; then
-	gh pr edit "$number" --title "$title" --body "$body" ${labels[@]+"${labels[@]}"}
+	gh pr edit "$number" --title "$title" --body "$body" ${edit_labels[@]+"${edit_labels[@]}"}
 else
-	gh pr create --head "$branch" --title "$title" --body "$body" ${labels[@]+"${labels[@]}"}
+	gh pr create --head "$branch" --title "$title" --body "$body" ${create_labels[@]+"${create_labels[@]}"}
 	number=$(gh pr list --head "$branch" --state open --json number --jq '.[0].number')
 fi
 if [ "${usage_auto_merge:-false}" = "true" ]; then
-	gh pr merge "$number" --auto --squash
+	# Needs "Allow auto-merge" on the repo (mise run repo:apply turns it on).
+	gh pr merge "$number" --auto --squash \
+		|| printf '%s\n' "::warning::auto-merge is off for this repo; #$number waits for a manual merge"
 fi
 printf '%s\n' "-- repo:pr: #$number is up to date"
 {% endraw %}

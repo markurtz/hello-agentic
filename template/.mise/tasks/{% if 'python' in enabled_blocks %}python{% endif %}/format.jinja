@@ -23,7 +23,8 @@ if [ "${usage_check:-false}" = "true" ]; then
 	core_run "format" uv run --quiet ruff format --check ${python[@]+"${python[@]}"}
 	core_run "imports" uv run --quiet ruff check --select I ${python[@]+"${python[@]}"}
 else
-	core_run "format" uv run --quiet ruff format ${python[@]+"${python[@]}"}
+	# Imports first, then format, as ruff recommends: sorting can change the layout.
 	core_run "imports" uv run --quiet ruff check --select I --fix ${python[@]+"${python[@]}"}
+	core_run "format" uv run --quiet ruff format ${python[@]+"${python[@]}"}
 fi
 {% endraw %}

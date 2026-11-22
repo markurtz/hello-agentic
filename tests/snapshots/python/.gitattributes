@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Line endings, diffs and GitHub linguist hints (A3.5).
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Line endings, diffs and GitHub linguist hints.
 * text=auto eol=lf
 
 # Binary files: no line-ending changes and no text diffs.

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
-# Maintenance automation (A2.17): Dependabot auto-merge, cleanup when a PR closes and
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Maintenance automation: Dependabot auto-merge, cleanup when a PR closes and
 # daily, stale issues and PRs, and the weekly mise bump and template update PRs.
 # Dispatch with a job name to run one job now.
 name: maintenance
@@ -39,11 +39,14 @@ jobs:
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      # Patch and minor updates to dev groups, actions and Docker digests land when ci-ok
-      # passes; runtime dependencies and every major update wait for the owner.
+      # Patch and minor updates (an allowlist, so unknown types wait) to dev groups,
+      # actions and Docker digests land when ci-ok passes; runtime dependencies and
+      # every major update wait for the owner. The merge uses GITHUB_TOKEN, so main's
+      # push workflows do not run for it; nightly covers those commits.
       - name: Turn on auto-merge
         if: >-
-          steps.meta.outputs.update-type != 'version-update:semver-major'
+          (steps.meta.outputs.update-type == 'version-update:semver-patch'
+          || steps.meta.outputs.update-type == 'version-update:semver-minor')
           && (steps.meta.outputs.dependency-type == 'direct:development'
           || steps.meta.outputs.package-ecosystem == 'github_actions'
           || steps.meta.outputs.package-ecosystem == 'docker')
@@ -79,6 +82,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       actions: write
+      pull-requests: read
     steps:
       - name: Evict caches of closed PRs
         env:
@@ -126,7 +130,8 @@ jobs:
 
   mise-bump:
     name: mise / bump
-    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'mise-bump'
+    # Needs the bots app (SECRETS.md); until it exists the job is skipped.
+    if: (github.event.schedule == '30 5 * * 1' || inputs.job == 'mise-bump') && vars.BOTS_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     environment: bots
@@ -152,11 +157,12 @@ jobs:
         run: |
           mise upgrade --bump
           mise run repo:pr --branch mise/bump --label deps --auto-merge \
-            "deps(core): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
+            "chore(deps): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
 
   template-update:
     name: template / update
-    if: github.event.schedule == '30 5 * * 1' || inputs.job == 'template-update'
+    # Needs the bots app (SECRETS.md); until it exists the job is skipped.
+    if: (github.event.schedule == '30 5 * * 1' || inputs.job == 'template-update') && vars.BOTS_APP_CLIENT_ID != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     environment: bots
@@ -178,7 +184,7 @@ jobs:
           permission-pull-requests: write
           permission-issues: write
           permission-workflows: write
-      # Conflicts stay as inline markers and the PR is labelled needs-human (A2.17).
+      # Conflicts stay as inline markers and the PR is labelled needs-human.
       - name: Update from the template and open or update the PR
         env:
           GH_TOKEN: ${{ steps.bots.outputs.token }}

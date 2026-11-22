@@ -11,5 +11,5 @@ verbs = ["build", "serve", "deploy", "test-int"]
 paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
 owners = "@{owner}"
 swap = { zensical = "mkdocs" }
-# Generated files, never committed (A3.5). repo:gen writes them into .gitignore.
+# Generated files, never committed. repo:gen writes them into .gitignore.
 ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]

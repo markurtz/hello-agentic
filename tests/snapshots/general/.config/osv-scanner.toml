@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # osv-scanner: dependency vulnerability scan over every lockfile (mise run security).
-# Each ignore needs a reason and an expiry date (A1.12); expired ignores fail the scan again.
+# Each ignore needs a reason and an expiry date; expired ignores fail the scan again.
 # Docs: https://google.github.io/osv-scanner/configuration/
 #
 # [[IgnoredVulns]]

@@ -6,7 +6,7 @@ description: Add a block or package to the repository the supported way. Use whe
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-python project
-Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Add a Block or Package

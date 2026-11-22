@@ -97,19 +97,21 @@ author_name:
 
 author_email:
   type: str
-  help: Author email for CITATION.cff and package metadata (leave empty to omit it)
+  help: Author email for CITATION.cff, package metadata and private reports (leave empty to omit it)
   default: ""
+  validator: "{{ email_error(author_email) }}"
 
 license_holder:
   type: str
   help: Copyright holder named in NOTICE (file headers credit the project's contributors)
   default: "{{ author_name }}"
 
+# Asked, so the answers file records it: copier re-evaluates the default of an
+# unasked question on every update, which would move the NOTICE year each year.
 year:
   type: int
-  help: Copyright year
+  help: Copyright year of first publication
   default: "{{ current_year() }}"
-  when: false
 
 npm_scope:
   type: str
@@ -121,7 +123,7 @@ npm_scope:
 # ---------------------------------------------------------------- Shape
 size:
   type: str
-  help: Repo size (A3.10)
+  help: Repo size
   # Sizes from later phases show as disabled choices and are refused on --data too.
   choices:
     general: general
@@ -264,6 +266,7 @@ agent_engine:
   help: Default engine for CI agent jobs (recorded now; the CI agent workflows ship in a later template release)
   choices: [claude, codex, copilot]
   default: claude
+  validator: "{% if agent_engine not in providers %}agent_engine must be one of the enabled providers{% endif %}"
 
 agent_intake:
   type: str

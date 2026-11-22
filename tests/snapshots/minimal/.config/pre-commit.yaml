@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Git hooks, run by prek (or pre-commit when CORE_HOOKS=pre-commit; both read this file).
 # Every local hook calls a mise verb, so a commit runs what CI runs. Install: mise run hooks.
-# Uses the YAML format rather than prek.toml so the pre-commit swap (A1.14) reads it too.
+# Uses the YAML format rather than prek.toml so the pre-commit swap reads it too.
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit]
 fail_fast: false

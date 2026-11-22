@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # yamlfmt: YAML formatter (mise run format). Options: https://github.com/google/yamlfmt/blob/main/docs/config-file.md
+# Match include and exclude with doublestar globs, so ** spans folders.
+doublestar: true
 exclude:
   - .venv/**
   - node_modules/**

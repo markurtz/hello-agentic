@@ -4,7 +4,7 @@
 """
 Settings for template-python, read from the environment and ``.env``.
 
-One ``BaseSettings`` class holds every option (A1.4). Each field reads the
+One ``BaseSettings`` class holds every option. Each field reads the
 environment variable named ``TEMPLATE_PYTHON_<FIELD>``, for example
 ``TEMPLATE_PYTHON_LOG_LEVEL=debug``.
 
@@ -32,12 +32,19 @@ ENV_PREFIX: Annotated[str, "Prefix of every settings environment variable."] = (
 
 
 class LogLevel(StrEnum):
-    """Log levels for the package's loggers."""
+    """Log levels for the package's loggers; values match in any case."""
 
     DEBUG = "debug"
     INFO = "info"
     WARNING = "warning"
     ERROR = "error"
+
+    @classmethod
+    def _missing_(cls, value: object) -> LogLevel | None:
+        """Accept ``DEBUG`` or ``Debug`` as well as ``debug``."""
+        if isinstance(value, str):
+            return next((level for level in cls if level.value == value.lower()), None)
+        return None
 
 
 class Settings(BaseSettings):

@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
 # `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
 min_version = "2026.11.0"
 
 [env]
 _.file = ".env"
-# Swaps for pre-1.0 tools (A1.14): uncomment to run the fallback through the same verb.
+# Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
 # CORE_HOOKS = "pre-commit"
 # CORE_MARKDOWN = "mdformat"
 # PYTHON_TYPES = "mypy"      # python: mypy instead of ty
@@ -142,7 +142,7 @@ arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
 arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
 flag "--push" help="Push gh-pages to origin; without it the commit stays local"
 '''
-# The Zensical fork of mike installs from GitHub at a pinned commit (A1.9).
+# The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
 set -e
@@ -160,7 +160,7 @@ uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
 # ------------------------------------------------------------------ python
 # python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
 # pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
-# CI sets UV_PYTHON to run the same tasks on each matrix version (A2.4).
+# CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
 description = "Install the Python environment from uv.lock (all extras and dependency groups)"
 run = "uv sync --locked --all-extras"

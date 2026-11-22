@@ -6,7 +6,7 @@ description: Resolve a copier update from the template, including conflicts and 
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-python project
-Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Adopt a Template Update

@@ -121,9 +121,16 @@ def main() -> None:
 
 
 def _add_opentelemetry(package: logging.Logger) -> None:
-    """Attach an OpenTelemetry logging handler once, if the extra is installed."""
+    """
+    Attach an OpenTelemetry logging handler once, if the extra is installed.
+
+    The handler sends records to the global logger provider, which the
+    application or ``opentelemetry-instrument`` configures with its exporters.
+    """
     try:
-        from opentelemetry.sdk._logs import LoggerProvider, LoggingHandler  # noqa: PLC0415
+        from opentelemetry.instrumentation.logging.handler import (  # noqa: PLC0415
+            LoggingHandler,
+        )
     except ImportError:
         logger.warning(
             "opentelemetry is on, but the extra is missing: "
@@ -131,7 +138,7 @@ def _add_opentelemetry(package: logging.Logger) -> None:
         )
         return
     if not any(isinstance(handler, LoggingHandler) for handler in package.handlers):
-        package.addHandler(LoggingHandler(logger_provider=LoggerProvider()))
+        package.addHandler(LoggingHandler())
 
 
 if __name__ == "__main__":
