@@ -7,11 +7,11 @@ set -euo pipefail
 
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
-{
-	printf '%s\n' 'Third-party licenses for template-python'
-	echo
-	echo "The licenses of the dependencies the released packages install at run time."
-} >"$out"
+# Every section below writes to the file; fd 3 keeps the terminal for the last line.
+exec 3>&1 >"$out"
+printf '%s\n' 'Third-party licenses for template-python'
+echo
+echo "The licenses of the dependencies the released packages install at run time."
 
 # Python: install the locked runtime dependencies (every extra, no dev groups) into
 # a scratch environment, then list their licenses with the full texts.
@@ -21,11 +21,9 @@ uv export --quiet --frozen --no-dev --all-extras --no-emit-workspace --no-hashes
 	--format requirements-txt --output-file "$scratch/requirements.txt"
 uv venv --quiet "$scratch/venv"
 uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
-{
-	echo
-	echo "## Python"
-	echo
-	pip-licenses --python "$scratch/venv/bin/python" --from=mixed --with-urls \
-		--with-license-file --no-license-path --format=plain-vertical
-} >>"$out"
-printf '%s\n' "-- release: wrote $out"
+echo
+echo "## Python"
+echo
+pip-licenses --python "$scratch/venv/bin/python" --from=mixed --with-urls \
+	--with-license-file --no-license-path --format=plain-vertical
+printf '%s\n' "-- release: wrote $out" >&3

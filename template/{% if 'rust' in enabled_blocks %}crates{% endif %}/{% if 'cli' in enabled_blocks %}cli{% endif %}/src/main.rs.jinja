@@ -20,7 +20,8 @@ use tracing_subscriber::EnvFilter;
 /// {{ description }}
 #[derive(Debug, Parser)]
 // The command name is the crate name, {{ slug }}.
-#[command(name = "{{ slug }}", version, about, arg_required_else_help = true)]
+#[command(name = "{{ slug }}")]
+#[command(version, about, arg_required_else_help = true)]
 struct Cli {
     /// Log level for messages on stderr (overridden by `RUST_LOG`).
     #[arg(long, global = true, default_value = "warn")]

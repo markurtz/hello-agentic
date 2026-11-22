@@ -152,7 +152,8 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
 
     Runs the same steps as copier's post-render tasks (``git init``, ``mise
     trust``, ``uv lock`` for Python renders and ``mise run gen``), then ``mise
-    run setup`` and ``git add --all``, all with ``OFFLINE_ENV`` set.
+    run setup`` and ``git add --all``, all with ``OFFLINE_ENV`` set. A desktop
+    render also gets its app's own ``Cargo.lock``, as copier's task writes it.
 
     :param path: The render folder.
     :param mise: The mise executable.
@@ -162,12 +163,18 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
     env = {**os.environ, **OFFLINE_ENV}
     git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
     python = (folder / "pyproject.toml").is_file()
+    desktop = folder / "apps/desktop/src-tauri/Cargo.toml"
+    desktop_lock = [
+        *(mise, "exec", "--", "cargo", "generate-lockfile", "--quiet"),
+        *("--manifest-path", str(desktop)),
+    ]
     for command in (
         [*git, "init", "--quiet", "--initial-branch=main"],
         [mise, "trust", "--quiet", "."],
         *([[mise, "exec", "--", "uv", "lock", "--quiet"]] if python else []),
         [mise, "run", "--quiet", "gen"],
         [mise, "run", "--quiet", "setup"],
+        *([desktop_lock] if desktop.is_file() else []),
         [*git, "add", "--all"],
     ):
         subprocess.run(command, cwd=folder, env=env, check=True)

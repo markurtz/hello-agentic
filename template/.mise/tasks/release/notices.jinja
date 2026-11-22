@@ -9,11 +9,11 @@ set -euo pipefail
 
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
-{
-	printf '%s\n' {{ ("Third-party licenses for " ~ project_name) | shell_quote }}
-	echo
-	echo "The licenses of the dependencies the released packages install at run time."
-} >"$out"
+# Every section below writes to the file; fd 3 keeps the terminal for the last line.
+exec 3>&1 >"$out"
+printf '%s\n' {{ ("Third-party licenses for " ~ project_name) | shell_quote }}
+echo
+echo "The licenses of the dependencies the released packages install at run time."
 {%- if 'python' in enabled_blocks %}{% raw %}
 
 # Python: install the locked runtime dependencies (every extra, no dev groups) into
@@ -24,31 +24,25 @@ uv export --quiet --frozen --no-dev --all-extras --no-emit-workspace --no-hashes
 	--format requirements-txt --output-file "$scratch/requirements.txt"
 uv venv --quiet "$scratch/venv"
 uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
-{
-	echo
-	echo "## Python"
-	echo
-	pip-licenses --python "$scratch/venv/bin/python" --from=mixed --with-urls \
-		--with-license-file --no-license-path --format=plain-vertical
-} >>"$out"
+echo
+echo "## Python"
+echo
+pip-licenses --python "$scratch/venv/bin/python" --from=mixed --with-urls \
+	--with-license-file --no-license-path --format=plain-vertical
 {%- endraw %}{% endif %}
 {%- if 'rust' in enabled_blocks %}{% raw %}
 
 # Rust: the crates the published crates, binding and CLI link, with their texts.
-{
-	echo
-	echo "## Rust"
-	cargo about generate --workspace --locked --config .config/about.toml .config/about.hbs
-} >>"$out"
+echo
+echo "## Rust"
+cargo about generate --workspace --locked --config .config/about.toml .config/about.hbs
 {%- endraw %}{% endif %}
 {%- if 'desktop' in enabled_blocks %}{% raw %}
 
 # The desktop app's own Cargo workspace, which its installers ship.
-{
-	echo
-	echo "## Rust (desktop app)"
-	cargo about generate --manifest-path apps/desktop/src-tauri/Cargo.toml --locked \
-		--config .config/about.toml .config/about.hbs
-} >>"$out"
+echo
+echo "## Rust (desktop app)"
+cargo about generate --manifest-path apps/desktop/src-tauri/Cargo.toml --locked \
+	--config .config/about.toml .config/about.hbs
 {%- endraw %}{% endif %}
-printf '%s\n' "-- release: wrote $out"
+printf '%s\n' "-- release: wrote $out" >&3
