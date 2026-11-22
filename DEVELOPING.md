@@ -65,11 +65,13 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 | `mise run test-unit` | Unit tests for extensions and tooling |
 | `mise run test-int` | Render every example and check the rendered trees |
 | `mise run test-e2e` | Render every example and run each render's own setup, verbs and git hooks |
+| `mise run test-matrix` | Render each matrix case and run its own setup and `check` (`MATRIX=pairwise`, `full` or `none`) |
 | `mise run cov` | Unit and integration coverage (lcov and Markdown) |
 | `mise run check` | Format check, lint, types and unit tests |
 | `mise run docs:build` / `docs:serve` | Build or serve the docs site |
 | `mise run render <example>` | Render an example into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` |
+| `mise run matrix [pairwise\|full]` | List the render matrix cases and what each one changes |
 
 ### Testing Strategy
 
@@ -78,6 +80,16 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 | Unit | The extensions' filters and validators and the CLI, with no render |
 | Integration | Every example (plus edge-case variants) renders, matches its snapshot, holds no stray Jinja, passes REUSE, keeps shell tasks bash 3.2 safe, and takes a `copier update` across a template release without conflicts. The rendered Python tasks are imported and tested function by function |
 | End-to-end | Each render runs `mise run setup`, then its own `format --check`, `lint`, `security`, `check`, `gen --check`, docs build, preview and prune, release checks, and git hooks, including a hook that blocks a commit holding a token |
+| Matrix | Each matrix case renders, runs `mise run setup` and passes its own `check`. The pairwise set (about 20 cases) holds every legal pair of answer values at least once; the full set renders every legal size, block and registry combination |
+
+### Render Matrix
+
+The examples cover the showcases; the matrix in `src/template_tools/matrix.py` covers the combinations between them. Its factors are the answers that change what renders: size, the docs and oci blocks, registries, the PyPI index, Python versions, fuzzing, Pages, Discussions, agent providers and agent review. Rules drop the combinations copier refuses, such as GHCR without the oci block. The pairwise set is a greedy search over every legal row, so it covers every legal pair (allpairspy drops pairs once rules apply), and its case names are stable. The integration tier renders the pairwise cases too, so every structural test runs over them. CI runs the pairwise set at `check` level on every pull request and the full set nightly.
+
+```bash
+mise run matrix                      # list the pairwise cases
+MATRIX=full mise run test-matrix     # every block and registry combination
+```
 
 Every test carries one intent marker: `smoke` (critical path), `sanity` (core behavior and edge cases) or `regression` (past bugs and deep checks). Select one with `-m`, for example `uv run pytest tests/integration -m smoke`.
 

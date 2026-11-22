@@ -42,11 +42,13 @@ mise run setup
 | `mise run test-unit` | Unit tests |
 | `mise run test-int` | Render every example and check the trees |
 | `mise run test-e2e` | Run each render's own `setup` and `check` |
+| `mise run test-matrix` | Run `check` in each pairwise matrix render (`MATRIX=full` for every block combination) |
 | `mise run cov` | Coverage for unit and integration tests |
 | `mise run check` | format check, lint, types and unit tests |
 | `mise run docs:build` | Build the docs site |
 | `mise run render <example>` | Render `examples/<example>` into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` after a change to rendered output |
+| `mise run matrix [pairwise\|full]` | List the render matrix cases |
 
 Run `mise run check` before every commit and `mise run test-int` after any change under `template/`, `blocks/`, `includes/` or `extensions/`.
 

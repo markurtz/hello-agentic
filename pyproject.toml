@@ -267,6 +267,7 @@ markers = [
   "unit: fast, isolated tests of extensions and helpers",
   "integration: renders the template and checks the rendered tree",
   "e2e: renders the template and runs the render's own mise verbs",
+  "matrix: renders each matrix case and runs its own setup and check",
   "smoke: quick tests of basic functionality",
   "sanity: detailed tests that major functions work correctly",
   "regression: tests that guard against known bugs returning",

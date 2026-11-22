@@ -52,3 +52,21 @@ class TestRender:
         render_example.assert_called_once_with(
             "minimal", destination=tmp_path, skip_tasks=True
         )
+
+
+class TestMatrix:
+    """Test suite for the matrix command."""
+
+    @pytest.mark.smoke
+    def test_lists_cases(self, runner: CliRunner) -> None:
+        """Each case prints with its size and summary, then a count."""
+        result = runner.invoke(cli.app, ["matrix", "full"])
+        assert result.exit_code == 0, result.output
+        assert "full-01" in result.output
+        assert "18 full cases" in result.output
+
+    @pytest.mark.sanity
+    def test_unknown_kind(self, runner: CliRunner) -> None:
+        """An unknown kind exits with a usage error."""
+        result = runner.invoke(cli.app, ["matrix", "everything"])
+        assert result.exit_code == 2

@@ -140,6 +140,8 @@ exclude = ["/.gitignore"]
 line-length = 88
 indent-width = 4
 target-version = "py311"
+# Agent hooks run on the machine's own python3, not the project's Python.
+per-file-target-version = { ".agents/hooks/*.py" = "py311" }
 
 [tool.ruff.format]
 quote-style = "double"

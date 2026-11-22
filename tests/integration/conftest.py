@@ -5,7 +5,9 @@
 Fixtures for integration tests: one fresh render per example.
 
 Renders run once per session from the working tree, with copier's post-render
-tasks skipped, so these tests need copier but no other tools.
+tasks skipped, so these tests need copier but no other tools. Besides the
+examples and variants, every pairwise matrix case renders here too, so each
+structural test runs over every legal pair of answers.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from typing import Any
 
 import pytest
 
+from template_tools.matrix import pairwise_cases
 from template_tools.render import EXAMPLES_DIR, render_example
 
 EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"))
@@ -37,13 +40,19 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
 }
 
 
-@pytest.fixture(scope="session", params=[*EXAMPLES, *VARIANTS])
+# Pairwise matrix cases: name, base example and answers, like a variant.
+MATRIX: dict[str, tuple[str, dict[str, Any]]] = {
+    case.name: (case.factors["size"], case.answers) for case in pairwise_cases()
+}
+
+
+@pytest.fixture(scope="session", params=[*EXAMPLES, *VARIANTS, *MATRIX])
 def rendered(
     request: pytest.FixtureRequest, tmp_path_factory: pytest.TempPathFactory
 ) -> Path:
-    """A fresh render of each example and each variant."""
+    """A fresh render of each example, variant and pairwise matrix case."""
     destination = tmp_path_factory.mktemp("render") / request.param
-    base, overrides = VARIANTS.get(request.param, (request.param, {}))
+    base, overrides = (VARIANTS | MATRIX).get(request.param, (request.param, {}))
     return render_example(
         base, destination=destination, skip_tasks=True, overrides=overrides
     )

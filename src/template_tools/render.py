@@ -21,7 +21,9 @@ Example:
 
 from __future__ import annotations
 
+import os
 import shutil
+import subprocess
 from pathlib import Path
 from typing import Annotated, Any
 
@@ -30,8 +32,10 @@ from copier import run_copy
 
 __all__ = [
     "EXAMPLES_DIR",
+    "OFFLINE_ENV",
     "RENDERS_DIR",
     "ROOT_DIR",
+    "bootstrap_render",
     "example_answers",
     "render_example",
 ]
@@ -48,6 +52,11 @@ RENDERS_DIR: Annotated[
     Path,
     "Default parent folder for renders; gitignored and safe to delete.",
 ] = ROOT_DIR / ".renders"
+OFFLINE_ENV: Annotated[
+    dict[str, str],
+    "Switches that keep a render's verbs off the network and never prompting, "
+    "so results do not depend on the network.",
+] = {"SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", "MISE_YES": "1"}
 
 
 def render_example(
@@ -109,3 +118,30 @@ def example_answers(name: str) -> dict[str, Any]:
             f"unknown example {name!r} (known: {', '.join(known) or 'none'})"
         )
     return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+
+
+def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
+    """
+    Turn a render made with ``skip_tasks`` into a staged repo with its tools.
+
+    Runs the same steps as copier's post-render tasks (``git init``, ``mise
+    trust``, ``uv lock`` for Python renders and ``mise run gen``), then ``mise
+    run setup`` and ``git add --all``, all with ``OFFLINE_ENV`` set.
+
+    :param path: The render folder.
+    :param mise: The mise executable.
+    :raises subprocess.CalledProcessError: If a step fails.
+    """
+    folder = Path(path)
+    env = {**os.environ, **OFFLINE_ENV}
+    git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
+    python = (folder / "pyproject.toml").is_file()
+    for command in (
+        [*git, "init", "--quiet", "--initial-branch=main"],
+        [mise, "trust", "--quiet", "."],
+        *([[mise, "exec", "--", "uv", "lock", "--quiet"]] if python else []),
+        [mise, "run", "--quiet", "gen"],
+        [mise, "run", "--quiet", "setup"],
+        [*git, "add", "--all"],
+    ):
+        subprocess.run(command, cwd=folder, env=env, check=True)

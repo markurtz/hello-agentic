@@ -14,8 +14,9 @@ Each tier has its own folder and marker (A4.10).
 | Tier | Location | Marker | What it covers |
 | :-- | :-- | :-- | :-- |
 | **Unit** | `tests/unit/` | `unit` | Extensions and tooling in isolation. No copier renders, no network |
-| **Integration** | `tests/integration/` | `integration` | Renders every example with copier and checks the rendered tree: parsing, block wiring, snapshots and `copier update` |
+| **Integration** | `tests/integration/` | `integration` | Renders every example, variant and pairwise matrix case with copier and checks the rendered tree: parsing, block wiring, snapshots and `copier update` |
 | **End-to-End** | `tests/e2e/` | `e2e` | Renders every example and runs the render's own `mise run setup` and `mise run check` (needs network for tool downloads) |
+| **Matrix** | `tests/matrix/` | `matrix` | Renders each matrix case (`MATRIX=pairwise`, `full` or `none`) and runs its own `mise run setup` and `mise run check` |
 
 ## Pytest Markers
 
@@ -41,6 +42,10 @@ mise run test-int
 
 # End-to-end tests: run each render's own setup and check
 mise run test-e2e
+
+# Matrix tests: setup and check in every pairwise render, or every block combination
+mise run test-matrix
+MATRIX=full mise run test-matrix
 
 # One file, or one marker
 uv run pytest tests/unit/test_blocks.py

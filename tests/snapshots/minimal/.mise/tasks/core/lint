@@ -35,4 +35,5 @@ core_run "spelling" typos --config .config/typos.toml
 if [ -d .github/workflows ]; then
 	core_run "workflows" actionlint
 fi
-core_run "licensing" reuse lint --quiet
+# --lines prints one line per problem, and nothing when the repo is compliant.
+core_run "licensing" reuse lint --lines

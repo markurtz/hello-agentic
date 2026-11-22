@@ -1,0 +1,273 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+"""
+Render matrix: answer sets that cover the template's branches.
+
+The examples cover the showcases; the matrix covers the combinations between
+them. ``pairwise_cases`` picks a small set of answer sets in which every legal
+pair of factor values appears at least once, which catches most interaction
+bugs at a fraction of the full product. It is a greedy search over every legal
+row, not allpairspy: allpairspy's filter drops legal pairs once rules apply.
+``full_cases`` renders every legal block and registry combination with the
+other answers at their defaults.
+Each case starts from the example of its size, so names and authors match the
+showcases.
+
+Example:
+    .. code-block:: python
+
+        from template_tools.matrix import pairwise_cases
+
+        for case in pairwise_cases():
+            print(case.name, case.summary)
+"""
+
+from __future__ import annotations
+
+import itertools
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+from typing import Annotated, Any
+
+from extensions.versions import PYTHON_VERSIONS
+from template_tools.render import example_answers
+
+__all__ = [
+    "FACTORS",
+    "PROVIDER_SETS",
+    "REGISTRY_SETS",
+    "MatrixCase",
+    "case_answers",
+    "full_cases",
+    "is_legal",
+    "legal_rows",
+    "matrix_cases",
+    "pairwise_cases",
+]
+
+FACTORS: Annotated[
+    dict[str, tuple[Any, ...]],
+    "Matrix factors and their values. The first value of each factor is its default.",
+] = {
+    "size": ("python", "general"),
+    "docs": (True, False),
+    "oci": (True, False),
+    "registries": ("none", "pypi", "ghcr", "both"),
+    "pypi_repository": ("pypi", "testpypi"),
+    "python_versions": ("all", "newest", "edges"),
+    "fuzzing": (False, True),
+    "pages": (True, False),
+    "github_discussions": (False, True),
+    "providers": ("all", "claude", "copilot-gemini", "antigravity-codex"),
+    "agent_review": ("on-request", "always", "never"),
+}
+REGISTRY_SETS: Annotated[
+    dict[str, list[str]],
+    "The registries answer for each value of the registries factor.",
+] = {
+    "none": [],
+    "pypi": ["pypi"],
+    "ghcr": ["ghcr"],
+    "both": ["pypi", "ghcr"],
+}
+PROVIDER_SETS: Annotated[
+    dict[str, tuple[list[str], str]],
+    "The providers answer and the agent_engine that goes with it, for each "
+    "value of the providers factor.",
+] = {
+    "all": (
+        ["antigravity", "claude", "codex", "copilot", "cursor", "gemini"],
+        "claude",
+    ),
+    "claude": (["claude"], "claude"),
+    "copilot-gemini": (["copilot", "gemini"], "copilot"),
+    "antigravity-codex": (["antigravity", "codex"], "codex"),
+}
+_RULES: Annotated[
+    dict[str, Callable[[Mapping[str, Any]], bool]],
+    "Legality rule per factor, over a full row of factor values.",
+] = {
+    "registries": lambda row: (
+        ("pypi" not in REGISTRY_SETS[row["registries"]] or row["size"] == "python")
+        and ("ghcr" not in REGISTRY_SETS[row["registries"]] or row["oci"])
+    ),
+    "pypi_repository": lambda row: (
+        row["pypi_repository"] == "pypi" or "pypi" in REGISTRY_SETS[row["registries"]]
+    ),
+    "python_versions": lambda row: (
+        row["python_versions"] == "all" or row["size"] == "python"
+    ),
+    "fuzzing": lambda row: not row["fuzzing"] or row["size"] == "python",
+    "pages": lambda row: row["pages"] or row["docs"],
+}
+
+
+@dataclass(frozen=True)
+class MatrixCase:
+    """
+    One render of the matrix: a name, its factor values and copier answers.
+
+    :param name: Unique, stable name, used for render folders and test ids.
+    :param factors: The factor values this case was built from.
+    :param answers: Copier answers, the example of the size plus the factors.
+    """
+
+    name: str
+    factors: dict[str, Any] = field(compare=False)
+    answers: dict[str, Any] = field(compare=False)
+
+    @property
+    def summary(self) -> str:
+        """The factors that differ from their defaults, as ``key=value`` pairs."""
+        changed = [
+            f"{key}={value}"
+            for key, value in self.factors.items()
+            if value != FACTORS[key][0]
+        ]
+        return " ".join(changed) or "defaults"
+
+
+def is_legal(row: Mapping[str, Any]) -> bool:
+    """
+    Check whether a row of factor values can be rendered.
+
+    :param row: A value for every factor, keyed by factor name.
+    :returns: True when no rule is broken.
+    """
+    return all(rule(row) for rule in _RULES.values())
+
+
+def legal_rows() -> list[dict[str, Any]]:
+    """
+    Return every legal row of the full factor product, in a fixed order.
+
+    :returns: The rows, in ``itertools.product`` order over ``FACTORS``.
+    """
+    names = list(FACTORS)
+    rows = (
+        dict(zip(names, values, strict=True))
+        for values in itertools.product(*FACTORS.values())
+    )
+    return [row for row in rows if is_legal(row)]
+
+
+def _pairs(row: Mapping[str, Any]) -> frozenset[tuple[str, Any, str, Any]]:
+    return frozenset(
+        (first, row[first], second, row[second])
+        for first, second in itertools.combinations(FACTORS, 2)
+    )
+
+
+def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
+    """
+    Turn factor values into copier answers, starting from the size's example.
+
+    :param factors: A full, legal row of factor values.
+    :returns: Answers ready for ``render_example``'s ``overrides``.
+    :raises ValueError: If the row is not legal.
+    """
+    if not is_legal(factors):
+        raise ValueError(f"illegal matrix row: {dict(factors)}")
+    python = factors["size"] == "python"
+    answers = example_answers(factors["size"])
+    answers.pop("pypi_repository", None)
+    blocks = [
+        name
+        for name, on in (
+            ("docs", factors["docs"]),
+            ("python", python),
+            ("oci", factors["oci"]),
+        )
+        if on
+    ]
+    providers, engine = PROVIDER_SETS[factors["providers"]]
+    versions = {
+        "all": list(PYTHON_VERSIONS),
+        "newest": [PYTHON_VERSIONS[-1]],
+        "edges": [PYTHON_VERSIONS[0], PYTHON_VERSIONS[-1]],
+    }[factors["python_versions"]]
+    answers |= {
+        "blocks": blocks,
+        "registries": REGISTRY_SETS[factors["registries"]],
+        "github_discussions": factors["github_discussions"],
+        "providers": providers,
+        "agent_engine": engine,
+        "agent_review": factors["agent_review"],
+    }
+    if "pypi" in answers["registries"]:
+        answers["pypi_repository"] = factors["pypi_repository"]
+    if python:
+        answers |= {"python_versions": versions, "fuzzing": factors["fuzzing"]}
+    if factors["docs"]:
+        answers["pages"] = factors["pages"]
+    else:
+        answers.pop("pages", None)
+    return answers
+
+
+def _cases(prefix: str, rows: Sequence[Mapping[str, Any]]) -> list[MatrixCase]:
+    return [
+        MatrixCase(
+            name=f"{prefix}-{index:02d}",
+            factors=dict(row),
+            answers=case_answers(row),
+        )
+        for index, row in enumerate(rows, start=1)
+    ]
+
+
+def pairwise_cases() -> list[MatrixCase]:
+    """
+    Return answer sets that cover every legal pair of factor values.
+
+    A pair is legal when some legal row holds it. Each step takes the legal
+    row that covers the most uncovered pairs, the first such row on a tie, so
+    the result and its names are the same on every run and machine.
+
+    :returns: The pairwise cases, named ``pairwise-01`` onwards.
+    """
+    candidates = [(row, _pairs(row)) for row in legal_rows()]
+    uncovered = set().union(*(pairs for _, pairs in candidates))
+    rows = []
+    while uncovered:
+        row, pairs = max(candidates, key=lambda item: len(item[1] & uncovered))
+        rows.append(row)
+        uncovered -= pairs
+    return _cases("pairwise", rows)
+
+
+def full_cases() -> list[MatrixCase]:
+    """
+    Return every legal combination of size, blocks and registries.
+
+    Every other factor stays at its default, the first value in ``FACTORS``.
+
+    :returns: The full cases, named ``full-01`` onwards.
+    """
+    shaping = ("size", "docs", "oci", "registries")
+    defaults = {name: values[0] for name, values in FACTORS.items()}
+    rows = []
+    for values in itertools.product(*(FACTORS[name] for name in shaping)):
+        row = defaults | dict(zip(shaping, values, strict=True))
+        if is_legal(row):
+            rows.append(row)
+    return _cases("full", rows)
+
+
+def matrix_cases(kind: str) -> list[MatrixCase]:
+    """
+    Return the cases of one matrix by name.
+
+    :param kind: ``pairwise``, ``full`` or ``none``.
+    :returns: The cases; empty for ``none``.
+    :raises ValueError: For any other kind.
+    """
+    match kind:
+        case "pairwise":
+            return pairwise_cases()
+        case "full":
+            return full_cases()
+        case "none":
+            return []
+    raise ValueError(f"unknown matrix {kind!r} (expected pairwise, full or none)")

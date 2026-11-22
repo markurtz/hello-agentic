@@ -22,11 +22,12 @@ from typing import Annotated
 import typer
 from rich.console import Console
 
+from template_tools.matrix import matrix_cases
 from template_tools.render import EXAMPLES_DIR, render_example
 from template_tools.snapshots import update_snapshot
 from template_tools.version import __version__
 
-__all__ = ["app", "main", "main_callback", "render", "snapshots"]
+__all__ = ["app", "main", "main_callback", "matrix", "render", "snapshots"]
 
 app: Annotated[
     typer.Typer,
@@ -89,6 +90,27 @@ def render(
     """
     output = render_example(example, destination=destination, skip_tasks=skip_tasks)
     console.print(f"rendered [bold]{example}[/] into {output}")
+
+
+@app.command()
+def matrix(
+    kind: Annotated[
+        str, typer.Argument(help="Matrix to list: pairwise or full.")
+    ] = "pairwise",
+) -> None:
+    """
+    List the render matrix cases and the factors each one changes.
+
+    :param kind: ``pairwise`` or ``full``.
+    :raises typer.BadParameter: For an unknown kind.
+    """
+    try:
+        cases = matrix_cases(kind)
+    except ValueError as error:
+        raise typer.BadParameter(str(error), param_hint="KIND") from error
+    for case in cases:
+        console.print(f"[bold]{case.name}[/]  {case.factors['size']}: {case.summary}")
+    console.print(f"{len(cases)} {kind} cases")
 
 
 @app.command()

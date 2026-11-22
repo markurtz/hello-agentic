@@ -20,11 +20,14 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.render import EXAMPLES_DIR, render_example
+from template_tools.render import (
+    EXAMPLES_DIR,
+    OFFLINE_ENV,
+    bootstrap_render,
+    render_example,
+)
 
 EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"))
-# Offline switches for the render's verbs, so results do not depend on the network.
-OFFLINE_ENV = {"SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", "MISE_YES": "1"}
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -47,19 +50,7 @@ def project(
     """A staged render of each example after ``mise run gen`` and ``mise run setup``."""
     destination = tmp_path_factory.mktemp("e2e") / request.param
     render_example(request.param, destination=destination, skip_tasks=True)
-    python = (destination / "pyproject.toml").is_file()
-    env = {**os.environ, **OFFLINE_ENV}
-    git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
-    # The same steps as copier's post-copy tasks, then setup and staging.
-    for command in (
-        [*git, "init", "--quiet", "--initial-branch=main"],
-        [mise, "trust", "--quiet", "."],
-        *([[mise, "exec", "--", "uv", "lock", "--quiet"]] if python else []),
-        [mise, "run", "--quiet", "gen"],
-        [mise, "run", "--quiet", "setup"],
-        [*git, "add", "--all"],
-    ):
-        subprocess.run(command, cwd=destination, env=env, check=True)
+    bootstrap_render(destination, mise=mise)
     return destination
 
 

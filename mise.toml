@@ -90,6 +90,10 @@ run = "uv run pytest tests/integration"
 description = "Render every example and run each render's own setup and check"
 run = "uv run pytest tests/e2e"
 
+[tasks.test-matrix]
+description = "Render each matrix case and run its setup and check (MATRIX=pairwise, full or none)"
+run = "uv run pytest tests/matrix"
+
 [tasks.cov]
 description = "Unit and integration tests with branch coverage (Markdown and lcov)"
 run = [
@@ -128,3 +132,8 @@ run = "uv run template-tools snapshots ${usage_examples:-}"
 description = "Render an example into .renders/<example> from the working tree"
 usage = 'arg "<example>" default="general" help="Example under examples/"'
 run = "uv run template-tools render ${usage_example}"
+
+[tasks.matrix]
+description = "List the render matrix cases (pairwise or full) and what each changes"
+usage = 'arg "<kind>" default="pairwise" help="pairwise or full"'
+run = "uv run template-tools matrix ${usage_kind}"
