@@ -10,6 +10,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 [tasks."contract:gen"]
 description = "Write the client in packages/client/src/generated/ from apps/api/openapi.json"
 dir = "packages/client"
+# Skipped while the client is newer than the schema, so parallel checks (lint
+# reads the client while types runs this) never see it half written.
+sources = ["../../apps/api/openapi.json", "openapi-ts.config.ts"]
+outputs = ["src/generated/sdk.gen.ts"]
 run = "pnpm exec openapi-ts --file openapi-ts.config.ts --silent --no-log-file"
 
 [tasks."contract:setup"]

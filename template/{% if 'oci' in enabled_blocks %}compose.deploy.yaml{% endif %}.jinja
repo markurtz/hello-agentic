@@ -4,11 +4,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # Production-like: always pull the published image, never build.
+{%- if 'api' in enabled_blocks %}
+# The API is a service, so it comes back up after a crash or a reboot.
+{%- endif %}
 name: {{ slug }}
 
 services:
 {%- if 'api' in enabled_blocks %}
-  # A service: back up after a crash or a reboot.
   api:
     restart: unless-stopped
     pull_policy: always
