@@ -810,6 +810,9 @@ hide = true
 # The client builds here, in this run, so the nested build below never
 # regenerates it while this run's other client tasks read it.
 depends = ["contract:build"]
+# next build rewrites .next/types, which web:types reads: in one run (check),
+# build only after the type check is done.
+wait_for = ["web:types"]
 run = "if [ ! -f apps/web/out/index.html ]; then mise run --quiet --skip-deps web:build; fi"
 
 [tasks."desktop:build"]
