@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
+#MISE description="Write the API reference (one page per public module) and the CLI page into docs/reference/"
+#
+# The pages are generated, never committed (.gitignore): docs:build runs this first.
+# Each module page holds a mkdocstrings directive, so the reference always matches
+# the code. Modules and packages whose name starts with _ are private and skipped.
+# shellcheck disable=SC2016 # the backticks below are Markdown, not command substitution
+set -euo pipefail
+
+package=template_python
+cli=template-python
+if [ ! -f zensical.toml ]; then
+	printf '%s\n' "-- python: docs skipped, the docs block is off"
+	exit 0
+fi
+out=docs/reference/python
+rm -rf "$out" && mkdir -p "$out"
+
+modules=()
+while IFS= read -r file; do
+	module=${file#src/}
+	module=${module%.py}
+	module=${module%/__init__}
+	module=${module//\//.}
+	case ".$module." in
+		*._*) continue ;;
+	esac
+	[ "$module" = "$package.version" ] && continue
+	modules+=("$module")
+done < <(find "src/$package" -name '*.py' | LC_ALL=C sort)
+
+{
+	printf '# Python API\n\n'
+	printf 'Generated from the docstrings by `mise run python:docs`. The [CLI](../cli.md) page covers the `%s` command.\n\n' "$cli"
+	for module in ${modules[@]+"${modules[@]}"}; do
+		printf -- '- [`%s`](%s.md)\n' "$module" "$module"
+	done
+} >"$out/index.md"
+for module in ${modules[@]+"${modules[@]}"}; do
+	printf '# `%s`\n\n::: %s\n' "$module" "$module" >"$out/$module.md"
+done
+
+uv run --quiet typer "$package.__main__" utils docs --name "$cli" --title "Command line" \
+	--output docs/reference/cli.md
+printf '%s\n' "-- python: wrote $out/ (${#modules[@]} modules) and docs/reference/cli.md"

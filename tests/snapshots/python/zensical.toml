@@ -68,6 +68,25 @@ toggle.name = "Switch to light mode"
 [project.plugins.macros]
 module_name = "docs/.gen/macros"
 
+# The Python API reference (docs/reference/python/, written by python:docs).
+# Docstrings use Sphinx fields (:param:, :returns:, :raises:).
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+# Docstring examples are Sphinx code-block directives; this extension fences them.
+extensions = ["docs/.gen/griffe_code_blocks.py:CodeBlocks"]
+docstring_style = "sphinx"
+show_source = false
+show_root_heading = false
+show_root_toc_entry = false
+members_order = "source"
+separate_signature = true
+show_signature_annotations = true
+signature_crossrefs = true
+merge_init_into_class = true
+filters = ["!^_"]
+
 [project.plugins.llmstxt]
 markdown_description = "Python package template with uv, ruff, ty, pytest and a Zensical docs site"
 full_output = "llms-full.txt"
@@ -75,5 +94,5 @@ full_output = "llms-full.txt"
 [project.plugins.llmstxt.sections]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Reference = ["reference/*.md"]
+Reference = ["reference/*.md", "reference/python/*.md"]
 Community = ["community/*.md"]

@@ -26,6 +26,10 @@ exclude = [
   # Badges for services that know the repo only after it is published.
   "^https://api\\.reuse\\.software/",
   "^https://img\\.shields\\.io/github/",
+{%- if 'docs' in enabled_blocks and 'python' in enabled_blocks %}
+  # Reference pages python:docs generates at docs:build time (gitignored).
+  "/docs/reference/(cli\\.md|python/)",
+{%- endif %}
 ]
 # site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

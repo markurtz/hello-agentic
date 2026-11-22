@@ -16,11 +16,13 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - The text-stats demo in the python size: a `stats` command over a file or URL (httpx, mocked with respx in tests), a frozen pydantic result model, pydantic-settings `Settings` with an env prefix and optional OpenTelemetry logging, unit, integration and end-to-end tests (with hypothesis profiles when `fuzzing` is on), `examples/text-stats/` run by the e2e tier, and a Sybil-tested README sample.
 - `template:strip` task that removes the demo: files marked `template:demo-file:`, regions between `>>> template:demo` and `<<< template:demo`, and lines ending in a `template:demo` comment. It is idempotent and the e2e tier proves `check` passes after it.
 - Python build and release: `python:build` (uv build, twine, check-wheel-contents and pydistcheck, then the wheel's CLI in a clean environment), the `build` CI stage uploading the wheel that the e2e stage tests (`PYTHON_WHEEL`), `release:notices` writing the runtime dependencies' licenses with pip-licenses, `release:build` running every package build and checking the wheel carries the tag's version, and a `pypi` release job with trusted publishing in a `pypi` environment. The new `pypi_repository` question picks PyPI or TestPyPI; the python showcase uses TestPyPI.
+- Python form of the docs block: `python:docs` (the new `docs` verb, run by `docs:build` and `docs:deploy`) writes a mkdocstrings page per public module and a CLI page from `typer ... utils docs` into gitignored `docs/reference/`; a griffe extension renders Sphinx `.. code-block::` examples as fenced code, and the generator's own docs use the same extension. With python on, Zensical and mkdocstrings-python come from the uv `docs` group instead of a mise pin, and `docs:deploy` gives mike the locked docs group.
 
 ### Fixed
 
 - The wheel no longer ships the license text twice, and sdist include patterns are anchored at the root.
 - The typos config ignores the `-g<sha>` suffix of `git describe` versions in managed headers.
+- CLI help no longer loses `(default: settings)`, which rich read as markup.
 - `python:setup` installs every extra, so type checks see optional imports such as OpenTelemetry.
 
 ## [0.1.0] - 2026-11-21

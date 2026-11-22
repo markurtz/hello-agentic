@@ -3,4 +3,5 @@
 
 # Docs tool pins (A1.9). Written once by the template; `mise upgrade --bump` owns them afterwards.
 [tools]
-"pipx:zensical" = "0.1.3"
+# Zensical is in pyproject.toml's docs group instead, with mkdocstrings for the API
+# reference, so uv.lock pins both and Dependabot bumps them.

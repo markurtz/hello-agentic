@@ -3,15 +3,22 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ docs
+{%- set zensical = 'uv run --quiet zensical' if 'python' in enabled_blocks else 'zensical' %}
+{%- if 'python' in enabled_blocks %}
+# Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
+# reference builds with the same locked versions everywhere.
+{%- endif %}
 [tasks."docs:build"]
 description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
-run = "zensical build --clean --strict"
+# `docs` runs every block's reference generator (python:docs) first.
+depends = ["docs"]
+run = "{{ zensical }} build --clean --strict"
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
 
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"
-run = "zensical serve"
+run = "{{ zensical }} serve"
 
 [tasks."docs:test-int"]
 description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
@@ -41,7 +48,16 @@ run = """
 set -e
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+mise run --quiet docs
+{%- if 'python' in enabled_blocks %}
+# mike builds the site itself, so it gets the docs group exactly as locked.
+requirements=$(mktemp)
+trap 'rm -f "$requirements"' EXIT
+uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
+{%- else %}
 zensical_version=$(zensical --version | awk '{print $NF}')
 uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
+{%- endif %}
   --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
 """

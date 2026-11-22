@@ -69,7 +69,7 @@ depends = ["docs:build", "python:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
-run = "echo 'docs: skipped, no enabled block has this verb'"
+depends = ["python:docs"]
 
 [tasks."compat"]
 description = "API and minimum-version compatibility"
@@ -110,15 +110,19 @@ fi
 # core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
 
 # ------------------------------------------------------------------ docs
+# Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
+# reference builds with the same locked versions everywhere.
 [tasks."docs:build"]
 description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
-run = "zensical build --clean --strict"
+# `docs` runs every block's reference generator (python:docs) first.
+depends = ["docs"]
+run = "uv run --quiet zensical build --clean --strict"
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
 
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"
-run = "zensical serve"
+run = "uv run --quiet zensical serve"
 
 [tasks."docs:test-int"]
 description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
@@ -144,8 +148,12 @@ run = """
 set -e
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
-zensical_version=$(zensical --version | awk '{print $NF}')
-uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
+mise run --quiet docs
+# mike builds the site itself, so it gets the docs group exactly as locked.
+requirements=$(mktemp)
+trap 'rm -f "$requirements"' EXIT
+uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
   --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
 """
 

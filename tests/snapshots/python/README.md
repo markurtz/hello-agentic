@@ -111,7 +111,7 @@ assert stats.top_words == [("the", 2)]
 
 - `/` (core): Community and policy files, repo tooling, workflows and the derived-file tasks.
 - `docs` (docs): Zensical documentation site published to GitHub Pages.
-- `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil and coverage.
+- `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference.
 - `.config/`: tool configuration, tool pins (`mise/conf.d/`) and the enabled blocks (`blocks.toml`).
 - `.mise/tasks/`: file tasks behind each `mise run <block>:<verb>`.
 - `.github/`: workflows, issue forms, the PR template and Dependabot.

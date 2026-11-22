@@ -82,7 +82,7 @@ This repository is composed of **blocks**: each block owns a folder, its tool pi
 | :---- | :----- | :---------- |
 | `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
-| `python` | `.` | Root Python package: uv, ruff, ty, pytest, Sybil and coverage |
+| `python` | `.` | Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
 
 Key locations:
 
@@ -111,7 +111,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
 | `mise run cov` | Coverage reports (lcov and Markdown) | `python:cov` |
 | `mise run build` | Build artifacts and run package checks | `docs:build`, `python:build` |
-| `mise run docs` | Build API reference for each block | *(no block yet)* |
+| `mise run docs` | Build API reference for each block | `python:docs` |
 | `mise run compat` | API and minimum-version compatibility | *(no block yet)* |
 | `mise run check` | Format check, lint, types, unit tests, and derived files up to date | the verbs above |
 | `mise run check:fast` | Format check, lint and types on changed files only | the verbs above |

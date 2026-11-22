@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 name = "python"
-description = "Root Python package: uv, ruff, ty, pytest, Sybil and coverage"
+description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"
 # The primary block sits at the root (A3.1); elsewhere Python is a library under packages/.
 folder = "packages/{name}"
@@ -19,6 +19,7 @@ verbs = [
   "test-docs",
   "cov",
   "build",
+  "docs",
 ]
 paths = [
   "src/**",
@@ -33,7 +34,13 @@ paths = [
 owners = "@{owner}"
 swap = { ty = "mypy" }
 # Generated files, never committed (A3.5). repo:gen writes them into .gitignore.
-ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/"]
+ignore = [
+  "/src/*/version.py",
+  "/coverage/",
+  "/.hypothesis/",
+  "/docs/reference/python/",
+  "/docs/reference/cli.md",
+]
 
 # Editor recommendations, merged into .vscode/ and the devcontainer (A1.13).
 [editor]

@@ -90,7 +90,8 @@ lint = [
   # "mypy>=2.4,<3",
 ]
 docs = [
-  "mkdocstrings-python>=2.0", # Python API reference pages (zensical itself is pinned in mise)
+  "zensical>=0.1.3",             # the docs site (docs:build runs it with uv)
+  "mkdocstrings-python>=2.0.11", # Python API reference pages
 ]
 dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
 

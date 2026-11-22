@@ -43,12 +43,12 @@ owners = "@markurtz"
 ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
 
 [python]
-description = "Root Python package: uv, ruff, ty, pytest, Sybil and coverage"
+description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"
 folder = "."
 requires = ["core"]
 ecosystems = ["uv"]
-verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build"]
+verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build", "docs"]
 paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
 owners = "@markurtz"
-ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/"]
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/python/", "/docs/reference/cli.md"]

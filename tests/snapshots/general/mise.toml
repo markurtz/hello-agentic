@@ -109,6 +109,8 @@ fi
 # ------------------------------------------------------------------ docs
 [tasks."docs:build"]
 description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
+# `docs` runs every block's reference generator (python:docs) first.
+depends = ["docs"]
 run = "zensical build --clean --strict"
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
@@ -141,6 +143,7 @@ run = """
 set -e
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+mise run --quiet docs
 zensical_version=$(zensical --version | awk '{print $NF}')
 uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
   --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}

@@ -51,7 +51,7 @@ def root(
     ] = False,
     log_level: Annotated[
         LogLevel | None,
-        typer.Option(help="Log level for the package's loggers [default: settings]."),
+        typer.Option(help="Log level for the package's loggers (default: settings)."),
     ] = None,
 ) -> None:
     """Configure logging, then run the chosen command."""
@@ -68,7 +68,7 @@ def stats(
     source: Annotated[str, typer.Argument(help="A file path or an http(s) URL.")],
     top: Annotated[
         int | None,
-        typer.Option(min=0, help="How many common words to list [default: settings]."),
+        typer.Option(min=0, help="How many common words to list (default: settings)."),
     ] = None,
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the statistics as JSON.")

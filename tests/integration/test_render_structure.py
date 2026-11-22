@@ -5,11 +5,13 @@
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 import subprocess
 import tomllib
 from pathlib import Path
+from typing import Any
 
 import pytest
 import yaml
@@ -348,6 +350,73 @@ class TestPythonBlock:
                     re.findall(r"@pytest\.mark\.(smoke|sanity|regression)", text)
                 )
                 assert tests == intents, module
+
+
+class TestDocsReference:
+    """The Python API reference: generated pages and the code-block extension."""
+
+    @pytest.mark.smoke
+    def test_wiring(self, rendered: Path) -> None:
+        """With docs and python on, the reference is generated, ignored and linked."""
+        if (
+            not (rendered / "zensical.toml").is_file()
+            or not (rendered / "pyproject.toml").is_file()
+        ):
+            pytest.skip("needs the docs and python blocks")
+        config = tomllib.loads((rendered / "zensical.toml").read_text(encoding="utf-8"))
+        handler = config["project"]["plugins"]["mkdocstrings"]["handlers"]["python"]
+        assert handler["paths"] == ["src"]
+        extension = handler["options"]["extensions"][0]
+        assert (rendered / extension.split(":")[0]).is_file()
+        assert (rendered / ".mise/tasks/python/docs").is_file()
+        python = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )["python"]
+        assert "/docs/reference/python/" in python["ignore"]
+        assert "docs" in python["verbs"]
+
+    @pytest.mark.regression
+    def test_generator_copy_matches(self, rendered: Path) -> None:
+        """The generator's own docs use the same extension as the template."""
+        source = rendered / "docs/.gen/griffe_code_blocks.py"
+        if not source.is_file():
+            pytest.skip("needs the docs and python blocks")
+        copy = Path(__file__).resolve().parents[2] / "docs/.gen/griffe_code_blocks.py"
+        body = source.read_text(encoding="utf-8").splitlines()[3:]
+        assert copy.read_text(encoding="utf-8").splitlines()[4:] == body
+
+
+class TestCodeBlocksExtension:
+    """fence_code_blocks rewrites Sphinx code-block directives as fences."""
+
+    @pytest.fixture
+    def fence(self) -> Any:
+        """The generator's copy of the extension's conversion function."""
+        path = Path(__file__).resolve().parents[2] / "docs/.gen/griffe_code_blocks.py"
+        spec = importlib.util.spec_from_file_location("griffe_code_blocks", path)
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        return module.fence_code_blocks
+
+    @pytest.mark.smoke
+    def test_directive_becomes_a_fence(self, fence: Any) -> None:
+        """The body is dedented and fenced; text after it is kept."""
+        text = (
+            "Summary.\n\nExample:\n    .. code-block:: python\n\n"
+            "        x = 1\n\n        y = 2\n\nAfter."
+        )
+        assert fence(text) == (
+            "Summary.\n\nExample:\n\n```python\nx = 1\n\ny = 2\n```\n\nAfter."
+        )
+
+    @pytest.mark.sanity
+    def test_plain_text_unchanged(self, fence: Any) -> None:
+        """Docstrings without directives come back as they were."""
+        assert fence("One line.\n\n:param x: A value.") == (
+            "One line.\n\n:param x: A value."
+        )
 
 
 class TestAgentSources:
