@@ -1,0 +1,689 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+"""
+Adopt an existing repo into the template, so ``copier update`` can manage it.
+
+copier cannot update a repo it did not create, so each existing repo takes one
+adoption. ``plan_adoption`` reads the repo and changes nothing:
+
+1. It infers copier answers from the repo's files: names and authors from
+   ``pyproject.toml``, the owner from the git remote, blocks from the files
+   present, registries and Pages from the workflows.
+2. It renders the template with those answers into a scratch folder, strips
+   the demo feature from it (the repo has its own code) and sorts every
+   rendered file into new, identical or conflicting.
+3. It lists the scripted moves for the repo's layout, the loguru uses the
+   codemod converts and those it leaves, custom workflows and the PyPI
+   environments trusted publishing must be re-pointed to.
+
+``apply_adoption`` then does it on a new branch: the moves, the codemod, every
+new file, and a ``.rej`` diff next to each file the repo already has, which
+keeps the repo's own version. The answers file lands last, so the repo can
+take ``copier update`` from then on. ``AdoptionPlan.checklist`` is the PR body.
+
+Example:
+    .. code-block:: python
+
+        from pathlib import Path
+
+        from template_tools.adopt import plan_adoption
+
+        plan = plan_adoption(Path("../disdantic"))
+        print(plan.checklist())
+"""
+
+from __future__ import annotations
+
+import difflib
+import importlib.machinery
+import re
+import shutil
+import subprocess
+import tempfile
+import tomllib
+import types
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Annotated, Any
+
+import yaml
+from copier import run_copy
+
+from extensions.versions import PYTHON_VERSIONS
+from template_tools.codemods import convert_loguru
+from template_tools.migrations import steps
+from template_tools.render import ROOT_DIR
+
+__all__ = [
+    "LEGACY_PATHS",
+    "AdoptionPlan",
+    "Move",
+    "apply_adoption",
+    "infer_answers",
+    "plan_adoption",
+    "plan_moves",
+]
+
+LEGACY_PATHS: Annotated[
+    dict[str, tuple[str, str | None, str]],
+    "Paths older repos use, as (action, target, reason). Actions: move (to "
+    "target), remove, or replace (removed; the template ships target instead).",
+] = {
+    "scripts": (
+        "remove",
+        None,
+        "lychee, Sybil and the oci tasks replace these scripts",
+    ),
+    "docs/scripts": ("move", "docs/.gen", "docs build helpers live in docs/.gen/"),
+    ".yamllint": ("replace", ".config/yamllint.yaml", "tool configs live in .config/"),
+    ".yamllint.yaml": (
+        "replace",
+        ".config/yamllint.yaml",
+        "tool configs live in .config/",
+    ),
+    "taplo.toml": ("replace", ".config/taplo.toml", "tool configs live in .config/"),
+    ".taplo.toml": ("replace", ".config/taplo.toml", "tool configs live in .config/"),
+    ".detect-secrets.scan.json": ("remove", None, "gitleaks replaces detect-secrets"),
+    "cst.yaml": ("replace", ".config/cst.yaml", "port any custom structure tests"),
+    ".devcontainer/Dockerfile": (
+        "remove",
+        None,
+        "the dev container uses mise on a stock image",
+    ),
+    "docker-compose.yml": ("replace", "compose.yaml", "port services to compose.yaml"),
+    "docker-compose.yaml": ("replace", "compose.yaml", "port services to compose.yaml"),
+    "llms.txt": ("remove", None, "the docs build writes llms.txt"),
+    "llms-full.txt": ("remove", None, "the docs build writes llms-full.txt"),
+    "diff.txt": ("remove", None, "a stray working file"),
+    "mkdocs.yml": (
+        "replace",
+        "zensical.toml",
+        "port the nav and extra pages to zensical.toml",
+    ),
+    ".pre-commit-config.yaml": (
+        "replace",
+        ".config/pre-commit.yaml",
+        "prek reads .config/pre-commit.yaml",
+    ),
+    "docs/stylesheets": ("remove", None, "the Zensical theme needs no custom CSS"),
+}
+SKIP_PARTS: Annotated[
+    frozenset[str],
+    "Folders never scanned or overlaid: VCS data, environments and build output.",
+] = frozenset(
+    {".git", ".venv", "venv", "node_modules", "__pycache__", "site", "dist", "build"}
+)
+ALWAYS_WRITE: Annotated[
+    frozenset[str],
+    "Rendered files that replace the repo's copy, because copier owns them.",
+] = frozenset({".copier-answers.yml"})
+
+
+@dataclass(frozen=True)
+class Move:
+    """
+    One scripted change to the repo's layout.
+
+    :param action: ``move``, ``remove`` or ``replace``.
+    :param path: The path in the repo, relative to its root.
+    :param target: Where it moves, or the template file that replaces it.
+    :param reason: Why, for the plan and the PR checklist.
+    """
+
+    action: str
+    path: str
+    target: str | None
+    reason: str
+
+
+@dataclass
+class AdoptionPlan:
+    """
+    Everything an adoption would do, worked out without changing the repo.
+
+    :param repo: The repo being adopted.
+    :param answers: The inferred copier answers.
+    :param sources: Where each answer came from, by answer name.
+    :param moves: Scripted layout changes.
+    :param new: Rendered files the repo does not have yet.
+    :param same: Rendered files the repo already has, byte for byte.
+    :param conflicts: Rendered files that differ from the repo's copy.
+    :param loguru: Per module, the conversions the codemod makes.
+    :param manual: Per module, loguru uses left for a person.
+    :param workflows: The repo's workflows the template does not ship.
+    :param publishers: PyPI publishing jobs as ``file: environment``.
+    :param render: The scratch render the plan compared against.
+    """
+
+    repo: Path
+    answers: dict[str, Any]
+    sources: dict[str, str]
+    moves: list[Move] = field(default_factory=list)
+    new: list[str] = field(default_factory=list)
+    same: list[str] = field(default_factory=list)
+    conflicts: list[str] = field(default_factory=list)
+    loguru: dict[str, list[str]] = field(default_factory=dict)
+    manual: dict[str, list[str]] = field(default_factory=dict)
+    workflows: list[str] = field(default_factory=list)
+    publishers: list[str] = field(default_factory=list)
+    render: Path | None = None
+
+    def answers_yaml(self) -> str:
+        """Return the inferred answers as YAML, each commented with its source."""
+        lines = [
+            "# Draft answers inferred by template:adopt. Check each one, then pass",
+            "# this file back with --answers.",
+        ]
+        for key, value in self.answers.items():
+            source = self.sources.get(key, "template default")
+            lines.append(f"{key}: {_inline(value)}  # {source}")
+        return "\n".join(lines) + "\n"
+
+    def checklist(self) -> str:
+        """Return the draft PR body: what changed and what is left to do."""
+        out = [
+            f"# Adopt markurtz/template in {self.repo.name}",
+            "",
+            "This branch adopts the template, so `copier update` works from now on.",
+            "",
+            "## Answers",
+            "",
+            "| Answer | Value | From |",
+            "| :-- | :-- | :-- |",
+        ]
+        for key, value in self.answers.items():
+            source = self.sources.get(key, "template default")
+            out.append(f"| `{key}` | `{_inline(value)}` | {source} |")
+        out += ["", "## Moves", ""]
+        out += [_move_line(move) for move in self.moves] or ["No legacy paths found."]
+        out += [
+            "",
+            "## Template files",
+            "",
+            f"- {len(self.new)} new, {len(self.same)} already identical.",
+            (
+                f"- {len(self.conflicts)} differ from the repo's copy. The repo's"
+                " version is kept and the template's change is in `<file>.rej`:"
+            ),
+            "",
+        ]
+        out += [f"  - [ ] `{path}`" for path in self.conflicts]
+        out += ["", "## loguru to stdlib logging", ""]
+        if not self.loguru and not self.manual:
+            out.append("No loguru imports found.")
+        for module in sorted(self.loguru):
+            out.append(f"- `{module}`: {len(self.loguru[module])} conversions")
+        for module in sorted(self.manual):
+            out += [f"- [ ] `{module}` {item}" for item in self.manual[module]]
+        out += ["", "## Workflows to port", ""]
+        out += [
+            f"- [ ] `{path}`: not in the template; port its logic, then delete it"
+            for path in self.workflows
+        ] or ["None: every workflow is the template's."]
+        out += ["", "## PyPI trusted publishing", ""]
+        out += [
+            f"- [ ] {entry}: re-point the PyPI trusted publisher to `release.yml`,"
+            " environment `pypi`"
+            for entry in self.publishers
+        ] or ["No PyPI publishing found."]
+        out += [
+            "",
+            "## Before merging",
+            "",
+            "- [ ] `mise trust && mise run setup`",
+            "- [ ] Resolve each `.rej` file, then delete it",
+            "- [ ] `mise run gen` and commit the derived files",
+            "- [ ] `mise run check` and `mise run security` pass",
+            "- [ ] Port the remaining workflows and loguru uses above",
+            "",
+        ]
+        return "\n".join(out)
+
+
+def infer_answers(repo: Path) -> tuple[dict[str, Any], dict[str, str]]:
+    """
+    Infer copier answers from an existing repo's files.
+
+    Only answers the repo gives evidence for are set; copier's defaults fill in
+    the rest when the template renders.
+
+    :param repo: The repo root.
+    :returns: The answers, and a note on where each one came from.
+    """
+    found = _Answers()
+    _infer_identity(repo, found)
+    _infer_shape(repo, found)
+    _infer_releases(repo, found)
+    return found.answers, found.sources
+
+
+@dataclass
+class _Answers:
+    """Inferred answers and the evidence for each, filled in by the helpers."""
+
+    answers: dict[str, Any] = field(default_factory=dict)
+    sources: dict[str, str] = field(default_factory=dict)
+
+    def put(self, key: str, value: Any, source: str) -> None:
+        """Record one answer and where it came from."""
+        self.answers[key] = value
+        self.sources[key] = source
+
+
+def _infer_identity(repo: Path, found: _Answers) -> None:
+    """Names, authors, owner and year, from pyproject, the remote and LICENSE."""
+    project = _pyproject(repo).get("project", {})
+    if project.get("name"):
+        found.put("project_name", project["name"], "pyproject.toml [project] name")
+    else:
+        found.put("project_name", repo.name, "folder name")
+    if project.get("description"):
+        found.put("description", project["description"], "pyproject.toml description")
+    author = (project.get("authors") or [{}])[0]
+    if author.get("name"):
+        found.put("author_name", author["name"], "pyproject.toml authors")
+        found.put("license_holder", author["name"], "pyproject.toml authors")
+    if author.get("email"):
+        found.put("author_email", author["email"], "pyproject.toml authors")
+    if remote := _github_remote(repo):
+        found.put("owner", remote[0], "git remote origin")
+        found.put("repo_name", remote[1], "git remote origin")
+    if year := _copyright_year(repo):
+        found.put("year", year, "LICENSE or NOTICE copyright line")
+
+
+def _infer_shape(repo: Path, found: _Answers) -> None:
+    """Size, package, blocks and Python options, from the files present."""
+    python = (repo / "pyproject.toml").is_file()
+    found.put(
+        "size",
+        "python" if python else "general",
+        "pyproject.toml present" if python else "no pyproject.toml",
+    )
+    if python and (package := _package(repo)):
+        prefix = "src/" if (repo / "src").is_dir() else ""
+        found.put("package_name", package, f"{prefix}{package}/__init__.py")
+    containers = ("Dockerfile", "docker-compose.yml", "compose.yaml")
+    blocks = [
+        name
+        for name, present in (
+            ("docs", _has_docs(repo)),
+            ("python", python),
+            ("oci", any((repo / name).is_file() for name in containers)),
+        )
+        if present
+    ]
+    found.put("blocks", blocks, "files present (docs site, pyproject, Dockerfile)")
+    if not python:
+        return
+    project = _pyproject(repo).get("project", {})
+    floor = _python_floor(project.get("requires-python", ""))
+    versions = [v for v in PYTHON_VERSIONS if floor is None or _vtuple(v) >= floor]
+    found.put(
+        "python_versions",
+        versions or list(PYTHON_VERSIONS),
+        "requires-python, raised to supported versions",
+    )
+    if "hypothesis" in (repo / "pyproject.toml").read_text(encoding="utf-8"):
+        found.put("fuzzing", True, "hypothesis in pyproject.toml")
+
+
+def _infer_releases(repo: Path, found: _Answers) -> None:
+    """Registries, the PyPI index and Pages, from the workflows."""
+    workflows = _workflow_text(repo)
+    blocks = found.answers["blocks"]
+    publish = r"pypa/gh-action-pypi-publish|twine upload|uv publish|hatch publish"
+    registries = [
+        name
+        for name, present in (
+            ("pypi", "python" in blocks and re.search(publish, workflows)),
+            ("ghcr", "oci" in blocks and "ghcr.io" in workflows),
+        )
+        if present
+    ]
+    found.put("registries", registries, "publish steps in .github/workflows/")
+    test_only = "test.pypi.org" in workflows and "upload.pypi.org" not in workflows
+    if "pypi" in registries and test_only:
+        found.put("pypi_repository", "testpypi", "workflows publish to TestPyPI only")
+    if "docs" in blocks:
+        deploy = r"gh-pages|deploy-pages|gh-deploy|peaceiris|mike deploy"
+        pages = bool(re.search(deploy, workflows))
+        found.put(
+            "pages",
+            pages,
+            "a gh-pages deploy in .github/workflows/" if pages else "no Pages deploy",
+        )
+
+
+def plan_moves(repo: Path) -> list[Move]:
+    """
+    List the scripted layout changes for a repo, from what it holds.
+
+    :param repo: The repo root.
+    :returns: One move per legacy path present, ``tests/python/`` first.
+    """
+    moves = []
+    if (repo / "tests/python").is_dir():
+        moves.append(
+            Move("move", "tests/python", "tests", "tests live under tests/<tier>/")
+        )
+    for path, (action, target, reason) in LEGACY_PATHS.items():
+        if (repo / path).exists():
+            moves.append(Move(action, path, target, reason))
+    return moves
+
+
+def plan_adoption(
+    repo: Path,
+    *,
+    source: str | Path = ROOT_DIR,
+    vcs_ref: str = "HEAD",
+    answers: dict[str, Any] | None = None,
+    scratch: Path | None = None,
+) -> AdoptionPlan:
+    """
+    Work out an adoption without changing the repo.
+
+    :param repo: The repo root.
+    :param source: The copier source, the generator by default.
+    :param vcs_ref: The template version to adopt.
+    :param answers: Answers to use instead of the inferred ones, such as a
+        reviewed draft; inferred answers fill any gaps.
+    :param scratch: Folder for the render; a temporary one by default. It is
+        kept, so ``apply_adoption`` can reuse it.
+    :returns: The plan.
+    """
+    repo = repo.resolve()
+    inferred, sources = infer_answers(repo)
+    for key in answers or {}:
+        sources[key] = "--answers file"
+    merged = {**inferred, **(answers or {})}
+    render = (scratch or Path(tempfile.mkdtemp(prefix="adopt-"))) / repo.name
+    if render.exists():
+        shutil.rmtree(render)
+    run_copy(
+        str(source),
+        render,
+        data=merged,
+        vcs_ref=vcs_ref,
+        defaults=True,
+        unsafe=True,
+        quiet=True,
+        skip_tasks=True,
+    )
+    _strip_demo(render)
+    plan = AdoptionPlan(repo=repo, answers=merged, sources=sources, render=render)
+    plan.moves = plan_moves(repo)
+    _sort_rendered(plan)
+    _scan_loguru(plan)
+    rendered = {path.name for path in (render / ".github/workflows").glob("*.y*ml")}
+    for workflow in sorted((repo / ".github/workflows").glob("*.y*ml")):
+        if workflow.name not in rendered:
+            plan.workflows.append(workflow.relative_to(repo).as_posix())
+        plan.publishers += _publishers(workflow, repo)
+    return plan
+
+
+def _sort_rendered(plan: AdoptionPlan) -> None:
+    """File each rendered path as new, identical or conflicting, after the moves."""
+    render = plan.render or plan.repo
+    renamed = {
+        move.path: move.target
+        for move in plan.moves
+        if move.action == "move" and move.target
+    }
+    removed = {move.path for move in plan.moves if move.action != "move"}
+    for path in _files(render):
+        relative = path.relative_to(render).as_posix()
+        current = _after_moves(plan.repo, relative, renamed, removed)
+        if relative in ALWAYS_WRITE or current is None:
+            plan.new.append(relative)
+        elif current.read_bytes() == path.read_bytes():
+            plan.same.append(relative)
+        else:
+            plan.conflicts.append(relative)
+
+
+def _scan_loguru(plan: AdoptionPlan) -> None:
+    """Record what the codemod converts and leaves in each loguru module."""
+    for module in _files(plan.repo):
+        if module.suffix != ".py":
+            continue
+        text = module.read_text(encoding="utf-8", errors="replace")
+        if "loguru" not in text:
+            continue
+        result = convert_loguru(text)
+        relative = module.relative_to(plan.repo).as_posix()
+        if result.converted:
+            plan.loguru[relative] = result.converted
+        if result.manual:
+            plan.manual[relative] = result.manual
+
+
+def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> list[str]:
+    """
+    Carry out a plan on a new branch of the repo, leaving the result unstaged.
+
+    :param plan: A plan from ``plan_adoption``, with its render still on disk.
+    :param branch: The branch to create from the current ``HEAD``.
+    :returns: One line per change, for the log.
+    :raises RuntimeError: If the repo has uncommitted changes or the render is gone.
+    """
+    repo = plan.repo
+    if plan.render is None or not plan.render.is_dir():
+        raise RuntimeError("the plan's render is gone; plan again")
+    status = _git(repo, "status", "--porcelain")
+    if status.strip():
+        raise RuntimeError("commit or stash the repo's changes first")
+    _git(repo, "switch", "--create", branch)
+    log = [f"created branch {branch}"]
+    # The codemod runs first, while the modules are still where the plan saw them.
+    for relative in plan.loguru:
+        module = repo / relative
+        if module.is_file():
+            result = convert_loguru(module.read_text(encoding="utf-8"))
+            module.write_text(result.text, encoding="utf-8")
+            log.append(f"converted loguru in {relative}")
+    log += steps.move_tests_python(repo)
+    for move in plan.moves:
+        path = repo / move.path
+        if move.path == "tests/python" or not path.exists():
+            continue
+        if move.action == "move" and move.target and not (repo / move.target).exists():
+            (repo / move.target).parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path), str(repo / move.target))
+            log.append(f"moved {move.path} to {move.target}")
+        elif move.action in {"remove", "replace"}:
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+            log.append(f"removed {move.path} ({move.reason})")
+    for relative in [*plan.new, *plan.conflicts]:
+        rendered = plan.render / relative
+        target = repo / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if (
+            relative in plan.conflicts
+            and target.exists()
+            and relative not in ALWAYS_WRITE
+        ):
+            rejected = target.with_name(target.name + ".rej")
+            rejected.write_text(_diff(target, rendered, relative), encoding="utf-8")
+            log.append(f"kept {relative}; the template's version is in {relative}.rej")
+        else:
+            shutil.copy2(rendered, target, follow_symlinks=False)
+            log.append(f"wrote {relative}")
+    return log
+
+
+def _strip_demo(render: Path) -> None:
+    """
+    Remove the demo feature from a render, as ``template:strip`` would.
+
+    An adopted repo has its own code, so the demo would only add files to
+    delete. The render's own strip script does the work, so the rules match.
+    """
+    script = render / ".mise/tasks/template/strip"
+    if not script.is_file():
+        return
+    loader = importlib.machinery.SourceFileLoader("template_strip", str(script))
+    module = types.ModuleType(loader.name)
+    loader.exec_module(module)
+    for path in _files(render):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+        if module.demo_file(text):
+            path.unlink()
+            for parent in path.parents:
+                if parent == render or any(parent.iterdir()):
+                    break
+                parent.rmdir()
+        elif (stripped := module.strip_text(text, str(path))) != text:
+            path.write_text(stripped, encoding="utf-8")
+
+
+def _git(repo: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", "-C", str(repo), *args], check=True, capture_output=True, text=True
+    ).stdout
+
+
+def _files(root: Path) -> list[Path]:
+    return sorted(
+        path
+        for path in root.rglob("*")
+        if (path.is_file() or path.is_symlink())
+        and not SKIP_PARTS & set(path.relative_to(root).parts)
+    )
+
+
+def _after_moves(
+    repo: Path, relative: str, renamed: dict[str, str], removed: set[str]
+) -> Path | None:
+    """Return the repo file that sits at ``relative`` once the moves are done."""
+    for old, new in renamed.items():
+        if relative == new or relative.startswith(f"{new}/"):
+            candidate = repo / old / relative[len(new) :].lstrip("/")
+            if candidate.is_file():
+                return candidate
+    path = repo / relative
+    if any(relative == gone or relative.startswith(f"{gone}/") for gone in removed):
+        return None
+    return path if path.is_file() else None
+
+
+def _diff(current: Path, rendered: Path, relative: str) -> str:
+    before = current.read_text(encoding="utf-8", errors="replace").splitlines(
+        keepends=True
+    )
+    after = rendered.read_text(encoding="utf-8", errors="replace").splitlines(
+        keepends=True
+    )
+    return "".join(
+        difflib.unified_diff(
+            before, after, f"a/{relative} (repo)", f"b/{relative} (template)"
+        )
+    )
+
+
+def _pyproject(repo: Path) -> dict[str, Any]:
+    path = repo / "pyproject.toml"
+    if not path.is_file():
+        return {}
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        return {}
+
+
+def _github_remote(repo: Path) -> tuple[str, str] | None:
+    try:
+        url = _git(repo, "remote", "get-url", "origin").strip()
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        return None
+    match = re.search(r"github\.com[:/]([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    return (match[1], match[2]) if match else None
+
+
+def _copyright_year(repo: Path) -> int | None:
+    years = []
+    for name in ("NOTICE", "LICENSE", "LICENSE.md"):
+        path = repo / name
+        if path.is_file():
+            text = path.read_text(encoding="utf-8", errors="replace")
+            years += [
+                int(y) for y in re.findall(r"[Cc]opyright\D{0,12}((?:19|20)\d\d)", text)
+            ]
+    return min(years) if years else None
+
+
+def _package(repo: Path) -> str | None:
+    for base in (repo / "src", repo):
+        packages = sorted(
+            path.parent.name
+            for path in base.glob("*/__init__.py")
+            if path.parent.name not in {"tests", "docs", "scripts", "examples"}
+        )
+        if packages:
+            return packages[0]
+    return None
+
+
+def _has_docs(repo: Path) -> bool:
+    if (repo / "mkdocs.yml").is_file() or (repo / "zensical.toml").is_file():
+        return True
+    return any((repo / "docs").glob("*.md"))
+
+
+def _workflow_text(repo: Path) -> str:
+    return "\n".join(
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in sorted((repo / ".github/workflows").glob("*.y*ml"))
+    )
+
+
+def _publishers(workflow: Path, repo: Path) -> list[str]:
+    try:
+        data = yaml.safe_load(workflow.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        return []
+    found = []
+    for name, job in (data.get("jobs") or {}).items():
+        text = yaml.safe_dump(job)
+        if "pypa/gh-action-pypi-publish" not in text:
+            continue
+        environment = job.get("environment")
+        if isinstance(environment, dict):
+            environment = environment.get("name")
+        found.append(
+            f"`{workflow.relative_to(repo).as_posix()}` job `{name}`"
+            f" (environment `{environment or 'none'}`)"
+        )
+    return found
+
+
+def _python_floor(spec: str) -> tuple[int, ...] | None:
+    match = re.search(r">=\s*(\d+\.\d+)", spec)
+    return _vtuple(match[1]) if match else None
+
+
+def _vtuple(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
+
+
+def _inline(value: Any) -> str:
+    """One-line YAML for a value: flow lists, quoted strings where needed."""
+    dumped = yaml.safe_dump(value, default_flow_style=True, width=10_000)
+    return dumped.strip().removesuffix("...").strip()
+
+
+def _move_line(move: Move) -> str:
+    if move.action == "move":
+        return f"- `{move.path}` moves to `{move.target}`: {move.reason}."
+    if move.action == "replace":
+        return (
+            f"- `{move.path}` is removed; the template ships `{move.target}`:"
+            f" {move.reason}."
+        )
+    return f"- `{move.path}` is removed: {move.reason}."

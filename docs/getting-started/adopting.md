@@ -7,12 +7,19 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 copier cannot update a repo it did not create, so an existing repo needs one adoption PR. After that it gets the weekly `copier update` PR like any rendered repo.
 
-!!! info "Arrives in phase 2"
-    `mise run template:adopt` ships with the python block, because the first repos to adopt (git-versioned and disdantic) are Python repos.
+Run it from the generator, against a local clone:
+
+```bash
+mise run template:adopt ../my-repo                              # plan only; the repo is not touched
+mise run template:adopt ../my-repo --answers answers.yml --apply  # do it on a template/adopt branch
+```
 
 ## What adoption does
 
-1. Infers answers from the repo: name and package from `pyproject.toml`, blocks from the files present, and owner from the git remote. It writes a draft answers file for you to check.
-1. Runs `copier copy --trust` onto a new branch over the existing tree, keeping your files where copier would conflict and writing `.rej` files.
-1. Applies the scripted moves for the repo, such as `tests/python/` to `tests/`.
-1. Opens one PR with a checklist of the manual steps that remain.
+1. **Infers answers** from the repo: name, description and authors from `pyproject.toml`, owner and repo name from the git remote, the year from `LICENSE` or `NOTICE`, blocks from the files present (a docs site, `pyproject.toml`, a `Dockerfile` or compose file), registries and Pages from the workflows. It writes `answers.yml` to `.renders/adopt/<repo>/`, each answer commented with where it came from. Check it, then pass it back with `--answers`.
+1. **Renders the template** with those answers into a scratch folder, without the text-stats demo (the repo has its own code), and sorts every file into new, identical or conflicting.
+1. **Plans the moves** for older layouts: `tests/python/<tier>` to `tests/<tier>`, `docs/scripts/` to `docs/.gen/`, and the removal of files the standard replaces (`mkdocs.yml`, `.pre-commit-config.yaml`, `docker-compose.yml`, root tool configs, `scripts/`, committed `llms.txt`).
+1. **Converts loguru** to stdlib logging where it is mechanical: the import, `success` and `trace`, and `{}` placeholders. Anything loguru-only (`add`, `bind`, `opt`, named placeholders) is listed with its line.
+1. **Writes `plan.md`**, the draft PR body: the answers, the moves, every conflicting file, the loguru uses left, workflows the template does not ship, and the PyPI trusted publishers to re-point.
+
+With `--apply`, on a new `template/adopt` branch (the repo must be clean), it makes the moves, runs the codemod, writes every new file and `.copier-answers.yml`, and leaves each conflicting file as it was with the template's version as a diff in `<file>.rej`. Nothing is committed: review, resolve the `.rej` files, run `mise run setup`, `mise run gen` and `mise run check`, then open the PR with `plan.md` as its body.

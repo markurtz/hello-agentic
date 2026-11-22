@@ -24,7 +24,16 @@ _exclude:
   - "*.py[co]"
   - "__pycache__"
   - ".DS_Store"
-_migrations: []
+# Idempotent steps that bring older renders up to this release (A4.11). Each runs
+# once, when an update crosses its version; the scripts use only the standard
+# library and run with copier's own Python. See src/template_tools/migrations/.
+_migrations:
+  - version: v0.2.0
+    command:
+      - "{{ _copier_python }}"
+      - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
+      - raise-pins
+      - move-tests-python
 _tasks:
   - command: "git init --quiet --initial-branch=main"
     when: "{{ _copier_operation == 'copy' }}"

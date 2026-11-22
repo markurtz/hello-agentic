@@ -49,6 +49,7 @@ mise run setup
 | `mise run render <example>` | Render `examples/<example>` into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` after a change to rendered output |
 | `mise run matrix [pairwise\|full]` | List the render matrix cases |
+| `mise run template:adopt <repo>` | Plan adopting an existing repo (`--apply` does it on a branch) |
 
 Run `mise run check` before every commit and `mise run test-int` after any change under `template/`, `blocks/`, `includes/` or `extensions/`.
 

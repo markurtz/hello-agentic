@@ -32,6 +32,22 @@ EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """
+    Keep each example's tests on one xdist worker.
+
+    With ``--dist loadgroup`` (the test-e2e task's default), every test of an
+    example lands on the same worker, so its render is set up once instead of
+    once per worker.
+
+    :param items: The collected tests.
+    """
+    for item in items:
+        callspec = getattr(item, "callspec", None)
+        if callspec is not None and "project" in callspec.params:
+            item.add_marker(pytest.mark.xdist_group(callspec.params["project"]))
+
+
 @pytest.fixture(scope="session")
 def mise() -> str:
     """Path to mise, or skip the e2e tier when it is not installed."""
@@ -47,7 +63,13 @@ def project(
     tmp_path_factory: pytest.TempPathFactory,
     mise: str,
 ) -> Path:
-    """A staged render of each example after ``mise run gen`` and ``mise run setup``."""
+    """
+    A staged render of each example after ``mise run gen`` and ``mise run setup``.
+
+    It is shared by every test of the session, so tests must leave it as they
+    found it: tests that commit, branch or write files work on a
+    ``scratch_copy`` instead.
+    """
     destination = tmp_path_factory.mktemp("e2e") / request.param
     render_example(request.param, destination=destination, skip_tasks=True)
     bootstrap_render(destination, mise=mise)

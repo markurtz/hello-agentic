@@ -88,7 +88,8 @@ run = "uv run pytest tests/integration"
 
 [tasks.test-e2e]
 description = "Render every example and run each render's own setup and check"
-run = "uv run pytest tests/e2e"
+# loadgroup keeps each example on one worker, so its render is set up once.
+run = "uv run pytest tests/e2e --dist loadgroup"
 
 [tasks.test-matrix]
 description = "Render each matrix case and run its setup and check (MATRIX=pairwise, full or none)"
@@ -132,6 +133,15 @@ run = "uv run template-tools snapshots ${usage_examples:-}"
 description = "Render an example into .renders/<example> from the working tree"
 usage = 'arg "<example>" default="general" help="Example under examples/"'
 run = "uv run template-tools render ${usage_example}"
+
+[tasks."template:adopt"]
+description = "Plan adopting an existing repo (draft answers and PR checklist); --apply does it on a branch"
+usage = """
+arg "<repo>" help="Path to the repo to adopt"
+flag "--apply" help="Make the changes on a new template/adopt branch"
+flag "--answers <file>" help="Reviewed answers file to use over the inferred ones"
+"""
+run = 'uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) ${usage_answers:+--answers "$usage_answers"}'
 
 [tasks.matrix]
 description = "List the render matrix cases (pairwise or full) and what each changes"

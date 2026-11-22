@@ -31,6 +31,7 @@ import os
 import re
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from typing import Annotated
 
@@ -58,11 +59,16 @@ def main() -> int:
         print("template:blocks: nothing to change")
         return 0
     print(f"template:blocks: {', '.join(current) or 'none'} -> {', '.join(wanted) or 'none'}")
-    command = [
-        "copier", "update", "--trust", "--defaults", "--conflict", "inline",
-        "--vcs-ref", ":current:", "--data", f"blocks={json.dumps(wanted)}",
-    ]
-    result = subprocess.run(command, check=False)
+    # A data file keeps the list a list: `--data blocks=[...]` reaches a
+    # multiselect question as one string.
+    with tempfile.TemporaryDirectory() as scratch:
+        data = Path(scratch) / "blocks.json"
+        data.write_text(json.dumps({"blocks": wanted}), encoding="utf-8")
+        command = [
+            "copier", "update", "--trust", "--defaults", "--conflict", "inline",
+            "--vcs-ref", ":current:", "--data-file", str(data),
+        ]
+        result = subprocess.run(command, check=False)
     if result.returncode == 0:
         subprocess.run(["mise", "run", "gen"], check=False)
     return result.returncode

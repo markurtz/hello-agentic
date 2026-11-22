@@ -43,6 +43,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 __all__ = [
+    "BLOCK_FILES",
     "KEEP_DEFAULTS",
     "NATIVE_SKILLS",
     "PROVIDER_FILES",
@@ -93,6 +94,12 @@ PROVIDER_FILES: Annotated[
     "copilot": (".github/skills", ".vscode/mcp.json"),
     "cursor": (".cursor/hooks.json", ".cursor/environment.json", ".cursor/cli.json", ".cursor/mcp.json"),
     "gemini": ("GEMINI.md", ".gemini/settings.json", ".gemini/skills"),
+}
+BLOCK_FILES: Annotated[
+    dict[str, tuple[str, ...]],
+    "Files agents:gen writes only while a block is on, so turning the block off removes them.",
+] = {
+    "docs": ("docs/agents/index.md",),
 }
 KEEP_DEFAULTS: Annotated[
     dict[str, str],
@@ -150,7 +157,7 @@ def main() -> int:
     """
     check = os.environ.get("usage_check", "false") == "true" or "--check" in sys.argv[1:]
     wanted = build(load_sources())
-    owned = {path for files in PROVIDER_FILES.values() for path in files}
+    owned = {path for files in (*PROVIDER_FILES.values(), *BLOCK_FILES.values()) for path in files}
     stale = [path for path in sorted(owned) if path not in wanted and _exists(ROOT / path)]
     drift = [path for path, content in sorted(wanted.items()) if not _matches(ROOT / path, content)]
     if check:

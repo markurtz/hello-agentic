@@ -32,11 +32,14 @@ from copier import run_copy
 
 __all__ = [
     "EXAMPLES_DIR",
+    "GIT_IDENTITY",
     "OFFLINE_ENV",
     "RENDERS_DIR",
     "ROOT_DIR",
+    "SNAPSHOT_IGNORED",
     "bootstrap_render",
     "example_answers",
+    "git_snapshot",
     "render_example",
 ]
 
@@ -52,6 +55,21 @@ RENDERS_DIR: Annotated[
     Path,
     "Default parent folder for renders; gitignored and safe to delete.",
 ] = ROOT_DIR / ".renders"
+SNAPSHOT_IGNORED: Annotated[
+    Any,
+    "Paths a git snapshot of the generator leaves out: local state and build output.",
+] = shutil.ignore_patterns(
+    ".git", ".venv", ".renders", "site", "__pycache__", ".pytest_cache", "coverage"
+)
+GIT_IDENTITY: Annotated[
+    dict[str, str],
+    "Author and committer for commits made by tests and snapshots.",
+] = {
+    "GIT_AUTHOR_NAME": "template-tools",
+    "GIT_AUTHOR_EMAIL": "template-tools@example.com",
+    "GIT_COMMITTER_NAME": "template-tools",
+    "GIT_COMMITTER_EMAIL": "template-tools@example.com",
+}
 OFFLINE_ENV: Annotated[
     dict[str, str],
     "Switches that keep a render's verbs off the network and never prompting, "
@@ -145,3 +163,35 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
         [*git, "add", "--all"],
     ):
         subprocess.run(command, cwd=folder, env=env, check=True)
+
+
+def git_snapshot(
+    destination: str | Path,
+    *,
+    source: str | Path = ROOT_DIR,
+    tag: str | None = None,
+) -> Path:
+    """
+    Copy a working tree into a new git repo with one commit, optionally tagged.
+
+    Renders and updates from the snapshot see exactly the files on disk,
+    uncommitted changes included, under a commit and tag that resolve. Tests
+    use it to stand in for template releases.
+
+    :param destination: Folder for the new repo; must not exist.
+    :param source: The tree to copy, the generator by default.
+    :param tag: A tag for the commit, such as ``v0.0.1``.
+    :returns: The new repo.
+    :raises subprocess.CalledProcessError: If a git command fails.
+    """
+    repo = Path(destination)
+    shutil.copytree(source, repo, ignore=SNAPSHOT_IGNORED, symlinks=True)
+    env = {**os.environ, **GIT_IDENTITY}
+    for command in (
+        ["git", "init", "--quiet", "--initial-branch=main"],
+        ["git", "add", "--all"],
+        ["git", "commit", "--quiet", "--no-verify", "-m", "snapshot"],
+        *([["git", "tag", tag]] if tag else []),
+    ):
+        subprocess.run(command, cwd=repo, env=env, check=True, capture_output=True)
+    return repo

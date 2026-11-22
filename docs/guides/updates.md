@@ -20,3 +20,10 @@ Vendored files carry a header line, `Managed by markurtz/template`, with no vers
 ## Migrations
 
 A release that moves files or needs manual steps is a major version. Its migrations run inside `copier update`, are idempotent, and are covered by the generator's update tests.
+
+Migrations live in `src/template_tools/migrations/` and are listed under `_migrations` in `copier.yml`. copier runs them with its own Python when an update crosses their version, so they use only the standard library. The current steps:
+
+| Step | Since | What it does |
+| :-- | :-- | :-- |
+| `raise-pins` | v0.2.0 | Raises a tool pin in `.config/mise/conf.d/` to the minimum the template needs (uv 0.13.9), and only when the repo's pin is an older plain version |
+| `move-tests-python` | v0.2.0 | Moves `tests/python/<tier>` to `tests/<tier>`, keeping any file that would overwrite one and reporting it |

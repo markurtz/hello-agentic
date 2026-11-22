@@ -72,6 +72,7 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 | `mise run render <example>` | Render an example into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` |
 | `mise run matrix [pairwise\|full]` | List the render matrix cases and what each one changes |
+| `mise run template:adopt <repo> [--answers <file>] [--apply]` | Plan adopting an existing repo; `--apply` does it on a `template/adopt` branch |
 
 ### Testing Strategy
 

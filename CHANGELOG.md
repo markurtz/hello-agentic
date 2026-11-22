@@ -19,6 +19,9 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Python form of the docs block: `python:docs` (the new `docs` verb, run by `docs:build` and `docs:deploy`) writes a mkdocstrings page per public module and a CLI page from `typer ... utils docs` into gitignored `docs/reference/`; a griffe extension renders Sphinx `.. code-block::` examples as fenced code, and the generator's own docs use the same extension. With python on, Zensical and mkdocstrings-python come from the uv `docs` group instead of a mise pin, and `docs:deploy` gives mike the locked docs group.
 - oci block (on by default in the python size, offered in general): a multi-stage `Dockerfile` on Docker Hardened Images (a `-dev` build stage with uv installing the locked runtime dependencies and the checked wheel, a runtime stage with no shell running as nonroot), an allowlist `.dockerignore`, `compose.yaml` with local and deploy overrides, and the `oci:lint` (hadolint, dclint, `docker compose config`), `oci:format`, `oci:build` (buildx with SBOM and provenance), `oci:test-e2e` (container-structure-test) and `oci:security` (trivy image) tasks, which skip with a note without Docker or a dhi.io login. CI builds and tests an amd64 image on PRs; with `ghcr` in `registries`, `main.yml` pushes a multi-arch `:dev` image and releases push `X.Y.Z`, `X.Y`, `X` and `latest` with a GitHub attestation. New `dhi` and `ghcr` environments, and Dependabot reads dhi.io tags through a registry entry. The python showcase turns oci and GHCR on.
 - Render matrix for the generator: `template_tools.matrix` builds about 20 pairwise cases that hold every legal pair of answer values, and a full set of every legal size, block and registry combination. The integration tier renders the pairwise cases, `mise run test-matrix` runs `setup` and `check` in each, `mise run matrix` lists them, and generator CI runs the pairwise set on PRs and the full set nightly.
+- `template:adopt` in the generator: infers answers from an existing repo (pyproject, git remote, LICENSE, the files present and the workflows), renders the template without the demo, plans the moves for older layouts, converts loguru to stdlib logging where it is mechanical, and writes a draft answers file and PR checklist. `--apply` does it on a `template/adopt` branch, with a `.rej` diff next to every file the repo already had.
+- Migrations: `_migrations` in `copier.yml` run idempotent, standard-library steps from `src/template_tools/migrations/` when an update crosses their version. v0.2.0 raises uv pins older than 0.13.9 and moves `tests/python/<tier>` to `tests/<tier>`.
+- Update and lifecycle tests: migrations run, skip and keep newer pins; copier's post-render tasks; `template:strip` followed by `template:update`; and `template:blocks` adding and removing blocks.
 
 ### Changed
 
@@ -40,8 +43,19 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - The weekly workflow swaps mypy for ty when python is on, and its full link check runs only with the docs block.
 - The uv cache in CI lives under the runner's temp folder on every OS and is keyed by architecture.
 
+### Migrations
+
+`copier update` runs these when it crosses v0.2.0; both are safe to run again.
+
+- uv pins older than 0.13.9 in `.config/mise/conf.d/core.toml` are raised to 0.13.9. A newer pin, or one set to `latest`, is kept.
+- `tests/python/<tier>` moves to `tests/<tier>`. A file that would overwrite one already there stays put and is reported.
+
 ### Fixed
 
+- `template:blocks --add` and `--remove` passed the new selection as a string copier read character by character; it now uses a data file.
+- Turning the docs block off removes `docs/agents/index.md`, which `agents:gen` no longer writes, instead of leaving a page with dead links.
+- The update test from the last release no longer skips in generator CI, which now fetches tags.
+- End-to-end tests that commit, branch or edit files work on scratch copies, and each example's render is set up once instead of once per worker.
 - `zensical.toml` no longer ends in a blank line when the python block is on and Pages is off.
 - Agent hooks keep syntax that runs on any Python 3.11 or newer: ruff formats `.agents/hooks/` for 3.11 even when the project supports only newer versions.
 - A fresh checkout's first `check` no longer fails REUSE on `__pycache__` files that the unit tests write while reuse runs, and `reuse lint` now lists each problem instead of failing silently.

@@ -157,19 +157,21 @@ class TestDerivedFiles:
         assert 'name = "block:core"' in settings
 
     @pytest.mark.regression
-    def test_keep_section_survives(self, project: Path, run: Runner) -> None:
+    def test_keep_section_survives(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """Notes between agents:keep markers survive a regeneration."""
-        agents_md = project / "AGENTS.md"
-        original = agents_md.read_text(encoding="utf-8")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        agents_md = repo / "AGENTS.md"
         marker = "<!-- agents:keep:notes -->\n"
         agents_md.write_text(
-            original.replace(marker, marker + "Keep me.\n"), encoding="utf-8"
+            agents_md.read_text(encoding="utf-8").replace(
+                marker, marker + "Keep me.\n"
+            ),
+            encoding="utf-8",
         )
-        try:
-            assert run("agents:gen").returncode == 0
-            assert "Keep me." in agents_md.read_text(encoding="utf-8")
-        finally:
-            agents_md.write_text(original, encoding="utf-8")
+        assert run("agents:gen").returncode == 0
+        assert "Keep me." in agents_md.read_text(encoding="utf-8")
 
 
 class TestDocsVerbs:
@@ -219,22 +221,16 @@ class TestGitHooks:
     """The hooks installed by setup pass on the first commit."""
 
     @pytest.mark.sanity
-    def test_first_commit(self, project: Path) -> None:
+    def test_first_commit(self, project: Path, tmp_path: Path, mise: str) -> None:
         """The first commit runs every hook and succeeds."""
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        assert run("setup").returncode == 0
         result = subprocess.run(
             [
-                "git",
-                "-c",
-                "user.name=e2e",
-                "-c",
-                "user.email=e2e@example.com",
-                "commit",
-                "--quiet",
-                "--allow-empty",
-                "-m",
-                "chore: initial render",
+                *("git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"),
+                *("commit", "--quiet", "--allow-empty", "-m", "chore: initial render"),
             ],
-            cwd=project,
+            cwd=repo,
             capture_output=True,
             text=True,
             check=False,
@@ -319,10 +315,12 @@ class TestDocsPreviews:
     """PR previews land on and leave the local gh-pages branch."""
 
     @pytest.mark.regression
-    def test_preview_and_prune(self, project: Path, run: Runner) -> None:
+    def test_preview_and_prune(self, project: Path, tmp_path: Path, mise: str) -> None:
         """docs:preview adds pr-<n>/ and docs:prune --pr removes it again."""
         if not (project / ".mise/tasks/docs/preview").is_file():
             pytest.skip("docs block is off for this example")
+        # A scratch copy, so the gh-pages branch never reaches the shared render.
+        project, run = _scratch_copy(project, tmp_path, mise)
         env = {
             "GIT_AUTHOR_NAME": "e2e",
             "GIT_AUTHOR_EMAIL": "e2e@example.com",

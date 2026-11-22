@@ -13,6 +13,13 @@ text present and the tool pin left alone (``_skip_if_exists``).
 
 A second test does the same from the generator's latest release tag to the
 working tree, for every example: the path real repos take on the next release.
+The working tree is tagged as a far-future release there, so every migration
+in ``copier.yml`` runs too. Migrations also get their own tests: they run when
+an update crosses their version, raise old tool pins, keep newer ones and move
+``tests/python/`` to ``tests/``.
+
+CI checks out the generator with its tags (``fetch-depth: 0``); without them
+the last-release test has nothing to start from and skips.
 """
 
 from __future__ import annotations
@@ -26,15 +33,21 @@ import pytest
 import yaml
 from copier import run_update
 
-from template_tools.render import EXAMPLES_DIR, ROOT_DIR, render_example
+from template_tools.migrations.steps import PIN_FLOORS
+from template_tools.render import (
+    EXAMPLES_DIR,
+    ROOT_DIR,
+    SNAPSHOT_IGNORED,
+    git_snapshot,
+    render_example,
+)
 
 pytestmark = pytest.mark.integration
 
 EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"))
 
-IGNORED = shutil.ignore_patterns(
-    ".git", ".venv", ".renders", "site", "__pycache__", ".pytest_cache", "coverage"
-)
+# A release number above any real one, so an update to it crosses every migration.
+NEXT_RELEASE = "v999.0.0"
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "update-test",
     "GIT_AUTHOR_EMAIL": "update-test@example.com",
@@ -69,12 +82,7 @@ def _commit_all(repo: Path, message: str) -> None:
 @pytest.fixture
 def generator(tmp_path: Path) -> Path:
     """A git copy of the generator's working tree, tagged v0.0.1."""
-    source = tmp_path / "generator"
-    shutil.copytree(ROOT_DIR, source, ignore=IGNORED, symlinks=True)
-    _git(source, "init", "--quiet", "--initial-branch=main")
-    _commit_all(source, "release 0.0.1")
-    _git(source, "tag", "v0.0.1")
-    return source
+    return git_snapshot(tmp_path / "generator", tag="v0.0.1")
 
 
 class TestCopierUpdate:
@@ -136,12 +144,17 @@ class TestCopierUpdate:
         # Replace the clone's files with the working tree, deletions included.
         _git(generator, "rm", "-r", "--quiet", ".")
         shutil.copytree(
-            ROOT_DIR, generator, ignore=IGNORED, symlinks=True, dirs_exist_ok=True
+            ROOT_DIR,
+            generator,
+            ignore=SNAPSHOT_IGNORED,
+            symlinks=True,
+            dirs_exist_ok=True,
         )
         _git(generator, "add", "--all")
         _git(
             generator, "commit", "--quiet", "--no-verify", "--allow-empty", "-m", "head"
         )
+        _git(generator, "tag", NEXT_RELEASE)
         project = render_example(
             example,
             destination=tmp_path / "project",
@@ -152,7 +165,7 @@ class TestCopierUpdate:
         edits = _local_edits(project)
         run_update(
             str(project),
-            vcs_ref="HEAD",
+            vcs_ref=NEXT_RELEASE,
             defaults=True,
             overwrite=True,
             unsafe=True,
@@ -161,6 +174,107 @@ class TestCopierUpdate:
             conflict="inline",
         )
         _assert_kept(project, edits)
+        _assert_pins_meet_floors(project)
+
+
+class TestMigrations:
+    """copier runs the migrations when an update crosses their version."""
+
+    @pytest.mark.sanity
+    def test_old_pin_raised_and_tests_moved(
+        self, generator: Path, tmp_path: Path
+    ) -> None:
+        """An old uv pin is raised and tests/python/ moves to tests/."""
+        project = self._render(generator, tmp_path)
+        self._set_pin(project, "uv", "0.11.33")
+        old = project / "tests/python/unit/test_old.py"
+        old.parent.mkdir(parents=True)
+        old.write_text("def test_old() -> None:\n    pass\n", encoding="utf-8")
+        _commit_all(project, "chore: an older layout")
+        self._release(generator, "v0.2.0")
+        self._update(project, "v0.2.0")
+        _assert_pins_meet_floors(project)
+        assert (project / "tests/unit/test_old.py").is_file()
+        assert not (project / "tests/python").exists()
+
+    @pytest.mark.regression
+    def test_newer_pin_is_kept(self, generator: Path, tmp_path: Path) -> None:
+        """A pin newer than the floor is the repo's choice and stays."""
+        project = self._render(generator, tmp_path)
+        self._set_pin(project, "uv", "99.0.0")
+        _commit_all(project, "chore: a newer uv")
+        self._release(generator, "v0.2.0")
+        self._update(project, "v0.2.0")
+        pins = (project / ".config/mise/conf.d/core.toml").read_text(encoding="utf-8")
+        assert 'uv = "99.0.0"' in pins
+
+    @pytest.mark.regression
+    def test_skipped_below_their_version(self, generator: Path, tmp_path: Path) -> None:
+        """An update that stays below a migration's version leaves pins alone."""
+        project = self._render(generator, tmp_path)
+        self._set_pin(project, "uv", "0.11.33")
+        _commit_all(project, "chore: an old uv")
+        self._release(generator, "v0.0.2")
+        self._update(project, "v0.0.2")
+        pins = (project / ".config/mise/conf.d/core.toml").read_text(encoding="utf-8")
+        assert 'uv = "0.11.33"' in pins
+
+    @staticmethod
+    def _render(generator: Path, tmp_path: Path) -> Path:
+        project = render_example(
+            "minimal",
+            destination=tmp_path / "project",
+            source=generator,
+            vcs_ref="v0.0.1",
+            skip_tasks=True,
+        )
+        _git(project, "init", "--quiet", "--initial-branch=main")
+        _commit_all(project, "chore: render")
+        return project
+
+    @staticmethod
+    def _set_pin(project: Path, tool: str, version: str) -> None:
+        pins = project / ".config/mise/conf.d/core.toml"
+        text = pins.read_text(encoding="utf-8")
+        start = text.index(f'\n{tool} = "') + len(f'\n{tool} = "')
+        end = text.index('"', start)
+        pins.write_text(text[:start] + version + text[end:], encoding="utf-8")
+
+    @staticmethod
+    def _release(generator: Path, tag: str) -> None:
+        support = generator / "template/SUPPORT.md.jinja"
+        support.write_text(
+            support.read_text(encoding="utf-8") + f"\nNew in {tag}.\n",
+            encoding="utf-8",
+        )
+        _commit_all(generator, f"release {tag}")
+        _git(generator, "tag", tag)
+
+    @staticmethod
+    def _update(project: Path, tag: str) -> None:
+        run_update(
+            str(project),
+            vcs_ref=tag,
+            defaults=True,
+            overwrite=True,
+            unsafe=True,
+            quiet=True,
+            skip_tasks=True,
+            conflict="inline",
+        )
+
+
+def _assert_pins_meet_floors(project: Path) -> None:
+    """Every pin with a floor in PIN_FLOORS is at least that version."""
+    for block, tools in PIN_FLOORS.items():
+        path = project / f".config/mise/conf.d/{block}.toml"
+        text = path.read_text(encoding="utf-8")
+        for tool, minimum in tools.items():
+            line = next(x for x in text.splitlines() if x.startswith(f"{tool} = "))
+            pinned = line.split('"')[1]
+            assert tuple(map(int, pinned.split("."))) >= tuple(
+                map(int, minimum.split("."))
+            ), line
 
 
 def _local_edits(project: Path) -> dict[str, str]:
