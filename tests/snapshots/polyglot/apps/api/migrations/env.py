@@ -8,6 +8,7 @@ from __future__ import annotations
 from logging.config import fileConfig
 
 from alembic import context
+from sqlalchemy.pool import NullPool
 from sqlmodel import SQLModel
 
 from template_polyglot_api import db
@@ -33,7 +34,8 @@ def run_offline() -> None:
 
 def run_online() -> None:
     """Apply the migrations over a connection to the database."""
-    with db.create_db_engine().connect() as connection:
+    # A one-off run needs no pool; NullPool closes the connection when done.
+    with db.create_db_engine(poolclass=NullPool).connect() as connection:
         # Batch mode lets SQLite alter tables the way Postgres does.
         context.configure(
             connection=connection,

@@ -18,8 +18,14 @@ description = "Run every notebook top to bottom, headless; a cell that raises fa
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for notebook in notebooks/*.py; do
+# Every notebook, nested ones too; an empty folder is not an error.
+found=0
+while IFS= read -r notebook; do
+  found=1
   echo "-- notebooks: $notebook"
   uv run --quiet python "$notebook"
-done
+done < <(find notebooks -name '*.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+if [ "$found" = 0 ]; then
+  echo "-- notebooks: no notebooks in notebooks/"
+fi
 """

@@ -22,9 +22,21 @@ if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quie
 description = "Format the Rust code with rustfmt (--check only reports)"
 usage = '''
 flag "--check" help="Only report files that would change"
-arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
+arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
 '''
-run = 'cargo fmt --all ${usage_check:+-- --check}'
+run = """
+set -e
+eval "set -- ${usage_files:-}"
+# Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+cargo fmt --all ${usage_check:+-- --check}
+"""
 
 [tasks."rust:lint"]
 description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
@@ -61,6 +73,9 @@ set -e
 mkdir -p coverage
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
+# The total line coverage as {"total": <percent>}, for the PR report comment.
+cargo llvm-cov report --json --summary-only --output-path coverage/rust-llvm.json
+uv run --no-project --quiet python -c 'import json; totals = json.load(open("coverage/rust-llvm.json"))["data"][0]["totals"]["lines"]; open("coverage/rust.json", "w").write(json.dumps({"total": totals["percent"]}) + "\\n")'
 """
 {%- if fuzzing | default(false) %}
 

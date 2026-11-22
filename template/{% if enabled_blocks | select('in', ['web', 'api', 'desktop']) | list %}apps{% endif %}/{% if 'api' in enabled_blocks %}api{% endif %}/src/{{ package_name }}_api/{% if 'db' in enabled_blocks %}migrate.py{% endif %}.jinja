@@ -23,7 +23,9 @@ from alembic.config import Config
 
 __all__ = ["CONFIG", "main"]
 
-CONFIG: Annotated[str, "The Alembic config file when ALEMBIC_CONFIG is unset."] = "alembic.ini"
+CONFIG: Annotated[str, "The Alembic config file when ALEMBIC_CONFIG is unset."] = (
+    "alembic.ini"
+)
 
 
 def main() -> None:

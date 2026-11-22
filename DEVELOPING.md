@@ -48,9 +48,9 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 | `blocks/<block>/` | `block.toml` metadata plus the fragments shared files include |
 | `includes/` | Shared Jinja macros: the managed-file header and the CI helpers |
 | `extensions/` | Jinja extensions for blocks, names, versions and formatting; each is self-contained because copier loads them by file path |
-| `src/template_tools/` | The `template-tools` CLI: `render` and `snapshots` |
+| `src/template_tools/` | The `template-tools` CLI and its modules: `render`, `snapshots`, `matrix`, `selfhost`, `adopt` (with `codemods`), `migrations` and `version` |
 | `examples/<name>/answers.yml` | Answers for each showcase and test render |
-| `tests/` | `unit/`, `integration/` and `e2e/` tiers, plus committed `snapshots/` |
+| `tests/` | `unit/`, `integration/`, `e2e/` and `matrix/` tiers, plus committed `snapshots/` |
 | `docs/` | The generator's [Zensical](https://zensical.org) site; reference pages come from macros in `docs/.gen/macros.py` |
 
 ## Coding Workflows
@@ -87,7 +87,7 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 
 ### Render Matrix
 
-The examples cover the showcases; the matrix in `src/template_tools/matrix.py` covers the combinations between them. Its factors are the answers that change what renders: size, the docs and oci blocks, registries, the PyPI index, Python versions, fuzzing, Pages, Discussions, agent providers and agent review. Rules drop the combinations copier refuses, such as GHCR without the oci block. The pairwise set is a greedy search over every legal row, so it covers every legal pair (allpairspy drops pairs once rules apply), and its case names are stable. The integration tier renders the pairwise cases too, so every structural test runs over them. CI runs the pairwise set at `check` level on every pull request and the full set nightly.
+The examples cover the showcases; the matrix in `src/template_tools/matrix.py` covers the combinations between them. Its factors are the answers that change what renders: size, the polyglot stack (which language blocks and which primary), the docs and oci blocks, registries, the PyPI index, Python versions, fuzzing, Pages, Discussions, agent providers and agent review. Rules drop the combinations copier refuses, such as GHCR without the oci block. The pairwise set is a greedy search over every legal row, so it covers every legal pair (allpairspy drops pairs once rules apply), and its case names are stable. The integration tier renders the pairwise cases too, so every structural test runs over them. CI runs the pairwise set at `check` level on every pull request and the full set nightly.
 
 ```bash
 mise run matrix                      # list the pairwise cases

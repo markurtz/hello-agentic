@@ -20,6 +20,7 @@ Example:
 
 from __future__ import annotations
 
+import keyword
 import os
 import re
 import urllib.error
@@ -31,11 +32,13 @@ from jinja2.ext import Extension
 __all__ = [
     "EMAIL_PATTERN",
     "HANDLE_PATTERN",
+    "LOGIN_PATTERN",
     "NPM_SCOPE_PATTERN",
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
     "REPO_NAME_PATTERN",
     "SLUG_PATTERN",
+    "TEXT_FORBIDDEN",
     "TIMEOUT_SECONDS",
     "NamesExtension",
     "crate_name",
@@ -44,12 +47,14 @@ __all__ = [
     "name_warnings",
     "npm_name",
     "npm_scope_error",
+    "owner_error",
     "package_error",
     "package_name",
     "registry_names",
     "repo_name_error",
     "slug_error",
     "slugify",
+    "text_error",
 ]
 
 REPO_NAME_PATTERN: Annotated[
@@ -72,6 +77,17 @@ HANDLE_PATTERN: Annotated[
     re.Pattern[str],
     "A GitHub user login, or an organization's team as org/team.",
 ] = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?")
+LOGIN_PATTERN: Annotated[
+    re.Pattern[str],
+    "A GitHub user or organization login: up to 39 letters, digits and single "
+    "inner hyphens.",
+] = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
+TEXT_FORBIDDEN: Annotated[
+    tuple[str, ...],
+    "Substrings a free-text answer may not hold: line breaks split TOML, YAML and "
+    "Markdown lines, --> ends the HTML comments it lands in, and Jinja markers would "
+    "render. Quotes and backslashes are fine: every template escapes them.",
+] = ("\n", "\r", "-->", "{{", "{%")
 EMAIL_PATTERN: Annotated[
     re.Pattern[str],
     "A plausible email address: one @, no spaces, a dot in the domain.",
@@ -96,8 +112,8 @@ class NamesExtension(Extension):
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
-    ``npm_scope_error``, ``email_error``, ``handle_error``, ``name_warnings``
-    and ``registry_names``.
+    ``npm_scope_error``, ``email_error``, ``handle_error``, ``owner_error``,
+    ``text_error``, ``name_warnings`` and ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -114,6 +130,8 @@ class NamesExtension(Extension):
             name_warnings=name_warnings,
             registry_names=registry_names,
             npm_scope_error=npm_scope_error,
+            owner_error=owner_error,
+            text_error=text_error,
             package_error=package_error,
             slug_error=slug_error,
             repo_name_error=repo_name_error,
@@ -197,7 +215,10 @@ def package_error(value: str) -> str:
     :param value: The answer.
     :returns: An empty string when valid, otherwise the validator message.
     """
-    if PACKAGE_PATTERN.match(str(value)):
+    text = str(value)
+    if keyword.iskeyword(text) or keyword.issoftkeyword(text):
+        return f"{text} is a Python keyword; pick another import name"
+    if PACKAGE_PATTERN.match(text):
         return ""
     return "use a valid Python import name: lowercase letters, digits and underscores"
 
@@ -241,6 +262,34 @@ def handle_error(value: str) -> str:
     if HANDLE_PATTERN.fullmatch(text):
         return ""
     return "use a GitHub login such as octocat, or org/team for an organization's team"
+
+
+def owner_error(value: str) -> str:
+    """
+    Validate an owner answer: a GitHub user or organization login.
+
+    :param value: The answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    if LOGIN_PATTERN.fullmatch(str(value or "").strip()):
+        return ""
+    return "use a GitHub user or organization login, such as octocat"
+
+
+def text_error(value: str, *, required: bool = False) -> str:
+    """
+    Validate a one-line free-text answer such as the project name.
+
+    :param value: The answer.
+    :param required: True when an empty answer is an error.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    text = str(value or "")
+    if required and not text.strip():
+        return "an answer is required"
+    if any(part in text for part in TEXT_FORBIDDEN):
+        return "use one line without --> or Jinja markers ({{ or {%)"
+    return ""
 
 
 def name_warnings(names: dict[str, str]) -> list[str]:

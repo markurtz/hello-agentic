@@ -135,6 +135,24 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           sudo apt-get update -q
           sudo apt-get install -y -q {{ block('desktop').system | join(' ') }}
 {%- endmacro -%}
+{#- A cache that every run restores and only main saves, so a PR can never
+    write what main later reads. -#}
+{%- macro main_cache(name, path, key, restore) -%}
+{{ '' }}      - name: Restore the {{ name }}
+        if: github.ref != 'refs/heads/main'
+        uses: {{ uses.cache_restore }}
+        with:
+          path: {{ path }}
+          key: {{ key }}
+          restore-keys: {{ restore }}
+      - name: Restore and save the {{ name }}
+        if: github.ref == 'refs/heads/main'
+        uses: {{ uses.cache }}
+        with:
+          path: {{ path }}
+          key: {{ key }}
+          restore-keys: {{ restore }}
+{%- endmacro -%}
 {#- The pnpm store, keyed on pnpm-lock.yaml: only main saves it. -#}
 {%- macro pnpm_cache() -%}
 {{ '' }}      - name: Find the pnpm store
@@ -170,9 +188,10 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {{ '' }}      - run: mise run node:setup
 {%- endif %}
 {%- endmacro -%}
-{#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext). -#}
-{%- macro python_setup() -%}
-{%- if 'python-ext' in enabled_blocks %}
+{#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext).
+    rust=false when the job already installed the toolchain. -#}
+{%- macro python_setup(rust=true) -%}
+{%- if 'python-ext' in enabled_blocks and rust %}
 {{- rust_setup(key="python-ext") }}
 {% endif -%}
 {{ '' }}      - run: mise run python:setup
@@ -241,6 +260,14 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           name: {{ artifact }}
           path: dist/
 {%- endif %}
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
+      # Every platform's compiled core: each image platform installs its own.
+      - uses: {{ uses.download_artifact }}
+        with:
+          pattern: wheels-*
+          path: dist/
+          merge-multiple: true
 {%- endif %}
       - uses: {{ uses.docker_login }}
         with:

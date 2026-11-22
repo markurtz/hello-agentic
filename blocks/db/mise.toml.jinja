@@ -52,6 +52,11 @@ if ! docker info >/dev/null 2>&1; then
   exit 0
 fi
 if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then
+  # CI runs this only with credentials, so a failed pull there is a failure.
+  if [ "${CI:-}" = "true" ]; then
+    echo "db: cannot pull $image" >&2
+    exit 1
+  fi
   echo "-- db: e2e skipped (cannot pull $image; for dhi.io run docker login dhi.io)"
   exit 0
 fi

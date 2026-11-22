@@ -17,7 +17,7 @@ SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot"
 [[annotations]]
 # Lockfiles, generated files, marker files and the desktop app icons.
 path = [
-  "NOTICE",
+  "**/NOTICE",
   "**/*.lock",
   "**/py.typed",
   "**/*.pyi",

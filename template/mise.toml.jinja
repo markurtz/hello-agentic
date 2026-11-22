@@ -29,8 +29,9 @@ run = """
 set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_files:-}"
+# `--` ends the flags, so a file name never reads as one.
 {%- for b in owners %}
-mise run --quiet {{ b }}:format ${usage_check:+--check} "$@"
+mise run --quiet {{ b }}:format ${usage_check:+--check} ${1+--} "$@"
 {%- endfor %}
 """
 {%- elif owners %}

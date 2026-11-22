@@ -18,7 +18,7 @@ If you have found a security vulnerability, in the generator or in what it rende
 
 - **[Documentation](https://markurtz.github.io/template/):** every question, the block catalog, the verb reference, updating rendered repos and adopting existing ones.
 - **[GitHub Issues](https://github.com/markurtz/template/issues):** search existing issues before opening one, and add a "+1" reaction to show interest.
-- **The showcases:** [template-apache2.0](https://github.com/markurtz/template-apache2.0) and [template-python](https://github.com/markurtz/template-python) are rendered from this generator and show what a render looks like.
+- **The showcases:** [template-apache2.0](https://github.com/markurtz/template-apache2.0), [template-python](https://github.com/markurtz/template-python) and [template-polyglot](https://github.com/markurtz/template-polyglot) are rendered from this generator and show what a render looks like.
 
 ## Opening a New Issue
 

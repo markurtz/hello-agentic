@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 schemaVersion: 2.0.0
 
 metadataTest:
-  user: nonroot
+  user: "65532:65532"
 {%- if 'python' in enabled_blocks %}
   workdir: /app
   entrypoint: ["{{ slug }}"]

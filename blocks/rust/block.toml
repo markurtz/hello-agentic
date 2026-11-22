@@ -14,7 +14,7 @@ hosts = ["sh.rustup.rs", "static.rust-lang.org", "index.crates.io", "static.crat
 # A C toolchain and linker for cargo.
 system = ["build-essential", "pkg-config"]
 paths = [
-  "crates/**",
+  "crates/core/**",
   "Cargo.toml",
   "Cargo.lock",
   "rust-toolchain.toml",
@@ -24,6 +24,9 @@ paths = [
   ".config/about.hbs",
   ".mise/tasks/rust/**",
 ]
+# The workspace jobs (clippy, nextest, cargo-deny) cover every crate, so any crate's
+# change runs them; dependents inherit only the core crate's paths.
+watch = ["crates/**"]
 owners = "@{owner}"
 swap = {}
 # Build and fuzz output, never committed. repo:gen writes it into .gitignore.
@@ -44,7 +47,6 @@ paths = [
   "tests/**",
   "benches/**",
   "fuzz/**",
-  "crates/**",
   "Cargo.toml",
   "Cargo.lock",
   "rust-toolchain.toml",

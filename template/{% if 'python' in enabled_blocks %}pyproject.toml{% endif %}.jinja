@@ -281,7 +281,7 @@ ignore = [
 ]
 {%- endif %}
 {%- if 'notebooks' in enabled_blocks %}
-"notebooks/*.py" = [
+"notebooks/**/*.py" = [
   "INP001",  # each notebook is a standalone marimo app
   "ANN",     # cells are functions marimo calls; their arguments are other cells' names
   "D103",    # cells are named _ and carry no docstrings
@@ -331,7 +331,9 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 
-{%- set typed = ["src", "tests"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) %}
+{#- Everything Python the repo holds except notebooks (marimo checks those): the
+    packages, their tests, conftest.py, examples, the docs macros and migrations. -#}
+{%- set typed = ["src", "tests", "conftest.py", "examples"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.gen"] if 'docs' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 
@@ -340,7 +342,8 @@ python-version = "{{ floor }}"
 
 [tool.mypy]
 python_version = "{{ floor }}"
-files = {{ typed | toml_value }}
+# mypy stops on a missing path, and template:strip removes examples/.
+files = {{ typed | reject('equalto', 'examples') | list | toml_value }}
 strict = true
 
 

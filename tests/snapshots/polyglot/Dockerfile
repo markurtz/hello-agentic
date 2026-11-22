@@ -7,7 +7,7 @@
 #
 # build:   the -dev image (shell, root). uv installs the locked runtime dependencies,
 #          then the wheel `mise run python:build` checked, never the source tree.
-# runtime: no shell and no package manager, runs as the nonroot user.
+# runtime: no shell and no package manager, runs as the nonroot user (65532).
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
 FROM dhi.io/uv:0.13 AS uv
@@ -35,6 +35,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
          echo "Need exactly one wheel in dist/: run mise run oci:build" >&2; exit 1; \
        fi \
     && uv pip install --python /app/.venv/bin/python --no-deps "$1"
+# The compiled core when dist/ holds a wheel for this platform: python-ext:build makes
+# this machine's, and a release downloads every platform's. Without one the package
+# runs in pure Python, so a missing wheel is a note, not a failure.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=dist,target=/dist \
+    uv pip install --python /app/.venv/bin/python --no-deps --no-index --find-links /dist \
+      template_polyglot_core \
+    || echo "No template-polyglot-core wheel for this platform in dist/: pure Python" >&2
 
 FROM dhi.io/python:3.15 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/markurtz/template-polyglot" \
@@ -45,6 +53,7 @@ COPY --from=build /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-USER nonroot
+# nonroot, by number: Kubernetes runAsNonRoot can only verify a numeric user.
+USER 65532:65532
 ENTRYPOINT ["template-polyglot"]
 CMD ["--help"]

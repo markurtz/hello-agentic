@@ -15,7 +15,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{- found | join(' ') -}}
 {%- endmacro -%}
 {#- engine, limits, network, tools and the setup steps every job shares. -#}
-{%- macro common() -%}
+{#- write=false (triage, review, health): no file edits; they report through safe outputs. -#}
+{%- macro common(write=true) -%}
 engine: {{ agent_engine }}
 # The engine's API key lives in the agents environment (SECRETS.md).
 environment: agents
@@ -44,9 +45,15 @@ network:
 {%- endfor %}
 tools:
   bash: true
+{%- if write %}
   edit:
+{%- endif %}
   github:
     toolsets: [default]
+    # This repository only. Issues and PRs from anyone stay readable (triage
+    # reads new issues), so content is not filtered by its author's standing.
+    allowed-repos: "{{ ci.gh('github.repository') }}"
+    min-integrity: none
 steps:
   - uses: ./.github/actions/setup
   - name: Set up the repo (AGENTS.md)

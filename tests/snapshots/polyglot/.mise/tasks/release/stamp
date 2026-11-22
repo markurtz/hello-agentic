@@ -15,10 +15,14 @@ source "$(dirname "$0")/_lib.sh"
 
 tag=${usage_tag:-${1:?usage: release:stamp <tag>}}
 version=$(release_version "$tag")
-# The first `version =` line is [workspace.package]; the core dependency names
-# its version inline, so path and published builds agree.
+# The version in [workspace.package] (or [package] for a single crate), wherever
+# it sits in the table; path dependencies name the same version inline, so path
+# and published builds agree.
 awk -v version="$version" '
-	!done && /^version = "/ { print "version = \"" version "\""; done = 1; next }
+	/^\[/ { section = $0 }
+	(section == "[workspace.package]" || section == "[package]") && /^version[ \t]*=/ {
+		print "version = \"" version "\""; next
+	}
 	/^[^ ]+ = \{ path = "[^"]*", version = "/ { sub(/version = "[^"]*"/, "version = \"" version "\"") }
 	{ print }
 ' Cargo.toml >Cargo.toml.stamp
@@ -30,7 +34,8 @@ printf '%s\n' "-- release: Cargo workspace at $version"
 # installers after this version.
 desktop=apps/desktop/src-tauri
 awk -v version="$version" '
-	!done && /^version = "/ { print "version = \"" version "\""; done = 1; next }
+	/^\[/ { section = $0 }
+	section == "[package]" && /^version[ \t]*=/ { print "version = \"" version "\""; next }
 	{ print }
 ' "$desktop/Cargo.toml" >"$desktop/Cargo.toml.stamp"
 mv "$desktop/Cargo.toml.stamp" "$desktop/Cargo.toml"

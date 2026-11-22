@@ -37,6 +37,23 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "package_name": "wordy",
         },
     ),
+    # Every agent intake channel and review on every PR: all seven agent jobs.
+    "python-agents": (
+        "python",
+        {
+            "agent_intake": [
+                "local",
+                "form",
+                "mention",
+                "label",
+                "ci_failure",
+                "bot_prs",
+                "triage",
+                "health_report",
+            ],
+            "agent_review": "always",
+        },
+    ),
     # The polyglot size with only its Python root, before other languages are added.
     "polyglot-python": ("python", {"size": "polyglot", "primary": "python"}),
     # The rust block alone (no CLI or binding, no fuzzing or benchmarks),

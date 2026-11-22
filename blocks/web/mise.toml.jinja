@@ -55,7 +55,12 @@ set -e
 # WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
 {%- endif %}
 pnpm exec {{ 'next build' if next else 'astro build' }}
-pnpm exec size-limit
+# A site with no JavaScript (an Astro site after template:strip) has nothing to budget.
+if [ -n "$(find {{ out }} -name '*.js' -print -quit)" ]; then
+  pnpm exec size-limit
+else
+  echo "-- web: no JavaScript in {{ out }}/, size budget skipped"
+fi
 """
 
 [tasks."web:test-e2e"]

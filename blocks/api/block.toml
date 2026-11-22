@@ -9,8 +9,8 @@ folder = "apps/api"
 requires = ["python", "oci"]
 # The blocks whose code this one imports or packages (the package graph in AGENTS.md).
 uses = ["python", "db"]
-# uv reads the root lockfile (uv.lock); Docker updates come from the oci block.
-ecosystems = []
+# uv reads the root lockfile (uv.lock); the API image (apps/api/Dockerfile) gets its own Docker updates.
+ecosystems = ["docker"]
 verbs = ["setup", "lint", "test-unit", "build", "test-e2e"]
 paths = ["apps/api/**", ".mise/tasks/api/**"]
 owners = "@{owner}"

@@ -19,7 +19,7 @@ SPDX-PackageDownloadLocation = "https://github.com/{{ owner }}/{{ repo_name }}"
 [[annotations]]
 # Lockfiles, generated files, marker files{{ ' and the desktop app icons' if 'desktop' in enabled_blocks else '' }}.
 path = [
-  "NOTICE",
+  "**/NOTICE",
   "**/*.lock",
   "**/py.typed",
   "**/*.pyi",

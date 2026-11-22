@@ -11,6 +11,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
 description = "Install the Python environment from uv.lock (all extras and dependency groups{{ ', every workspace member' if 'api' in enabled_blocks }})"
+{%- if 'python-ext' in enabled_blocks %}
+# uv sync compiles the binding; in a parallel `mise run setup` it waits for the toolchain.
+wait_for = ["rust:setup"]
+{%- endif %}
 run = "{{ sync }}"
 
 [tasks."python:types"]

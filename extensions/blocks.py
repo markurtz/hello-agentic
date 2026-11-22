@@ -470,6 +470,7 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
             "secrets",
             "system",
             "hosts",
+            "watch",
         ):
             metadata.setdefault(field, [])
         metadata.setdefault("swap", {})

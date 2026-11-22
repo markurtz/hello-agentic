@@ -35,6 +35,10 @@ if [ -n "${CHROMEDRIVER:-}" ]; then
   (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" --mode no-install -- --locked)
 elif command -v chromedriver >/dev/null 2>&1; then
   (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --mode no-install -- --locked)
+elif [ "${CI:-}" = "true" ]; then
+  # GitHub's runners ship chromedriver: without it CI would pass with no browser tests.
+  echo "wasm: no chromedriver on this CI runner (set CHROMEDRIVER)" >&2
+  exit 1
 else
   echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
 fi
@@ -67,8 +71,6 @@ description = "Build the npm package into dist/ (npm pack) within the size budge
 run = """
 set -eu
 mise run --quiet wasm:pkg
-# npm pack takes license files only from the package folder (ignored by git).
-cp LICENSE NOTICE crates/wasm/
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 """

@@ -16,7 +16,7 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
-{{ agents.common() }}
+{{ agents.common(write=false) }}
 safe-outputs:
   create-issue:
     max: 1

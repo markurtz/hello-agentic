@@ -19,10 +19,6 @@ exclude_docs = """
 .gen/
 """
 
-[project.extra.version]
-provider = "mike"
-default = "latest"
-
 
 # ==============================================================================
 # Theme

@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   api-test:
     name: api / test
-    if: {{ ci.when("api", "python") }}
+    if: {{ ci.when("api", "python", "python-ext") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

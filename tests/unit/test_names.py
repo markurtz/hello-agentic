@@ -75,6 +75,7 @@ class TestValidators:
     def test_invalid_package_and_scope(self) -> None:
         """Invalid package names and scopes produce a message."""
         assert names.package_error("bad-name")
+        assert names.package_error("class")
         assert names.npm_scope_error("owner")
 
     @pytest.mark.regression
@@ -92,6 +93,34 @@ class TestValidators:
     def test_invalid_emails(self, value: str) -> None:
         """Malformed addresses produce a message."""
         assert names.email_error(value)
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("value", ["octocat", "my-org", "a" * 39])
+    def test_valid_owners(self, value: str) -> None:
+        """GitHub logins pass the owner check."""
+        assert names.owner_error(value) == ""
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize("value", ["", "-me", "me-", "a--b", "org/team", "a" * 40])
+    def test_invalid_owners(self, value: str) -> None:
+        """Teams, edge hyphens and long names are not owners."""
+        assert names.owner_error(value)
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "value", ["two\nlines", "cr\rhere", "end -->", "{{ x }}", "{% if %}"]
+    )
+    def test_unsafe_text(self, value: str) -> None:
+        """Line breaks, comment ends and Jinja markers are refused."""
+        assert names.text_error(value)
+
+    @pytest.mark.sanity
+    def test_text_required(self) -> None:
+        """An empty answer fails only when required; quotes are fine."""
+        assert names.text_error("") == ""
+        assert names.text_error("  ", required=True)
+        assert names.text_error("My Project", required=True) == ""
+        assert names.text_error('Acme "Rocket" Tools') == ""
 
 
 class TestNameWarnings:

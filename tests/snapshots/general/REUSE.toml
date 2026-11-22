@@ -17,7 +17,7 @@ SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-apache2.0"
 [[annotations]]
 # Lockfiles, generated files, marker files.
 path = [
-  "NOTICE",
+  "**/NOTICE",
   "**/*.lock",
   "**/py.typed",
   "**/*.pyi",

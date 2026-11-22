@@ -51,13 +51,21 @@ setup_on_start = true
 format_on_edit = true
 check_before_stop = false
 
-# Paths agents never write without a person: CODEOWNERS, safe outputs,
-# the protected-paths PR check and local permission configs all read this list.
+# Paths agents never write without a person: CODEOWNERS, the protected-paths PR
+# check (it labels such PRs needs-human) and the local permission configs read
+# this list. The CI agent jobs' safe outputs add gh-aw's own protected set
+# (.github/, package manifests, agent instruction files) on top.
 [protected]
 paths = [
   ".github/workflows/**",
   ".github/actions/**",
   ".github/settings.toml",
+  ".github/CODEOWNERS",
+  ".github/dependabot.yml",
+  ".copier-answers.yml",
+  # Code that runs on every contributor's machine or in CI.
+  ".agents/hooks/**",
+  ".mise/tasks/**",
   ".config/agents.toml",
   ".config/mise/conf.d/**",
   # The scanners: an agent must not quiet the checks that review its own change.
@@ -66,9 +74,9 @@ paths = [
   ".config/trivy.yaml",
   ".config/zizmor.yml",
   ".config/pre-commit.yaml",
+  ".config/actionlint.yaml",
+  ".config/hadolint.yaml",
   "mise.toml",
-  ".mise/tasks/core/security",
-  ".mise/tasks/release/**",
   "SECRETS.md",
   "SECURITY.md",
   "AI_POLICY.md",

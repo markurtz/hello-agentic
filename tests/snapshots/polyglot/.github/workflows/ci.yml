@@ -140,7 +140,7 @@ jobs:
   api-quality:
     name: api / quality
     # The schema follows the root package's models, so a Python change rechecks it.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -188,7 +188,7 @@ jobs:
 
   node-quality:
     name: node / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.desktop == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -399,6 +399,14 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Restore the link check cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.run_id }}
+          restore-keys: lychee-
+      - name: Restore and save the link check cache
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lycheecache
@@ -511,7 +519,7 @@ jobs:
 
   api-test:
     name: api / test
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -740,6 +748,14 @@ jobs:
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
       - name: Restore the link check cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-docs-${{ github.run_id }}
+          restore-keys: lychee-docs-
+      - name: Restore and save the link check cache
+        if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .lycheecache
@@ -752,7 +768,7 @@ jobs:
   notebooks-test:
     name: notebooks / test-int
     # The notebooks import the root package, so a Python change reruns them.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -1017,7 +1033,8 @@ jobs:
           load: true
           tags: template-polyglot:ci
           cache-from: type=gha,scope=oci
-          cache-to: type=gha,mode=max,scope=oci
+          # Only main writes the layer cache; PRs read it.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=oci' || '' }}
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:test-e2e
         env:
@@ -1054,7 +1071,7 @@ jobs:
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   api-build:
     name: api / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1098,7 +1115,8 @@ jobs:
           load: true
           tags: template-polyglot-api:ci
           cache-from: type=gha,scope=api
-          cache-to: type=gha,mode=max,scope=api
+          # Only main writes the layer cache; PRs read it.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=api' || '' }}
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run api:test-e2e
         env:
@@ -1196,13 +1214,6 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       # Playwright also runs the API (uv) for the save and reload test.
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
       - run: mise run node:setup
       # The static site within its size budget, then Playwright and axe on it.

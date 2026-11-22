@@ -110,7 +110,7 @@ BLOCK_FILES: Annotated[
     dict[str, tuple[str, ...]],
     "Files agents:gen writes only while a block is on, so turning the block off removes them.",
 ] = {
-    "docs": ("docs/agents/index.md", "docs/agents/cloud.md", "docs/agents/scheduled.md"),
+    "docs": ("docs/agents/index.md", "docs/agents/cloud.md", "docs/agents/scheduled.md", "docs/reference/packages.md"),
 }
 KEEP_DEFAULTS: Annotated[
     dict[str, str],

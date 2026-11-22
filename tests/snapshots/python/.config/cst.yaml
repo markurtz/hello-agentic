@@ -6,7 +6,7 @@
 schemaVersion: 2.0.0
 
 metadataTest:
-  user: nonroot
+  user: "65532:65532"
   workdir: /app
   entrypoint: ["template-python"]
 

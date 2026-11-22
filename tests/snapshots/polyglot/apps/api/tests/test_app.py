@@ -37,7 +37,9 @@ def client() -> Iterator[TestClient]:
             yield db
 
     app.dependency_overrides[get_session] = session
-    yield TestClient(app)
+    # The with block runs the app's lifespan, as a server would.
+    with TestClient(app) as test_client:
+        yield test_client
     app.dependency_overrides.clear()
 
 

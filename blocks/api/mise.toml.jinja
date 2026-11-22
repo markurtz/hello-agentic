@@ -55,6 +55,7 @@ run = "uv run --all-packages uvicorn {{ api_pkg }}:app --reload --host ${API_HOS
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
 depends = ["python:build"]
 run = """
+#!/usr/bin/env bash
 set -e
 # release:build skips it: the API ships as an image only, built by the ghcr job.
 if [ "${API_BUILD:-}" = "skip" ]; then
@@ -81,8 +82,19 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   esac
 fi
 platforms=${OCI_PLATFORMS:-}
-docker buildx build ${platforms:+--platform "$platforms"} \\
-  --sbom=true --provenance=mode=max --load \\
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info --format '{{ '{{' }}json .DriverStatus{{ '}}' }}' 2>/dev/null | grep -q snapshotter; then
+  echo "-- api: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- api: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
   --file apps/api/Dockerfile --tag "${API_IMAGE:-{{ image }}}" .
 """
 
@@ -105,5 +117,5 @@ done
 curl --silent --fail --show-error "http://127.0.0.1:$port/health"
 echo
 served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
-uv run --all-packages --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+uv run --no-project --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
 """

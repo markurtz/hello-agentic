@@ -167,7 +167,7 @@ select = [
   "C90", # mccabe: cyclomatic complexity limit
   "ISC", # flake8-implicit-str-concat: no accidental string concatenation
   "PIE", # flake8-pie: misc. unnecessary code
-  "R",   # refactor: return and control-flow simplifications
+  "RET", # flake8-return: return and control-flow simplifications
   "SIM", # flake8-simplify: simpler expressions
 
   # Code Security / Bug Prevention

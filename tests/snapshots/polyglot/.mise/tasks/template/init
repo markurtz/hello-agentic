@@ -65,9 +65,17 @@ def main() -> int:
         removed = replace_tree(repo, render, _tracked(repo))
     print(f"template:init: replaced the showcase files ({len(removed)} removed)")
     steps = [["mise", "trust", "--quiet", "."], ["mise", "run", "gen"]]
-    # uv.lock belongs to the repo, not the template, so the fresh render has none.
+    # Lockfiles belong to the repo, not the template, so the fresh render (with its
+    # tasks skipped) has none: write each one the render's manifests need.
     if (repo / "pyproject.toml").is_file():
         steps.append(["mise", "exec", "--", "uv", "lock", "--quiet"])
+    if (repo / "Cargo.toml").is_file():
+        steps.append(["mise", "exec", "--", "cargo", "generate-lockfile", "--quiet"])
+    desktop = repo / "apps/desktop/src-tauri/Cargo.toml"
+    if desktop.is_file():
+        steps.append(["mise", "exec", "--", "cargo", "generate-lockfile", "--quiet", "--manifest-path", str(desktop)])
+    if (repo / "pnpm-workspace.yaml").is_file():
+        steps.append(["mise", "exec", "--", "pnpm", "install", "--lockfile-only", "--silent"])
     if os.environ.get("usage_strip") == "true":
         if (repo / ".mise/tasks/template/strip").is_file():
             steps.append(["mise", "run", "template:strip"])

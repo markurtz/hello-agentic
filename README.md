@@ -89,7 +89,7 @@ mise run check
 | :-- | :-- | :-- |
 | general | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | core, docs |
 | python | [template-python](https://github.com/markurtz/template-python) | core, docs, python, oci |
-| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext, wasm, web (more blocks join as they land) |
+| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext, wasm, web, api, db, contract, notebooks, desktop |
 
 > [!NOTE]
 > The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root. The Python package and the blocks built on it need the Python root in this release; see [Polyglot Repos](docs/guides/polyglot.md#choosing-the-primary).

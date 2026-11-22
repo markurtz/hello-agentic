@@ -14,12 +14,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
-      - name: Restore the link check cache
-        uses: {{ ci.uses.cache }}
-        with:
-          path: .lycheecache
-          key: lychee-{{ ci.gh("github.run_id") }}
-          restore-keys: lychee-
+{{ ci.main_cache("link check cache", ".lycheecache", "lychee-" ~ ci.gh("github.run_id"), "lychee-") }}
       - run: mise run core:test-int
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}

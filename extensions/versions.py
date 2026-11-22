@@ -30,6 +30,7 @@ __all__ = [
     "PYTHON_PRERELEASES",
     "PYTHON_VERSIONS",
     "RUST_MSRV",
+    "RUST_STABLE",
     "VersionsExtension",
     "current_year",
     "pr_matrix",
@@ -62,6 +63,11 @@ RUST_MSRV: Annotated[
     "The rust-version new renders support: latest stable (1.100 in November "
     "2026) minus two. Repos raise it themselves in a normal PR afterwards.",
 ] = "1.98"
+RUST_STABLE: Annotated[
+    str,
+    "The exact toolchain rust-toolchain.toml pins in new renders; the weekly "
+    "mise-bump job moves it to each new stable release.",
+] = "1.100.0"
 
 
 class VersionsExtension(Extension):
@@ -70,7 +76,8 @@ class VersionsExtension(Extension):
 
     Filters: ``sort_versions``, ``python_min``, ``python_classifiers`` and
     ``pr_matrix``. Globals: ``current_year``, ``PYTHON_VERSIONS``,
-    ``PYTHON_PRERELEASES``, ``NODE_LTS``, ``NODE_RELEASES`` and ``RUST_MSRV``.
+    ``PYTHON_PRERELEASES``, ``NODE_LTS``, ``NODE_RELEASES``, ``RUST_MSRV`` and
+    ``RUST_STABLE``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -87,6 +94,7 @@ class VersionsExtension(Extension):
             PYTHON_PRERELEASES=list(PYTHON_PRERELEASES),
             PYTHON_VERSIONS=list(PYTHON_VERSIONS),
             RUST_MSRV=RUST_MSRV,
+            RUST_STABLE=RUST_STABLE,
             current_year=current_year,
         )
 

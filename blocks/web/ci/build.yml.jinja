@@ -22,7 +22,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.pnpm_cache() }}
 {%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
       # Playwright also runs the API (uv) for the save and reload test.
-{{ ci.python_setup() }}
+{{ ci.python_setup(rust='wasm' not in enabled_blocks) }}
 {%- endif %}
       - run: mise run node:setup
       # The static site within its size budget, then Playwright and axe on it.

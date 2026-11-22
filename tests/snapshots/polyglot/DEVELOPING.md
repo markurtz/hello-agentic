@@ -116,7 +116,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run format` | Rewrite files (--check only reports) | `core:format`, `oci:format`, `python:format`, `rust:format`, `node:format`, `desktop:format` |
 | `mise run lint` | Static checks that do not need types | `core:lint`, `oci:lint`, `python:lint`, `api:lint`, `rust:lint`, `node:lint`, `db:lint`, `desktop:lint`, `notebooks:lint`, `python-ext:lint`, `wasm:lint` |
 | `mise run types` | Type checking | `python:types`, `contract:types`, `web:types` |
-| `mise run security` | Secret, dependency, config and license scans | `core:security`, `oci:security`, `rust:security` |
+| `mise run security` | Secret, dependency, config and license scans | `core:security`, `oci:security`, `rust:security`, `desktop:security` |
 | `mise run test-unit` | Unit tests | `python:test-unit`, `api:test-unit`, `rust:test-unit`, `contract:test-unit`, `web:test-unit`, `desktop:test-unit`, `python-ext:test-unit`, `wasm:test-unit` |
 | `mise run test-int` | Integration tests | `core:test-int`, `python:test-int`, `rust:test-int`, `db:test-int`, `docs:test-int`, `notebooks:test-int`, `wasm:test-int` |
 | `mise run test-e2e` | End-to-end tests against built artifacts | `oci:test-e2e`, `python:test-e2e`, `api:test-e2e`, `cli:test-e2e`, `db:test-e2e`, `web:test-e2e` |

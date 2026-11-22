@@ -24,9 +24,17 @@ fi
 description = "Format the compose files with dclint (--check only reports)"
 usage = '''
 flag "--check" help="Only report files that would change"
-arg "[files]..." help="Ignored: the compose files are always formatted together" var=#true
+arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
 '''
 run = """
+eval "set -- ${usage_files:-}"
+if [ "$#" -gt 0 ]; then
+  compose=0
+  for file in "$@"; do
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml) compose=1 ;; esac
+  done
+  [ "$compose" = 1 ] || exit 0
+fi
 if [ "${usage_check:-false}" = "true" ]; then
   dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
 else
@@ -37,10 +45,12 @@ fi
 [tasks."oci:build"]
 description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
 {%- if 'python' in enabled_blocks %}
-# The image installs the wheel python:build checked, over the locked dependencies.
-depends = ["python:build"]
+# The image installs the wheel python:build checked, over the locked dependencies{% if 'python-ext' in enabled_blocks %},
+# and this machine's compiled core from python-ext:build{% endif %}.
+depends = ["python:build"{% if 'python-ext' in enabled_blocks %}, "python-ext:build"{% endif %}]
 {%- endif %}
 run = """
+#!/usr/bin/env bash
 set -e
 if [ "${OCI_BUILD:-}" = "skip" ]; then
   echo "-- oci: build skipped (OCI_BUILD=skip)"
@@ -61,8 +71,19 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   esac
 fi
 platforms=${OCI_PLATFORMS:-}
-docker buildx build ${platforms:+--platform "$platforms"} \\
-  --sbom=true --provenance=mode=max --load \\
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info --format '{{ '{{' }}json .DriverStatus{{ '}}' }}' 2>/dev/null | grep -q snapshotter; then
+  echo "-- oci: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- oci: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
   --tag "${OCI_IMAGE:-{{ image }}}" .
 """
 

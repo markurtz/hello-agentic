@@ -34,9 +34,12 @@ network:
     - mise-versions.jdx.dev
 tools:
   bash: true
-  edit:
   github:
     toolsets: [default]
+    # This repository only. Issues and PRs from anyone stay readable (triage
+    # reads new issues), so content is not filtered by its author's standing.
+    allowed-repos: "${{ github.repository }}"
+    min-integrity: none
 steps:
   - uses: ./.github/actions/setup
   - name: Set up the repo (AGENTS.md)

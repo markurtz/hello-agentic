@@ -32,7 +32,7 @@ permissions:
 concurrency:
   group: agent-review-{{ ci.gh("github.event.pull_request.number || github.event.issue.number") }}
   cancel-in-progress: false
-{{ agents.common() }}
+{{ agents.common(write=false) }}
 safe-outputs:
   create-pull-request-review-comment:
     max: 20

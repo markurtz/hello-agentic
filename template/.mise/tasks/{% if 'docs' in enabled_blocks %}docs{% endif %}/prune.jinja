@@ -27,11 +27,18 @@ for value in "${usage_pr:-}" "${usage_days:-}" ${usage_open:-}; do
 	esac
 done
 cutoff=0
-if [ -n "${usage_days:-}" ]; then cutoff=$(($(date +%s) - usage_days * 86400)); fi
+# 10#: base ten, so a leading zero (08) is not read as octal.
+if [ -n "${usage_days:-}" ]; then cutoff=$(($(date +%s) - 10#$usage_days * 86400)); fi
 
+# A shell loop, not a pipe into grep -q: with pipefail, grep stopping early could
+# make the pipe fail and an open PR's preview look closed.
 is_open() {
-	# shellcheck disable=SC2086 # usage_open is a space-separated list
-	[ -z "${usage_open+set}" ] || printf '%s\n' ${usage_open:-} | grep -qx "$1"
+	local number
+	[ -n "${usage_open+set}" ] || return 0
+	for number in ${usage_open:-}; do
+		[ "$((10#$number))" = "$((10#$1))" ] && return 0
+	done
+	return 1
 }
 
 pages_open
@@ -39,8 +46,12 @@ removed=()
 for preview in "$PAGES_DIR"/pr-*/; do
 	[ -d "$preview" ] || continue
 	name=$(basename "$preview")
+	# Only pr-<number> folders are previews; anything else is left alone.
+	case ${name#pr-} in
+		'' | *[!0-9]*) continue ;;
+	esac
 	updated=$(git -C "$PAGES_DIR" log -1 --format=%ct -- "$name" 2>/dev/null || echo 0)
-	if [ "$name" = "pr-${usage_pr:-}" ] || ! is_open "${name#pr-}" \
+	if { [ -n "${usage_pr:-}" ] && [ "$((10#${name#pr-}))" = "$((10#$usage_pr))" ]; } || ! is_open "${name#pr-}" \
 		|| { [ "$cutoff" -gt 0 ] && [ "${updated:-0}" -lt "$cutoff" ]; }; then
 		rm -rf "$preview"
 		removed+=("$name")

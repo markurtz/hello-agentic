@@ -23,7 +23,25 @@ pages_cleanup() {
 pages_open() {
 	PAGES_DIR=$(mktemp -d)
 	trap pages_cleanup EXIT
-	git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+	# Only a missing remote branch starts a new one: an unreachable origin or a
+	# failed fetch stops here, so a push can never replace the site with an empty tree.
+	if git remote get-url origin >/dev/null 2>&1; then
+		local status=0
+		git ls-remote --exit-code --heads origin gh-pages >/dev/null || status=$?
+		case $status in
+			0)
+				if ! git fetch --quiet origin gh-pages:gh-pages; then
+					echo "docs: cannot update the local gh-pages from origin (diverged?); fix it or delete the local branch" >&2
+					exit 1
+				fi
+				;;
+			2) ;; # origin has no gh-pages yet
+			*)
+				echo "docs: cannot read gh-pages from origin (exit $status)" >&2
+				exit 1
+				;;
+		esac
+	fi
 	if ! git show-ref --verify --quiet refs/heads/gh-pages; then
 		# Start the branch from a root commit with an empty tree. Unlike
 		# `worktree add --orphan` (git 2.42+; macOS ships 2.39) this works on

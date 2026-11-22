@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   notebooks-test:
     name: notebooks / test-int
     # The notebooks import the root package, so a Python change reruns them.
-    if: {{ ci.when("notebooks", "python") }}
+    if: {{ ci.when("notebooks", "python", "python-ext") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15

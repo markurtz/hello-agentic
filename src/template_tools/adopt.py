@@ -51,7 +51,7 @@ from typing import Annotated, Any
 import yaml
 from copier import run_copy
 
-from extensions.blocks import size_choices
+from extensions.blocks import SIZE_CHOICES, size_choices
 from extensions.versions import PYTHON_VERSIONS
 from template_tools.codemods import convert_loguru
 from template_tools.migrations import steps
@@ -79,7 +79,7 @@ CANONICAL_SOURCE: Annotated[
 POLYGLOT_BLOCKS: Annotated[
     tuple[str, ...],
     "The polyglot blocks adoption can find, in copier's block order.",
-] = ("rust", "cli", "python-ext", "wasm", "web")
+] = ("rust", "cli", "python-ext", "wasm", "web", "api", "db", "contract", "desktop")
 LEGACY_PATHS: Annotated[
     dict[str, tuple[str, str | None, str]],
     "Paths older repos use, as (action, target, reason). Actions: move (to "
@@ -151,7 +151,19 @@ SKIP_PARTS: Annotated[
     frozenset[str],
     "Folders never scanned or overlaid: VCS data, environments and build output.",
 ] = frozenset(
-    {".git", ".venv", "venv", "node_modules", "__pycache__", "site", "dist", "build"}
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        "__pycache__",
+        "site",
+        "dist",
+        "build",
+        "target",
+        ".next",
+        ".astro",
+    }
 )
 ALWAYS_WRITE: Annotated[
     frozenset[str],
@@ -316,11 +328,11 @@ class _Answers:
 
 def _infer_identity(repo: Path, found: _Answers) -> None:
     """Names, authors, owner and year, from pyproject, the remote and LICENSE."""
-    project = _pyproject(repo).get("project", {})
+    project, origin = _pyproject(repo).get("project", {}), "pyproject.toml"
     if not project.get("name"):
         project, origin = _cargo_package(repo), "Cargo.toml"
-    else:
-        origin = "pyproject.toml"
+    if not project.get("name"):
+        project, origin = _package_json(repo), "package.json"
     if project.get("name"):
         found.put("project_name", project["name"], f"{origin} name")
     else:
@@ -342,6 +354,37 @@ def _infer_identity(repo: Path, found: _Answers) -> None:
         found.put("repo_name", remote[1], "git remote origin")
     if year := _copyright_year(repo):
         found.put("year", year, "LICENSE or NOTICE copyright line")
+
+
+def _package_json(repo: Path) -> dict[str, Any]:
+    """
+    Read the root package.json as pyproject-style identity fields.
+
+    :param repo: The repo root.
+    :returns: ``name``, ``description`` and ``authors`` when present; a scope
+        (``@owner/``) is dropped from the name.
+    """
+    try:
+        package = json.loads((repo / "package.json").read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    if not isinstance(package, dict):
+        return {}
+    found: dict[str, Any] = {}
+    if isinstance(package.get("name"), str):
+        found["name"] = package["name"].rpartition("/")[2]
+    if isinstance(package.get("description"), str):
+        found["description"] = package["description"]
+    author = package.get("author")
+    if isinstance(author, dict):
+        author = {
+            key: author[key]
+            for key in ("name", "email")
+            if isinstance(author.get(key), str)
+        }
+    if author:
+        found["authors"] = [author]
+    return found
 
 
 def _primary(repo: Path, stack: dict[str, str], *, python: bool) -> str:
@@ -371,7 +414,7 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
     python = (repo / "pyproject.toml").is_file()
     stack = _polyglot_blocks(repo)
     if stack:
-        size, why = "polyglot", "Cargo.toml or a web app's package.json present"
+        size, why = "polyglot", "Cargo.toml, a web or desktop app, or an API present"
     elif python:
         size, why = "python", "pyproject.toml present"
     else:
@@ -390,11 +433,18 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
             ("docs", _has_docs(repo)),
             ("python", python),
             ("oci", any((repo / name).is_file() for name in containers)),
+            ("notebooks", python and _has_notebooks(repo)),
         )
         if present
     ]
     blocks += [name for name in POLYGLOT_BLOCKS if name in stack]
-    why = "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json)"
+    # copier's block order, so the answers read like a fresh render's.
+    order = SIZE_CHOICES["polyglot"]
+    blocks.sort(key=lambda name: order.index(name) if name in order else len(order))
+    why = (
+        "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json, "
+        "FastAPI, Alembic, Tauri, marimo)"
+    )
     if stack and not python:
         # A Rust-first or web-first root offers fewer blocks in this release.
         offered = set(size_choices("polyglot", primary))
@@ -462,7 +512,69 @@ def _polyglot_blocks(repo: Path) -> dict[str, str]:
                 break
         if "web" in found:
             break
+    found.update(_app_blocks(repo))
     return found
+
+
+def _app_blocks(repo: Path) -> dict[str, str]:
+    """
+    Find the api, db, desktop and contract blocks a repo already has.
+
+    Only apps beside the root package map to blocks: a root FastAPI or Alembic
+    setup is the package itself, for a person to place.
+
+    :param repo: The repo root.
+    :returns: Block name to evidence.
+    """
+    found: dict[str, str] = {}
+    apps = "\n".join(
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in sorted(repo.glob("apps/*/pyproject.toml"))
+    )
+    if "fastapi" in apps:
+        found["api"] = "FastAPI in apps/*/pyproject.toml"
+    if any(repo.glob("apps/*/alembic.ini")):
+        found["db"] = "apps/*/alembic.ini"
+    if (
+        any(repo.glob("apps/*/src-tauri/tauri.conf.json"))
+        or (repo / "src-tauri/tauri.conf.json").is_file()
+    ):
+        found["desktop"] = "tauri.conf.json"
+    if any(
+        "openapi-typescript" in text or "openapi-fetch" in text
+        for text in _package_texts(repo)
+    ):
+        found["contract"] = "an OpenAPI client package"
+    return found
+
+
+def _pyproject_text(repo: Path) -> str:
+    """Join the root and apps/*/ pyproject.toml files (empty when there are none)."""
+    paths = [repo / "pyproject.toml", *sorted(repo.glob("apps/*/pyproject.toml"))]
+    return "\n".join(
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in paths
+        if path.is_file()
+    )
+
+
+def _package_texts(repo: Path) -> list[str]:
+    """Every package.json at the root, in apps/ and in packages/."""
+    paths = [
+        repo / "package.json",
+        *sorted(repo.glob("apps/*/package.json")),
+        *sorted(repo.glob("packages/*/package.json")),
+    ]
+    return [
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in paths
+        if path.is_file()
+    ]
+
+
+def _has_notebooks(repo: Path) -> bool:
+    """Report whether pyproject.toml names marimo and notebooks/ holds notebooks."""
+    return "marimo" in _pyproject_text(repo) and any((repo / "notebooks").glob("*.py"))
 
 
 def _cargo_files(repo: Path, name: str) -> list[Path]:

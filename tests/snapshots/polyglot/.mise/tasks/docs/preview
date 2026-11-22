@@ -27,6 +27,17 @@ fi
 site=$(cd "$site" && pwd)
 
 pages_open
-rm -rf "${PAGES_DIR:?}/pr-$number"
-cp -R "$site" "$PAGES_DIR/pr-$number"
+preview="${PAGES_DIR:?}/pr-$number"
+# The app preview (web:preview) lives in pr-<n>/app/: keep it across a docs refresh.
+kept=""
+if [ -d "$preview/app" ] && [ ! -d "$site/app" ]; then
+	kept=$(mktemp -d)
+	mv "$preview/app" "$kept/app"
+fi
+rm -rf "$preview"
+cp -R "$site" "$preview"
+if [ -n "$kept" ]; then
+	mv "$kept/app" "$preview/app"
+	rmdir "$kept"
+fi
 pages_close "docs: preview for #$number" "${usage_push:-false}"

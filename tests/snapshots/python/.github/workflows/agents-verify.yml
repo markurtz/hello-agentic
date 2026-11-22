@@ -27,7 +27,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     # Nothing preinstalled: only what AGENTS.md tells a person to install.
-    container: ubuntu:24.04
+    # Pinned by digest; bump it with the runner image (ubuntu-24.04).
+    container: ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
     permissions:
       contents: read
     env:
@@ -41,10 +42,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # mise itself (AGENTS.md setup section), from the pinned action, which checks
+      # the release's checksum; the tools come from mise run setup below.
       - name: Install mise (AGENTS.md setup section)
-        run: |
-          curl -fsSL https://mise.run | sh
-          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+        uses: jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0
+        with:
+          install: false
+          cache: false
       - name: Trust the repo's mise config
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"

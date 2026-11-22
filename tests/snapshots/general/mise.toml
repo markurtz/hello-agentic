@@ -27,7 +27,8 @@ run = """
 set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_files:-}"
-mise run --quiet core:format ${usage_check:+--check} "$@"
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
 """
 
 [tasks."lint"]

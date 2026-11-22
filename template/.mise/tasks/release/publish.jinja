@@ -17,13 +17,31 @@ if ! compgen -G "dist/*" >/dev/null; then
 	exit 1
 fi
 notes=$(mktemp)
-trap 'rm -f "$notes"' EXIT
+trap 'rm -f "$notes" "$notes.err"' EXIT
 release_notes "$version" >"$notes"
 prerelease=()
 case "$version" in *-*) prerelease=(--prerelease) ;; esac
 
 # Immutable releases cannot change once published, so a rerun only finishes a draft.
-state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || echo missing)
+# Only "release not found" means missing: any other gh error stops the run.
+if ! state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>"$notes.err"); then
+	if grep -qi "release not found" "$notes.err"; then
+		state=missing
+	else
+		cat "$notes.err" >&2
+		exit 1
+	fi
+fi
+rm -f "$notes.err"
+# Publishing cannot be undone: refuse empty notes or a dist/ without checksums.
+if [ ! -s "$notes" ]; then
+	echo "release: the notes for $version are empty (CHANGELOG.md)" >&2
+	exit 1
+fi
+if [ ! -s dist/SHA256SUMS ]; then
+	echo "release: dist/ has no SHA256SUMS; run mise run release:build" >&2
+	exit 1
+fi
 case "$state" in
 	false)
 		printf '%s\n' "-- release: $tag is already published"

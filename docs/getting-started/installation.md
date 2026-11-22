@@ -5,16 +5,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Installation
 
-Renders need copier with the extension loader; working in a rendered repo needs mise.
+Install mise first: it installs uv, and uv installs copier with the extension loader. Working in a rendered repo needs only mise.
 
-## copier
+## Prerequisites
 
-```bash
-uv tool install copier --with copier-template-extensions
-```
-
-!!! note "Why the extension loader"
-    The template loads its own Jinja extensions from `extensions/` by file path. copier does not do that on its own, so [copier-template-extensions](https://github.com/copier-org/copier-template-extensions) is installed alongside it.
+- git
+- For the rust, cli, python-ext, wasm and desktop blocks: [rustup](https://rustup.rs), which installs the toolchain each repo pins.
+- For the desktop block on Linux: the webview libraries (`libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev`).
+- For the oci and db blocks: Docker, and a free Docker account for `docker login dhi.io` (the images are Docker Hardened Images). Without the login, image builds skip with a notice.
 
 ## mise
 
@@ -23,6 +21,16 @@ curl https://mise.run | sh
 ```
 
 See the [mise docs](https://mise.jdx.dev/getting-started.html) for shell activation and other installers. Every other tool (uv, prek, rumdl, taplo, gitleaks and so on) is pinned per repo and installed by `mise run setup`.
+
+## copier
+
+```bash
+mise use --global uv
+uv tool install copier --with copier-template-extensions
+```
+
+!!! note "Why the extension loader"
+    The template loads its own Jinja extensions from `extensions/` by file path. copier does not do that on its own, so [copier-template-extensions](https://github.com/copier-org/copier-template-extensions) is installed alongside it.
 
 ## Trusting the template
 

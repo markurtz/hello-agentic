@@ -9,6 +9,44 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- Guides: GitHub Setup and Releasing (settings, the bots app, secrets, trusted publishing, the release flow), Coding Agents (provider files, hooks, the CI agent jobs) and Troubleshooting. The installation page lists the prerequisites and installs mise before uv and copier; the quick start points to the GitHub setup; Polyglot Repos has a table for choosing the primary.
+- `desktop:security`: cargo-deny over the desktop crate's own workspace, and `release:notices` lists its crates.
+- `repo:gen` copies the root `LICENSE` and `NOTICE` into every crate, since cargo, maturin and npm package only files inside the crate.
+- Dependabot updates the API's Dockerfile and the compose files (`docker-compose`), both with the dhi.io login.
+- The weekly mise bump also moves `rust-toolchain.toml`, which now pins an exact stable release instead of `stable`.
+- Validators for `owner` (a GitHub login) and the free-text answers (one line, no `-->` or Jinja markers); `package_name` refuses Python keywords.
+- Images run as `65532:65532` (numeric, for Kubernetes `runAsNonRoot`); the API image has a `HEALTHCHECK` on `/health`. With python-ext, images install the compiled core for their platform when `dist/` has it, and the release jobs download every platform's wheels.
+- The API database: a lock around the shared engine, pool disposal in the app's lifespan, a constraint naming convention, SQLite foreign keys, NullPool for migrations, UTC times read back from SQLite and a 1 MB limit on analyzed text.
+- Failure notices for the security and scheduled maintenance workflows. The PR report adds Rust coverage and the app preview link and runs one at a time per PR.
+- Tests: a variant renders all seven agent jobs, and inline Bash tasks are checked for a bash shebang and Bash 3.2 syntax.
+
+### Changed
+
+- Agent jobs: triage may add only its own labels, the issue and triage prompts read issue text as data, read-only jobs get no edit tool, and GitHub tools are limited to the repo. More paths are protected (CODEOWNERS, Dependabot, the copier answers, hooks, tasks, actionlint, hadolint and cargo-deny configs).
+- Dependabot auto-merge leaves GitHub Actions updates and the mise bump to a person, since both touch protected paths. `agents-verify` runs in a digest-pinned container with mise installed by its action. CodeQL covers JavaScript/TypeScript and Rust when those blocks are on.
+- `repo:apply`: security toggles are separate calls, organization rulesets are left alone, a missing bots app no longer sends a null bypass actor, extra deployment branch rules are removed, `--check` reports extra ruleset rules and bypass actors, a 401 or 403 stops with the reason, and only environments the settings define are checked for secrets. The `ghcr` environment exists only with the GHCR registry.
+- CI path filters: a CLI or binding change no longer runs the other crates' dependents (the rust block's own jobs still watch every crate), and the node, api, notebooks and contract jobs also run for the blocks they build on. Image and link-check caches are written only on main. `db:test-e2e` and `wasm:test-int` fail in CI instead of skipping when the database image or chromedriver is missing.
+- Shell tasks: a single-file `format` runs only the formatters for that file's type, `core_files` accepts `./` prefixes, folders and non-ASCII names, `core_read` passes on its command's failure, `docs:prune` reads `--days 08` as decimal and leaves non-preview folders alone, `docs:preview` keeps the app preview, gh-pages is never started over when origin cannot be read, `release:publish` stops on gh errors and refuses empty notes or a missing `SHA256SUMS`, `release:stamp` finds the version by table, `python-ext:stubs --check` always restores the stub, `python:setup` waits for `rust:setup`, `notebooks:test-int` finds nested notebooks and allows none, size-limit skips a site with no JavaScript, `oci:build` and `api:build` build without attestations or `--load` where the image store cannot hold them, and `template:init` writes the Cargo and pnpm lockfiles too.
+- ty and mypy also check `conftest.py`, `examples/`, `docs/.gen/` and the migrations.
+- `template:adopt` finds the api, db, contract, notebooks and desktop blocks, skips `target/`, `.next/` and `.astro/`, and reads names from `package.json` when there is no `pyproject.toml` or `Cargo.toml`.
+- The generator selects ruff's `RET` rules (not `R`) and drops the mike version selector its own docs never deploy.
+
+### Fixed
+
+- DCO: only same-repo bot PRs and members skip the sign-off check.
+- Releases: the release build skips the image, API, desktop, binding and CLI builds that other jobs own, installs the toolchains it needs, and PyPI gets only the package's own wheels.
+- Docs CI installs the Rust and Node toolchains the API and web references need; previews also deploy for app-only changes.
+- Astro builds into `out/` like Next.js, and the Tauri dev URL follows the framework's port.
+- agent-bot-fix runs once per failed same-repo bot commit and never on an agent's own; agent-ci-fix runs on failed main and scheduled workflows; the agents environment admits every branch only when agent review needs it.
+- Agents may not run deploy, preview or database upgrade tasks, chain tasks with `:::`, or read `.env` files.
+- `agents:compile` pins the gh-aw actions to the tag's commit, works offline, and `--check` compiles in place and restores the lock files.
+- The API image carries its migrations, and compose runs a one-shot `migrate` service before the API. `api:serve` honours `API_HOST`.
+- The e2e secret test checks that gitleaks itself blocked the commit.
+- The web app's static server rejects path escapes and bad encodings, and the Tauri window has a strict CSP.
+- copier asks `package_name`, `python_versions` and `agent_engine` only when they apply, and the dead `desktop_signing` question is gone.
+
 ## [0.3.0] - 2026-11-22
 
 ### Added

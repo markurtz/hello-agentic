@@ -15,5 +15,5 @@ verbs = ["lint", "test-unit", "test-int", "build"]
 paths = ["crates/wasm/**"]
 owners = "@{owner}"
 swap = {}
-# wasm-pack's output, and the license files wasm:build copies in for npm pack.
-ignore = ["/crates/wasm/pkg/", "/crates/wasm/LICENSE", "/crates/wasm/NOTICE"]
+# wasm-pack's output. LICENSE and NOTICE are repo:gen's copies (npm pack reads them).
+ignore = ["/crates/wasm/pkg/"]

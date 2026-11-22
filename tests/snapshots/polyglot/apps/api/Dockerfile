@@ -8,7 +8,8 @@
 # build:   uv installs the API's locked dependencies, then the root package's and
 #          the API's wheels from dist/ (python:build and api:build), never the
 #          source tree.
-# runtime: no shell and no package manager, runs as the nonroot user on port 8000.
+# runtime: no shell and no package manager, runs as the nonroot user (65532) on
+#          port 8000, with a HEALTHCHECK on /health.
 #          template-polyglot-api-migrate applies the migrations it carries.
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
@@ -33,6 +34,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
     uv pip install --python /app/.venv/bin/python --no-deps \
       /dist/template_polyglot-*.whl /dist/template_polyglot_api-*.whl
+# The compiled core when dist/ holds a wheel for this platform: python-ext:build makes
+# this machine's, and a release downloads every platform's. Without one the package
+# runs in pure Python, so a missing wheel is a note, not a failure.
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=dist,target=/dist \
+    uv pip install --python /app/.venv/bin/python --no-deps --no-index --find-links /dist \
+      template_polyglot_core \
+    || echo "No template-polyglot-core wheel for this platform in dist/: pure Python" >&2
 
 FROM dhi.io/python:3.15 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/markurtz/template-polyglot" \
@@ -48,6 +57,10 @@ ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     API_HOST=0.0.0.0 \
     API_PORT=8000
-USER nonroot
+# nonroot, by number: Kubernetes runAsNonRoot can only verify a numeric user.
+USER 65532:65532
 EXPOSE 8000
+# Exec form: the runtime image has no shell, so the check is Python's own client.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"API_PORT\", \"8000\")}/health', timeout=4)"]
 ENTRYPOINT ["template-polyglot-api"]

@@ -12,13 +12,18 @@ usage = 'flag "--check" help="Fail if the committed stubs differ instead of writ
 run = """
 set -e
 stubs=crates/python-ext/python/{{ package_name }}_core/_native/__init__.pyi
-before=$(cat "$stubs" 2>/dev/null || true)
+if [ -n "${usage_check:-}" ]; then
+  # --check puts the committed stub back on every exit, so a failed or stopped
+  # run never leaves a changed file behind.
+  saved=$(mktemp)
+  cp "$stubs" "$saved"
+  trap 'cp "$saved" "$stubs"; rm -f "$saved"' EXIT
+fi
 cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
 # ruff format owns the layout, so a fresh stub matches the committed one.
 uv run --quiet ruff format --quiet "$stubs"
-if [ -n "${usage_check:-}" ] && [ "$before" != "$(cat "$stubs")" ]; then
+if [ -n "${usage_check:-}" ] && ! cmp -s "$saved" "$stubs"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
-  printf '%s\\n' "$before" > "$stubs"
   exit 1
 fi
 """
@@ -46,6 +51,7 @@ maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
 twine check --strict dist/{{ dist_name }}-*
 check-wheel-contents dist/{{ dist_name }}-*.whl
 abi3audit --strict --summary dist/{{ dist_name }}-*.whl
+# Import only: the demo functions are gone after template:strip.
 uv run --quiet --isolated --no-project --with dist/{{ dist_name }}-*.whl \\
-  python -c "import {{ package_name }}_core as core; print(core.analyze('a b a', 1))"
+  python -c "import {{ package_name }}_core"
 """

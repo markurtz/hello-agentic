@@ -21,6 +21,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 ::: template_tools.migrations
 
+::: template_tools.migrations.steps
+
+::: template_tools.migrations.run
+
 ::: template_tools.selfhost
 
 ::: template_tools.snapshots

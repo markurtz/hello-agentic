@@ -7,7 +7,7 @@
 #
 # build:   the -dev image (shell, root). uv installs the locked runtime dependencies,
 #          then the wheel `mise run python:build` checked, never the source tree.
-# runtime: no shell and no package manager, runs as the nonroot user.
+# runtime: no shell and no package manager, runs as the nonroot user (65532).
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
 FROM dhi.io/uv:0.13 AS uv
@@ -41,6 +41,7 @@ COPY --from=build /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
-USER nonroot
+# nonroot, by number: Kubernetes runAsNonRoot can only verify a numeric user.
+USER 65532:65532
 ENTRYPOINT ["template-python"]
 CMD ["--help"]

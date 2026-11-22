@@ -3,10 +3,11 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-# rustup installs this toolchain for every cargo command in the repo. stable moves
-# with Rust releases; rust-version in Cargo.toml is the oldest toolchain supported.
+# rustup installs this toolchain for every cargo command in the repo. An exact
+# release keeps local builds and CI on the same compiler; the weekly mise-bump PR
+# moves it to each new stable. rust-version in Cargo.toml is the oldest supported.
 [toolchain]
-channel = "stable"
+channel = "{{ RUST_STABLE }}"
 components = ["rustfmt", "clippy", "llvm-tools-preview"]
 profile = "minimal"
 {%- if 'wasm' in enabled_blocks %}

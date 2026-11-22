@@ -33,8 +33,8 @@ jobs:
 {{ ci.checkout() }}
       - uses: {{ ci.uses.codeql_init }}
         with:
-          # Workflows always; Python source when the python block is on (no build needed).
-          languages: {{ (["actions"] + (["python"] if 'python' in enabled_blocks else [])) | join(",") }}
+          # Workflows always, plus each language's source; none needs a build (build-mode none).
+          languages: {{ (["actions"] + (["python"] if 'python' in enabled_blocks else []) + (["javascript-typescript"] if 'node' in enabled_blocks else []) + (["rust"] if 'rust' in enabled_blocks else [])) | join(",") }}
       - uses: {{ ci.uses.codeql_analyze }}
 
   scorecard:
@@ -70,3 +70,5 @@ jobs:
       - run: mise run core:security
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
+
+{{ ci.failure_notice(["codeql", "scorecard", "scans"]) }}

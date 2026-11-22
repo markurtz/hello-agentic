@@ -8,7 +8,7 @@ folder = "."
 requires = ["core"]
 # The blocks whose code this one imports or packages (the package graph in AGENTS.md).
 uses = ["python"]
-ecosystems = ["docker"]
+ecosystems = ["docker", "docker-compose"]
 verbs = ["lint", "format", "security", "build", "test-e2e"]
 # Docker Hardened Images and the image registry.
 hosts = ["dhi.io", "ghcr.io"]

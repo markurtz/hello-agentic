@@ -20,8 +20,11 @@ fi
 title=${usage_title:?}
 body=${usage_body:?}
 branch=${usage_branch:?}
+# Fail before committing anything when the token is missing.
+: "${GH_TOKEN:?repo:pr needs GH_TOKEN}"
 slug=${BOTS_SLUG:-github-actions}
-id=$(gh api "users/${slug}[bot]" --jq .id 2>/dev/null || echo 41898282)
+# Brackets are not valid in a URL path, so the [bot] suffix is percent-encoded.
+id=$(gh api "users/${slug}%5Bbot%5D" --jq .id 2>/dev/null || echo 41898282)
 git config user.name "${slug}[bot]"
 git config user.email "$id+${slug}[bot]@users.noreply.github.com"
 git switch --quiet --force-create "$branch"
@@ -30,7 +33,6 @@ git add -A
 git commit --quiet --no-verify --signoff --message "$title"
 # gh serves GH_TOKEN to git as a credential helper, so the token never appears in a
 # URL, the process list or .git/config.
-: "${GH_TOKEN:?repo:pr needs GH_TOKEN}"
 gh auth setup-git
 # Skip the push when the open branch already holds this exact tree, so a weekly
 # run with nothing new does not restart its CI.

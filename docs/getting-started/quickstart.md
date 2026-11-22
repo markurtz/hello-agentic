@@ -41,3 +41,7 @@ Both paths end with a `.copier-answers.yml`, so `copier update` keeps working.
 | `mise tasks` | Lists every verb in the repo |
 | `mise run check` | Format check, lint, types, unit tests and derived-file drift |
 | `mise run template:blocks` | Turns blocks on or off through `copier update` |
+
+## Set up GitHub
+
+Push the repo, then follow [GitHub Setup and Releasing](../guides/github-setup.md): `mise run repo:apply` applies the settings, and the bots app and the secrets in `SECRETS.md` turn on publishing, the weekly update PRs and the CI agent jobs. Until then those jobs skip with a notice. [Troubleshooting](../guides/troubleshooting.md) covers the common snags.

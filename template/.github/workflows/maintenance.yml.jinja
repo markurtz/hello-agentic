@@ -41,16 +41,16 @@ jobs:
     steps:
       - id: meta
         uses: {{ ci.uses.fetch_metadata }}
-      # Patch and minor updates (an allowlist, so unknown types wait) to dev groups,
-      # actions and Docker digests land when ci-ok passes; runtime dependencies and
-      # every major update wait for the owner. The merge uses GITHUB_TOKEN, so main's
-      # push workflows do not run for it; nightly covers those commits.
+      # Patch and minor updates (an allowlist, so unknown types wait) to dev groups
+      # and Docker digests land when ci-ok passes; runtime dependencies, every major
+      # update and GitHub Actions (they change protected .github/ files, which a
+      # person reviews, AI_POLICY.md) wait for the owner. The merge uses GITHUB_TOKEN,
+      # so main's push workflows do not run for it; nightly covers those commits.
       - name: Turn on auto-merge
         if: >-
           (steps.meta.outputs.update-type == 'version-update:semver-patch'
           || steps.meta.outputs.update-type == 'version-update:semver-minor')
           && (steps.meta.outputs.dependency-type == 'direct:development'
-          || steps.meta.outputs.package-ecosystem == 'github_actions'
           || steps.meta.outputs.package-ecosystem == 'docker')
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
@@ -183,8 +183,17 @@ jobs:
           BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
         run: |
           mise upgrade --bump
-          mise run repo:pr --branch mise/bump --label deps --auto-merge \
-            "chore(deps): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
+{%- if 'rust' in enabled_blocks %}
+          # The pinned Rust toolchain follows the newest stable release.
+          stable=$(curl --proto '=https' --tlsv1.2 -fsSL https://static.rust-lang.org/dist/channel-rust-stable.toml \
+            | awk '/^\[pkg\.rust\]/ { found = 1; next } found && $1 == "version" { gsub(/"/, "", $3); print $3; exit }')
+          if [ -n "$stable" ]; then
+            sed -i "s/^channel = \".*\"/channel = \"$stable\"/" rust-toolchain.toml
+          fi
+{%- endif %}
+          # No auto-merge: the pins are protected paths (.config/mise/conf.d/), so a person merges.
+          mise run repo:pr --branch mise/bump --label deps \
+            "chore(deps): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/{{ ', and the Rust toolchain in rust-toolchain.toml' if 'rust' in enabled_blocks else '' }}."
 
   template-update:
     name: template / update
@@ -211,3 +220,5 @@ jobs:
           mise run repo:pr --branch copier/update "${labels[@]}" \
             "chore(core): update from markurtz/template" \
             "Weekly \`copier update\` from markurtz/template. Review the diff; resolve any inline conflict markers before merging."
+
+{{ ci.failure_notice(["cleanup-daily", "stale", "mise-bump", "template-update"]) }}

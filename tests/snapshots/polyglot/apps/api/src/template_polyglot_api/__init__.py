@@ -12,7 +12,9 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 from __future__ import annotations
 
 import os
-from datetime import datetime  # template:demo
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from datetime import UTC, datetime  # template:demo
 from typing import Annotated
 
 import fastapi  # template:demo
@@ -24,6 +26,7 @@ from sqlmodel import Session  # template:demo
 
 from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
+from template_polyglot_api import db
 from template_polyglot_api.db import Analysis, get_session  # template:demo
 
 __all__ = ["API_VERSION", "Health", "app", "cors_origins", "create_app"]
@@ -45,7 +48,10 @@ class Health(BaseModel):
 class AnalyzeRequest(BaseModel):
     """A text to analyze."""
 
-    text: Annotated[str, Field(description="The text to analyze.")]
+    # Bounded, so one request cannot hold a worker on an unbounded body.
+    text: Annotated[
+        str, Field(max_length=1_000_000, description="The text to analyze (at most 1 MB).")
+    ]
     top: Annotated[
         int, Field(ge=0, le=1000, description="How many top words to return.")
     ] = 10
@@ -74,11 +80,13 @@ class AnalysisRead(BaseModel):
             lines=row.lines,
             top_words=[(word, count) for word, count in row.top_words],
         )
+        # SQLite drops the zone on the way back; the rows are written in UTC.
+        created = row.created_at
         return cls(
             id=row.id or 0,
             text=row.text,
             top=row.top,
-            created_at=row.created_at,
+            created_at=created if created.tzinfo else created.replace(tzinfo=UTC),
             stats=stats,
         )
 
@@ -109,6 +117,13 @@ def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
+@asynccontextmanager
+async def _lifespan(_api: FastAPI) -> AsyncGenerator[None]:
+    """Close the database pool when the server stops."""
+    yield
+    db.dispose_engine()
+
+
 def create_app() -> FastAPI:
     """
     Build the API application.
@@ -120,6 +135,7 @@ def create_app() -> FastAPI:
         version=API_VERSION,
         description="HTTP API of template-polyglot.",
         generate_unique_id_function=_operation_id,
+        lifespan=_lifespan,
     )
     if origins := cors_origins():
         api.add_middleware(

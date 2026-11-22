@@ -18,3 +18,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
       - run: mise run contract:test-unit
+{%- if 'web' not in enabled_blocks %}
+      # web:build compiles the client when web is on; without it, this job does.
+      - run: mise run contract:build
+{%- endif %}

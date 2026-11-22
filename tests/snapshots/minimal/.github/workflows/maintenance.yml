@@ -39,16 +39,16 @@ jobs:
     steps:
       - id: meta
         uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
-      # Patch and minor updates (an allowlist, so unknown types wait) to dev groups,
-      # actions and Docker digests land when ci-ok passes; runtime dependencies and
-      # every major update wait for the owner. The merge uses GITHUB_TOKEN, so main's
-      # push workflows do not run for it; nightly covers those commits.
+      # Patch and minor updates (an allowlist, so unknown types wait) to dev groups
+      # and Docker digests land when ci-ok passes; runtime dependencies, every major
+      # update and GitHub Actions (they change protected .github/ files, which a
+      # person reviews, AI_POLICY.md) wait for the owner. The merge uses GITHUB_TOKEN,
+      # so main's push workflows do not run for it; nightly covers those commits.
       - name: Turn on auto-merge
         if: >-
           (steps.meta.outputs.update-type == 'version-update:semver-patch'
           || steps.meta.outputs.update-type == 'version-update:semver-minor')
           && (steps.meta.outputs.dependency-type == 'direct:development'
-          || steps.meta.outputs.package-ecosystem == 'github_actions'
           || steps.meta.outputs.package-ecosystem == 'docker')
         env:
           GH_TOKEN: ${{ github.token }}
@@ -157,7 +157,8 @@ jobs:
           BOTS_SLUG: ${{ steps.bots.outputs.app-slug }}
         run: |
           mise upgrade --bump
-          mise run repo:pr --branch mise/bump --label deps --auto-merge \
+          # No auto-merge: the pins are protected paths (.config/mise/conf.d/), so a person merges.
+          mise run repo:pr --branch mise/bump --label deps \
             "chore(deps): bump mise tool pins" "Weekly \`mise upgrade --bump\` of the tool pins in .config/mise/conf.d/."
 
   template-update:
@@ -197,3 +198,26 @@ jobs:
           mise run repo:pr --branch copier/update "${labels[@]}" \
             "chore(core): update from markurtz/template" \
             "Weekly \`copier update\` from markurtz/template. Review the diff; resolve any inline conflict markers before merging."
+
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["cleanup-daily", "stale", "mise-bump", "template-update"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

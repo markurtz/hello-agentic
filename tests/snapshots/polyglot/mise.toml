@@ -35,12 +35,13 @@ run = """
 set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_files:-}"
-mise run --quiet core:format ${usage_check:+--check} "$@"
-mise run --quiet oci:format ${usage_check:+--check} "$@"
-mise run --quiet python:format ${usage_check:+--check} "$@"
-mise run --quiet rust:format ${usage_check:+--check} "$@"
-mise run --quiet node:format ${usage_check:+--check} "$@"
-mise run --quiet desktop:format ${usage_check:+--check} "$@"
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet oci:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet python:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet rust:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet node:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet desktop:format ${usage_check:+--check} ${1+--} "$@"
 """
 
 [tasks."lint"]
@@ -53,7 +54,7 @@ depends = ["python:types", "contract:types", "web:types"]
 
 [tasks."security"]
 description = "Secret, dependency, config and license scans"
-depends = ["core:security", "oci:security", "rust:security"]
+depends = ["core:security", "oci:security", "rust:security", "desktop:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
@@ -145,9 +146,17 @@ fi
 description = "Format the compose files with dclint (--check only reports)"
 usage = '''
 flag "--check" help="Only report files that would change"
-arg "[files]..." help="Ignored: the compose files are always formatted together" var=#true
+arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
 '''
 run = """
+eval "set -- ${usage_files:-}"
+if [ "$#" -gt 0 ]; then
+  compose=0
+  for file in "$@"; do
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml) compose=1 ;; esac
+  done
+  [ "$compose" = 1 ] || exit 0
+fi
 if [ "${usage_check:-false}" = "true" ]; then
   dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
 else
@@ -157,9 +166,11 @@ fi
 
 [tasks."oci:build"]
 description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
-# The image installs the wheel python:build checked, over the locked dependencies.
-depends = ["python:build"]
+# The image installs the wheel python:build checked, over the locked dependencies,
+# and this machine's compiled core from python-ext:build.
+depends = ["python:build", "python-ext:build"]
 run = """
+#!/usr/bin/env bash
 set -e
 if [ "${OCI_BUILD:-}" = "skip" ]; then
   echo "-- oci: build skipped (OCI_BUILD=skip)"
@@ -180,8 +191,19 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   esac
 fi
 platforms=${OCI_PLATFORMS:-}
-docker buildx build ${platforms:+--platform "$platforms"} \\
-  --sbom=true --provenance=mode=max --load \\
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info --format '{{json .DriverStatus}}' 2>/dev/null | grep -q snapshotter; then
+  echo "-- oci: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- oci: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
   --tag "${OCI_IMAGE:-template-polyglot:local}" .
 """
 
@@ -219,6 +241,8 @@ trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$i
 # CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
 description = "Install the Python environment from uv.lock (all extras and dependency groups, every workspace member)"
+# uv sync compiles the binding; in a parallel `mise run setup` it waits for the toolchain.
+wait_for = ["rust:setup"]
 run = "uv sync --locked --all-extras --all-packages"
 
 [tasks."python:types"]
@@ -358,6 +382,7 @@ run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host $
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
 depends = ["python:build"]
 run = """
+#!/usr/bin/env bash
 set -e
 # release:build skips it: the API ships as an image only, built by the ghcr job.
 if [ "${API_BUILD:-}" = "skip" ]; then
@@ -384,8 +409,19 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   esac
 fi
 platforms=${OCI_PLATFORMS:-}
-docker buildx build ${platforms:+--platform "$platforms"} \\
-  --sbom=true --provenance=mode=max --load \\
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info --format '{{json .DriverStatus}}' 2>/dev/null | grep -q snapshotter; then
+  echo "-- api: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- api: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
   --file apps/api/Dockerfile --tag "${API_IMAGE:-template-polyglot-api:local}" .
 """
 
@@ -408,7 +444,7 @@ done
 curl --silent --fail --show-error "http://127.0.0.1:$port/health"
 echo
 served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
-uv run --all-packages --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+uv run --no-project --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
 """
 
 # ------------------------------------------------------------------ rust
@@ -431,9 +467,21 @@ if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quie
 description = "Format the Rust code with rustfmt (--check only reports)"
 usage = '''
 flag "--check" help="Only report files that would change"
-arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
+arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
 '''
-run = 'cargo fmt --all ${usage_check:+-- --check}'
+run = """
+set -e
+eval "set -- ${usage_files:-}"
+# Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+cargo fmt --all ${usage_check:+-- --check}
+"""
 
 [tasks."rust:lint"]
 description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
@@ -470,6 +518,9 @@ set -e
 mkdir -p coverage
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
+# The total line coverage as {"total": <percent>}, for the PR report comment.
+cargo llvm-cov report --json --summary-only --output-path coverage/rust-llvm.json
+uv run --no-project --quiet python -c 'import json; totals = json.load(open("coverage/rust-llvm.json"))["data"][0]["totals"]["lines"]; open("coverage/rust.json", "w").write(json.dumps({"total": totals["percent"]}) + "\\n")'
 """
 
 [tasks."rust:fuzz"]
@@ -662,6 +713,11 @@ if ! docker info >/dev/null 2>&1; then
   exit 0
 fi
 if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then
+  # CI runs this only with credentials, so a failed pull there is a failure.
+  if [ "${CI:-}" = "true" ]; then
+    echo "db: cannot pull $image" >&2
+    exit 1
+  fi
   echo "-- db: e2e skipped (cannot pull $image; for dhi.io run docker login dhi.io)"
   exit 0
 fi
@@ -716,7 +772,12 @@ set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
 # WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
 pnpm exec next build
-pnpm exec size-limit
+# A site with no JavaScript (an Astro site after template:strip) has nothing to budget.
+if [ -n "$(find out -name '*.js' -print -quit)" ]; then
+  pnpm exec size-limit
+else
+  echo "-- web: no JavaScript in out/, size budget skipped"
+fi
 """
 
 [tasks."web:test-e2e"]
@@ -786,9 +847,20 @@ run = "pnpm exec tauri dev"
 description = "Format the desktop crate with rustfmt (--check only reports)"
 usage = '''
 flag "--check" help="Report unformatted files instead of rewriting them"
-arg "[files]..." help="Ignored: rustfmt formats the whole app crate" var=#true
+arg "[files]..." help="Run only when one is a .rs file of the app; rustfmt formats the whole app crate" var=#true
 '''
-run = 'cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}'
+run = """
+set -e
+eval "set -- ${usage_files:-}"
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    case "$file" in apps/desktop/*.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}
+"""
 
 [tasks."desktop:lint"]
 description = "Lint the desktop crate with clippy (pedantic, warnings fail)"
@@ -798,7 +870,7 @@ run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source .mise/tasks/desktop/_cargo.sh
-cargo clippy "${cargo_args[@]}" --all-targets -- -D warnings
+cargo clippy ${cargo_args[@]+"${cargo_args[@]}"} --all-targets -- -D warnings
 """
 
 [tasks."desktop:test-unit"]
@@ -808,7 +880,7 @@ run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source .mise/tasks/desktop/_cargo.sh
-cargo test "${cargo_args[@]}"
+cargo test ${cargo_args[@]+"${cargo_args[@]}"}
 """
 
 [tasks."desktop:web"]
@@ -821,6 +893,20 @@ depends = ["contract:build"]
 # build only after the type check is done.
 wait_for = ["web:types"]
 run = "if [ ! -f apps/web/out/index.html ]; then mise run --quiet --skip-deps web:build; fi"
+
+[tasks."desktop:security"]
+description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+# src-tauri is its own workspace, so rust:security never sees its dependencies; the
+# root deny.toml applies to both.
+run = """
+set -e
+manifest=apps/desktop/src-tauri/Cargo.toml
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --manifest-path "$manifest" --all-features check bans licenses sources
+else
+  cargo deny --manifest-path "$manifest" --all-features check
+fi
+"""
 
 [tasks."desktop:build"]
 description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"
@@ -838,7 +924,7 @@ if [ "${DESKTOP_BUILD:-}" = "skip" ]; then
 fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
-pnpm exec tauri build "${args[@]}"
+pnpm exec tauri build ${args[@]+"${args[@]}"}
 """
 
 # ------------------------------------------------------------------ docs
@@ -914,10 +1000,16 @@ description = "Run every notebook top to bottom, headless; a cell that raises fa
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-for notebook in notebooks/*.py; do
+# Every notebook, nested ones too; an empty folder is not an error.
+found=0
+while IFS= read -r notebook; do
+  found=1
   echo "-- notebooks: $notebook"
   uv run --quiet python "$notebook"
-done
+done < <(find notebooks -name '*.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+if [ "$found" = 0 ]; then
+  echo "-- notebooks: no notebooks in notebooks/"
+fi
 """
 
 # ------------------------------------------------------------------ python-ext
@@ -929,13 +1021,18 @@ usage = 'flag "--check" help="Fail if the committed stubs differ instead of writ
 run = """
 set -e
 stubs=crates/python-ext/python/template_polyglot_core/_native/__init__.pyi
-before=$(cat "$stubs" 2>/dev/null || true)
+if [ -n "${usage_check:-}" ]; then
+  # --check puts the committed stub back on every exit, so a failed or stopped
+  # run never leaves a changed file behind.
+  saved=$(mktemp)
+  cp "$stubs" "$saved"
+  trap 'cp "$saved" "$stubs"; rm -f "$saved"' EXIT
+fi
 cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
 # ruff format owns the layout, so a fresh stub matches the committed one.
 uv run --quiet ruff format --quiet "$stubs"
-if [ -n "${usage_check:-}" ] && [ "$before" != "$(cat "$stubs")" ]; then
+if [ -n "${usage_check:-}" ] && ! cmp -s "$saved" "$stubs"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
-  printf '%s\\n' "$before" > "$stubs"
   exit 1
 fi
 """
@@ -963,8 +1060,9 @@ maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
 twine check --strict dist/template_polyglot_core-*
 check-wheel-contents dist/template_polyglot_core-*.whl
 abi3audit --strict --summary dist/template_polyglot_core-*.whl
+# Import only: the demo functions are gone after template:strip.
 uv run --quiet --isolated --no-project --with dist/template_polyglot_core-*.whl \\
-  python -c "import template_polyglot_core as core; print(core.analyze('a b a', 1))"
+  python -c "import template_polyglot_core"
 """
 
 # ------------------------------------------------------------------ wasm
@@ -1000,6 +1098,10 @@ if [ -n "${CHROMEDRIVER:-}" ]; then
   (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" --mode no-install -- --locked)
 elif command -v chromedriver >/dev/null 2>&1; then
   (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --mode no-install -- --locked)
+elif [ "${CI:-}" = "true" ]; then
+  # GitHub's runners ship chromedriver: without it CI would pass with no browser tests.
+  echo "wasm: no chromedriver on this CI runner (set CHROMEDRIVER)" >&2
+  exit 1
 else
   echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
 fi
@@ -1032,8 +1134,6 @@ description = "Build the npm package into dist/ (npm pack) within the size budge
 run = """
 set -eu
 mise run --quiet wasm:pkg
-# npm pack takes license files only from the package folder (ignored by git).
-cp LICENSE NOTICE crates/wasm/
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 """

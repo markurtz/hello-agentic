@@ -20,6 +20,9 @@ verbs = {{ m.verbs | toml_value }}
 paths = {{ (m.root.paths if rooted else m.paths) | toml_value }}
 owners = {{ m.owners | replace('{owner}', maintainer | default(owner)) | toml_value }}
 ignore = {{ (m.root.ignore if rooted else m.ignore) | toml_value }}
+{%- if m.watch %}
+watch = {{ m.watch | toml_value }}
+{%- endif %}
 {%- if m.system %}
 system = {{ m.system | toml_value }}
 {%- endif %}

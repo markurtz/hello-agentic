@@ -21,6 +21,10 @@ jobs:
   report:
     name: pr / report
     if: github.event.workflow_run.event == 'pull_request'
+    # One report at a time per PR branch; a newer run's report replaces an older one.
+    concurrency:
+      group: pr-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -49,6 +53,7 @@ jobs:
           PR_NUMBER: ${{ steps.meta.outputs.number }}
           SAME_REPO: ${{ steps.meta.outputs.same-repo }}
           HAS_SITE: ${{ steps.meta.outputs.has-site }}
+          HAS_APP: ${{ steps.meta.outputs.has-app }}
           PROTECTED: ${{ steps.meta.outputs.protected }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
@@ -62,7 +67,8 @@ jobs:
             if (protectedPaths.length) {
               await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ["needs-human"] });
               lines.push("", "**Protected paths** (need the owner's review):", "");
-              for (const path of protectedPaths) lines.push(`- \`${path.replace(/`/g, "")}\``);
+              // File names are PR input: drop backticks and line breaks so one name stays one item.
+              for (const path of protectedPaths) lines.push(`- \`${String(path).replace(/[`\r\n]/g, "")}\``);
             }
             const body = lines.join("\n");
             const comments = await github.paginate(github.rest.issues.listComments, { ...context.repo, issue_number, per_page: 100 });

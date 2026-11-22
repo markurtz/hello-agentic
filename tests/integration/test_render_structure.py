@@ -603,6 +603,17 @@ class TestWorkflows:
         assert (workflows / "previews.yml").is_file() == (docs and answers["pages"])
 
     @pytest.mark.sanity
+    def test_agent_job_sources(self, rendered: Path) -> None:
+        """Each agent job source parses, with a trigger, a prompt and a source note."""
+        for source in (rendered / ".github/workflows").glob("agent-*.md"):
+            _, front, prompt = source.read_text(encoding="utf-8").split("---", 2)
+            data = yaml.safe_load(front)
+            assert data.get(True) or data.get("on"), source.name
+            assert "permissions" in data, source.name
+            assert prompt.strip(), source.name
+            assert f"Source of {source.stem}.lock.yml" in front, source.name
+
+    @pytest.mark.sanity
     def test_least_privilege_and_timeouts(self, rendered: Path) -> None:
         """Every file starts with no permissions; every runner job has a timeout."""
         for name, workflow in self._jobs(rendered).items():
@@ -685,13 +696,13 @@ class TestOciBlock:
 
     @pytest.mark.sanity
     def test_bases_are_hardened_images(self, oci: Path) -> None:
-        """Every base image comes from dhi.io, and the runtime stage runs as nonroot."""
+        """Every base image comes from dhi.io; the runtime runs as nonroot (65532)."""
         text = (oci / "Dockerfile").read_text(encoding="utf-8")
         bases = re.findall(r"^FROM (\S+)", text, re.MULTILINE)
         assert bases
         assert all(base.startswith("dhi.io/") for base in bases)
         runtime = text.split(" AS runtime", 1)[1]
-        assert "USER nonroot" in runtime
+        assert "USER 65532:65532" in runtime
 
     @pytest.mark.regression
     def test_uv_image_matches_the_uv_pin(self, oci: Path) -> None:
@@ -801,13 +812,13 @@ class TestRustBlock:
 
     @pytest.mark.sanity
     def test_msrv_is_the_shared_pin(self, rust: Path) -> None:
-        """rust-version is the generator's MSRV pin, and the toolchain is stable."""
+        """rust-version is the MSRV pin; the toolchain is the pinned stable release."""
         workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
         assert workspace["workspace"]["package"]["rust-version"] == versions.RUST_MSRV
         toolchain = tomllib.loads(
             (rust / "rust-toolchain.toml").read_text(encoding="utf-8")
         )["toolchain"]
-        assert toolchain["channel"] == "stable"
+        assert toolchain["channel"] == versions.RUST_STABLE
         assert {"rustfmt", "clippy", "llvm-tools-preview"} <= set(
             toolchain["components"]
         )
@@ -1176,13 +1187,12 @@ class TestWasmBlock:
 
     @pytest.mark.regression
     def test_build_output_is_ignored(self, wasm: Path) -> None:
-        """repo:gen ignores pkg/, the copied license files and node_modules/."""
+        """repo:gen ignores pkg/ and node_modules/; the license copies are committed."""
         blocks = tomllib.loads(
             (wasm / ".config/blocks.toml").read_text(encoding="utf-8")
         )
-        assert {"/crates/wasm/pkg/", "/crates/wasm/LICENSE"} <= set(
-            blocks["wasm"]["ignore"]
-        )
+        assert "/crates/wasm/pkg/" in blocks["wasm"]["ignore"]
+        assert "/crates/wasm/LICENSE" not in blocks["wasm"]["ignore"]
         assert "node_modules/" in blocks["node"]["ignore"]
 
     @pytest.mark.regression
@@ -1367,6 +1377,50 @@ class TestShellPortability:
                     offenders.append(
                         f"{path.relative_to(rendered)}:{number}: {line.strip()}"
                     )
+        assert not offenders, "\n".join(offenders)
+
+    BASHISM = re.compile(r"\b\w+\+?=\(|\[\[ |<\(|pipefail|\$\{\w+\[@\]")
+
+    @staticmethod
+    def _inline_tasks(rendered: Path) -> dict[str, str]:
+        files = [
+            rendered / "mise.toml",
+            *(rendered / ".config/mise/conf.d").glob("*.toml"),
+        ]
+        scripts = {}
+        for path in files:
+            if not path.is_file():
+                continue
+            for name, task in (
+                tomllib.loads(path.read_text(encoding="utf-8")).get("tasks", {}).items()
+            ):
+                run = task.get("run", "") if isinstance(task, dict) else ""
+                scripts[f"{path.name}:{name}"] = (
+                    "\n".join(run) if isinstance(run, list) else run
+                )
+        return scripts
+
+    @pytest.mark.sanity
+    def test_inline_bash_tasks_say_so(self, rendered: Path) -> None:
+        """mise runs inline tasks with sh: Bash syntax needs a bash shebang."""
+        offenders = [
+            name
+            for name, script in self._inline_tasks(rendered).items()
+            if self.BASHISM.search(script)
+            and not script.startswith("#!/usr/bin/env bash")
+        ]
+        assert not offenders, offenders
+
+    @pytest.mark.sanity
+    def test_inline_bash_tasks_are_bash32(self, rendered: Path) -> None:
+        """Inline Bash tasks avoid Bash 4 constructs too."""
+        offenders = [
+            f"{name}: {line.strip()}"
+            for name, script in self._inline_tasks(rendered).items()
+            if script.startswith("#!/usr/bin/env bash")
+            for line in script.splitlines()
+            if not line.lstrip().startswith("#") and self.BASH4_ONLY.search(line)
+        ]
         assert not offenders, "\n".join(offenders)
 
 

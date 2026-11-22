@@ -12,7 +12,7 @@ uses = ["web"]
 # src-tauri is its own Cargo workspace with its own lockfile, so the rust jobs never
 # need the system webview libraries.
 ecosystems = ["cargo@src-tauri"]
-verbs = ["format", "lint", "test-unit", "build"]
+verbs = ["format", "lint", "test-unit", "security", "build"]
 # The Linux webview libraries Tauri links against.
 system = [
   "libwebkit2gtk-4.1-dev",

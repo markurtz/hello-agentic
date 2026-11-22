@@ -29,7 +29,18 @@ The `primary` question picks the package at the root:
 | rust | the core crate: the root `Cargo.toml` is both the workspace and the package, named `<slug>` | the CLI crate becomes `<slug>-cli` (its binary keeps `<slug>`) | docs, rust, cli, wasm, web, desktop |
 | web | the web app: its `package.json` is also the pnpm workspace root, and its tests stay in `tests/` and `e2e/` | `crates/core` keeps its place | docs, web, rust, cli, wasm, desktop |
 
-The Python package and the blocks built on it (python-ext, api, db, contract, notebooks and oci) need the Python root in this release. `template:adopt` picks the primary from what the repo's root holds; for a Rust root it leaves a binary in `src/main.rs` for review, since the root crate becomes the library and the command line lives in `crates/cli`.
+The Python package and the blocks built on it (python-ext, api, db, contract, notebooks and oci) need the Python root in this release.
+
+Pick by what the repo must ship, not by which language holds the most code:
+
+| You are building | Primary | Why |
+| :-- | :-- | :-- |
+| A Python library or CLI, with or without a Rust core for speed | python | python-ext, notebooks and oci all build on the Python package |
+| A web app with an HTTP API and a database (for example Next.js, FastAPI and Postgres) | python | api, db and contract need the Python root; the web app sits in `apps/web` |
+| A Rust library or CLI published to crates.io, with optional wasm and a web or desktop front end | rust | the root crate is what users install, and no Python is needed |
+| A web app first, with Rust crates (wasm) beside it and no Python | web | the root `package.json` is the app and the pnpm workspace |
+
+When in doubt, take python: it offers every block. A container image (oci) for a Rust or web root is not offered yet. `template:adopt` picks the primary from what the repo's root holds; for a Rust root it leaves a binary in `src/main.rs` for review, since the root crate becomes the library and the command line lives in `crates/cli`.
 
 `mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `docs/reference/packages.md`.
 
@@ -37,7 +48,7 @@ The Python package and the blocks built on it (python-ext, api, db, contract, no
 
 | Language | Installed by | Pinned in |
 | :-- | :-- | :-- |
-| Rust | rustup, from `rust-toolchain.toml` (stable, with the wasm target when wasm is on) | `rust-toolchain.toml`; cargo subcommands in `.config/mise/conf.d/rust.toml` |
+| Rust | rustup, from `rust-toolchain.toml` (an exact stable release the weekly bump moves, with the wasm target when wasm is on) | `rust-toolchain.toml`; cargo subcommands in `.config/mise/conf.d/rust.toml` |
 | Node and pnpm | mise | `.config/mise/conf.d/node.toml`; packages in the pnpm catalog, each at least 7 days old |
 | wasm-pack, wasm-bindgen, binaryen | mise | `.config/mise/conf.d/wasm.toml`; the wasm-bindgen CLI must equal the crate's exact pin (`wasm:lint` checks) |
 

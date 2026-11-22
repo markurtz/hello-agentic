@@ -81,6 +81,7 @@ class Call:
     skip: Annotated[bool, "True when the call cannot run yet (see note)."] = False
     status_only: Annotated[bool, "--check compares the GET status (204 on, 404 off), not a body."] = False
     extra: Annotated[list[Call], "Follow-up calls that depend on this one."] = field(default_factory=list)
+    exact: Annotated[list[str], "Top-level keys whose lists --check compares both ways (extras are drift)."] = field(default_factory=list)
 
 
 class Gh:
@@ -124,8 +125,16 @@ class Gh:
             return status, body
 
     def get(self, endpoint: str) -> Any:
-        """GET a resource, or None when it does not exist."""
+        """
+        GET a resource, or None when it does not exist.
+
+        :raises SystemExit: On 401 or 403, which means the token cannot read it;
+            treating that as "missing" would plan wrong creates.
+        """
         status, body = self.api("GET", endpoint)
+        if status in (401, 403):
+            message = body.get("message", body) if isinstance(body, dict) else body
+            raise SystemExit(f"repo:apply: GET /{endpoint} was refused ({status}: {message}); the token needs admin rights on the repo")
         return body if status < 300 else None
 
     def pages(self, endpoint: str) -> list[Any]:
@@ -186,7 +195,7 @@ def main() -> int:
     repo = settings["repo"]
     gh = Gh(offline=dry_run)
     calls = plan(settings, gh)
-    needed = required_secrets()
+    needed = [entry for entry in required_secrets() if not entry[1] or entry[1] in settings.get("environments", {})]
     if dry_run:
         return print_plan(repo, calls, needed)
     if check:
@@ -217,8 +226,12 @@ def plan(settings: dict[str, Any], gh: Gh) -> list[Call]:
 
     general = dict(settings.get("repository", {}))
     security = {key: {"status": value} for key, value in general.pop("security_and_analysis", {}).items()}
-    payload = {**general, **({"security_and_analysis": security} if security else {})}
-    calls.append(Call("general", "PATCH", base, payload, read=base, want=payload))
+    calls.append(Call("general", "PATCH", base, general, read=base, want=general))
+    # Separate calls: a feature the plan lacks (secret scanning on a private repo
+    # without GitHub Advanced Security) fails alone, not with the general settings.
+    for key, value in security.items():
+        body = {"security_and_analysis": {key: value}}
+        calls.append(Call("security", "PATCH", base, body, read=base, want=body))
 
     for key, on in settings.get("security", {}).items():
         endpoint = f"{base}/{key.replace('_', '-')}"
@@ -247,7 +260,9 @@ def plan(settings: dict[str, Any], gh: Gh) -> list[Call]:
         calls.append(environment_call(base, name, env, gh))
 
     bots = settings.get("bots", {}).get("app_slug", "")
-    existing = {} if gh.offline else {item["name"]: item["id"] for item in gh.pages(f"{base}/rulesets")}
+    # Only this repo's own rulesets: an organization ruleset with the same name is
+    # not ours to update (and a PUT to its id here fails).
+    existing = {} if gh.offline else {item["name"]: item["id"] for item in gh.pages(f"{base}/rulesets?includes_parents=false") if item.get("source_type", "Repository") == "Repository"}
     for name, spec in settings.get("rulesets", {}).items():
         calls.append(ruleset_call(base, name, spec, bots, existing.get(name), gh))
 
@@ -298,16 +313,20 @@ def environment_call(base: str, name: str, env: dict[str, Any], gh: Gh) -> Call:
     call = Call("environments", "PUT", endpoint, payload, read=endpoint, want=want)
     if skipped:
         call.note = f"not reviewers (organizations or unknown; name a team as org/team): {', '.join(skipped)}"
-    existing = set()
+    existing: dict[tuple[str, str], int] = {}
     if not gh.offline and gh.get(endpoint):
-        existing = {(item["type"], item["name"]) for item in gh.pages(f"{endpoint}/deployment-branch-policies")}
+        existing = {(item.get("type", "branch"), item["name"]): item["id"] for item in gh.pages(f"{endpoint}/deployment-branch-policies")}
+    policy = f"{endpoint}/deployment-branch-policies"
     for kind, pattern in rules:
-        policy = f"{endpoint}/deployment-branch-policies"
         rule = Call("environments", "POST", policy, {"name": pattern, "type": kind}, read=None)
         if (kind, pattern) in existing:
             rule.skip = True
             rule.note = "already set"
         call.extra.append(rule)
+    # A rule set by hand and not in the file widens who may deploy: remove it.
+    for (kind, pattern), policy_id in existing.items():
+        if (kind, pattern) not in rules:
+            call.extra.append(Call("environments", "DELETE", f"{policy}/{policy_id}", read=None, note=f"extra {kind} rule {pattern}"))
     if reviewers:
         call.extra.append(
             Call("environments", "GET", endpoint, read=endpoint, want={"reviewers": env.get("reviewers", [])}, skip=True, note="reviewers checked")
@@ -330,7 +349,11 @@ def ruleset_call(base: str, name: str, spec: dict[str, Any], bots: str, ruleset_
         if actor == "admin":
             bypass.append({"actor_id": ADMIN_ROLE_ID, "actor_type": "RepositoryRole", "bypass_mode": "always"})
         elif actor == "bots" and bots:
-            bypass.append({"actor_id": gh.app_id(bots), "actor_type": "Integration", "bypass_mode": "always"})
+            app = gh.app_id(bots)
+            if app is None:
+                note = f"app {bots} was not found, so it cannot bypass this ruleset (check [bots] app_slug)"
+            else:
+                bypass.append({"actor_id": app, "actor_type": "Integration", "bypass_mode": "always"})
         elif actor == "bots":
             note = "[bots] app_slug is empty, so no app may bypass this ruleset yet"
     payload = {
@@ -346,7 +369,7 @@ def ruleset_call(base: str, name: str, spec: dict[str, Any], bots: str, ruleset_
     if ruleset_id is None:
         return Call("rulesets", "POST", f"{base}/rulesets", payload, read=None, want=None, note=note or "new ruleset")
     endpoint = f"{base}/rulesets/{ruleset_id}"
-    return Call("rulesets", "PUT", endpoint, payload, read=endpoint, want=payload, note=note)
+    return Call("rulesets", "PUT", endpoint, payload, read=endpoint, want=payload, note=note, exact=["bypass_actors", "rules"])
 
 
 def required_secrets() -> list[tuple[str, str, str]]:
@@ -376,7 +399,7 @@ def missing_secrets(gh: Gh, repo: str, needed: list[tuple[str, str, str]]) -> li
     missing = []
     for kind, environment, name in needed:
         scope = f"repos/{repo}/environments/{environment}" if environment else f"repos/{repo}/actions"
-        names = {item["name"] for item in gh.pages(f"{scope}/{kind}s")}
+        names = {item["name"] for item in gh.pages(f"{scope}/{kind}s")}  # 403 stops in Gh.get
         if name not in names:
             where = f"the {environment} environment" if environment else "the repository"
             missing.append(f"{kind} {name} is not set in {where} (see SECRETS.md)")
@@ -435,6 +458,8 @@ def check_calls(gh: Gh, calls: list[Call]) -> list[str]:
         if call.read is None:
             if call.method == "POST" and not call.skip:
                 problems.append(f"{call.area}: {call.payload.get('name', call.endpoint) if isinstance(call.payload, dict) else call.endpoint} is missing")
+            elif call.method == "DELETE":
+                problems.append(f"{call.area}: /{call.endpoint} is not in the file ({call.note})")
             continue
         status, body = gh.api("GET", call.read)
         if call.status_only:
@@ -460,6 +485,10 @@ def check_calls(gh: Gh, calls: list[Call]) -> list[str]:
                 problems.append(f"{call.area}: /{call.read} reviewers are {have}, want {sorted(want['reviewers'])}")
             continue
         problems += [f"{call.area}: /{call.read} {line}" for line in diff(want, body)]
+        for key in call.exact:
+            have = body.get(key) if isinstance(body, dict) else None
+            extra = [item for item in have or [] if not any(not diff(wanted, item) for wanted in want.get(key, []))]
+            problems += [f"{call.area}: /{call.read} {key}: extra {json.dumps(item, sort_keys=True)}" for item in extra]
     return problems
 
 

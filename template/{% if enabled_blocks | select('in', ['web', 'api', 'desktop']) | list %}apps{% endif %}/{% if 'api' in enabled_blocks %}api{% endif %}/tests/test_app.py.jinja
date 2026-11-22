@@ -9,9 +9,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 from __future__ import annotations
 
 import json
-{% if 'db' in enabled_blocks -%}
 from collections.abc import Iterator
-{% endif -%}
 from pathlib import Path
 
 import pytest
@@ -46,13 +44,16 @@ def client() -> Iterator[TestClient]:
             yield db
 
     app.dependency_overrides[get_session] = session
-    yield TestClient(app)
+    # The with block runs the app's lifespan, as a server would.
+    with TestClient(app) as test_client:
+        yield test_client
     app.dependency_overrides.clear()
 {%- else -%}
 @pytest.fixture
-def client() -> TestClient:
-    """A client that calls the app in process."""
-    return TestClient(app)
+def client() -> Iterator[TestClient]:
+    """A client that calls the app in process, lifespan included."""
+    with TestClient(app) as test_client:
+        yield test_client
 {%- endif %}
 
 

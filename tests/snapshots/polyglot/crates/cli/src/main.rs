@@ -17,7 +17,7 @@ use tracing_subscriber::EnvFilter;
 /// Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site
 #[derive(Debug, Parser)]
 // The command name is the crate name, template-polyglot.
-#[command(version, about, arg_required_else_help = true)]
+#[command(name = "template-polyglot", version, about, arg_required_else_help = true)]
 struct Cli {
     /// Log level for messages on stderr (overridden by `RUST_LOG`).
     #[arg(long, global = true, default_value = "warn")]

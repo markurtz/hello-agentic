@@ -261,14 +261,15 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 [tool.ty.src]
-include = ["src", "tests"]
+include = ["src", "tests", "conftest.py", "examples", "docs/.gen"]
 
 [tool.ty.environment]
 python-version = "3.11"
 
 [tool.mypy]
 python_version = "3.11"
-files = ["src", "tests"]
+# mypy stops on a missing path, and template:strip removes examples/.
+files = ["src", "tests", "conftest.py", "docs/.gen"]
 strict = true
 
 
