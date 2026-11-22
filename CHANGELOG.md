@@ -15,9 +15,11 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - The `examples/python` answers for template-python.
 - The text-stats demo in the python size: a `stats` command over a file or URL (httpx, mocked with respx in tests), a frozen pydantic result model, pydantic-settings `Settings` with an env prefix and optional OpenTelemetry logging, unit, integration and end-to-end tests (with hypothesis profiles when `fuzzing` is on), `examples/text-stats/` run by the e2e tier, and a Sybil-tested README sample.
 - `template:strip` task that removes the demo: files marked `template:demo-file:`, regions between `>>> template:demo` and `<<< template:demo`, and lines ending in a `template:demo` comment. It is idempotent and the e2e tier proves `check` passes after it.
+- Python build and release: `python:build` (uv build, twine, check-wheel-contents and pydistcheck, then the wheel's CLI in a clean environment), the `build` CI stage uploading the wheel that the e2e stage tests (`PYTHON_WHEEL`), `release:notices` writing the runtime dependencies' licenses with pip-licenses, `release:build` running every package build and checking the wheel carries the tag's version, and a `pypi` release job with trusted publishing in a `pypi` environment. The new `pypi_repository` question picks PyPI or TestPyPI; the python showcase uses TestPyPI.
 
 ### Fixed
 
+- The wheel no longer ships the license text twice, and sdist include patterns are anchored at the root.
 - The typos config ignores the `-g<sha>` suffix of `git describe` versions in managed headers.
 - `python:setup` installs every extra, so type checks see optional imports such as OpenTelemetry.
 

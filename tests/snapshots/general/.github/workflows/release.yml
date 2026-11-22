@@ -2,8 +2,8 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template SNAPSHOT — local edits are kept by copier update but may conflict
 # Release (A2.8): verify, build, one owner approval in the `release` environment,
-# then a draft GitHub release with assets and attestations, published at the end
-# (works with immutable releases), and the versioned docs.
+# then the package registries, a draft GitHub release with assets and attestations,
+# published at the end (works with immutable releases), and the versioned docs.
 name: release
 
 on:
@@ -80,7 +80,7 @@ jobs:
 
   finish:
     name: release / finish
-    needs: [approve]
+    needs: ["approve"]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     environment: pages

@@ -1,0 +1,24 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  python-build:
+    name: python / build
+    if: {{ ci.when("python") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+      - run: mise run python:build
+      # The e2e stage tests this wheel instead of an editable install (A1.11).
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: python-dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error

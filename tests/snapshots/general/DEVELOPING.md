@@ -173,3 +173,7 @@ If this repository was created with GitHub's **Use this template**, run `mise ru
 ## Continuous Integration
 
 The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine. Its `ci-ok` job is the only required check and passes when every other job passes.
+
+## Releasing
+
+Add a `## [X.Y.Z]` section to `CHANGELOG.md`, then push the tag `vX.Y.Z` (or run the release workflow by hand). `.github/workflows/release.yml` checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.

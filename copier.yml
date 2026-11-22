@@ -220,6 +220,15 @@ registries:
   default: "[]"
   when: "{{ size != 'general' or 'oci' in blocks }}"
 
+pypi_repository:
+  type: str
+  help: Package index for PyPI releases (showcases use TestPyPI)
+  choices:
+    PyPI: pypi
+    TestPyPI: testpypi
+  default: pypi
+  when: "{{ 'pypi' in registries }}"
+
 desktop_signing:
   type: bool
   help: Sign desktop bundles when secrets exist

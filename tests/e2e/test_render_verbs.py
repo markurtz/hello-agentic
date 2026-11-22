@@ -30,6 +30,27 @@ def _output(result: subprocess.CompletedProcess[str]) -> str:
     return f"{result.stdout}\n{result.stderr}"
 
 
+def _scratch_copy(project: Path, tmp_path: Path, mise: str) -> tuple[Path, Runner]:
+    """Copy a render into a fresh git repo, for tests that change it."""
+    repo = tmp_path / project.name
+    shutil.copytree(project, repo, symlinks=True, ignore=GENERATOR_IGNORED)
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
+    subprocess.run([mise, "trust", "--quiet", "."], cwd=repo, check=True)
+
+    def run(*args: str, **env: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            [mise, "run", "--quiet", *args],
+            cwd=repo,
+            env={**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", **env},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    return repo, run
+
+
 class TestCoreVerbs:
     """A fresh render is clean under its own core verbs."""
 
@@ -294,7 +315,13 @@ class TestPythonVerbs:
     @pytest.mark.smoke
     @pytest.mark.parametrize(
         "verb",
-        ["python:test-int", "python:test-e2e", "python:test-docs", "python:cov"],
+        [
+            "python:test-int",
+            "python:test-e2e",
+            "python:test-docs",
+            "python:cov",
+            "python:build",
+        ],
     )
     def test_verb(self, project: Path, run: Runner, verb: str) -> None:
         """Each Python test verb passes on the rendered package."""
@@ -332,6 +359,33 @@ class TestPythonVerbs:
         assert "S602" in _output(result)
 
 
+class TestPythonRelease:
+    """A tagged python render builds release assets and its e2e tier tests the wheel."""
+
+    @pytest.mark.sanity
+    def test_release_build(self, project: Path, tmp_path: Path, mise: str) -> None:
+        """release:build stamps the tag's version; test-e2e passes on that wheel."""
+        if not (project / "pyproject.toml").is_file():
+            pytest.skip("python block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
+        subprocess.run(
+            [*git, "commit", "-qm", "init", "--no-verify"], cwd=repo, check=True
+        )
+        subprocess.run(["git", "tag", "v0.1.0"], cwd=repo, check=True)
+        result = run("release:build", "v0.1.0")
+        assert result.returncode == 0, _output(result)
+        names = sorted(path.name for path in (repo / "dist").iterdir())
+        wheels = [name for name in names if name.endswith("-0.1.0-py3-none-any.whl")]
+        assert len(wheels) == 1, names
+        assert "THIRD_PARTY_LICENSES.txt" in names
+        assert "SHA256SUMS" in names
+        notices = (repo / "dist/THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
+        assert "httpx" in notices
+        result = run("python:test-e2e", PYTHON_WHEEL=str(repo / "dist" / wheels[0]))
+        assert result.returncode == 0, _output(result)
+
+
 class TestTemplateStrip:
     """template:strip leaves a repo whose checks still pass."""
 
@@ -340,22 +394,7 @@ class TestTemplateStrip:
         """Demo files go, marked lines go, and check and the test tiers pass."""
         if not (project / ".mise/tasks/template/strip").is_file():
             pytest.skip("this size ships no demo code")
-        repo = tmp_path / project.name
-        shutil.copytree(project, repo, symlinks=True, ignore=GENERATOR_IGNORED)
-        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
-        subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-
-        def run(*args: str) -> subprocess.CompletedProcess[str]:
-            return subprocess.run(
-                [mise, "run", "--quiet", *args],
-                cwd=repo,
-                env={**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"},
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-
-        subprocess.run([mise, "trust", "--quiet", "."], cwd=repo, check=True)
+        repo, run = _scratch_copy(project, tmp_path, mise)
         result = run("template:strip")
         assert result.returncode == 0, _output(result)
         assert not list(repo.glob("src/*/stats.py"))

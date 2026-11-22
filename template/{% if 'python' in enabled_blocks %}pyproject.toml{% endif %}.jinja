@@ -29,7 +29,8 @@ description = {{ description | tojson }}
 readme = "README.md"
 requires-python = ">={{ floor }}"
 license = "Apache-2.0"
-license-files = ["LICENSE", "LICENSES/*", "NOTICE"]
+# LICENSES/ holds the same text for REUSE; shipping both would duplicate it.
+license-files = ["LICENSE", "NOTICE"]
 authors = [{{ person | toml_value }}]
 maintainers = [{{ person | toml_value }}]
 keywords = []
@@ -124,8 +125,18 @@ source = "gitversioned"
 [tool.hatch.build.targets.wheel]
 packages = ["src/{{ package_name }}"]
 
+# Paths start with / so they match only at the root (README.md would also match
+# examples/*/README.md). The sdist carries the tests so distributors can run them.
 [tool.hatch.build.targets.sdist]
-include = ["src/", "tests/", "LICENSE", "LICENSES/", "NOTICE", "README.md", "CHANGELOG.md"]
+include = [
+  "/src/",
+  "/tests/",
+  "/LICENSE",
+  "/NOTICE",
+  "/README.md",
+  "/CHANGELOG.md",
+]
+exclude = ["/.gitignore"]
 
 
 # ==============================================================================

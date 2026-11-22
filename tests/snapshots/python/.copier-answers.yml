@@ -30,13 +30,15 @@ providers:
 - copilot
 - cursor
 - gemini
+pypi_repository: testpypi
 python_versions:
 - '3.11'
 - '3.12'
 - '3.13'
 - '3.14'
 - '3.15'
-registries: []
+registries:
+- pypi
 repo_name: template-python
 size: python
 slug: template-python

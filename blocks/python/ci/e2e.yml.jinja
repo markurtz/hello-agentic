@@ -17,5 +17,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: python-dist
+          path: dist/
       - run: mise run python:setup
-      - run: mise run python:test-e2e
+      - name: Test the built wheel
+        shell: bash
+        run: |
+          wheel=$(ls dist/*.whl)
+          PYTHON_WHEEL="$wheel" mise run python:test-e2e

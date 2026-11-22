@@ -65,7 +65,7 @@ depends = ["python:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["docs:build"]
+depends = ["docs:build", "python:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
@@ -178,9 +178,19 @@ usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#tr
 run = "uv run pytest tests/integration ${usage_args:-}"
 
 [tasks."python:test-e2e"]
-description = "End-to-end tests against the installed package (tests/e2e)"
+description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = "uv run pytest tests/e2e ${usage_args:-}"
+run = """
+if [ -n "${PYTHON_WHEEL:-}" ]; then
+  # CI tests the wheel the build stage made: install it over the editable copy and
+  # keep uv from syncing the editable copy back before pytest runs.
+  uv sync --quiet --locked --all-extras
+  uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
+  uv run --no-sync pytest tests/e2e ${usage_args:-}
+else
+  uv run pytest tests/e2e ${usage_args:-}
+fi
+"""
 
 [tasks."python:test-docs"]
 description = "Run the Python code samples in README.md and docs/ with Sybil"
@@ -196,4 +206,18 @@ set -e
 mkdir -p coverage
 uv run pytest tests/unit tests/integration --cov --cov-report=term \
   --cov-report=lcov:coverage/python.lcov --cov-report=markdown:coverage/python.md
+"""
+
+[tasks."python:build"]
+description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
+run = """
+set -eu
+rm -f dist/template_python-*.whl dist/template_python-*.tar.gz
+uv build --quiet --out-dir dist
+twine check --strict dist/template_python-*
+check-wheel-contents dist/template_python-*.whl
+pydistcheck dist/template_python-*.whl
+# hatchling always ships .gitignore in the sdist, so that one check is off for it.
+pydistcheck --ignore unexpected-files dist/template_python-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/template_python-*.whl template-python --version
 """

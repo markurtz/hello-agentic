@@ -286,10 +286,33 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  python-build:
+    name: python / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: mise run python:build
+      # The e2e stage tests this wheel instead of an editable install (A1.11).
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
   stage-build:
     name: stage / build
     if: always()
-    needs: ["changes", "stage-integrity", "docs-build"]
+    needs: ["changes", "stage-integrity", "docs-build", "python-build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -321,8 +344,16 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist/
       - run: mise run python:setup
-      - run: mise run python:test-e2e
+      - name: Test the built wheel
+        shell: bash
+        run: |
+          wheel=$(ls dist/*.whl)
+          PYTHON_WHEEL="$wheel" mise run python:test-e2e
 
   stage-e2e:
     name: stage / e2e

@@ -18,6 +18,7 @@ verbs = [
   "test-e2e",
   "test-docs",
   "cov",
+  "build",
 ]
 paths = [
   "src/**",

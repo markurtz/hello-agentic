@@ -110,7 +110,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run test-e2e` | End-to-end tests against built artifacts | `python:test-e2e` |
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
 | `mise run cov` | Coverage reports (lcov and Markdown) | `python:cov` |
-| `mise run build` | Build artifacts and run package checks | `docs:build` |
+| `mise run build` | Build artifacts and run package checks | `docs:build`, `python:build` |
 | `mise run docs` | Build API reference for each block | *(no block yet)* |
 | `mise run compat` | API and minimum-version compatibility | *(no block yet)* |
 | `mise run check` | Format check, lint, types, unit tests, and derived files up to date | the verbs above |
@@ -175,4 +175,15 @@ The package ships a small demo feature, text-stats (the `stats` command, `stats.
 
 ## Continuous Integration
 
-The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine. Its `ci-ok` job is the only required check and passes when every other job passes.
+The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine. Its `ci-ok` job is the only required check and passes when every other job passes. The build stage runs `mise run python:build`, and the end-to-end stage tests that wheel rather than an editable install. To do the same locally:
+
+```bash
+mise run build
+PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
+```
+
+## Releasing
+
+Add a `## [X.Y.Z]` section to `CHANGELOG.md`, then push the tag `vX.Y.Z` (or run the release workflow by hand). `.github/workflows/release.yml` checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
+
+The `pypi` job uploads the wheel and sdist to TestPyPI with trusted publishing, so no token is stored. Before the first release, add a trusted publisher on test.pypi.org for this repository, the workflow `release.yml` and the environment `pypi`.

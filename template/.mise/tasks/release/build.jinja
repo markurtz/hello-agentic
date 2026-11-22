@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-#MISE description="Build the release assets into dist/: the source archive, its SBOM and SHA256SUMS"
+#MISE description="Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
 #USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_lib.sh
@@ -14,7 +14,16 @@ name={{ repo_name }}{% raw %}
 tag=${usage_tag:?}
 version=$(release_version "$tag")
 rm -rf dist && mkdir dist
-git archive --format=tar.gz --prefix="$name-$version/" --output="dist/$name-$version.tar.gz" "$tag"
+# Every block's packages (`mise run build`), then their license notices.
+mise run --quiet build
+mise run --quiet release:notices
+{% endraw %}{% if 'python' in enabled_blocks %}# The wheel's version comes from the tag (gitversioned), in PEP 440 form.
+pep440=$(printf '%s' "$version" | sed -e 's/-alpha\./a/' -e 's/-beta\./b/' -e 's/-rc\./rc/')
+if ! compgen -G "dist/{{ slug | replace('-', '_') }}-$pep440-*.whl" >/dev/null; then
+	echo "release:build: no wheel for version $pep440 in dist/; is $tag checked out?" >&2
+	exit 1
+fi
+{% endif %}{% raw %}git archive --format=tar.gz --prefix="$name-$version/" --output="dist/$name-$version.tar.gz" "$tag"
 syft scan "dir:." --quiet --source-name "$name" --source-version "$version" \
 	--output "spdx-json=dist/$name-$version.spdx.json"
 (cd dist && sha256sum -- * >SHA256SUMS)

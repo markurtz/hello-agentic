@@ -4,8 +4,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Release (A2.8): verify, build, one owner approval in the `release` environment,
-# then a draft GitHub release with assets and attestations, published at the end
-# (works with immutable releases), and the versioned docs.
+# then the package registries, a draft GitHub release with assets and attestations,
+# published at the end (works with immutable releases), and the versioned docs.
 name: release
 
 on:
@@ -71,10 +71,41 @@ jobs:
     permissions: {}
     steps:
       - run: echo "::notice::$TAG approved"
+{%- set publish = [] %}
+{%- if 'pypi' in registries | default([]) %}
+{%- set testpypi = pypi_repository | default('pypi') == 'testpypi' %}
+{%- set _ = publish.append('pypi') %}
+
+  # Trusted publishing (A2.8): PyPI trusts this workflow and the `pypi` environment,
+  # so no token is stored. Register the publisher on {{ 'test.pypi.org' if testpypi else 'pypi.org' }} first.
+  pypi:
+    name: release / pypi
+    needs: [approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment:
+      name: pypi
+      url: https://{{ 'test.' if testpypi }}pypi.org/project/{{ slug }}/
+    permissions:
+      id-token: write
+    steps:
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: dist
+          path: dist/
+      - name: Pick the Python distributions
+        run: mkdir pypi && mv dist/{{ slug | replace('-', '_') }}-*.whl dist/{{ slug | replace('-', '_') }}-*.tar.gz pypi/
+      - uses: {{ ci.uses.pypi_publish }}
+        with:
+          packages-dir: pypi/
+{%- if testpypi %}
+          repository-url: https://test.pypi.org/legacy/
+{%- endif %}
+{%- endif %}
 
   finish:
     name: release / finish
-    needs: [approve]
+    needs: {{ (['approve'] + publish) | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
 {%- if 'docs' in enabled_blocks and pages %}
@@ -118,4 +149,4 @@ jobs:
           esac
 {%- endif %}
 
-{{ ci.failure_notice(["verify", "build", "approve", "finish"]) }}
+{{ ci.failure_notice(["verify", "build", "approve"] + publish + ["finish"]) }}

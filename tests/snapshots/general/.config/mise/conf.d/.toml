@@ -10,3 +10,5 @@
 "pipx:twine" = "7.0.0"
 "pipx:check-wheel-contents" = "0.6.3"
 "pipx:pydistcheck" = "0.11.3"
+# Lists the runtime dependencies' licenses for the release notices (release:notices).
+"pipx:pip-licenses" = "5.5.5"

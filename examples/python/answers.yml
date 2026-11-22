@@ -12,3 +12,6 @@ size: python
 blocks: [docs, python]
 pages: true
 github_discussions: false
+# Showcases publish to TestPyPI so the real PyPI name stays free (A2.8).
+registries: [pypi]
+pypi_repository: testpypi

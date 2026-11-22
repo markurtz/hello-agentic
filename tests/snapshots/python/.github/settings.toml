@@ -75,6 +75,10 @@ reviewers = ["markurtz"]
 prevent_self_review = false
 tags = ["v*"]
 
+# PyPI trusted publishing names this environment; only release tags may use it.
+[environments.pypi]
+tags = ["v*"]
+
 [environments.pages]
 branches = ["main"]
 tags = ["v*"]

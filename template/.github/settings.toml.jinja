@@ -79,6 +79,12 @@ app_slug = ""
 reviewers = ["{{ owner }}"]
 prevent_self_review = false
 tags = ["v*"]
+{%- if 'pypi' in registries | default([]) %}
+
+# PyPI trusted publishing names this environment; only release tags may use it.
+[environments.pypi]
+tags = ["v*"]
+{%- endif %}
 {%- if 'docs' in enabled_blocks and pages %}
 
 [environments.pages]
