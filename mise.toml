@@ -13,7 +13,7 @@ min_version = "2026.11.0"
 _.python.venv = { path = ".venv", create = true }
 # Skip registry name checks in renders made by tasks and tests.
 TEMPLATE_OFFLINE = "1"
-# Swap for ty (A1.14): set to "mypy" after uncommenting mypy in the lint group.
+# Swap for ty: set to "mypy" (uncomment mypy in pyproject's lint group to lock it).
 PYTHON_TYPES = "ty"
 
 
@@ -59,19 +59,22 @@ run = [
   "taplo lint --config .config/taplo.toml",
   "typos --config .config/typos.toml",
   "actionlint",
-  "reuse lint --quiet",
+  "uv run reuse lint --quiet",
 ]
 
 [tasks.types]
 description = "Type checking (ty; PYTHON_TYPES=mypy swaps it)"
 run = """
-if [ "$PYTHON_TYPES" = "mypy" ]; then uv run mypy src extensions tests; else uv run ty check; fi
+if [ "$PYTHON_TYPES" = "mypy" ]; then uv run --with "mypy>=2.4,<3" mypy src extensions tests; else uv run ty check; fi
 """
 
 [tasks.security]
 description = "Security lint rules and the workflow audit"
 # --select drops the configured ignores, so the two subprocess rules are restated.
-run = ["uv run ruff check --select S --ignore S603,S607 .", "zizmor --offline .github"]
+run = [
+  "uv run ruff check --select S --ignore S603,S607 .",
+  "zizmor --offline --config .config/zizmor.yml .github",
+]
 
 
 # ==============================================================================
@@ -113,7 +116,23 @@ depends = ["format --check", "lint", "types", "test-unit"]
 
 [tasks."docs:build"]
 description = "Build the generator's docs site into site/"
-run = "uv run zensical build --clean"
+run = "uv run zensical build --clean --strict"
+
+[tasks."docs:test-int"]
+description = "Check every link in the built docs site (LINKS_OFFLINE=1 checks local links only)"
+depends = ["docs:build"]
+run = '''
+offline=""
+if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
+# Pages serve the site under /template/, so root-relative links carry that prefix.
+lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
+  --remap "^file://$PWD/site/template/? file://$PWD/site/" 'site/**/*.html'
+'''
+
+[tasks.self]
+description = "Copy the shared tool configs from the generator's own render (--check: fail on drift)"
+usage = 'flag "--check" help="Fail on drift instead of writing"'
+run = "uv run template-tools self ${usage_check:+--check}"
 
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"

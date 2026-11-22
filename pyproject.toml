@@ -23,7 +23,7 @@ description = "Tooling, Jinja extensions and tests for markurtz/template, the co
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
-license-files = ["LICENSE", "LICENSES/*", "NOTICE"]
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Mark Kurtz" }]
 maintainers = [{ name = "Mark Kurtz" }]
 keywords = [
@@ -90,8 +90,8 @@ test = [
 lint = [
   "ruff>=0.17,<1",
   "ty>=0.0.107",
-  # Swap for ty (A1.14): uncomment and set PYTHON_TYPES=mypy in mise.toml.
-  # "mypy>=1.19,<2",
+  # Swap for ty: uncomment and set PYTHON_TYPES=mypy in mise.toml.
+  # "mypy>=2.4,<3",
 ]
 docs = [
   # Zensical ships native macros and llms.txt support; gen-files is not

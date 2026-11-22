@@ -53,10 +53,10 @@ ______________________________________________________________________
 
 <!-- List the three to six benefits that set this project apart. -->
 
-- **Agent-ready from day one:** [AGENTS.md](AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
+- **Agent-ready from day one:** [AGENTS.md](https://github.com/markurtz/template-apache2.0/blob/main/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
 - **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
 - **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
-- **License clean:** every file carries an SPDX header or a [REUSE.toml](REUSE.toml) entry, checked on every change.
+- **License clean:** every file carries an SPDX header or a [REUSE.toml](https://github.com/markurtz/template-apache2.0/blob/main/REUSE.toml) entry, checked on every change.
 
 ### Comparisons
 
@@ -114,7 +114,7 @@ Ensure you adhere to our [Code of Conduct](https://github.com/markurtz/template-
 
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template-apache2.0/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template-apache2.0/blob/main/NOTICE) files for details.
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template-apache2.0/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template-apache2.0/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template-apache2.0/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software).
 
 ## Citations
 

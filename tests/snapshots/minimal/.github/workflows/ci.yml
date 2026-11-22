@@ -59,9 +59,9 @@ jobs:
       - run: mise run core:format --check
       - run: mise run core:lint
 
+  # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
     name: core / security
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

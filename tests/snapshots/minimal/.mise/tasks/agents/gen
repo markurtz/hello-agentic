@@ -216,7 +216,8 @@ def build(src: Sources) -> dict[str, str | Link]:
     for provider in sorted(providers):
         link = NATIVE_SKILLS.get(provider)
         if link:
-            files[link] = Link(os.path.relpath(".agents/skills", Path(link).parent))
+            # Forward slashes on every OS: git stores the link text as written.
+            files[link] = Link(Path(os.path.relpath(".agents/skills", Path(link).parent)).as_posix())
     if "claude" in providers:
         files["CLAUDE.md"] = _md_header(name) + "@AGENTS.md\n"
         files[".claude/settings.json"] = _json(claude_settings(hooks, protected, safe_tasks(src)))
@@ -672,7 +673,11 @@ def _exists(path: Path) -> bool:
 
 def _matches(path: Path, content: str | Link) -> bool:
     if isinstance(content, Link):
-        return path.is_symlink() and os.readlink(path) == content.target
+        if path.is_symlink():
+            return Path(os.readlink(path)).as_posix() == content.target
+        # Without symlink support (Windows without Developer Mode, or core.symlinks
+        # off) git checks a link out as a file holding its target.
+        return path.is_file() and path.read_text(encoding="utf-8").strip() == content.target
     return path.is_file() and not path.is_symlink() and path.read_text(encoding="utf-8") == content
 
 
@@ -681,9 +686,16 @@ def _write(path: Path, content: str | Link) -> None:
     if _exists(path) and (isinstance(content, Link) or path.is_symlink()):
         _remove(path)
     if isinstance(content, Link):
-        path.symlink_to(content.target, target_is_directory=True)
+        try:
+            path.symlink_to(content.target, target_is_directory=True)
+        except OSError as error:
+            raise SystemExit(
+                f"agents:gen: cannot create the link {path} -> {content.target} ({error}). On Windows, turn on "
+                "Developer Mode and run `git config core.symlinks true`, then rerun."
+            ) from error
     else:
-        path.write_text(content, encoding="utf-8")
+        # LF on every OS, as .gitattributes asks.
+        path.write_text(content, encoding="utf-8", newline="\n")
 
 
 def _remove(path: Path) -> None:

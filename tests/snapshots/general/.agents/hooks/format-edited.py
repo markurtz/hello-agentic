@@ -17,12 +17,13 @@ and the exit code is always 0. Standard library only.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["PATH_KEYS", "edited_paths", "main"]
+__all__ = ["PATH_KEYS", "edited_paths", "main", "project_root"]
 
 PATH_KEYS: Annotated[
     tuple[tuple[str, ...], ...],
@@ -49,10 +50,12 @@ def main(argv: list[str]) -> int:
             event = json.loads(sys.stdin.read() or "{}")
         except json.JSONDecodeError:
             event = {}
-    paths = edited_paths(event, argv)
+    root = project_root(event)
+    paths = edited_paths(event, argv, root)
     if paths:
         result = subprocess.run(
             ["mise", "run", "--quiet", "format", *paths],
+            cwd=root,
             capture_output=True,
             text=True,
             check=False,
@@ -62,13 +65,40 @@ def main(argv: list[str]) -> int:
     return 0
 
 
-def edited_paths(event: Any, argv: list[str]) -> list[str]:
+def project_root(event: Any) -> Path:
+    """
+    Find the repo the agent works in, whatever folder the hook was started from.
+
+    :param event: The decoded hook event.
+    :returns: The git top level of ``CLAUDE_PROJECT_DIR`` when set, else of the
+        event's ``cwd``, else of the current folder; that folder outside git.
+    """
+    start = Path.cwd()
+    for value in (
+        os.environ.get("CLAUDE_PROJECT_DIR"),
+        event.get("cwd") if isinstance(event, dict) else None,
+    ):
+        if isinstance(value, str) and value and Path(value).is_dir():
+            start = Path(value)
+            break
+    result = subprocess.run(
+        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    top = result.stdout.strip() if result.returncode == 0 else ""
+    return Path(top or start).resolve()
+
+
+def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[str]:
     """
     Collect the existing files an edit touched, relative to the repo root.
 
     :param event: The decoded hook event.
     :param argv: Paths given on the command line.
-    :returns: Paths that exist and lie inside the current folder.
+    :param root: The repo root, the current folder by default.
+    :returns: Forward-slash paths that exist and lie inside the root.
     """
     candidates = list(argv)
     for keys in PATH_KEYS:
@@ -77,12 +107,12 @@ def edited_paths(event: Any, argv: list[str]) -> list[str]:
             value = value.get(key) if isinstance(value, dict) else None
         if isinstance(value, str):
             candidates.append(value)
-    root = Path.cwd().resolve()
+    root = (root or Path.cwd()).resolve()
     found: list[str] = []
     for candidate in candidates:
         path = (root / candidate).resolve()
         if path.is_file() and path.is_relative_to(root):
-            relative = str(path.relative_to(root))
+            relative = path.relative_to(root).as_posix()
             if relative not in found:
                 found.append(relative)
     return found

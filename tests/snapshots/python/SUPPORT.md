@@ -30,7 +30,7 @@ If you cannot find an answer in the documentation or existing issues, please ope
 | **Bug Report**         | [GitHub Issues](https://github.com/markurtz/template-python/issues/new/choose) | Use the "Bug Report" form. Provide reproducible steps, environment details, and relevant logs. |
 | **Feature Request**    | [GitHub Issues](https://github.com/markurtz/template-python/issues/new/choose) | Use the "Feature Request" form. Clearly describe your use case and the problem the feature would solve. |
 | **Agent Task**         | [GitHub Issues](https://github.com/markurtz/template-python/issues/new/choose) | Use the "Agent Task" form for well-scoped work an AI coding agent can pick up. See [AI_POLICY.md](AI_POLICY.md). |
-| **Q&A / General Help** | [GitHub Issues](https://github.com/markurtz/template-python/issues/new/choose) | Open an issue for questions about how to use template-python or for general advice. |
+| **Q&A / General Help** | [GitHub Issues](https://github.com/markurtz/template-python/issues/new?template=question.yml) | Use the "Question" form for questions about how to use template-python or for general advice. |
 
 ## Commercial Support
 

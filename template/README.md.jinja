@@ -28,6 +28,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   <a href="{{ links.issues }}?q=is%3Aissue+is%3Aopen">
     <img src="https://img.shields.io/github/issues/{{ owner }}/{{ repo_name }}?label=Issues%20Open" alt="Open Issues">
   </a>
+{%- if 'python' in enabled_blocks and 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' %}
+  <a href="https://pypi.org/project/{{ slug }}/">
+    <img src="https://img.shields.io/pypi/v/{{ slug }}" alt="PyPI">
+  </a>
+{%- endif %}
   <a href="https://opensource.org/licenses/Apache-2.0">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
   </a>
@@ -55,10 +60,10 @@ ______________________________________________________________________
 
 <!-- List the three to six benefits that set this project apart. -->
 
-- **Agent-ready from day one:** [AGENTS.md](AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
+- **Agent-ready from day one:** [AGENTS.md]({{ links.blob }}/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
 - **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
 - **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
-- **License clean:** every file carries an SPDX header or a [REUSE.toml](REUSE.toml) entry, checked on every change.
+- **License clean:** every file carries an SPDX header or a [REUSE.toml]({{ links.blob }}/REUSE.toml) entry, checked on every change.
 
 ### Comparisons
 
@@ -74,6 +79,23 @@ ______________________________________________________________________
 ## Quick Start
 
 ### Installation
+{%- if 'python' in enabled_blocks and 'pypi' in registries | default([]) %}
+{%- set testpypi = pypi_repository | default('pypi') == 'testpypi' %}
+
+Install the package from {{ 'TestPyPI' if testpypi else 'PyPI' }}:
+
+```bash
+{% if testpypi -%}
+pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ {{ slug }}
+{%- else -%}
+pip install {{ slug }}
+# or, in a uv project
+uv add {{ slug }}
+{%- endif %}
+```
+
+To work on it, clone the repository and set it up:
+{%- endif %}
 
 ```bash
 git clone {{ links.repo }}.git
@@ -137,7 +159,7 @@ Ensure you adhere to our [Code of Conduct]({{ links.blob }}/CODE_OF_CONDUCT.md) 
 
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE]({{ links.blob }}/LICENSE) and [NOTICE]({{ links.blob }}/NOTICE) files for details.
+Licensed under the Apache License 2.0. See the [LICENSE]({{ links.blob }}/LICENSE) and [NOTICE]({{ links.blob }}/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml]({{ links.blob }}/REUSE.toml), following the [REUSE specification](https://reuse.software).{% if 'python' in enabled_blocks %} Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.{% endif %}
 
 ## Citations
 

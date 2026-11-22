@@ -17,9 +17,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run core:format --check
       - run: mise run core:lint
 
+  # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
     name: core / security
-    if: {{ ci.when("core") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

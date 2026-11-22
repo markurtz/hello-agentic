@@ -40,7 +40,7 @@ import tomllib
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["LABELS", "SHARED_PATHS", "build", "main"]
+__all__ = ["CORE_WATCH", "LABELS", "SHARED_PATHS", "build", "main"]
 
 ROOT: Annotated[Path, "Repository root: mise runs file tasks from it."] = Path.cwd()
 # Built at runtime so license scanners do not read them as this file's own tags.
@@ -54,6 +54,11 @@ SHARED_PATHS: Annotated[
     list[str],
     "Changes here run every block's jobs.",
 ] = ["mise.toml", ".config/mise/**", ".github/workflows/**", ".github/actions/**", "**/*.lock", "pnpm-lock.yaml"]
+CORE_WATCH: Annotated[
+    list[str],
+    "Changes here also run the core jobs: every root file and the folders no block owns, "
+    "so a PR never skips every check. Filters only; ownership and labels keep the block paths.",
+] = ["*", ".*", ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".devcontainer/**", ".gemini/**", ".vscode/**", ".mise/tasks/**", "LICENSES/**"]
 LABELS: Annotated[
     list[tuple[str, str, str]],
     "The fixed label set: name, color, description. Block and agent labels are added per repo.",
@@ -61,6 +66,7 @@ LABELS: Annotated[
     ("type:bug", "d73a4a", "Something does not work as documented"),
     ("type:feature", "a2eeef", "New feature or enhancement"),
     ("type:docs", "0075ca", "Documentation only"),
+    ("type:question", "d876e3", "A question about using the project"),
     ("type:chore", "cfd3d7", "Maintenance, tooling or refactoring"),
     ("type:security", "b60205", "Security fix or hardening"),
     ("needs-human", "e99695", "Touches protected paths or needs a maintainer's decision"),
@@ -109,7 +115,7 @@ def main() -> int:
     for path in drift:
         target = ROOT / path
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(wanted[path], encoding="utf-8")
+        target.write_text(wanted[path], encoding="utf-8", newline="\n")
         print(f"repo:gen: wrote {path}")
     return 0
 
@@ -246,7 +252,10 @@ def filters(name: str, blocks: dict[str, Any]) -> str:
     lines += [f"  - {json.dumps(path)}" for path in SHARED_PATHS]
     for block, info in blocks.items():
         lines.append(f"{block}:")
-        lines += [f"  - {json.dumps(path)}" for path in info.get("paths", [])]
+        paths = info.get("paths", [])
+        if block == "core":
+            paths = [*paths, *(path for path in CORE_WATCH if path not in paths)]
+        lines += [f"  - {json.dumps(path)}" for path in paths]
     return "\n".join(lines) + "\n"
 
 

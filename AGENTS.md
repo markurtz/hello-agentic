@@ -9,7 +9,7 @@ This file gives AI coding assistants the context, commands and boundaries for wo
 
 ## System Overview
 
-`markurtz/template` is the copier source that renders every repo of the standard in three sizes: general, python and polyglot. It is itself a Python-size repo: uv for Python, mise for tools and verbs.
+`markurtz/template` is the copier source that renders every repo of the standard in three sizes: general, python and polyglot. It is itself a Python-size repo: uv for Python, mise for tools and verbs. Its editor, git, spell-check, Markdown, TOML, link-check and workflow-audit configs are rendered from its own templates by `mise run self`; edit the template, not those copies.
 
 - **Primary Languages:** Python 3.11+, Jinja templates, TOML and YAML
 - **Package and Tool Managers:** uv (Python), mise (tools and tasks)
@@ -45,7 +45,9 @@ mise run setup
 | `mise run test-matrix` | Run `check` in each pairwise matrix render (`MATRIX=full` for every block combination) |
 | `mise run cov` | Coverage for unit and integration tests |
 | `mise run check` | format check, lint, types and unit tests |
-| `mise run docs:build` | Build the docs site |
+| `mise run docs:build` | Build the docs site (strict) |
+| `mise run docs:test-int` | Check every link in the built site |
+| `mise run self` | Re-copy the shared tool configs from the generator's own render (`--check` fails on drift) |
 | `mise run render <example>` | Render `examples/<example>` into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` after a change to rendered output |
 | `mise run matrix [pairwise\|full]` | List the render matrix cases |

@@ -68,7 +68,9 @@ mise run snapshots              # refresh tests/snapshots/ when rendered output 
 | `mise run test-matrix` | Render each matrix case and run its own setup and `check` (`MATRIX=pairwise`, `full` or `none`) |
 | `mise run cov` | Unit and integration coverage (lcov and Markdown) |
 | `mise run check` | Format check, lint, types and unit tests |
-| `mise run docs:build` / `docs:serve` | Build or serve the docs site |
+| `mise run docs:build` / `docs:serve` | Build (strict) or serve the docs site |
+| `mise run docs:test-int` | Build the site and check every link in it with lychee (`LINKS_OFFLINE=1` checks local links only) |
+| `mise run self [--check]` | Copy the shared tool configs from the generator's own render (`.config/self.yml`); `--check` fails on drift, also of shared tool pins |
 | `mise run render <example>` | Render an example into `.renders/<example>` |
 | `mise run snapshots [examples]` | Refresh `tests/snapshots/` |
 | `mise run matrix [pairwise\|full]` | List the render matrix cases and what each one changes |

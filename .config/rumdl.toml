@@ -1,19 +1,34 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# rumdl: Markdown formatter and linter (mise run format / lint). Rules: https://rumdl.dev/rules/
 
 [global]
-exclude = ["template/**", "blocks/**", "tests/snapshots/**", ".renders/**", ".venv/**", "site/**"]
+# Generated or vendored Markdown is not checked.
+exclude = [".venv/**", "node_modules/**", "site/**", "CHANGELOG.md", "llms*.txt", "template/**", "blocks/**", "tests/snapshots/**", ".renders/**"]
+# Long lines are fine: prose wraps in editors, tables and links do not wrap well.
 line-length = 0
 
+# MD013 line length: off, see line-length above.
 [MD013]
 enabled = false
 
-# Inline HTML is intended: README headers, badges and the docs hero use it.
+# MD024 duplicate headings: allowed under different parents (Added / Fixed per release).
+[MD024]
+siblings-only = true
+
+# MD033 inline HTML: the README header, badges and the docs hero use it.
 [MD033]
 enabled = false
 
 [per-file-ignores]
-# Community pages are a single include macro of a root file, which brings its own heading.
+# GitHub issue and PR templates start with front matter or a comment, not a heading.
+".github/**/*.md" = ["MD041"]
+# Provider files are a single import line pointing at AGENTS.md (agents:gen).
+"CLAUDE.md" = ["MD041"]
+"GEMINI.md" = ["MD041"]
+# Docs pages that include a root file get their H1 from that file.
 "docs/community/*.md" = ["MD041"]
-# The home page opens with the hero block, whose first element is the H1.
+# Generator only: the home page opens with the hero block, whose first
+# element is the H1.
 "docs/index.md" = ["MD041"]

@@ -7,6 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       uses: {{ ci.uses.checkout }}            pinned action, SHA plus version comment
       run: echo {{ ci.gh("github.ref") }}     a GitHub expression, ${{ ... }}
       if: {{ ci.when("docs") }}               run a block's job only when it changed
+      if: {{ ci.when("docs", "python") }}     ... or when another block changed
     Pins are resolved at generator release time; Dependabot keeps renders current. -#}
 {%- set uses = {
   "checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
@@ -35,8 +36,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "docker_build": "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0",
 } -%}
 {%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
+{#- Extra block names make the job also run when those blocks change (for example
+    the docs build when Python docstrings change); disabled blocks are dropped. -#}
 {%- macro when(block) -%}
-${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.{{ block }} == 'true' {{ '}}' }}
+{%- set names = [block] + (varargs | select('in', enabled_blocks) | list) -%}
+${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in names %} || needs.changes.outputs.{{ name }} == 'true'{% endfor %} {{ '}}' }}
 {%- endmacro -%}
 {#- The version and OS matrix of a job, from the ci.yml `matrix` input:
     pr = oldest and newest final versions on Linux, os = the same on Linux, macOS and
@@ -68,8 +72,19 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true' || needs.chang
           ref: {{ ref }}
 {%- endif %}
 {%- endmacro -%}
-{%- macro setup() -%}
+{%- macro setup(tools=none) -%}
 {{ '' }}      - uses: ./.github/actions/setup
+{%- if tools %}
+        with:
+          tools: {{ tools }}
+{%- endif %}
+{%- endmacro -%}
+{#- The last step of a job that fills the uv cache: on main, where the cache is
+    saved, drop the wheels that are faster to download again than to restore. -#}
+{%- macro prune_uv() -%}
+{{ '' }}      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
 {%- endmacro -%}
 {%- macro bots_token(permissions) -%}
 {{ '' }}      - name: Mint a short-lived bots app token

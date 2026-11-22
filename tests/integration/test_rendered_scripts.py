@@ -174,6 +174,28 @@ class TestAgentsGen:
         """Plain, quoted and folded descriptions all read as one string."""
         assert scripts["agents"]._front_matter(text)["description"] == expected
 
+    @pytest.mark.regression
+    def test_link_checked_out_as_a_file(
+        self, scripts: dict[str, ModuleType], tmp_path: Path
+    ) -> None:
+        """A skills link git wrote as a plain file (no symlinks) still matches."""
+        gen = scripts["agents"]
+        link = gen.Link("../.agents/skills")
+        path = tmp_path / "skills"
+        path.write_text("../.agents/skills", encoding="utf-8")
+        assert gen._matches(path, link)
+        path.write_text("../elsewhere", encoding="utf-8")
+        assert not gen._matches(path, link)
+
+    @pytest.mark.sanity
+    def test_files_are_written_with_lf(
+        self, scripts: dict[str, ModuleType], tmp_path: Path
+    ) -> None:
+        """Generated files use LF line endings on every OS."""
+        path = tmp_path / "out.md"
+        scripts["agents"]._write(path, "a\nb\n")
+        assert path.read_bytes() == b"a\nb\n"
+
 
 class TestTemplateBlocks:
     """template:blocks reads and changes the blocks answer."""
@@ -331,6 +353,29 @@ class TestFormatHook:
         finally:
             os.chdir(previous)
         assert found == ["README.md"]
+
+    @pytest.mark.regression
+    def test_root_from_the_event(
+        self,
+        scripts: dict[str, ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> None:
+        """CLAUDE_PROJECT_DIR or the event's cwd picks the repo, not the hook's cwd."""
+        hook = scripts["hook"]
+        repo = tmp_path / "repo"
+        (repo / "docs").mkdir(parents=True)
+        (repo / "docs/page.md").write_text("# Page\n", encoding="utf-8")
+        subprocess.run(["git", "init", "--quiet", str(repo)], check=True)
+        monkeypatch.delenv("CLAUDE_PROJECT_DIR", raising=False)
+        monkeypatch.chdir(tmp_path)
+        root = hook.project_root({"cwd": str(repo / "docs")})
+        assert root == repo.resolve()
+        assert hook.edited_paths({"file_path": "docs/page.md"}, [], root) == [
+            "docs/page.md"
+        ]
+        monkeypatch.setenv("CLAUDE_PROJECT_DIR", str(repo))
+        assert hook.project_root({}) == repo.resolve()
 
 
 class TestStopHook:

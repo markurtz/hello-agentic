@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 __all__ = [
+    "FENCE_PATTERN",
     "REPO_BLOB",
     "ROOT_DIR",
     "SITE_PAGES",
@@ -60,6 +61,10 @@ COMMENT_PATTERN: Annotated[
     re.Pattern[str],
     "The SPDX header comment at the top of a Markdown file.",
 ] = re.compile(r"\A\s*<!--.*?-->\s*", re.DOTALL)
+FENCE_PATTERN: Annotated[
+    re.Pattern[str],
+    "A fenced code block, whose text include_root leaves alone.",
+] = re.compile(r"^(`{3,}|~{3,}).*?^\1[ \t]*$", re.DOTALL | re.MULTILINE)
 
 
 def define_env(env: Any) -> None:
@@ -94,7 +99,13 @@ def include_root(file_path: str, page: str = "community/index.md") -> str:
             return f"{opening}{'../' * depth}{SITE_PAGES[target]}{anchor}{closing}"
         return f"{opening}{REPO_BLOB}/{target}{anchor}{closing}"
 
-    return LINK_PATTERN.sub(rewrite, text)
+    parts: list[str] = []
+    end = 0
+    for fence in FENCE_PATTERN.finditer(text):
+        parts += [LINK_PATTERN.sub(rewrite, text[end : fence.start()]), fence.group()]
+        end = fence.end()
+    parts.append(LINK_PATTERN.sub(rewrite, text[end:]))
+    return "".join(parts)
 
 
 def env_reference(file_path: str = ".env.example") -> str:

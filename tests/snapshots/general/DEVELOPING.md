@@ -176,4 +176,11 @@ The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine
 
 ## Releasing
 
-Add a `## [X.Y.Z]` section to `CHANGELOG.md`, then push the tag `vX.Y.Z` (or run the release workflow by hand). `.github/workflows/release.yml` checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
+Releases start from a tag `vX.Y.Z` on `main`:
+
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a `## [X.Y.Z]` section in a pull request, and merge it.
+1. Run the `release-manual` workflow (Actions, then Run workflow) with the version. It checks the changelog section with `mise run release:verify` and tags `main` as the bots app. The `release-tags` ruleset lets only the bots app and admins create `v*` tags, so an admin can also push the tag by hand.
+
+Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
+
+`release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`.

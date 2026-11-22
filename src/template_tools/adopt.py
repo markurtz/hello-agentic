@@ -213,9 +213,13 @@ class AdoptionPlan:
         if not self.loguru and not self.manual:
             out.append("No loguru imports found.")
         for module in sorted(self.loguru):
-            out.append(f"- `{module}`: {len(self.loguru[module])} conversions")
+            count = len(self.loguru[module])
+            out.append(f"- `{module}`: {count} conversion{'' if count == 1 else 's'}")
         for module in sorted(self.manual):
-            out += [f"- [ ] `{module}` {item}" for item in self.manual[module]]
+            out += [
+                f"- [ ] `{module}` {item}"
+                for item in sorted(self.manual[module], key=_line)
+            ]
         out += ["", "## Workflows to port", ""]
         out += [
             f"- [ ] `{path}`: not in the template; port its logic, then delete it"
@@ -338,11 +342,14 @@ def _infer_releases(repo: Path, found: _Answers) -> None:
         name
         for name, present in (
             ("pypi", "python" in blocks and re.search(publish, workflows)),
-            ("ghcr", "oci" in blocks and "ghcr.io" in workflows),
+            # ghcr.io/pypa/ is the PyPI publish action's own image, not a push.
+            ("ghcr", "oci" in blocks and re.search(r"ghcr\.io/(?!pypa/)", workflows)),
         )
         if present
     ]
-    found.put("registries", registries, "publish steps in .github/workflows/")
+    found.put(
+        "registries", registries, "publish steps in .github/workflows/ and actions/"
+    )
     test_only = "test.pypi.org" in workflows and "upload.pypi.org" not in workflows
     if "pypi" in registries and test_only:
         found.put("pypi_repository", "testpypi", "workflows publish to TestPyPI only")
@@ -447,14 +454,17 @@ def _sort_rendered(plan: AdoptionPlan) -> None:
 
 def _scan_loguru(plan: AdoptionPlan) -> None:
     """Record what the codemod converts and leaves in each loguru module."""
+    removed = [move.path for move in plan.moves if move.action == "remove"]
     for module in _files(plan.repo):
-        if module.suffix != ".py":
+        relative = module.relative_to(plan.repo).as_posix()
+        if module.suffix != ".py" or any(
+            relative == path or relative.startswith(f"{path}/") for path in removed
+        ):
             continue
         text = module.read_text(encoding="utf-8", errors="replace")
         if "loguru" not in text:
             continue
         result = convert_loguru(text)
-        relative = module.relative_to(plan.repo).as_posix()
         if result.converted:
             plan.loguru[relative] = result.converted
         if result.manual:
@@ -636,10 +646,19 @@ def _has_docs(repo: Path) -> bool:
     return any((repo / "docs").glob("*.md"))
 
 
+def _line(item: str) -> int:
+    match = re.match(r"line (\d+):", item)
+    return int(match.group(1)) if match else 0
+
+
 def _workflow_text(repo: Path) -> str:
+    # Local composite actions count too: publish steps often live in one.
+    paths = [
+        *sorted((repo / ".github/workflows").glob("*.y*ml")),
+        *sorted((repo / ".github/actions").glob("**/action.y*ml")),
+    ]
     return "\n".join(
-        path.read_text(encoding="utf-8", errors="replace")
-        for path in sorted((repo / ".github/workflows").glob("*.y*ml"))
+        path.read_text(encoding="utf-8", errors="replace") for path in paths
     )
 
 

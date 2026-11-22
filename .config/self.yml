@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers that describe the generator itself. `mise run self` renders the template
+# with them and copies the shared tool configs listed in
+# src/template_tools/selfhost.py into this repo, so the generator lints itself
+# with the same settings its renders get.
+project_name: template
+description: The copier generator behind agentic-ready repos
+owner: markurtz
+author_name: Mark Kurtz
+year: 2026
+license_holder: Mark Kurtz
+size: python
+blocks: [docs, python]
+pages: true
+github_discussions: false
+registries: []

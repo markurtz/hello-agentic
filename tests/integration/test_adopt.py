@@ -76,6 +76,7 @@ def test_greet() -> None:
     "docker-compose.yml": "services:\n  app:\n    build: .\n",
     ".yamllint": "extends: default\n",
     "scripts/check-links.sh": "#!/bin/sh\necho links\n",
+    "scripts/run_oci.py": "from loguru import logger\n\nlogger.info('oci')\n",
     "llms.txt": "# legacy-lib\n",
     ".github/workflows/pipeline-release.yml": """\
 name: release
@@ -145,6 +146,24 @@ class TestInferAnswers:
         assert "3.10" not in answers["python_versions"]
         assert sources["owner"] == "git remote origin"
 
+    @pytest.mark.regression
+    def test_publish_in_a_local_action(self, legacy: Path) -> None:
+        """A PyPI publish in .github/actions/ counts; its ghcr.io image is no push."""
+        (legacy / ".github/workflows/pipeline-release.yml").write_text(
+            "name: release\non: push\njobs:\n  publish:\n    runs-on: ubuntu-latest\n"
+            "    steps:\n      - uses: ./.github/actions/publish\n",
+            encoding="utf-8",
+        )
+        action = legacy / ".github/actions/publish/action.yml"
+        action.parent.mkdir(parents=True)
+        action.write_text(
+            "name: publish\nruns:\n  using: composite\n  steps:\n"
+            "    - uses: docker://ghcr.io/pypa/gh-action-pypi-publish:v1.14.0\n",
+            encoding="utf-8",
+        )
+        answers, _ = infer_answers(legacy)
+        assert answers["registries"] == ["pypi"]
+
 
 class TestPlanAdoption:
     """plan_adoption works everything out without touching the repo."""
@@ -172,6 +191,7 @@ class TestPlanAdoption:
         body = plan.checklist()
         assert "- [ ] `README.md`" in body
         assert "logger.add() has no stdlib form" in body
+        assert not any(path.startswith("scripts/") for path in plan.loguru)
         assert yaml.safe_load(plan.answers_yaml())["owner"] == "someone"
 
 

@@ -82,6 +82,8 @@ test = [
   "pytest>=9.2,<10",
   "pytest-asyncio>=1.5,<2",
   "pytest-cov>=7.1,<8",
+  # Coverage of a PR's changed lines (python:cov with COVERAGE_BASE)
+  "diff-cover>=11.0,<12",
   "pytest-mock>=3.17,<4",
   "pytest-xdist>=3.8,<4",
   # httpx mocking

@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       UV_PYTHON: {{ ci.gh("matrix.python") }}
     steps:
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.setup(tools="uv") }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: python-dist
@@ -27,3 +27,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         run: |
           wheel=$(ls dist/*.whl)
           PYTHON_WHEEL="$wheel" mise run python:test-e2e
+{{ ci.prune_uv() }}

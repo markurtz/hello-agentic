@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-22
+
 ### Added
 
 - Python block and the python size (now the default): a root package in `src/<pkg>/` with a typer and rich CLI and stdlib logging, `pyproject.toml` built with hatchling and gitversioned, uv dependency groups, `.python-version` at the oldest supported version, and the `python:setup`, `format`, `lint` (ruff with the S rules, validate-pyproject), `types` (ty, mypy swap), `test-unit`, `test-int`, `test-e2e`, `test-docs` (Sybil) and `cov` verbs. CI runs the tests over the Python and OS matrix (oldest and newest on PRs, everything nightly, `ci:full-os` adds macOS and Windows), with pre-release Pythons allowed to fail. Post-render tasks write `uv.lock`.
@@ -22,6 +24,11 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - `template:adopt` in the generator: infers answers from an existing repo (pyproject, git remote, LICENSE, the files present and the workflows), renders the template without the demo, plans the moves for older layouts, converts loguru to stdlib logging where it is mechanical, and writes a draft answers file and PR checklist. `--apply` does it on a `template/adopt` branch, with a `.rej` diff next to every file the repo already had.
 - Migrations: `_migrations` in `copier.yml` run idempotent, standard-library steps from `src/template_tools/migrations/` when an update crosses their version. v0.2.0 raises uv pins older than 0.13.9 and moves `tests/python/<tier>` to `tests/<tier>`.
 - Update and lifecycle tests: migrations run, skip and keep newer pins; copier's post-render tasks; `template:strip` followed by `template:update`; and `template:blocks` adding and removing blocks.
+- Coverage in the PR report: on pull requests `python:cov` also measures the changed lines with diff-cover (`COVERAGE_BASE`), and `pr-report.yml` posts the overall and changed-line percentages, reading only those numbers from the PR run.
+- A Question issue form when GitHub Discussions is off, so SUPPORT.md no longer sends questions to a chooser with no place for them.
+- `mise run self` in the generator: renders the template with the generator's own answers (`.config/self.yml`) and copies the shared tool configs (editor, git attributes, typos, rumdl, taplo, lychee, zizmor) into the repo, with a short overlay for its template folders. `--check`, CI and the integration tier fail when they drift, or when a tool pin differs from the one renders get.
+- The generator's docs site checks its links (`docs:test-int`), builds strictly, and deploys to GitHub Pages from `docs.yml`; Dependabot covers the generator's actions and uv dependencies.
+- The README of a package on PyPI gets an install section and a PyPI badge.
 
 ### Changed
 
@@ -42,6 +49,14 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - New validators: `author_email` must look like an address, and `agent_engine` must be an enabled provider.
 - The weekly workflow swaps mypy for ty when python is on, and its full link check runs only with the docs block.
 - The uv cache in CI lives under the runner's temp folder on every OS and is keyed by architecture.
+- CI filters: every root file and the agent, editor and dev container folders run the core jobs, so a PR never skips every check; secret and vulnerability scans run on every PR; the docs jobs also run when Python changes, and `python:test-docs` when the docs change.
+- The Python test matrix cells install only uv (the other tools are skipped), and jobs that fill the uv cache prune it on `main` before it is saved.
+- NOTICE holds only the attribution lines Apache-2.0 asks every redistribution to carry; the REUSE and third-party license notes moved to the README's License section.
+- Release docs agree: DEVELOPING.md, GOVERNANCE.md, the CHANGELOG header and the release skill describe the `release-manual` path in use today, and the release pull request as what `RELEASE_PR_ENABLED` turns on.
+- AI_POLICY.md and GOVERNANCE.md describe the enforcement that exists (verified bot signatures, sign-off on web commits, `needs-human` on protected paths) instead of approvals the rules do not require. Policy, licensing and release-task files are now protected paths.
+- The README links to AGENTS.md and REUSE.toml with full URLs, so they work on PyPI.
+- `template:adopt` reads publish steps in local actions (`.github/actions/`), does not count `ghcr.io/pypa/` as a container push, skips loguru in folders it removes, and lists manual items by line. Dry runs on disdantic and git-versioned now infer PyPI and GHCR.
+- The generator pins uv 0.13.9 like its renders, runs on pinned runner images, checks `reuse` through uv only, and swaps mypy in with a pinned range.
 
 ### Migrations
 
@@ -74,7 +89,12 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - The wheel no longer ships the license text twice, and sdist include patterns are anchored at the root.
 - CLI help no longer loses `(default: settings)`, which rich read as markup.
 - `python:setup` installs every extra, so type checks see optional imports such as OpenTelemetry.
-
+- `agents:gen` writes skill links with forward slashes, accepts a link git checked out as a plain file (Windows without symlinks), says how to enable symlinks when it cannot make one, and writes LF line endings on every OS, as `repo:gen` does too.
+- The format-on-edit hook finds the repo from `CLAUDE_PROJECT_DIR`, the event's `cwd` or git, not the folder it was started from, and passes forward-slash paths.
+- The PR protected-path check also catches a protected file renamed away, through its old name.
+- Docs link checks resolve links to a folder's `index.html`, fragments included, so anchors into other pages are checked instead of failing.
+- The rendered docs macros leave links inside fenced code blocks alone; the generator's community pages rewrite their links for the site the same way, and its question reference lists choices and shows Jinja defaults as computed.
+- The generator's wheel no longer ships `LICENSES/Apache-2.0.txt` next to an identical `LICENSE`.
 ## [0.1.0] - 2026-11-21
 
 The first release: the generator skeleton and the general size (core and docs blocks).

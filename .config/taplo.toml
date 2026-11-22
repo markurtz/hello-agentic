@@ -1,11 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# taplo: TOML formatter and schema linter (mise run format / lint).
+# Options: https://taplo.tamasfe.dev/configuration/formatter-options.html
 include = ["**/*.toml"]
-exclude = ["template/**", "blocks/**", "tests/snapshots/**", ".renders/**", ".venv/**"]
+exclude = [".venv/**", "node_modules/**", "target/**", "site/**", "template/**", "blocks/**", "tests/snapshots/**", ".renders/**"]
 
 [formatting]
 align_entries = false
-array_auto_collapse = true
+# Keep arrays as written: generated files write one line, hand-written ones often many.
+array_auto_collapse = false
+array_auto_expand = false
 column_width = 100
 indent_string = "  "
+reorder_keys = false

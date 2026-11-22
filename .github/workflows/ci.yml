@@ -30,7 +30,7 @@ concurrency:
 jobs:
   check:
     name: check
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -44,11 +44,14 @@ jobs:
       - run: mise run setup
       - run: mise run check
       - run: mise run security
-      - run: mise run docs:build
+      - run: mise run self --check
+      - run: mise run docs:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   test-int:
     name: test-int
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
@@ -66,7 +69,7 @@ jobs:
 
   test-matrix:
     name: test-matrix
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
@@ -93,7 +96,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-24.04, macos-15]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,7 +117,7 @@ jobs:
     name: ci-ok
     if: always()
     needs: [check, test-int, test-matrix, test-e2e]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:

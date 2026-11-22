@@ -18,10 +18,10 @@ This document describes how decisions are made for template-python and how peopl
 
 ## Decision Making
 
-- **Day-to-day changes** are decided in pull requests. A change merges once `ci-ok` passes and a maintainer approves it.
+- **Day-to-day changes** are decided in pull requests. A maintainer merges a change once `ci-ok` passes. When the project has more than one maintainer, another maintainer reviews it first; the branch rules require `ci-ok` and a pull request, not an approval count, so a sole maintainer can still merge.
 - **Larger changes** (new features, breaking changes, new dependencies, or changes to policy files) start as an issue so others can weigh in before code is written.
 - Maintainers aim for consensus. When consensus is not reached in a reasonable time, the lead decides and records the reasoning in the issue or pull request.
-- **Protected paths** (workflows, release configuration, policy files and agent configuration, listed in `.github/CODEOWNERS`) always need a maintainer's review, whoever wrote the change.
+- **Protected paths** (workflows, release tasks, policy files, licensing and agent configuration, listed under `[protected]` in `.config/agents.toml`) are owned by the lead in `.github/CODEOWNERS`. A pull request that touches one gets the `needs-human` label, and a maintainer reviews it whoever wrote the change.
 
 ## Becoming a Maintainer
 
@@ -31,7 +31,7 @@ Maintainers who are inactive for six months, or who ask to step down, move to th
 
 ## Releases
 
-Releases are cut from `main`. The release pull request is opened automatically from the Conventional Commits merged since the last tag; merging it tags the release and publishes the artifacts. Only maintainers can merge it.
+Releases are cut from `main` by tagging it `vX.Y.Z`. Only maintainers can release: the tag comes from the `release-manual` workflow or from an admin, and publishing waits for a maintainer's approval in the `release` environment. [DEVELOPING.md](DEVELOPING.md#releasing) has the steps.
 
 ## Changes to This Document
 

@@ -18,3 +18,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run python:format --check
       - run: mise run python:lint
       - run: mise run python:types
+{{ ci.prune_uv() }}

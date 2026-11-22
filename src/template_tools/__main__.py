@@ -26,10 +26,20 @@ from rich.console import Console
 from template_tools.adopt import apply_adoption, plan_adoption
 from template_tools.matrix import matrix_cases
 from template_tools.render import EXAMPLES_DIR, RENDERS_DIR, ROOT_DIR, render_example
+from template_tools.selfhost import self_host
 from template_tools.snapshots import update_snapshot
 from template_tools.version import __version__
 
-__all__ = ["adopt", "app", "main", "main_callback", "matrix", "render", "snapshots"]
+__all__ = [
+    "adopt",
+    "app",
+    "main",
+    "main_callback",
+    "matrix",
+    "render",
+    "self_command",
+    "snapshots",
+]
 
 app: Annotated[
     typer.Typer,
@@ -172,6 +182,29 @@ def adopt(
         raise typer.Exit(1) from error
     for line in log:
         console.print(line)
+
+
+@app.command("self")
+def self_command(
+    *,
+    check: Annotated[
+        bool, typer.Option("--check", help="Report drift instead of writing.")
+    ] = False,
+) -> None:
+    """
+    Copy the shared tool configs from the generator's own render into this repo.
+
+    :param check: Fail on drift instead of writing.
+    :raises typer.Exit: With code 1 when --check finds drift.
+    """
+    lines = self_host(check=check)
+    for line in lines:
+        console.print(line)
+    if check and lines:
+        console.print("run `mise run self` and commit the result")
+        raise typer.Exit(1)
+    if not lines:
+        console.print("self-hosted files are current")
 
 
 @app.command()

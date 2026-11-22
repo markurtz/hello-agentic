@@ -24,14 +24,14 @@ template-python welcomes contributions made with AI tools, from code completion 
 The [DCO](https://developercertificate.org/) applies to AI-assisted work exactly as to any other work: by signing off, you certify that you have the right to submit the change under the project's license.
 
 - **Local agents** (CLI and IDE) commit as the person running them, with that person's `Signed-off-by` and the `Assisted-by` trailer.
-- **CI agents** commit as the repository's bot identity. The DCO check accepts bot-authored commits only on pull requests opened or labelled by a maintainer, and the squash merge adds the merging maintainer's `Signed-off-by`, so a person certifies every change that reaches `main`.
+- **CI agents** commit as the repository's bot identity. The DCO check exempts a bot's commit only when GitHub verified its signature. A maintainer merges every pull request, and the repository requires sign-off on web commits, so the squash merge adds that maintainer's `Signed-off-by`: a person certifies every change that reaches `main`.
 
 ## How Agents Work in This Repository
 
 - [AGENTS.md](AGENTS.md) holds the instructions every agent reads: setup, the standard verbs, code standards and boundaries. It is generated from the repository's tasks and checked in CI, so it stays accurate.
 - Agents can be asked to work through the **Agent Task** issue form, which asks for a goal, acceptance checks (commands that must pass), files in scope, and what is out of scope.
-- Agent pull requests open as drafts and are marked ready only when `ci-ok` passes.
-- Agents have no merge rights. Changes to protected paths (workflows, release configuration, policy files and agent configuration) are rejected from CI agents and always need a maintainer's review.
+- Agents are asked to open pull requests as drafts and to mark them ready once `ci-ok` passes.
+- Agents never merge: AGENTS.md forbids it, and no agent identity can bypass the `main` branch rules. A pull request that changes a protected path (workflows, release tasks, policy files, licensing and agent configuration, listed under `[protected]` in `.config/agents.toml`) gets the `needs-human` label and waits for a maintainer's review.
 
 ## Reporting Problems
 

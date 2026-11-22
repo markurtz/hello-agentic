@@ -243,6 +243,22 @@ class TestCoreBlock:
         config = yaml.safe_load((forms / "config.yml").read_text(encoding="utf-8"))
         assert config["blank_issues_enabled"] is False
 
+    @pytest.mark.regression
+    def test_questions_have_a_home(self, rendered: Path) -> None:
+        """Without Discussions, SUPPORT.md sends questions to a real Question form."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        question = rendered / ".github/ISSUE_TEMPLATE/question.yml"
+        support = (rendered / "SUPPORT.md").read_text(encoding="utf-8")
+        if answers.get("github_discussions"):
+            assert not question.exists()
+            assert "/discussions/new" in support
+        else:
+            form = yaml.safe_load(question.read_text(encoding="utf-8"))
+            assert form["labels"] == ["type:question"]
+            assert "/issues/new?template=question.yml" in support
+
     @pytest.mark.sanity
     def test_editor_settings_merge_blocks(self, rendered: Path) -> None:
         """VS Code and the devcontainer recommend the same extensions."""

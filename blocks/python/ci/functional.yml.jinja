@@ -19,14 +19,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endif %}
     steps:
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.setup(tools="uv") }}
       - run: mise run python:setup
       - run: mise run python:test-unit
       - run: mise run python:test-int
+{{ ci.prune_uv() }}
 
   python-test-docs:
     name: python / test-docs
-    if: {{ ci.when("python") }}
+    if: {{ ci.when("python", "docs") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -37,6 +38,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.setup() }}
       - run: mise run python:setup
       - run: mise run python:test-docs
+{{ ci.prune_uv() }}
 
   python-cov:
     name: python / coverage
@@ -47,12 +49,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     permissions:
       contents: read
     steps:
-{{ ci.checkout() }}
+      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
+{{ ci.checkout(fetch_depth=2) }}
 {{ ci.setup() }}
       - run: mise run python:setup
       - run: mise run python:cov
+        env:
+          COVERAGE_BASE: {{ ci.gh("github.event_name == 'pull_request' && 'HEAD^1' || ''") }}
       - name: Add the coverage summary to the job summary
-        run: cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
+        run: |-
+          cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/python-diff.md ]; then cat coverage/python-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: coverage-python

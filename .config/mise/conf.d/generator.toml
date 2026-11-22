@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
-# Tool pins for the generator itself. Bumped weekly by `mise upgrade --bump`.
+# Tool pins for the generator itself. Shared tools must match the pins renders
+# get (`mise run self --check`); bump them in blocks/*/tools.toml.jinja first.
 [tools]
 python = "3.13"
-uv = "0.11"
+uv = "0.13.9"
 prek = "0.5.11"
 rumdl = "0.3.5"
-yamlfmt = "0.21.0"
 taplo = "0.10.0"
 typos = "1.52.2"
 actionlint = "1.7.12"
 zizmor = "1.32.0"
-"pipx:reuse" = "6.3.0"
+lychee = "0.24.2"
