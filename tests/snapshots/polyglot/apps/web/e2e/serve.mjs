@@ -5,27 +5,48 @@
 // folder and 404.html for anything missing. Playwright starts it (webServer).
 import { createReadStream, existsSync, statSync } from "node:fs";
 import { createServer } from "node:http";
-import { extname, join, normalize } from "node:path";
+import { extname, join, resolve, sep } from "node:path";
 
-const [root = "out", port = "4173"] = process.argv.slice(2);
+const [dir = "out", port = "4173"] = process.argv.slice(2);
+const root = resolve(dir);
 const types = {
   ".css": "text/css",
   ".html": "text/html; charset=utf-8",
+  ".ico": "image/x-icon",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".png": "image/png",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
   ".wasm": "application/wasm",
 };
 
-createServer((request, response) => {
-  const path = normalize(decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname));
-  let file = join(root, path);
+// The file for a URL path, or undefined: bad escapes and paths outside root are missing.
+function locate(url) {
+  let path;
+  try {
+    path = decodeURIComponent(new URL(url ?? "/", "http://x").pathname);
+  } catch {
+    return undefined;
+  }
+  let file = resolve(join(root, path));
+  if (file !== root && !file.startsWith(root + sep)) return undefined;
   if (existsSync(file) && statSync(file).isDirectory()) file = join(file, "index.html");
-  const found = existsSync(file);
-  if (!found) file = join(root, "404.html");
+  return existsSync(file) && statSync(file).isFile() ? file : undefined;
+}
+
+createServer((request, response) => {
+  const found = locate(request.url);
+  const missing = join(root, "404.html");
+  const file = found ?? (existsSync(missing) ? missing : undefined);
+  if (!file) {
+    response.writeHead(404, { "content-type": "text/plain; charset=utf-8" }).end("Not found\n");
+    return;
+  }
   response.writeHead(found ? 200 : 404, {
     "content-type": types[extname(file)] ?? "application/octet-stream",
   });
-  createReadStream(file).pipe(response);
+  createReadStream(file)
+    .on("error", () => response.destroy())
+    .pipe(response);
 }).listen(Number(port), "127.0.0.1");

@@ -55,7 +55,7 @@ jobs:
       - name: Skip without a site artifact
         if: steps.meta.outputs.number == '' || steps.meta.outputs.has-site != 'true'
         run: echo "::notice::No site artifact on this run; the preview stays as it was"
-      - if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+      - if: (steps.meta.outputs.has-site == 'true'{% if 'web' in enabled_blocks %} || steps.meta.outputs.has-app == 'true'{% endif %}) && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
         uses: ./.github/actions/setup
       - if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
         uses: {{ ci.uses.download_artifact }}

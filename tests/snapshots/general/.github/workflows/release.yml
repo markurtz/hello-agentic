@@ -123,6 +123,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+
       - name: Deploy the versioned docs
         env:
           GH_TOKEN: ${{ github.token }}

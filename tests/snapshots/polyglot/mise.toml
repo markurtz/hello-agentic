@@ -350,13 +350,20 @@ run = 'eval "set -- ${usage_args:-}"; uv run --all-packages pytest apps/api/test
 
 [tasks."api:serve"]
 description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
-run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
+# From apps/api, like db:upgrade, so both open the same SQLite file by default.
+dir = "apps/api"
+run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8000}"
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
 depends = ["python:build"]
 run = """
 set -e
+# release:build skips it: the API ships as an image only, built by the ghcr job.
+if [ "${API_BUILD:-}" = "skip" ]; then
+  echo "-- api: build skipped (API_BUILD=skip)"
+  exit 0
+fi
 rm -f dist/template_polyglot_api-*.whl
 uv build --quiet --package template-polyglot-api --wheel --out-dir dist
 if [ "${OCI_BUILD:-}" = "skip" ]; then
@@ -449,7 +456,7 @@ cargo test --workspace --doc --locked --quiet
 description = "Integration tests (each crate's tests/) with nextest"
 # cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
 run = """
-if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
+if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
   echo "rust:test-int: skipped, no crate has integration tests"
   exit 0
 fi
@@ -487,9 +494,9 @@ done
 """
 
 [tasks."rust:bench"]
-description = "Run the criterion benchmarks (crates/*/benches); reports go to target/criterion/"
+description = "Run the criterion benchmarks (each crate's benches/); reports go to target/criterion/"
 run = """
-if ! ls crates/*/benches/*.rs >/dev/null 2>&1; then
+if ! ls benches/*.rs crates/*/benches/*.rs >/dev/null 2>&1; then
   echo "rust:bench: skipped, no crate has benchmarks"
   exit 0
 fi
@@ -824,6 +831,11 @@ dir = "apps/desktop"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
+# release:build skips it: the desktop job builds the installers on each OS.
+if [ "${DESKTOP_BUILD:-}" = "skip" ]; then
+  echo "-- desktop: build skipped (DESKTOP_BUILD=skip)"
+  exit 0
+fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
 pnpm exec tauri build "${args[@]}"

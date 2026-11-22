@@ -4,7 +4,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
-// A static site in dist/. WEB_BASE_PATH is the folder it is served from
+// A static site in out/, like Next.js's export, so a web app at the repo root
+// never empties the root dist/ (packages and release files). WEB_BASE_PATH is the folder it is served from
 // (web:deploy sets /{{ repo_name }}/app for GitHub Pages).
 {%- if 'contract' in enabled_blocks %}
 // WEB_API_URL, the API the site calls, is fixed at build time; unset, it has none.
@@ -15,6 +16,7 @@ import { defineConfig } from "astro/config";
 export default defineConfig({
   base: process.env.WEB_BASE_PATH ?? "/",
   output: "static",
+  outDir: "out",
   trailingSlash: "always",
   integrations: [react()],
 {%- if 'contract' in enabled_blocks %}

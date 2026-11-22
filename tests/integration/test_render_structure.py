@@ -724,7 +724,9 @@ class TestOciBlock:
     def test_compose_files_share_a_name(self, oci: Path) -> None:
         """All three compose files name the same project and built services."""
         services = {"app"} | ({"api"} if (oci / "apps/api").is_dir() else set())
-        database = {"db"} if (oci / "apps/api/migrations").is_dir() else set()
+        migrations = (oci / "apps/api/migrations").is_dir()
+        services |= {"migrate"} if migrations else set()
+        database = {"db"} if migrations else set()
         names = set()
         for name in ("compose.yaml", "compose.override.yaml", "compose.deploy.yaml"):
             data = yaml.safe_load((oci / name).read_text(encoding="utf-8"))
@@ -787,7 +789,8 @@ class TestRustBlock:
         if core_dir == rust:
             core = workspace
             assert core["package"]["name"] == answers["slug"]
-            assert core["lib"]["name"] == answers["package_name"]
+            package = answers.get("package_name", answers["slug"].replace("-", "_"))
+            assert core["lib"]["name"] == package
             assert not (rust / "crates/core").exists()
         else:
             assert "package" not in workspace
@@ -1250,7 +1253,7 @@ class TestWebBlock:
     @pytest.mark.regression
     def test_size_budget_reads_the_build_output(self, web: Path) -> None:
         """size-limit measures the folder the framework builds into; git ignores it."""
-        out = "out" if self._framework(web) == "next" else "dist"
+        out = "out"
         package = json.loads(
             (_folder(web, "web") / "package.json").read_text(encoding="utf-8")
         )
@@ -1555,8 +1558,7 @@ class TestDesktopBlock:
             )
         )
         app = _folder(desktop, "web")
-        web = (app / "package.json").read_text(encoding="utf-8")
-        out = "out" if '"next"' in web else "dist"
+        out = "out"
         src_tauri = desktop / "apps/desktop/src-tauri"
         assert (src_tauri / config["build"]["frontendDist"]).resolve() == (
             app / out
@@ -1630,14 +1632,22 @@ class TestDbBlock:
 
     @pytest.mark.sanity
     def test_compose_database(self, db: Path) -> None:
-        """compose runs Postgres with a volume and starts the API once it is ready."""
+        """compose runs Postgres, migrates it once ready, then starts the API."""
         compose = yaml.safe_load((db / "compose.yaml").read_text(encoding="utf-8"))
         service = compose["services"]["db"]
         assert service["image"].startswith("dhi.io/postgres:")
         assert service["healthcheck"]["test"][1] == "pg_isready"
         assert "db-data" in compose["volumes"]
+        migrate = compose["services"]["migrate"]
+        assert migrate["depends_on"]["db"]["condition"] == "service_healthy"
+        assert migrate["entrypoint"] == [f"{db.name}-api-migrate"] or migrate[
+            "entrypoint"
+        ][0].endswith("-api-migrate")
         api = compose["services"]["api"]
-        assert api["depends_on"]["db"]["condition"] == "service_healthy"
+        assert (
+            api["depends_on"]["migrate"]["condition"]
+            == "service_completed_successfully"
+        )
         assert api["environment"]["DATABASE_URL"].startswith("postgresql+psycopg://")
 
     @pytest.mark.sanity

@@ -11,7 +11,14 @@ on:
     workflows: [pr]
     types: [completed]
     branches: ["dependabot/**", "copier/update", "mise/bump"]
-if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+# Only this repo's own bot branches (a fork can name a branch dependabot/x), only
+# the first attempt, and never a run the agent's own push started.
+if: >-
+  github.event.workflow_run.conclusion == 'failure' &&
+  github.event.workflow_run.run_attempt == 1 &&
+  github.event.workflow_run.head_repository.full_name == github.repository &&
+  github.event.workflow_run.head_commit.author.name != 'github-actions[bot]' &&
+  !contains(github.event.workflow_run.head_commit.message, 'Assisted-by:')
 permissions:
   contents: read
   issues: read

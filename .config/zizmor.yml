@@ -13,10 +13,13 @@ rules:
   # keep `./.github/actions/...` until actionlint supports it.
   self-repository:
     disable: true
-  # gh-aw's compiled agent jobs start on comments (issue_comment). Each one's
-  # pre_activation job lets only admin, maintainer and write roles through.
+  # gh-aw's compiled agent jobs start on comments (issue_comment), pull requests
+  # or another workflow's run (workflow_run). Comment jobs let only admin,
+  # maintainer and write roles through; workflow_run jobs take only this repo's runs.
   dangerous-triggers:
     ignore:
+      - agent-bot-fix.lock.yml
+      - agent-ci-fix.lock.yml
       - agent-issue.lock.yml
       - agent-pr.lock.yml
       - agent-review.lock.yml

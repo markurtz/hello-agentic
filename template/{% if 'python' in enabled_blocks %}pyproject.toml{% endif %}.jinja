@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
-{%- set versions = python_versions | default(PYTHON_VERSIONS) | sort_versions %}
+{%- set versions = python_versions | default(PYTHON_VERSIONS, true) | sort_versions %}
 {%- set floor = versions | python_min %}
 {%- set person = {"name": author_name, "email": author_email} if author_email else {"name": author_name} %}
 

@@ -29,6 +29,7 @@ dependencies = [
 
 [project.scripts]
 template-polyglot-api = "template_polyglot_api.__main__:main"
+template-polyglot-api-migrate = "template_polyglot_api.migrate:main"
 
 # The root package, from this workspace.
 [tool.uv.sources]

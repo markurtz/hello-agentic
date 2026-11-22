@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 {%- set next = (web_framework | default('next')) == 'next' %}
-{%- set out = 'out' if next else 'dist' %}
+{%- set out = 'out' %}
 {%- set web = block_folders['web'] %}
 {%- set web_out = (web ~ '/' ~ out) | relpath %}
 {%- set client = 'contract' in enabled_blocks %}

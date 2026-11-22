@@ -24,7 +24,7 @@ template-polyglot welcomes contributions made with AI tools, from code completio
 The [DCO](https://developercertificate.org/) applies to AI-assisted work exactly as to any other work: by signing off, you certify that you have the right to submit the change under the project's license.
 
 - **Local agents** (CLI and IDE) commit as the person running them, with that person's `Signed-off-by` and the `Assisted-by` trailer.
-- **CI agents** commit as the repository's bot identity. The DCO check exempts a bot's commit only when GitHub verified its signature, and only on a pull request a bot or a maintainer opened. A maintainer merges every pull request, and the repository requires sign-off on web commits, so the squash merge adds that maintainer's `Signed-off-by`: a person certifies every change that reaches `main`.
+- **CI agents** commit as the repository's bot identity. The DCO check exempts a bot's commit only when GitHub verified its signature, and only on a pull request opened from this repository by a bot, or by a collaborator. A maintainer merges every pull request, and the repository requires sign-off on web commits, so the squash merge adds that maintainer's `Signed-off-by`: a person certifies every change that reaches `main`.
 
 ## How Agents Work in This Repository
 

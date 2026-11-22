@@ -8,6 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 [tools]
 hadolint = "2.15.1"
 container-structure-test = "1.22.1"
-# dclint ships only musl binaries, so it runs from npm on node.
-node = "26"
+# dclint ships only musl binaries, so it runs from npm on node: the node block's
+# pin when it is on (conf.d files load in name order, so oci.toml would win).
+{%- if 'node' not in enabled_blocks %}
+node = "{{ NODE_RELEASES[NODE_LTS | sort_versions | last] }}"
+{%- endif %}
 "npm:dclint" = "3.1.0"

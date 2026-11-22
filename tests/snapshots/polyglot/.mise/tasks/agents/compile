@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Compile the agent workflows (.github/workflows/agent-*.md) into their .lock.yml files with gh-aw (--check: fail when one was stale)"
-#USAGE flag "--check" help="Fail when compiling changed a .lock.yml (the change is left in place to commit)"
+#USAGE flag "--check" help="Fail when a .lock.yml is missing or stale, and leave it as it was"
 #
 # GitHub runs only the compiled .lock.yml; both files are committed. gh-aw is a
 # pinned tool; without it this reports and exits 0, so `mise run gen` works anywhere.
@@ -19,13 +19,61 @@ if ! command -v gh-aw >/dev/null 2>&1; then
 fi
 # Pin gh-aw's own actions to the commit of this compiler's release tag, so every
 # action in the .lock.yml files is a full SHA (zizmor and actionlint check them).
+# The tag may be annotated or lightweight; offline, the SHA the lock files already
+# pin is reused (after a gh-aw bump, --check then reports them stale).
 version=$(gh-aw version | sed -n 's/.*version \(v[0-9][0-9.]*\).*/\1/p')
-sha=$(git ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version^{}" | cut -f1)
+refs=$(git ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)
+# An annotated tag lists its commit as ^{}; a lightweight one names the commit itself.
+sha=$(printf '%s\n' "$refs" | awk -v peeled="refs/tags/$version^{}" '$2 == peeled { print $1 }')
 if [ -z "$sha" ]; then
-	echo "agents:compile: cannot resolve github/gh-aw-actions $version to a commit" >&2
+	sha=$(printf '%s\n' "$refs" | awk -v tag="refs/tags/$version" '$2 == tag { print $1 }')
+fi
+if [ -z "$sha" ]; then
+	sha=$(cat .github/workflows/agent-*.lock.yml 2>/dev/null \
+		| sed -n 's|.*uses: github/gh-aw-actions/[a-z-]*@\([0-9a-f]\{40\}\).*|\1|p' | head -n 1 || true)
+fi
+if [ -z "$sha" ]; then
+	echo "agents:compile: cannot resolve github/gh-aw-actions $version to a commit (offline, and no lock file pins it)" >&2
 	exit 1
 fi
-gh-aw compile --action-mode action --action-tag "$sha"
-if [ "${usage_check:-false}" = "true" ]; then
-	git diff --exit-code --stat -- '.github/workflows/agent-*.lock.yml'
+if [ "${usage_check:-false}" != "true" ]; then
+	gh-aw compile --action-mode action --action-tag "$sha"
+	exit 0
 fi
+# --check compiles, compares with the committed files and puts them back, so a
+# stale file is reported, never rewritten; every source needs a committed .lock.yml.
+status=0
+for source in "$@"; do
+	lock="${source%.md}.lock.yml"
+	if ! git ls-files --error-unmatch -- "$lock" >/dev/null 2>&1; then
+		echo "agents:compile: $lock is not committed; run mise run agents:compile and commit it" >&2
+		status=1
+	fi
+done
+scratch=$(mktemp -d)
+for source in "$@"; do
+	lock="${source%.md}.lock.yml"
+	if [ -f "$lock" ]; then cp -p -- "$lock" "$scratch/"; fi
+done
+# shellcheck disable=SC2329 # run by the EXIT trap
+restore() {
+	for source in "$@"; do
+		lock="${source%.md}.lock.yml"
+		if [ -f "$scratch/$(basename "$lock")" ]; then
+			cp -p -- "$scratch/$(basename "$lock")" "$lock"
+		else
+			rm -f -- "$lock"
+		fi
+	done
+	rm -rf "$scratch"
+}
+trap 'restore "$@"' EXIT
+gh-aw compile --action-mode action --action-tag "$sha" >/dev/null
+for source in "$@"; do
+	lock="${source%.md}.lock.yml"
+	if ! cmp -s "$scratch/$(basename "$lock")" "$lock"; then
+		echo "agents:compile: $lock is stale; run mise run agents:compile" >&2
+		status=1
+	fi
+done
+exit "$status"

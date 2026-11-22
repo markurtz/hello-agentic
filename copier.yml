@@ -104,13 +104,6 @@ repo_name:
   default: "{{ slug }}"
   validator: "{{ repo_name_error(repo_name) }}"
 
-package_name:
-  type: str
-  help: Python import name
-  default: "{{ slug | package_name }}"
-  validator: "{{ package_error(package_name) }}"
-  when: "{{ size != 'general' }}"
-
 description:
   type: str
   help: One-line description
@@ -186,6 +179,13 @@ blocks:
   validator: "{{ block_errors(blocks, size, primary | default('python')) }}"
 
 # ---------------------------------------------------------------- Block options
+package_name:
+  type: str
+  help: Python import name
+  default: "{{ slug | package_name }}"
+  validator: "{{ package_error(package_name) }}"
+  when: "{{ 'python' in blocks }}"
+
 web_framework:
   type: str
   help: Web framework
@@ -218,7 +218,8 @@ python_versions:
   multiselect: true
   choices: "{{ PYTHON_VERSIONS | tojson }}"
   default: "{{ PYTHON_VERSIONS | tojson }}"
-  when: "{{ 'python' in blocks or size != 'general' }}"
+  validator: "{% if not python_versions %}pick at least one Python version{% endif %}"
+  when: "{{ 'python' in blocks }}"
 
 node_lts:
   type: str
@@ -226,7 +227,7 @@ node_lts:
   multiselect: true
   choices: "{{ NODE_LTS | tojson }}"
   default: "{{ NODE_LTS | tojson }}"
-  when: "{{ 'web' in blocks or 'wasm' in blocks }}"
+  when: "{{ 'web' in blocks or 'wasm' in blocks or 'contract' in blocks }}"
 
 # ---------------------------------------------------------------- Release
 registries:
@@ -242,7 +243,7 @@ registries:
       validator: "{% if 'rust' not in blocks %}needs the rust block{% endif %}"
     npm:
       value: npm
-      validator: "{% if 'wasm' not in blocks and 'contract' not in blocks %}needs an npm package{% endif %}"
+      validator: "{% if 'wasm' not in blocks %}needs the wasm block (the only npm package){% endif %}"
     GHCR:
       value: ghcr
       validator: "{% if 'oci' not in blocks %}needs the oci block{% endif %}"
@@ -270,12 +271,6 @@ npm_dry_run:
   default: false
   when: "{{ 'npm' in registries }}"
 
-desktop_signing:
-  type: bool
-  help: Sign desktop bundles when secrets exist
-  default: true
-  when: "{{ 'desktop' in blocks }}"
-
 pages:
   type: bool
   help: Publish docs to GitHub Pages
@@ -301,13 +296,6 @@ providers:
     Gemini (local only): gemini
   default: '["antigravity", "claude", "codex", "copilot", "cursor", "gemini"]'
 
-agent_engine:
-  type: str
-  help: Engine the CI agent jobs run
-  choices: [claude, codex, copilot]
-  default: claude
-  validator: "{% if agent_engine not in providers %}agent_engine must be one of the enabled providers{% endif %}"
-
 agent_intake:
   type: str
   help: Work intake channels (each CI channel renders its agent workflow)
@@ -331,3 +319,11 @@ agent_review:
     Every PR: always
     Never: never
   default: on-request
+
+agent_engine:
+  type: str
+  help: Engine the CI agent jobs run
+  choices: [claude, codex, copilot]
+  default: claude
+  validator: "{% if agent_engine not in providers %}agent_engine must be one of the enabled providers{% endif %}"
+  when: "{{ agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list) }}"

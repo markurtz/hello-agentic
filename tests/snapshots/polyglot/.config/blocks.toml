@@ -176,7 +176,7 @@ ecosystems = []
 verbs = ["types", "test-unit", "test-e2e", "build", "docs"]
 paths = ["apps/web/**"]
 owners = "@markurtz"
-ignore = ["/apps/web/out/", "/apps/web/dist/", "/apps/web/.next/", "/apps/web/.astro/", "/apps/web/next-env.d.ts", "/apps/web/test-results/", "/apps/web/playwright-report/", "/apps/web/.lighthouseci/", "/docs/reference/web/"]
+ignore = ["/apps/web/out/", "/apps/web/.next/", "/apps/web/.astro/", "/apps/web/next-env.d.ts", "/apps/web/test-results/", "/apps/web/playwright-report/", "/apps/web/.lighthouseci/", "/docs/reference/web/"]
 hosts = ["cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
 
 [desktop]

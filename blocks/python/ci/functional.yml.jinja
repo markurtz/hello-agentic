@@ -11,7 +11,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     timeout-minutes: 30
     permissions:
       contents: read
-{{ ci.matrix(python_versions | default(PYTHON_VERSIONS)) }}
+{{ ci.matrix(python_versions | default(PYTHON_VERSIONS, true)) }}
     env:
       UV_PYTHON: {{ ci.gh("matrix.python") }}
 {%- if fuzzing | default(false) %}

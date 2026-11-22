@@ -50,7 +50,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   },
   "dependencies": dict(deps | dictsort),
   "devDependencies": dict(dev | dictsort),
-  "size-limit": [{"name": "JavaScript", "path": ("out" if next else "dist") ~ "/**/*.js", "limit": "200 kB"}],
+  "size-limit": [{"name": "JavaScript", "path": "out" ~ "/**/*.js", "limit": "200 kB"}],
 } -%}
 {%- if root %}{% set _ = manifest.update({"engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)}}) %}{% endif -%}
 {{ manifest | json_doc }}

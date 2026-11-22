@@ -17,7 +17,6 @@ swap = {}
 # Build and test output, never committed. repo:gen writes them into .gitignore.
 ignore = [
   "/apps/web/out/",
-  "/apps/web/dist/",
   "/apps/web/.next/",
   "/apps/web/.astro/",
   "/apps/web/next-env.d.ts",

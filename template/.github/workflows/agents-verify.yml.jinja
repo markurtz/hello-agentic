@@ -51,6 +51,14 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           mise trust
+      # agents:verify is a uv script, so uv comes first; setup installs the rest.
+      - run: mise install uv
+{%- if 'rust' in enabled_blocks %}
+      - name: Install rustup (AGENTS.md setup section)
+        run: |
+          curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+{%- endif %}
       - run: mise run agents:verify
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}

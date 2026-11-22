@@ -363,7 +363,7 @@ def required_secrets() -> list[tuple[str, str, str]]:
     ]
     engine = agents.get("engine", {}).get("default", "")
     workflows = ROOT / ".github/workflows"
-    ci_agents = (workflows / "agents-verify.yml").is_file() or any(workflows.glob("agent-*.md"))
+    ci_agents = any(workflows.glob("agent-*.md"))
     if ci_agents and agents.get("providers", {}).get(engine) and engine in ENGINE_SECRETS:
         entries.append(("secret", "agents", ENGINE_SECRETS[engine]))
     return entries

@@ -5,8 +5,11 @@
 name: template-polyglot
 
 services:
+  # A service: back up after a crash or a reboot.
   api:
-    restart: "no"
+    restart: unless-stopped
+    pull_policy: always
+  migrate:
     pull_policy: always
   app:
     restart: "no"

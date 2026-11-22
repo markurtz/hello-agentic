@@ -19,8 +19,9 @@ export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "C
 # Every block's packages (`mise run build`), then their license notices. Images are
 # not packages: the release's ghcr job builds and pushes them (OCI_BUILD=skip). The
 # binding's wheels and the CLI archives need one runner per platform, so the
-# release's wheels and cli jobs build them (PYTHON_EXT_BUILD=skip, CLI_BUILD=skip).
-OCI_BUILD=skip PYTHON_EXT_BUILD=skip CLI_BUILD=skip mise run --quiet build
+# release's wheels and cli jobs build them (PYTHON_EXT_BUILD=skip, CLI_BUILD=skip), and the
+# desktop job its installers (DESKTOP_BUILD=skip). The API ships as an image only (API_BUILD=skip).
+OCI_BUILD=skip API_BUILD=skip DESKTOP_BUILD=skip PYTHON_EXT_BUILD=skip CLI_BUILD=skip mise run --quiet build
 mise run --quiet release:notices
 # The wheel's version comes from the tag (gitversioned), in PEP 440 form.
 pep440=$(printf '%s' "$version" | sed -e 's/-alpha\./a/' -e 's/-beta\./b/' -e 's/-rc\./rc/')

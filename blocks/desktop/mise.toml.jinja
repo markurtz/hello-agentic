@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
-{%- set out = 'out' if (web_framework | default('next')) == 'next' else 'dist' %}
+{%- set out = 'out' %}
 {%- set web_out = (block_folders['web'] ~ '/' ~ out) | relpath %}
 # ------------------------------------------------------------------ desktop
 # Tauri around the web app's static build ({{ web_out }}). src-tauri is its own
@@ -63,6 +63,11 @@ dir = "apps/desktop"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
+# release:build skips it: the desktop job builds the installers on each OS.
+if [ "${DESKTOP_BUILD:-}" = "skip" ]; then
+  echo "-- desktop: build skipped (DESKTOP_BUILD=skip)"
+  exit 0
+fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
 pnpm exec tauri build "${args[@]}"

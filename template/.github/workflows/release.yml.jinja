@@ -50,6 +50,15 @@ jobs:
     steps:
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
+{%- if 'rust' in enabled_blocks %}
+{{ ci.rust_setup(cache=false) }}
+{%- endif %}
+{%- if 'python' in enabled_blocks %}
+      - run: mise run python:setup
+{%- endif %}
+{%- if 'node' in enabled_blocks %}
+      - run: mise run node:setup
+{%- endif %}
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
         run: echo "SBOM=dist/{{ repo_name }}-${TAG#v}.spdx.json" >>"$GITHUB_ENV"
@@ -263,11 +272,12 @@ jobs:
           path: dist/
           merge-multiple: true
 {%- endif %}
-      # Only wheels and sdists go to the index; the source archive ends in -source.
+      # Only the published packages' wheels and sdists go to the index; the source
+      # archive ends in -source.
       - name: Pick the Python distributions
         run: |
           mkdir pypi
-          mv dist/*.whl pypi/
+          mv dist/{{ slug | replace('-', '_') }}-*.whl{% if 'python-ext' in enabled_blocks %} dist/{{ slug | replace('-', '_') }}_core-*.whl{% endif %} pypi/
           for sdist in dist/{{ slug | replace('-', '_') }}{% if 'python-ext' in enabled_blocks %}{,_core}{% endif %}-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
@@ -449,6 +459,7 @@ jobs:
     steps:
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
+{{ ci.docs_setup(cache=false) }}
       - name: Deploy the versioned docs
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}

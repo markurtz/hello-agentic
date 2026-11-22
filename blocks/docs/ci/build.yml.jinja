@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   docs-build:
     name: docs / build
-    if: {{ ci.when("docs", "python") }}
+    if: {{ ci.when("docs", "python", "python-ext", "web", "contract") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -14,6 +14,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
+{{ ci.docs_setup() }}
       - run: mise run docs:build
       # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
       - uses: {{ ci.uses.upload_artifact }}

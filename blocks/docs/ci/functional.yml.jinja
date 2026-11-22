@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   docs-test-int:
     name: docs / test-int
-    if: {{ ci.when("docs", "python") }}
+    if: {{ ci.when("docs", "python", "python-ext", "web", "contract") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -14,6 +14,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
+{{ ci.docs_setup() }}
       - name: Restore the link check cache
         uses: {{ ci.uses.cache }}
         with:

@@ -344,6 +344,28 @@ def _infer_identity(repo: Path, found: _Answers) -> None:
         found.put("year", year, "LICENSE or NOTICE copyright line")
 
 
+def _primary(repo: Path, stack: dict[str, str], *, python: bool) -> str:
+    """
+    Pick the block at the repo root from its root manifest.
+
+    A web app at the root with crates beside it is web-first; a root Cargo.toml
+    with a ``[package]`` is Rust-first.
+
+    :param repo: The repo to adopt.
+    :param stack: The polyglot blocks found.
+    :param python: Whether there is a root pyproject.toml.
+    :returns: python, rust or web.
+    """
+    if python:
+        return "python"
+    cargo = repo / "Cargo.toml"
+    if cargo.is_file() and "[package]" in cargo.read_text(encoding="utf-8"):
+        return "rust"
+    if (repo / "package.json").is_file() and "web" in stack:
+        return "web"
+    return "rust" if "rust" in stack else "web"
+
+
 def _infer_shape(repo: Path, found: _Answers) -> None:
     """Size, package, blocks and Python options, from the files present."""
     python = (repo / "pyproject.toml").is_file()
@@ -355,7 +377,7 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
     else:
         size, why = "general", "no pyproject.toml, Cargo.toml or web app"
     found.put("size", size, why)
-    primary = "python" if python else "rust" if "rust" in stack else "web"
+    primary = _primary(repo, stack, python=python)
     if stack:
         found.put("primary", primary, "the language at the repo root")
     if python and (package := _package(repo)):

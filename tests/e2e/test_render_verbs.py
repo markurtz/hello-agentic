@@ -263,55 +263,50 @@ class TestGitHooks:
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    def test_secret_blocks_commit(self, project: Path) -> None:
-        """A staged GitHub token fails the commit and nothing is recorded."""
-        # Built at run time so no token-shaped string is ever committed here.
+    def test_secret_blocks_commit(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """gitleaks alone stops a commit that stages a GitHub token."""
+        repo, _ = _scratch_copy(project, tmp_path, mise)
+        git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
+        subprocess.run(
+            [*git, "commit", "--quiet", "--no-verify", "-m", "chore: render"],
+            cwd=repo,
+            check=True,
+        )
+        # Built at run time so no token-shaped string is ever committed here. The
+        # file carries its SPDX header, so only the secret scan has a reason to fail.
         alphabet = string.ascii_letters + string.digits
         token = "ghp_" + "".join(secrets.choice(alphabet) for _ in range(36))
-        leak = project / "leak.env"
-        leak.write_text(f"GITHUB_TOKEN={token}\n", encoding="utf-8")
-        git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
-        before = subprocess.run(
-            [*git, "rev-parse", "--verify", "--quiet", "HEAD"],
-            cwd=project,
+        header = "\n".join(
+            (
+                "# " + "-".join(("SPDX", "License", "Identifier")) + ": Apache-2.0",
+                "# " + "-".join(("SPDX", "FileCopyrightText")) + ": Copyright e2e",
+            )
+        )
+        (repo / "probe.txt").write_text(
+            f"{header}\nGITHUB_TOKEN={token}\n", encoding="utf-8"
+        )
+        subprocess.run([*git, "add", "probe.txt"], cwd=repo, check=True)
+        result = subprocess.run(
+            [*git, "commit", "--quiet", "-m", "chore: add settings"],
+            cwd=repo,
             capture_output=True,
             text=True,
             check=False,
+        )
+        log = subprocess.run(
+            ["git", "log", "--format=%s"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
         ).stdout
-        try:
-            subprocess.run([*git, "add", "leak.env"], cwd=project, check=True)
-            result = subprocess.run(
-                [*git, "commit", "--quiet", "-m", "chore: add settings"],
-                cwd=project,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            after = subprocess.run(
-                [*git, "rev-parse", "--verify", "--quiet", "HEAD"],
-                cwd=project,
-                capture_output=True,
-                text=True,
-                check=False,
-            ).stdout
-        finally:
-            subprocess.run(
-                [
-                    *git,
-                    "rm",
-                    "--quiet",
-                    "--cached",
-                    "--force",
-                    "--ignore-unmatch",
-                    "leak.env",
-                ],
-                cwd=project,
-                check=True,
-            )
-            leak.unlink(missing_ok=True)
-        assert result.returncode != 0, _output(result)
-        assert "leak" in _output(result).lower(), _output(result)
-        assert after == before
+        output = _output(result)
+        assert result.returncode != 0, output
+        assert "gitleaks" in output, output
+        assert "leaks found" in output.lower(), output
+        assert "chore: add settings" not in log
 
 
 class TestRepoTasks:

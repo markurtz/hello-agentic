@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
 {%- set web = block_folders['web'] %}
-{%- set web_out = (web ~ '/' ~ ('out' if (web_framework | default('next')) == 'next' else 'dist')) | relpath %}
+{%- set web_out = (web ~ '/' ~ 'out') | relpath %}
   web-build:
     name: web / build
     if: {{ ci.when("web", "wasm", "contract", "api") }}

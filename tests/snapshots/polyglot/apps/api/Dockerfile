@@ -9,6 +9,7 @@
 #          the API's wheels from dist/ (python:build and api:build), never the
 #          source tree.
 # runtime: no shell and no package manager, runs as the nonroot user on port 8000.
+#          template-polyglot-api-migrate applies the migrations it carries.
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
 FROM dhi.io/uv:0.13 AS uv
@@ -39,6 +40,9 @@ LABEL org.opencontainers.image.source="https://github.com/markurtz/template-poly
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+# The migrations, for template-polyglot-api-migrate (compose's migrate service).
+COPY apps/api/alembic.ini /app/alembic.ini
+COPY apps/api/migrations /app/migrations
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

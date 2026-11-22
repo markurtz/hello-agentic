@@ -8,9 +8,14 @@ name: {{ slug }}
 
 services:
 {%- if 'api' in enabled_blocks %}
+  # A service: back up after a crash or a reboot.
   api:
-    restart: "no"
+    restart: unless-stopped
     pull_policy: always
+{%- if 'db' in enabled_blocks %}
+  migrate:
+    pull_policy: always
+{%- endif %}
 
 {%- endif %}
   app:

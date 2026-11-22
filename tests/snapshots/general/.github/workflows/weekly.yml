@@ -61,6 +61,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+
       # No cache restore: every link, external ones included, is checked again.
       - run: mise run docs:test-int
         env:

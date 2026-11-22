@@ -45,13 +45,22 @@ run = 'eval "set -- ${usage_args:-}"; uv run --all-packages pytest apps/api/test
 
 [tasks."api:serve"]
 description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
-run = "uv run --all-packages uvicorn {{ api_pkg }}:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
+{%- if 'db' in enabled_blocks %}
+# From apps/api, like db:upgrade, so both open the same SQLite file by default.
+dir = "apps/api"
+{%- endif %}
+run = "uv run --all-packages uvicorn {{ api_pkg }}:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8000}"
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
 depends = ["python:build"]
 run = """
 set -e
+# release:build skips it: the API ships as an image only, built by the ghcr job.
+if [ "${API_BUILD:-}" = "skip" ]; then
+  echo "-- api: build skipped (API_BUILD=skip)"
+  exit 0
+fi
 rm -f dist/{{ api_dist }}-*.whl
 uv build --quiet --package {{ slug }}-api --wheel --out-dir dist
 if [ "${OCI_BUILD:-}" = "skip" ]; then

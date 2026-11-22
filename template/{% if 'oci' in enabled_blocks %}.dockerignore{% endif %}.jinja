@@ -15,6 +15,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endif %}
 {%- if 'api' in enabled_blocks %}
 !apps/api/pyproject.toml
+{%- if 'db' in enabled_blocks %}
+!apps/api/alembic.ini
+!apps/api/migrations/**
+{%- endif %}
 {%- endif %}
 {%- else %}
 !README.md

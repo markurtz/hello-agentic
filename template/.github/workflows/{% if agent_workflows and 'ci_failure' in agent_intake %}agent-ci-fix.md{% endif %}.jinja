@@ -3,21 +3,26 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
-# agent-ci-fix: one fix attempt as a draft pull request when a ci-failure issue opens.
+# agent-ci-fix: one fix attempt as a draft pull request when a scheduled or
+# main-branch workflow fails. It starts from the failed run (workflow_run), not the
+# ci-failure issue: issues the workflow token opens trigger no workflows.
 # Source of agent-ci-fix.lock.yml: edit this file, then run `mise run agents:compile`.
 on:
-  issues:
-    types: [opened]
-  roles: [admin, maintainer, write]
-  skip-if-no-match: is:issue is:open label:ci-failure
-if: contains(github.event.issue.labels.*.name, 'ci-failure')
+  workflow_run:
+    workflows: [main, nightly, weekly, security, agent-ready]
+    types: [completed]
+    branches: [main]
+if: >-
+  github.event.workflow_run.conclusion == 'failure' &&
+  github.event.workflow_run.run_attempt == 1 &&
+  github.event.workflow_run.head_repository.full_name == github.repository
 permissions:
   contents: read
   issues: read
   pull-requests: read
   actions: read
 concurrency:
-  group: agent-ci-fix-{{ ci.gh("github.event.issue.number") }}
+  group: agent-ci-fix-{{ ci.gh("github.event.workflow_run.head_sha") }}
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
@@ -27,12 +32,14 @@ safe-outputs:
     protected-files: request-review
   add-comment:
     max: 1
+    # No triggering issue: the agent names the ci-failure issue.
+    target: "*"
 ---
 
 # Fix the failing workflow
 
-Issue #{{ ci.gh("github.event.issue.number") }} reports a failing scheduled or main-branch workflow run. Read it and the failed run's logs with the GitHub tools, following the `fix-ci` skill: reproduce the failure with the same mise task, find the cause and fix it.
+A workflow failed on main (run {{ ci.gh("github.event.workflow_run.html_url") }}, commit {{ ci.gh("github.event.workflow_run.head_sha") }}). Read the failed jobs' logs with the GitHub tools, and the open `ci-failure` issue the run opened, following the `fix-ci` skill: reproduce the failure with the same mise task, find the cause and fix it.
 
-Make one attempt. Open one draft pull request that says `Fixes #{{ ci.gh("github.event.issue.number") }}`, or, when the cause is outside the repository (an outage, a revoked secret, a flaky upstream), add one comment on the issue with what you found and open no pull request.
+Make one attempt. Open one draft pull request that links the run and says `Fixes #<n>` for that issue, or, when the cause is outside the repository (an outage, a revoked secret, a flaky upstream), add one comment on the issue with what you found and open no pull request. If an open agent pull request already fixes this failure, do nothing.
 
 {{ agents.rules() }}

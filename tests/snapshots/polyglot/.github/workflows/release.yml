@@ -54,6 +54,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - run: mise run python:setup
+      - run: mise run node:setup
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
         run: echo "SBOM=dist/template-polyglot-${TAG#v}.spdx.json" >>"$GITHUB_ENV"
@@ -274,11 +279,12 @@ jobs:
           pattern: wheels-*
           path: dist/
           merge-multiple: true
-      # Only wheels and sdists go to the index; the source archive ends in -source.
+      # Only the published packages' wheels and sdists go to the index; the source
+      # archive ends in -source.
       - name: Pick the Python distributions
         run: |
           mkdir pypi
-          mv dist/*.whl pypi/
+          mv dist/template_polyglot-*.whl dist/template_polyglot_core-*.whl pypi/
           for sdist in dist/template_polyglot{,_core}-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
@@ -511,6 +517,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+
+      - run: mise run node:setup
       - name: Deploy the versioned docs
         env:
           GH_TOKEN: ${{ github.token }}

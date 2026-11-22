@@ -63,19 +63,17 @@ jobs:
     steps:
       # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are
       # exempt only when GitHub verified their signature, so a forged author is not enough,
-      # and only on a PR a bot or a maintainer opened (AI_POLICY.md): a maintainer then
+      # and only on a PR a same-repo bot or a collaborator opened (AI_POLICY.md): a maintainer then
       # certifies the change when they merge it with their sign-off.
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             const pr = context.payload.pull_request;
-            let trusted = pr.user.type === "Bot";
-            if (!trusted) {
-              const { data } = await github.rest.repos.getCollaboratorPermissionLevel({
-                ...context.repo, username: pr.user.login,
-              });
-              trusted = ["admin", "maintain", "write"].includes(data.permission);
-            }
+            // The payload says who opened the PR, so fork PRs need no API call
+            // (the collaborator endpoint needs push access the fork token lacks).
+            const sameRepo = pr.head.repo?.full_name === context.payload.repository.full_name;
+            const trusted = (pr.user.type === "Bot" && sameRepo)
+              || ["OWNER", "MEMBER", "COLLABORATOR"].includes(pr.author_association);
             const commits = await github.paginate(github.rest.pulls.listCommits, {
               ...context.repo, pull_number: pr.number, per_page: 100,
             });

@@ -13,7 +13,7 @@ The web app of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name 
 mise run web:serve      # dev server with live reload
 mise run web:types      # {{ 'next typegen, then tsc' if next else 'astro check' }}
 mise run web:test-unit  # Vitest and Testing Library in jsdom (MSW blocks real requests)
-mise run web:build      # the static site in {{ 'out' if next else 'dist' }}/, within its size-limit budget
+mise run web:build      # the static site in out/, within its size-limit budget
 mise run web:test-e2e   # Playwright with axe on the built site
 ```
 

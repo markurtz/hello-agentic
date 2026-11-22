@@ -29,6 +29,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- if next -%}
 {%- set _ = config.update({"include": ["next-env.d.ts", "src", "tests", "e2e", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"], "exclude": ["node_modules", "out"]}) -%}
 {%- else -%}
-{%- set config = {"extends": "astro/tsconfigs/strictest", "compilerOptions": options, "include": [".astro/types.d.ts", "src", "tests", "e2e", "*.ts", "*.mjs"], "exclude": ["node_modules", "dist"]} -%}
+{%- set config = {"extends": "astro/tsconfigs/strictest", "compilerOptions": options, "include": [".astro/types.d.ts", "src", "tests", "e2e", "*.ts", "*.mjs"], "exclude": ["node_modules", "out"]} -%}
 {%- endif -%}
 {{ config | json_doc }}

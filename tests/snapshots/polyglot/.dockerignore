@@ -9,3 +9,5 @@
 !dist/*.whl
 !crates/python-ext/pyproject.toml
 !apps/api/pyproject.toml
+!apps/api/alembic.ini
+!apps/api/migrations/**

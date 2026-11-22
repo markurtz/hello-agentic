@@ -7,7 +7,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Built on Docker Hardened Images from dhi.io: run `docker login dhi.io` once with a
 # Docker account. `mise run oci:build` builds it, and Dependabot bumps the base tags.
 {%- if 'python' in enabled_blocks %}
-{%- set py = (python_versions | default(PYTHON_VERSIONS) | sort_versions)[-1] %}
+{%- set supported = python_versions | default(PYTHON_VERSIONS, true) %}
+{#- The newest final release: a pre-release has no stable image. #}
+{%- set py = ((supported | reject('in', PYTHON_PRERELEASES) | list) or supported) | sort_versions | last %}
 #
 # build:   the -dev image (shell, root). uv installs the locked runtime dependencies,
 #          then the wheel `mise run python:build` checked, never the source tree.

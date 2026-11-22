@@ -14,8 +14,8 @@ services:
     image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
 {%- if 'db' in enabled_blocks %}
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:-local-only}@db:5432/{{ package_name }}
 {%- endif %}
@@ -26,6 +26,29 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
+    tmpfs:
+      - /tmp
+{%- if 'db' in enabled_blocks %}
+
+  # Applies the migrations once the database is up, then exits; the API waits for it.
+  migrate:
+    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
+    entrypoint:
+      - {{ slug }}-api-migrate
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:-local-only}@db:5432/{{ package_name }}
+    restart: 'no'
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
+{%- endif %}
 
 {%- endif %}
   app:
@@ -35,6 +58,8 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
+    tmpfs:
+      - /tmp
 {%- if 'db' in enabled_blocks %}
 
   # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.

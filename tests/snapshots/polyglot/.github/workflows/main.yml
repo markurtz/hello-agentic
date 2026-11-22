@@ -45,6 +45,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+
+      - run: mise run node:setup
       - name: Deploy /dev/ to gh-pages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,7 +62,6 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      - run: mise run node:setup
       - name: Deploy the web app to /app/ on gh-pages
         env:
           GH_TOKEN: ${{ github.token }}

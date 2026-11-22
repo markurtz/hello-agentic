@@ -47,7 +47,7 @@ cargo test --workspace --doc --locked --quiet
 description = "Integration tests (each crate's tests/) with nextest"
 # cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
 run = """
-if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
+if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
   echo "rust:test-int: skipped, no crate has integration tests"
   exit 0
 fi
@@ -88,9 +88,9 @@ done
 {%- if benchmarks | default(false) %}
 
 [tasks."rust:bench"]
-description = "Run the criterion benchmarks (crates/*/benches); reports go to target/criterion/"
+description = "Run the criterion benchmarks (each crate's benches/); reports go to target/criterion/"
 run = """
-if ! ls crates/*/benches/*.rs >/dev/null 2>&1; then
+if ! ls benches/*.rs crates/*/benches/*.rs >/dev/null 2>&1; then
   echo "rust:bench: skipped, no crate has benchmarks"
   exit 0
 fi

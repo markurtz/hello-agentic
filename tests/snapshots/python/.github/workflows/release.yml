@@ -54,6 +54,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+      - run: mise run python:setup
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
         run: echo "SBOM=dist/template-python-${TAG#v}.spdx.json" >>"$GITHUB_ENV"
@@ -100,11 +101,12 @@ jobs:
         with:
           name: dist
           path: dist/
-      # Only wheels and sdists go to the index; the source archive ends in -source.
+      # Only the published packages' wheels and sdists go to the index; the source
+      # archive ends in -source.
       - name: Pick the Python distributions
         run: |
           mkdir pypi
-          mv dist/*.whl pypi/
+          mv dist/template_python-*.whl pypi/
           for sdist in dist/template_python-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
@@ -212,6 +214,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+
       - name: Deploy the versioned docs
         env:
           GH_TOKEN: ${{ github.token }}

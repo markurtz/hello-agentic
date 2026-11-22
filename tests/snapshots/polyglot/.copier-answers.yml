@@ -31,7 +31,6 @@ crates_dry_run: true
 db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, WebAssembly,
     a web app, an API, notebooks, a desktop app and a Zensical docs site
-desktop_signing: true
 fuzzing: true
 github_discussions: false
 license_holder: Mark Kurtz
