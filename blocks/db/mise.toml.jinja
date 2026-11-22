@@ -1,0 +1,72 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ db
+# Alembic runs in apps/api (alembic.ini) against DATABASE_URL. The checks below use
+# a throwaway SQLite file, or a throwaway Postgres container for db:test-e2e.
+[tasks."db:revision"]
+description = "Write a migration for the model changes since the last one (alembic revision --autogenerate)"
+usage = 'arg "<message>" help="What the migration does, such as add the tags table"'
+dir = "apps/api"
+run = 'uv run alembic revision --autogenerate -m "$usage_message"'
+
+[tasks."db:upgrade"]
+description = "Apply every migration to DATABASE_URL (alembic upgrade head)"
+dir = "apps/api"
+run = "uv run alembic upgrade head"
+
+[tasks."db:lint"]
+description = "Fail when the models and the migrations differ (alembic check, on a throwaway SQLite database)"
+dir = "apps/api"
+run = """
+set -e
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export DATABASE_URL="sqlite:///$scratch/check.db"
+uv run --quiet alembic upgrade head
+uv run --quiet alembic check
+"""
+
+[tasks."db:test-int"]
+description = "Apply every migration up, all the way down and up again on a throwaway SQLite database"
+dir = "apps/api"
+run = """
+set -e
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export DATABASE_URL="sqlite:///$scratch/roundtrip.db"
+uv run --quiet alembic upgrade head
+uv run --quiet alembic downgrade base
+uv run --quiet alembic upgrade head
+"""
+
+[tasks."db:test-e2e"]
+description = "Apply every migration up and down on a throwaway Postgres container (DB_IMAGE)"
+dir = "apps/api"
+run = """
+set -e
+image=${DB_IMAGE:-dhi.io/postgres:19}
+if ! docker info >/dev/null 2>&1; then
+  echo "-- db: e2e skipped (no Docker daemon)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then
+  echo "-- db: e2e skipped (cannot pull $image; for dhi.io run docker login dhi.io)"
+  exit 0
+fi
+container=$(docker run --detach --rm --env POSTGRES_PASSWORD=e2e --env POSTGRES_USER=e2e \\
+  --env POSTGRES_DB=e2e --publish 127.0.0.1::5432 "$image")
+trap 'docker stop "$container" >/dev/null' EXIT
+port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
+export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
+for _ in $(seq 1 30); do
+  if uv run --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+uv run --quiet alembic upgrade head
+uv run --quiet alembic check
+uv run --quiet alembic downgrade base
+"""

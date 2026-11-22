@@ -36,6 +36,7 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       rust: ${{ steps.filter.outputs.rust }}
       cli: ${{ steps.filter.outputs.cli }}
+      db: ${{ steps.filter.outputs.db }}
       docs: ${{ steps.filter.outputs.docs }}
       python-ext: ${{ steps.filter.outputs.python-ext }}
       node: ${{ steps.filter.outputs.node }}
@@ -182,6 +183,33 @@ jobs:
       - run: mise run rust:format --check
       - run: mise run rust:lint
 
+  db-quality:
+    name: db / quality
+    # The migrations follow the API's tables, so an API change rechecks them.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      # alembic check: the models and the migrations must agree.
+      - run: mise run db:lint
+
   python-ext-quality:
     name: python-ext / quality
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
@@ -306,7 +334,7 @@ jobs:
   stage-quality:
     name: stage / quality
     if: always()
-    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "python-ext-quality", "node-quality", "wasm-quality", "web-quality"]
+    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "db-quality", "python-ext-quality", "node-quality", "wasm-quality", "web-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -531,6 +559,32 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  db-test:
+    name: db / test
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      # Every migration up, down and up again on SQLite.
+      - run: mise run db:test-int
+
   docs-test-int:
     name: docs / test-int
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
@@ -702,7 +756,7 @@ jobs:
   stage-functional:
     name: stage / functional
     if: always()
-    needs: ["changes", "stage-quality", "core-test-int", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "docs-test-int", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
+    needs: ["changes", "stage-quality", "core-test-int", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "db-test", "docs-test-int", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -1235,10 +1289,57 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run cli:test-e2e
 
+  db-test-e2e:
+    name: db / test-e2e
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
+    needs: ["changes", "stage-build"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: ${{ secrets.DHI_TOKEN != '' }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the Postgres test is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      # Every migration up and down on a throwaway Postgres container.
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run db:test-e2e
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
   stage-e2e:
     name: stage / e2e
     if: always()
-    needs: ["changes", "stage-build", "python-test-e2e", "cli-test-e2e"]
+    needs: ["changes", "stage-build", "python-test-e2e", "cli-test-e2e", "db-test-e2e"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

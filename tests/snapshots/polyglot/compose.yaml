@@ -7,6 +7,20 @@
 name: template-polyglot
 
 services:
+  api:
+    image: ghcr.io/markurtz/template-polyglot-api:${IMAGE_TAG:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:-local-only}@db:5432/template_polyglot
+    ports:
+      - '127.0.0.1:${API_PORT:-8000}:8000'
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
   app:
     image: ghcr.io/markurtz/template-polyglot:${IMAGE_TAG:-dev}
     cap_drop:
@@ -15,12 +29,38 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  api:
-    image: ghcr.io/markurtz/template-polyglot-api:${IMAGE_TAG:-dev}
+  # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.
+  db:
+    image: dhi.io/postgres:19
+    volumes:
+      - db-data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: template_polyglot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      POSTGRES_USER: template_polyglot
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - --username
+        - template_polyglot
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     cap_drop:
       - ALL
     read_only: true
     security_opt:
       - no-new-privileges:true
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+
+volumes:
+  db-data:

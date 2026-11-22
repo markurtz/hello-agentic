@@ -123,6 +123,7 @@ assert stats.top_words == [("the", 2)]
 - `apps/api` (api): FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image.
 - `crates/core` (rust): Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack.
 - `crates/cli` (cli): Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist.
+- `apps/api/migrations` (db): The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service.
 - `docs` (docs): Zensical documentation site published to GitHub Pages.
 - `crates/python-ext` (python-ext): Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs.
 - `/` (node): Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt.

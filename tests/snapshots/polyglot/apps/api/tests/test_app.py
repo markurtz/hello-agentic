@@ -6,13 +6,17 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.pool import StaticPool
+from sqlmodel import Session, SQLModel, create_engine
 
 from template_polyglot import __version__
 from template_polyglot_api import API_VERSION, app
+from template_polyglot_api.db import get_session
 from template_polyglot_api.openapi import schema_json
 
 pytestmark = pytest.mark.unit
@@ -21,9 +25,20 @@ SCHEMA = Path(__file__).parents[1] / "openapi.json"
 
 
 @pytest.fixture
-def client() -> TestClient:
-    """A client that calls the app in process."""
-    return TestClient(app)
+def client() -> Iterator[TestClient]:
+    """A client that calls the app in process, over an in-memory database."""
+    engine = create_engine(
+        "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
+    )
+    SQLModel.metadata.create_all(engine)
+
+    def session() -> Iterator[Session]:
+        with Session(engine) as db:
+            yield db
+
+    app.dependency_overrides[get_session] = session
+    yield TestClient(app)
+    app.dependency_overrides.clear()
 
 
 class TestService:
@@ -62,6 +77,26 @@ class TestStats:
         """A negative top fails validation with 422 before analyze runs."""
         response = client.post("/stats", json={"text": "a", "top": -1})
         assert response.status_code == 422
+
+
+class TestAnalyses:
+    """Test suite for POST /analyses and GET /analyses/{id}."""
+
+    @pytest.mark.smoke
+    def test_save_and_read_back(self, client: TestClient) -> None:
+        """A saved analysis comes back by its id with the same statistics."""
+        saved = client.post("/analyses", json={"text": "b a b", "top": 1})
+        assert saved.status_code == 201
+        body = saved.json()
+        assert body["stats"]["top_words"] == [["b", 2]]
+        read = client.get(f"/analyses/{body['id']}")
+        assert read.status_code == 200
+        assert read.json() == body
+
+    @pytest.mark.regression
+    def test_unknown_id_is_404(self, client: TestClient) -> None:
+        """An id with no analysis answers 404."""
+        assert client.get("/analyses/999").status_code == 404
 
 
 # <<< template:demo

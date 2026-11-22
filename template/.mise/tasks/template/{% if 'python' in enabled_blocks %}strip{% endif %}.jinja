@@ -59,7 +59,7 @@ SELF: Annotated[str, "This task, which names the markers without carrying them."
 )
 {% endraw %}AFTER: Annotated[
     list[list[str]],
-    "Run after stripping: derived files, {% if 'rust' in enabled_blocks %}Cargo.lock, {% endif %}{% if 'python-ext' in enabled_blocks %}the binding's stubs, {% endif %}then "
+    "Run after stripping: derived files, {% if 'rust' in enabled_blocks %}Cargo.lock, {% endif %}{% if 'python-ext' in enabled_blocks %}the binding's stubs, {% endif %}{% if 'api' in enabled_blocks %}the API schema, {% endif %}then "
     "the formatters, which tidy what the cuts leave (such as an empty Rust enum).",
 ] = [
     ["mise", "run", "gen"],
@@ -69,6 +69,9 @@ SELF: Annotated[str, "This task, which names the markers without carrying them."
 {%- endif %}
 {%- if 'python-ext' in enabled_blocks %}
     ["mise", "run", "python-ext:stubs"],
+{%- endif %}
+{%- if 'api' in enabled_blocks %}
+    ["mise", "run", "api:openapi"],
 {%- endif %}
     ["mise", "run", "format"],
 ]{% raw %}

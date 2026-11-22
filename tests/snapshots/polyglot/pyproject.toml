@@ -245,6 +245,9 @@ ignore = [
   "INP001", # each example is a standalone script
   "T201",   # examples print their results
 ]
+"apps/api/migrations/**/*.py" = [
+  "INP001", # Alembic loads the migrations as scripts, not a package
+]
 # Files the template manages, whose long header line keeps E501 off: the root
 # conftest, the agent hooks and the docs build macros.
 "conftest.py" = ["INP001", "E501"]

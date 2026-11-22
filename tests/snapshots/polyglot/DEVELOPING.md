@@ -86,6 +86,7 @@ This repository is composed of **blocks**: each block owns a folder, its tool pi
 | `api` | `apps/api` | FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image |
 | `rust` | `crates/core` | Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack |
 | `cli` | `crates/cli` | Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist |
+| `db` | `apps/api/migrations` | The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
 | `python-ext` | `crates/python-ext` | Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs |
 | `node` | `.` | Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt |
@@ -110,12 +111,12 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | :--- | :---------- | :------------- |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `python:setup`, `api:setup`, `rust:setup`, `node:setup` |
 | `mise run format` | Rewrite files (--check only reports) | `core:format`, `oci:format`, `python:format`, `rust:format`, `node:format` |
-| `mise run lint` | Static checks that do not need types | `core:lint`, `oci:lint`, `python:lint`, `api:lint`, `rust:lint`, `python-ext:lint`, `node:lint`, `wasm:lint` |
+| `mise run lint` | Static checks that do not need types | `core:lint`, `oci:lint`, `python:lint`, `api:lint`, `rust:lint`, `db:lint`, `python-ext:lint`, `node:lint`, `wasm:lint` |
 | `mise run types` | Type checking | `python:types`, `web:types` |
 | `mise run security` | Secret, dependency, config and license scans | `core:security`, `oci:security`, `rust:security` |
 | `mise run test-unit` | Unit tests | `python:test-unit`, `api:test-unit`, `rust:test-unit`, `python-ext:test-unit`, `wasm:test-unit`, `web:test-unit` |
-| `mise run test-int` | Integration tests | `core:test-int`, `python:test-int`, `rust:test-int`, `docs:test-int`, `wasm:test-int` |
-| `mise run test-e2e` | End-to-end tests against built artifacts | `oci:test-e2e`, `python:test-e2e`, `api:test-e2e`, `cli:test-e2e`, `web:test-e2e` |
+| `mise run test-int` | Integration tests | `core:test-int`, `python:test-int`, `rust:test-int`, `db:test-int`, `docs:test-int`, `wasm:test-int` |
+| `mise run test-e2e` | End-to-end tests against built artifacts | `oci:test-e2e`, `python:test-e2e`, `api:test-e2e`, `cli:test-e2e`, `db:test-e2e`, `web:test-e2e` |
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
 | `mise run cov` | Coverage reports (lcov and Markdown) | `python:cov`, `rust:cov` |
 | `mise run build` | Build artifacts and run package checks | `oci:build`, `python:build`, `api:build`, `rust:build`, `cli:build`, `docs:build`, `python-ext:build`, `wasm:build`, `web:build` |

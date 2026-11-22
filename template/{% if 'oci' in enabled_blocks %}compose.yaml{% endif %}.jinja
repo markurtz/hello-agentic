@@ -9,6 +9,25 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 name: {{ slug }}
 
 services:
+{%- if 'api' in enabled_blocks %}
+  api:
+    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
+{%- if 'db' in enabled_blocks %}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:-local-only}@db:5432/{{ package_name }}
+{%- endif %}
+    ports:
+      - '127.0.0.1:${API_PORT:-8000}:8000'
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+
+{%- endif %}
   app:
     image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:${IMAGE_TAG:-dev}
     cap_drop:
@@ -16,15 +35,41 @@ services:
     read_only: true
     security_opt:
       - no-new-privileges:true
-{%- if 'api' in enabled_blocks %}
+{%- if 'db' in enabled_blocks %}
 
-  api:
-    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
+  # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.
+  db:
+    image: dhi.io/postgres:19
+    volumes:
+      - db-data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: {{ package_name }}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      POSTGRES_USER: {{ package_name }}
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - --username
+        - {{ package_name }}
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
     cap_drop:
       - ALL
     read_only: true
     security_opt:
       - no-new-privileges:true
-    ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+    tmpfs:
+      - /tmp
+      - /var/run/postgresql
+
+volumes:
+  db-data:
 {%- endif %}

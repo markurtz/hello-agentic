@@ -701,13 +701,16 @@ class TestOciBlock:
 
     @pytest.mark.sanity
     def test_compose_files_share_a_name(self, oci: Path) -> None:
-        """All three compose files name the same project and services."""
+        """All three compose files name the same project and built services."""
         services = {"app"} | ({"api"} if (oci / "apps/api").is_dir() else set())
+        database = {"db"} if (oci / "apps/api/migrations").is_dir() else set()
         names = set()
         for name in ("compose.yaml", "compose.override.yaml", "compose.deploy.yaml"):
             data = yaml.safe_load((oci / name).read_text(encoding="utf-8"))
             names.add(data["name"])
-            assert set(data["services"]) == services
+            # The database runs a published image, so only compose.yaml names it.
+            extra = database if name == "compose.yaml" else set()
+            assert set(data["services"]) == services | extra
         assert len(names) == 1
 
     @pytest.mark.regression
@@ -1369,3 +1372,59 @@ class TestApiBlock:
         dockerfile = (api / "Dockerfile").read_text(encoding="utf-8")
         assert "uv sync --frozen --no-install-project" in dockerfile
         assert "target=apps/api/pyproject.toml" in dockerfile
+
+
+class TestDbBlock:
+    """The db block's migrations, compose service, strip step and CI jobs."""
+
+    @pytest.fixture
+    def db(self, rendered: Path) -> Path:
+        """The render, or a skip when the db block is off."""
+        if not (rendered / "apps/api/migrations").is_dir():
+            pytest.skip("db block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_migrations(self, db: Path) -> None:
+        """Alembic finds the migrations and the first one creates the demo table."""
+        ini = (db / "apps/api/alembic.ini").read_text(encoding="utf-8")
+        assert "script_location = %(here)s/migrations" in ini
+        first = db / "apps/api/migrations/versions/0001_create_analyses.py"
+        assert 'op.create_table(\n        "analyses"' in first.read_text(
+            encoding="utf-8"
+        )
+        assert (db / "apps/api/migrations/versions/README.md").is_file()
+        member = tomllib.loads(
+            (db / "apps/api/pyproject.toml").read_text(encoding="utf-8")
+        )
+        names = {
+            dep.split(">")[0].split("[")[0] for dep in member["project"]["dependencies"]
+        }
+        assert {"sqlmodel", "alembic", "psycopg"} <= names
+
+    @pytest.mark.sanity
+    def test_compose_database(self, db: Path) -> None:
+        """compose runs Postgres with a volume and starts the API once it is ready."""
+        compose = yaml.safe_load((db / "compose.yaml").read_text(encoding="utf-8"))
+        service = compose["services"]["db"]
+        assert service["image"].startswith("dhi.io/postgres:")
+        assert service["healthcheck"]["test"][1] == "pg_isready"
+        assert "db-data" in compose["volumes"]
+        api = compose["services"]["api"]
+        assert api["depends_on"]["db"]["condition"] == "service_healthy"
+        assert api["environment"]["DATABASE_URL"].startswith("postgresql+psycopg://")
+
+    @pytest.mark.sanity
+    def test_ci_jobs(self, db: Path) -> None:
+        """CI checks the migrations against the models, on SQLite and on Postgres."""
+        jobs = yaml.safe_load(
+            (db / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert {"db-quality", "db-test", "db-test-e2e"} <= set(jobs)
+        assert jobs["db-test-e2e"]["environment"] == "dhi"
+
+    @pytest.mark.regression
+    def test_strip_refreshes_the_schema(self, db: Path) -> None:
+        """Stripping the demo routes rewrites openapi.json, so api:lint stays green."""
+        strip = (db / ".mise/tasks/template/strip").read_text(encoding="utf-8")
+        assert '["mise", "run", "api:openapi"]' in strip

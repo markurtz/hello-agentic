@@ -11,13 +11,17 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 
 from __future__ import annotations
 
+from datetime import datetime  # template:demo
 from typing import Annotated
 
+import fastapi  # template:demo
 from fastapi import FastAPI
 from pydantic import BaseModel, Field
+from sqlmodel import Session  # template:demo
 
 from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
+from template_polyglot_api.db import Analysis, get_session  # template:demo
 
 __all__ = ["API_VERSION", "Health", "app", "create_app"]
 
@@ -42,6 +46,41 @@ class AnalyzeRequest(BaseModel):
     top: Annotated[
         int, Field(ge=0, le=1000, description="How many top words to return.")
     ] = 10
+
+
+class AnalysisRead(BaseModel):
+    """A saved analysis: its id, the text and options, and the statistics."""
+
+    id: Annotated[int, Field(description="The analysis id, for GET /analyses/{id}.")]
+    text: Annotated[str, Field(description="The text that was analyzed.")]
+    top: Annotated[int, Field(description="How many top words were asked for.")]
+    created_at: Annotated[datetime, Field(description="When it was saved (UTC).")]
+    stats: Annotated[Stats, Field(description="The text's statistics.")]
+
+    @classmethod
+    def of(cls, row: Analysis) -> AnalysisRead:
+        """
+        Build the response for a stored row.
+
+        :param row: A saved analysis.
+        :returns: The response model.
+        """
+        stats = Stats(
+            words=row.words,
+            chars=row.chars,
+            lines=row.lines,
+            top_words=[(word, count) for word, count in row.top_words],
+        )
+        return cls(
+            id=row.id or 0,
+            text=row.text,
+            top=row.top,
+            created_at=row.created_at,
+            stats=stats,
+        )
+
+
+SessionDep = Annotated[Session, fastapi.Depends(get_session)]
 
 
 # <<< template:demo
@@ -69,6 +108,31 @@ def create_app() -> FastAPI:
     def stats(request: AnalyzeRequest) -> Stats:
         """Count a text's words, characters and lines, and rank its top words."""
         return analyze(request.text, request.top)
+
+    @api.post("/analyses", status_code=201, tags=["analyses"])
+    def create_analysis(request: AnalyzeRequest, session: SessionDep) -> AnalysisRead:
+        """Analyze a text and save the result."""
+        stats = analyze(request.text, request.top)
+        row = Analysis(
+            text=request.text,
+            top=request.top,
+            words=stats.words,
+            chars=stats.chars,
+            lines=stats.lines,
+            top_words=list(stats.top_words),
+        )
+        session.add(row)
+        session.commit()
+        session.refresh(row)
+        return AnalysisRead.of(row)
+
+    @api.get("/analyses/{analysis_id}", tags=["analyses"])
+    def read_analysis(analysis_id: int, session: SessionDep) -> AnalysisRead:
+        """Return a saved analysis, or 404 when there is none with that id."""
+        row = session.get(Analysis, analysis_id)
+        if row is None:
+            raise fastapi.HTTPException(status_code=404, detail="analysis not found")
+        return AnalysisRead.of(row)
 
     # <<< template:demo
     return api

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "db"
+description = "The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service"
+kind = "lib"
+folder = "apps/api/migrations"
+# The tables and sessions live in the API package; the database runs in compose.
+requires = ["api"]
+uses = []
+ecosystems = []
+verbs = ["lint", "test-int", "test-e2e"]
+paths = ["apps/api/migrations/**", "apps/api/alembic.ini", "apps/api/src/*/db.py", ".mise/tasks/db/**"]
+owners = "@{owner}"
+swap = {}
+ignore = ["/apps/api/*.db"]

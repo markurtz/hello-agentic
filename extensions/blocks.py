@@ -97,6 +97,7 @@ SIZE_CHOICES: Annotated[
         "wasm",
         "web",
         "api",
+        "db",
     ),
 }
 SIZE_REQUIRED: Annotated[
@@ -123,6 +124,7 @@ SIZE_DEFAULTS: Annotated[
         "wasm",
         "web",
         "api",
+        "db",
     ),
 }
 AGENT_WORKFLOWS: Annotated[

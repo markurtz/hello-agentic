@@ -50,6 +50,7 @@ jobs:
             api
             rust
             cli
+            db
             docs
             python-ext
             node

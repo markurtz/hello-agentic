@@ -5,10 +5,9 @@
 name: template-polyglot
 
 services:
-  app:
+  api:
     restart: "no"
     pull_policy: always
-
-  api:
+  app:
     restart: "no"
     pull_policy: always

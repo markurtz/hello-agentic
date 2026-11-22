@@ -23,7 +23,9 @@ blocks:
 - wasm
 - web
 - api
+- db
 crates_dry_run: true
+db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, a WebAssembly
     package, a web app and a Zensical docs site
 fuzzing: true

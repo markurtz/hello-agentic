@@ -1,0 +1,38 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  db-test-e2e:
+    name: db / test-e2e
+    if: {{ ci.when("db", "api") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="uv") }}
+{{ ci.python_setup() }}
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: {{ ci.gh("secrets.DHI_TOKEN != ''") }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the Postgres test is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: {{ ci.uses.docker_login }}
+        with:
+          registry: dhi.io
+          username: {{ ci.gh("vars.DHI_USERNAME") }}
+          password: {{ ci.gh("secrets.DHI_TOKEN") }}
+      # Every migration up and down on a throwaway Postgres container.
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run db:test-e2e
+{{ ci.prune_uv() }}

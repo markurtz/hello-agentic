@@ -93,7 +93,7 @@ description = "FastAPI service in apps/api over the root package: a uv workspace
 kind = "app"
 folder = "apps/api"
 requires = ["python", "oci"]
-uses = ["python"]
+uses = ["python", "db"]
 ecosystems = []
 verbs = ["setup", "lint", "test-unit", "build", "test-e2e"]
 paths = ["apps/api/**", ".mise/tasks/api/**"]
@@ -123,6 +123,18 @@ verbs = ["test-e2e", "build"]
 paths = ["crates/cli/**", ".mise/tasks/cli/**"]
 owners = "@markurtz"
 ignore = []
+
+[db]
+description = "The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service"
+kind = "lib"
+folder = "apps/api/migrations"
+requires = ["api"]
+uses = []
+ecosystems = []
+verbs = ["lint", "test-int", "test-e2e"]
+paths = ["apps/api/migrations/**", "apps/api/alembic.ini", "apps/api/src/*/db.py", ".mise/tasks/db/**"]
+owners = "@markurtz"
+ignore = ["/apps/api/*.db"]
 
 [docs]
 description = "Zensical documentation site published to GitHub Pages"

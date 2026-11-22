@@ -7,12 +7,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 name: {{ slug }}
 
 services:
-  app:
-    restart: "no"
-    pull_policy: always
 {%- if 'api' in enabled_blocks %}
-
   api:
     restart: "no"
     pull_policy: always
+
 {%- endif %}
+  app:
+    restart: "no"
+    pull_policy: always
