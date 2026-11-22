@@ -28,6 +28,8 @@ llms.txt linguist-generated=true
 llms-full.txt linguist-generated=true
 .copier-answers.yml linguist-generated=true
 .config/blocks.toml linguist-generated=true
+# Compiled agent workflows (agents:compile); gh-aw writes this line itself when missing.
+.github/workflows/*.lock.yml linguist-generated=true
 
 # Docs count as documentation, not code.
 docs/** linguist-documentation=true

@@ -123,8 +123,8 @@ jobs:
           stale-pr-message: >-
             This pull request has had no activity for 90 days and is marked stale. It
             closes in 14 days unless someone pushes or comments, or a maintainer adds `pinned`.
-          exempt-issue-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent:claude,agent:codex,agent:copilot
-          exempt-pr-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent:claude,agent:codex,agent:copilot
+          exempt-issue-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent,health-report
+          exempt-pr-labels: pinned,type:security,confirmed,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent,health-report
           exempt-all-assignees: true
           exempt-all-milestones: true
 
@@ -192,7 +192,7 @@ jobs:
           BOTS_SLUG: ${{ steps.bots.outputs.app-slug }}
         run: |-
           mise run template:update
-          labels=(--label "type:chore")
+          labels=(--label "type:chore" --label deps)
           if git grep --untracked -qE '^<{7} ' -- .; then labels+=(--label needs-human); fi
           mise run repo:pr --branch copier/update "${labels[@]}" \
             "chore(core): update from markurtz/template" \

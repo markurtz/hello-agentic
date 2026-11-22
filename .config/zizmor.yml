@@ -13,3 +13,21 @@ rules:
   # keep `./.github/actions/...` until actionlint supports it.
   self-repository:
     disable: true
+  # gh-aw's compiled agent jobs start on comments (issue_comment). Each one's
+  # pre_activation job lets only admin, maintainer and write roles through.
+  dangerous-triggers:
+    ignore:
+      - agent-issue.lock.yml
+      - agent-pr.lock.yml
+      - agent-review.lock.yml
+  # gh-aw installs the engine's CLI with a pinned `npm install -g` in each
+  # compiled agent job; there is no lockfile to install it from.
+  adhoc-packages:
+    ignore:
+      - agent-bot-fix.lock.yml
+      - agent-ci-fix.lock.yml
+      - agent-health.lock.yml
+      - agent-issue.lock.yml
+      - agent-pr.lock.yml
+      - agent-review.lock.yml
+      - agent-triage.lock.yml

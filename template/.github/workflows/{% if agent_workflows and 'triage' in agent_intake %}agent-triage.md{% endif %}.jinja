@@ -1,0 +1,35 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-triage: daily, labels new issues and asks for missing information.
+# It never closes, assigns or edits an issue.
+# Source of agent-triage.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  # A fixed cron: gh-aw's fuzzy daily/weekly hashes the repo's remote, which
+  # renders and forks lack, so the compiled schedule would drift.
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+{{ agents.common() }}
+safe-outputs:
+  add-labels:
+    max: 30
+  add-comment:
+    max: 10
+---
+
+# Triage new issues
+
+Find this repository's open issues created in the last day that have no `type:` label, with the GitHub tools. For each one:
+
+- Add the labels that fit from the repository's existing labels (`type:bug`, `type:feature`, `question`, the `area:` labels). Never create labels.
+- If a bug report lacks what the bug form asks for (version, steps, expected and actual results), add one short comment asking for exactly what is missing.
+
+Never close, assign, lock or edit an issue, and never comment twice on one. If there is nothing to triage, do nothing.

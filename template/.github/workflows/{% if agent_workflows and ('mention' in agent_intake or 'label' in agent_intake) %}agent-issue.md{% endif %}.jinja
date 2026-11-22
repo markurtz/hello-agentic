@@ -1,0 +1,51 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-issue: implements an issue and opens a draft pull request. A maintainer
+# starts it with {{ "`/agent <request>` on the issue" if 'mention' in agent_intake else '' }}{{ ' or ' if 'mention' in agent_intake and 'label' in agent_intake else '' }}{{ "the `agent:ready` label" if 'label' in agent_intake else '' }}.
+# Source of agent-issue.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+{%- if 'mention' in agent_intake %}
+  slash_command:
+    name: agent
+    events: [issues, issue_comment]
+{%- endif %}
+{%- if 'label' in agent_intake %}
+  label_command:
+    name: agent:ready
+    events: [issues]
+{%- endif %}
+  roles: [admin, maintainer, write]
+  reaction: eyes
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: agent-issue-{{ ci.gh("github.event.issue.number") }}
+  cancel-in-progress: false
+{{ agents.common() }}
+safe-outputs:
+  create-pull-request:
+    draft: true
+    title-prefix: ""
+    labels: [agent]
+    # Protected files (workflows, manifests, agent instructions) get a
+    # REQUEST_CHANGES review, so a maintainer looks at them first.
+    protected-files: request-review
+  add-comment:
+    max: 1
+---
+
+# Implement the issue
+
+Implement issue #{{ ci.gh("github.event.issue.number") }} in this repository: {{ ci.gh("github.event.issue.title") }}.
+
+Read the issue and its comments with the GitHub tools. When the issue uses the Agent Task form, its "Acceptance checks" must pass and its "Files in scope" and "Out of scope" sections bound the change. A maintainer's `/agent` comment may narrow or extend the request; follow the latest one.
+
+Make the change on a branch, with tests, then open one draft pull request that says `Fixes #{{ ci.gh("github.event.issue.number") }}`. If the task is unclear, too large for one pull request, or needs a protected path, open no pull request: add one comment on the issue saying what you need instead.
+
+{{ agents.rules() }}

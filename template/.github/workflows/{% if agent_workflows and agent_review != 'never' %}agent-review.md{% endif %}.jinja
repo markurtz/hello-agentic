@@ -1,0 +1,51 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-review: inline review comments on a pull request, never an approval.
+{%- if agent_review == 'always' %}
+# Runs once when a pull request opens or is marked ready (gh-aw does not mix
+# /commands or label commands with pull_request triggers, so there is no on-request run).
+{%- else %}
+# Runs on request: a `/review` comment or the `agent:review` label.
+{%- endif %}
+# Source of agent-review.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+{%- if agent_review == 'always' %}
+  pull_request:
+    types: [opened, ready_for_review]
+{%- else %}
+  slash_command:
+    name: review
+    events: [pull_request_comment]
+  label_command:
+    name: agent:review
+    events: [pull_request]
+{%- endif %}
+  roles: [admin, maintainer, write]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: agent-review-{{ ci.gh("github.event.pull_request.number || github.event.issue.number") }}
+  cancel-in-progress: false
+{{ agents.common() }}
+safe-outputs:
+  create-pull-request-review-comment:
+    max: 20
+  submit-pull-request-review:
+    max: 1
+    # Comments only: a person approves or requests changes.
+    allowed-events: [COMMENT]
+---
+
+# Review the pull request
+
+Review pull request #{{ ci.gh("github.event.pull_request.number || github.event.issue.number") }} in this repository. Read its diff, description and linked issue with the GitHub tools, and the conventions in `AGENTS.md` and the skills that cover the changed files.
+
+Leave inline comments only where they help: bugs, missing tests, broken conventions, unclear names, docs that no longer match. Say why and suggest a fix. Then submit one review with event COMMENT that sums up the most important points. Never approve and never request changes; a person decides. Do not repeat what CI already reports.
+
+You do not change files in this job, so `mise run check` is optional here; run it when a claim depends on it.

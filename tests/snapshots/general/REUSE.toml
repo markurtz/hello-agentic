@@ -24,6 +24,9 @@ path = [
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
+  # gh-aw writes the compiled workflows and reads the sources' front matter as is.
+  ".github/workflows/agent-*.md",
+  ".github/workflows/agent-*.lock.yml",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright contributors to the template-apache2.0 project"

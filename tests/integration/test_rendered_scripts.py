@@ -130,16 +130,20 @@ class TestRepoGen:
 
     @pytest.mark.sanity
     def test_no_engine_secrets_without_agent_workflows(
-        self, scripts: dict[str, ModuleType]
+        self, scripts: dict[str, ModuleType], monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Engine keys and agent labels wait for the CI agent workflows."""
         repo = scripts["repo"]
         agents = {"providers": {"claude": True}, "engine": {"default": "claude"}}
-        assert not repo.ci_agents_installed()
+        monkeypatch.setattr(repo, "ci_agents_installed", lambda: False)
         assert "ANTHROPIC_API_KEY" not in repo.secrets("x", {}, agents)
         labels = "\n".join(repo.labels_section({}, agents))
         assert "agent:ready" not in labels
         assert "needs-human" in labels
+        monkeypatch.setattr(repo, "ci_agents_installed", lambda: True)
+        assert "ANTHROPIC_API_KEY" in repo.secrets("x", {}, agents)
+        assert "OPENAI_API_KEY" not in repo.secrets("x", {}, agents)
+        assert "agent:ready" in "\n".join(repo.labels_section({}, agents))
 
     @pytest.mark.regression
     def test_splice_keeps_text_outside_markers(

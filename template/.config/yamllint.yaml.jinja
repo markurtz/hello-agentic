@@ -13,6 +13,9 @@ ignore: |
   site/
   pnpm-lock.yaml
   .copier-answers.yml
+{%- if agent_workflows %}
+  .github/workflows/*.lock.yml
+{%- endif %}
 
 rules:
   # yamlfmt owns line breaks; long run steps and URLs are fine.

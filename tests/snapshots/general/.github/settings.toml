@@ -85,6 +85,9 @@ tags = ["v*"]
 [environments.bots]
 branches = ["main"]
 
+[environments.agents]
+branches = ["main"]
+
 # ------------------------------------------------------------------ rulesets
 # `ci-ok` and `pr / title` are the required checks. Admins may bypass, for emergencies only.
 # This personal-account repo merges up to date with main instead of a merge queue.

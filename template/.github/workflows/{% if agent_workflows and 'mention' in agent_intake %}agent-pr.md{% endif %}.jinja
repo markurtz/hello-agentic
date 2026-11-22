@@ -1,0 +1,38 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-pr: a maintainer's `/agent <request>` on a pull request pushes follow-up
+# commits to that pull request's branch (same-repository pull requests only).
+# Source of agent-pr.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  slash_command:
+    name: agent
+    events: [pull_request_comment]
+  roles: [admin, maintainer, write]
+  reaction: eyes
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: agent-pr-{{ ci.gh("github.event.issue.number") }}
+  cancel-in-progress: false
+{{ agents.common() }}
+safe-outputs:
+  push-to-pull-request-branch:
+    target: triggering
+    protected-files: fallback-to-issue
+  add-comment:
+    max: 1
+---
+
+# Follow up on the pull request
+
+A maintainer asked for changes on pull request #{{ ci.gh("github.event.issue.number") }}. Read the pull request, its review comments and the request in the triggering comment with the GitHub tools.
+
+Only work on a pull request whose branch is in this repository; for a fork's pull request, add one comment saying the agent cannot push there and stop. Make the requested change on the pull request's branch and push it. Reply with one comment that says what changed, or what you need if the request is unclear.
+
+{{ agents.rules() }}

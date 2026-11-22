@@ -312,11 +312,10 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     engine = agents.get("engine", {}).get("default", "claude")
     # Engine keys are listed only once the CI agent workflows exist, so nobody sets up
     # secrets that nothing reads yet.
-    if ci_agents_installed():
-        rows.append(("AGENT_ENGINE", "variable", "repository", "CI agent jobs", f"Set to claude, codex or copilot to change the default engine ({engine})", True))
+    # The compiled workflows run one engine, [engine] default in agents.toml.
     for provider, (secret, how) in ENGINE_SECRETS.items():
-        if providers.get(provider) and ci_agents_installed():
-            rows.append((secret, "secret", "agents", f"CI agent jobs on the {provider} engine", how, provider != engine))
+        if provider == engine and providers.get(provider) and ci_agents_installed():
+            rows.append((secret, "secret", "agents", f"CI agent jobs on the {provider} engine", how, False))
     lines = [
         "<!--",
         LICENSE_TAG,
@@ -362,13 +361,10 @@ def labels_section(blocks: dict[str, Any], agents: dict[str, Any]) -> list[str]:
     labels += [(f"block:{block}", "c2e0c6", f"Changes the {block} block") for block in blocks]
     if ci_agents_installed():
         labels += [
-            ("agent:ready", "5319e7", "Ready for an agent: starts the default engine"),
+            ("agent:ready", "5319e7", "Ready for an agent: starts the CI agent on this issue"),
             ("agent:review", "5319e7", "Ask an agent to review this pull request"),
-        ]
-        labels += [
-            (f"agent:{provider}", "5319e7", f"Run the {provider} engine")
-            for provider in ENGINE_SECRETS
-            if agents.get("providers", {}).get(provider)
+            ("agent", "5319e7", "Opened by a CI agent job"),
+            ("health-report", "5319e7", "The weekly agent health report"),
         ]
     lines: list[str] = []
     for label, color, description in labels:

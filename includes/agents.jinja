@@ -1,0 +1,82 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- Shared parts of the CI agent workflows (.github/workflows/agent-<job>.md), which
+    gh-aw compiles into agent-<job>.lock.yml. agents:gen keeps engine, max-turns,
+    timeout-minutes and DAILY_RUNS equal to .config/agents.toml.
+    Usage: {% import 'includes/agents.jinja' as agents with context %} -#}
+{%- import 'includes/ci.jinja' as ci with context -%}
+{#- Block hosts the gh-aw ecosystems in common() do not already cover. -#}
+{%- macro hosts() -%}
+{%- set covered = ['github.com', 'api.github.com', 'objects.githubusercontent.com', 'release-assets.githubusercontent.com', 'raw.githubusercontent.com', 'pypi.org', 'files.pythonhosted.org', 'ghcr.io'] -%}
+{%- set found = [] -%}
+{%- for b in enabled_blocks -%}{%- for host in block(b).hosts -%}{%- if host not in found and host not in covered -%}{%- set _ = found.append(host) -%}{%- endif -%}{%- endfor -%}{%- endfor -%}
+{{- found | join(' ') -}}
+{%- endmacro -%}
+{#- engine, limits, network, tools and the setup steps every job shares. -#}
+{%- macro common() -%}
+engine: {{ agent_engine }}
+# The engine's API key lives in the agents environment (SECRETS.md).
+environment: agents
+max-turns: 60
+timeout-minutes: 30
+network:
+  allowed:
+    - defaults
+    - github
+    # uv installs the Python tools from PyPI in every repo.
+    - python
+{%- if 'node' in enabled_blocks %}
+    - node
+{%- endif %}
+{%- if 'rust' in enabled_blocks %}
+    - rust
+{%- endif %}
+{%- if 'web' in enabled_blocks %}
+    - playwright
+{%- endif %}
+{%- if 'oci' in enabled_blocks %}
+    - containers
+{%- endif %}
+{%- for host in hosts().split() %}
+    - {{ host }}
+{%- endfor %}
+tools:
+  bash: true
+  edit:
+  github:
+    toolsets: [default]
+steps:
+  - uses: ./.github/actions/setup
+  - name: Set up the repo (AGENTS.md)
+    run: mise run setup
+  # The daily cap in .config/agents.toml [limits], across every agent job.
+  - name: Stop past the daily run cap
+    env:
+      GH_TOKEN: {{ ci.gh("github.token") }}
+      DAILY_RUNS: "20"
+    run: |
+      since=$(date -u +%Y-%m-%dT00:00:00Z)
+      count=0
+      for workflow in .github/workflows/agent-*.lock.yml; do
+        runs=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$(basename "$workflow")" \
+          --created ">=$since" --limit 100 --json databaseId --jq length)
+        count=$((count + runs))
+      done
+      if [ "$count" -gt "$DAILY_RUNS" ]; then
+        echo "::error::$count agent runs today, over the cap of $DAILY_RUNS (.config/agents.toml [limits] daily_runs)"
+        exit 1
+      fi
+{%- endmacro -%}
+{#- The rules every job's instructions end with. -#}
+{%- macro rules() -%}
+## Rules for every run
+
+- Read `AGENTS.md` first, then the skills in `.agents/skills/` that fit the task: `run-checks` always, and `write-tests`, `fix-ci` or a block's skill when they apply.
+- Change only what the task needs. Never change the protected paths listed in `.config/agents.toml` `[protected]`; if the task needs one changed, stop and say so in your output instead.
+- Run `mise run format`, then `mise run check`, and make it pass before any pull request or push. Never skip, disable or weaken a check or a test to get green.
+- End every commit message with an `Assisted-by: {{ agent_engine }}/<model>` trailer, as `AI_POLICY.md` asks.
+- Fill the pull request template's "Agent Work" section: the task link, the commands you ran with their results, the files you touched and any open questions.
+- Finish with a short summary for the job summary: what you did, what you checked, and what is left.
+{%- endmacro -%}

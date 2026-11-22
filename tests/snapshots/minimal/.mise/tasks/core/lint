@@ -33,7 +33,11 @@ if [ ${#shell[@]} -gt 0 ]; then
 fi
 core_run "spelling" typos --config .config/typos.toml
 if [ -d .github/workflows ]; then
-	core_run "workflows" actionlint
+	if [ -f .config/actionlint.yaml ]; then
+		core_run "workflows" actionlint -config-file .config/actionlint.yaml
+	else
+		core_run "workflows" actionlint
+	fi
 fi
 # --lines prints one line per problem, and nothing when the repo is compliant.
 core_run "licensing" reuse lint --lines

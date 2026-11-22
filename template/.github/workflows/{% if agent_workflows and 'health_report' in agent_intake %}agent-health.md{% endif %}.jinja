@@ -1,0 +1,38 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-health: weekly, one issue summarizing the repository's health.
+# Source of agent-health.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  # A fixed cron: gh-aw's fuzzy daily/weekly hashes the repo's remote, which
+  # renders and forks lack, so the compiled schedule would drift.
+  schedule:
+    - cron: "23 7 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+{{ agents.common() }}
+safe-outputs:
+  create-issue:
+    max: 1
+    title-prefix: "Health report: "
+    labels: [health-report]
+    close-older-issues: true
+---
+
+# Weekly health report
+
+Write one issue that summarizes this repository's health over the last 7 days, using the GitHub tools and the repository's own tasks:
+
+- Scheduled and main-branch workflows that failed, with links, and open `ci-failure` issues.
+- Pull requests open for more than 14 days without activity.
+- Dependency lag: open Dependabot, mise bump and copier update pull requests, and how old each is.
+- Docs drift: `mise run gen --check` results, and docs pages that mention tasks or settings that no longer exist.
+- Agent job runs per workflow (`agent-*.lock.yml`) and how many succeeded.
+
+Keep it short: one section per item, a table where it helps, and "nothing to report" for an empty section.

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Agent-task form: a well-scoped task an AI coding agent can pick up.
-# Picked up in local agent sessions until the CI agent workflows ship.
+# A maintainer adds the agent:ready label to start a CI agent run.
 name: 🤖 Agent Task
 description: A well-scoped task for an AI coding agent, with checks that prove it is done
 body:
@@ -10,7 +10,7 @@ body:
     attributes:
       value: |
         Agent tasks follow [AI_POLICY.md](https://github.com/markurtz/template-python/blob/main/AI_POLICY.md). Keep the task small enough for one pull request.
-        A maintainer reviews the task and runs it in a local agent session (see the agents guide); the agent's work arrives as a pull request.
+        A maintainer reviews the task and adds the `agent:ready` label to start a run; the agent opens a draft pull request.
   - type: textarea
     id: goal
     attributes:
@@ -48,16 +48,3 @@ body:
       placeholder: No new dependencies. Do not change the public API.
     validations:
       required: false
-  - type: dropdown
-    id: engine
-    attributes:
-      label: Preferred engine
-      description: Leave as default to use the repository's default engine.
-      options:
-        - default (claude)
-        - claude
-        - codex
-        - copilot
-      default: 0
-    validations:
-      required: true

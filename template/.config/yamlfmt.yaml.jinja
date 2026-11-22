@@ -13,6 +13,10 @@ exclude:
   - pnpm-lock.yaml
   # Written by copier on every update.
   - .copier-answers.yml
+{%- if agent_workflows %}
+  # Compiled by gh-aw from agent-<job>.md (mise run agents:compile).
+  - .github/workflows/*.lock.yml
+{%- endif %}
 formatter:
   type: basic
   indent: 2

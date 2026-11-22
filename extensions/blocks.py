@@ -147,8 +147,8 @@ SIZE_DEFAULTS: Annotated[
 }
 AGENT_WORKFLOWS: Annotated[
     bool,
-    "Whether renders ship the CI agent workflows (A5.5); off until phase 6.",
-] = False
+    "Whether renders ship the CI agent workflows (agent-<job>.md and their .lock.yml).",
+] = True
 ROOT_VERBS: Annotated[
     dict[str, str],
     "Standard verbs that fan out from the root to every enabled block (A1.2).",

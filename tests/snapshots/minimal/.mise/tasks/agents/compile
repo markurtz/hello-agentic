@@ -5,23 +5,27 @@
 #MISE description="Compile the agent workflows (.github/workflows/agent-*.md) into their .lock.yml files with gh-aw (--check: fail when one was stale)"
 #USAGE flag "--check" help="Fail when compiling changed a .lock.yml (the change is left in place to commit)"
 #
-# GitHub runs only the compiled .lock.yml; both files are committed. Without the
-# gh-aw CLI (gh extension install github/gh-aw) this reports and exits 0, so
-# `mise run gen` works anywhere; agents-verify.yml compiles with it installed.
+# GitHub runs only the compiled .lock.yml; both files are committed. gh-aw is a
+# pinned tool; without it this reports and exits 0, so `mise run gen` works anywhere.
 set -euo pipefail
 shopt -s nullglob
 set -- .github/workflows/agent-*.md
 if [ "$#" -eq 0 ]; then
 	exit 0
 fi
-if command -v gh-aw >/dev/null 2>&1; then
-	gh-aw compile
-elif command -v gh >/dev/null 2>&1 && gh aw version >/dev/null 2>&1; then
-	gh aw compile
-else
-	echo "-- agents: compile skipped, the gh-aw CLI is not installed (gh extension install github/gh-aw)"
+if ! command -v gh-aw >/dev/null 2>&1; then
+	echo "-- agents: compile skipped, gh-aw is not installed (mise install installs the pinned one)"
 	exit 0
 fi
+# Pin gh-aw's own actions to the commit of this compiler's release tag, so every
+# action in the .lock.yml files is a full SHA (zizmor and actionlint check them).
+version=$(gh-aw version | sed -n 's/.*version \(v[0-9][0-9.]*\).*/\1/p')
+sha=$(git ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version^{}" | cut -f1)
+if [ -z "$sha" ]; then
+	echo "agents:compile: cannot resolve github/gh-aw-actions $version to a commit" >&2
+	exit 1
+fi
+gh-aw compile --action-mode action --action-tag "$sha"
 if [ "${usage_check:-false}" = "true" ]; then
 	git diff --exit-code --stat -- '.github/workflows/agent-*.lock.yml'
 fi

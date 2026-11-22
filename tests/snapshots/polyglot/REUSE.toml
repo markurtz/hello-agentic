@@ -25,6 +25,9 @@ path = [
   "**/*.json",
   "pnpm-lock.yaml",
   "apps/desktop/src-tauri/icons/**",
+  # gh-aw writes the compiled workflows and reads the sources' front matter as is.
+  ".github/workflows/agent-*.md",
+  ".github/workflows/agent-*.lock.yml",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"

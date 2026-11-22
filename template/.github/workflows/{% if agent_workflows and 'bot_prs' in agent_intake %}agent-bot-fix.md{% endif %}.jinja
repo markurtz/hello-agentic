@@ -1,0 +1,44 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-bot-fix: one attempt on a bot pull request (copier update, Dependabot,
+# mise bump) whose pr workflow failed, pushed to the bot's branch.
+# Source of agent-bot-fix.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  workflow_run:
+    workflows: [pr]
+    types: [completed]
+    branches: ["dependabot/**", "copier/update", "mise/bump"]
+if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt == 1
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: agent-bot-fix-{{ ci.gh("github.event.workflow_run.head_sha") }}
+  cancel-in-progress: false
+{{ agents.common() }}
+# target "*" pushes to the bot's branch, so check out every branch.
+checkout:
+  fetch: ["*"]
+  fetch-depth: 0
+safe-outputs:
+  push-to-pull-request-branch:
+    target: "*"
+    # Every bot pull request carries deps (dependabot.yml, maintenance.yml).
+    required-labels: [deps]
+    protected-files: fallback-to-issue
+  add-comment:
+    max: 1
+---
+
+# Fix the bot pull request
+
+The pr workflow failed on a bot branch (run {{ ci.gh("github.event.workflow_run.html_url") }}, commit {{ ci.gh("github.event.workflow_run.head_sha") }}). Find the open pull request for that commit and read the failed jobs' logs with the GitHub tools.
+
+Make one attempt, following the `fix-ci` skill, and for a copier update the `adopt-template-update` skill: adapt the code or config to the update, resolve conflicts, or regenerate derived files with `mise run gen`. Push the fix to the pull request's branch. If the update itself is broken, push nothing and add one comment on the pull request saying why.
+
+{{ agents.rules() }}

@@ -58,16 +58,3 @@ body:
       placeholder: No new dependencies. Do not change the public API.
     validations:
       required: false
-  - type: dropdown
-    id: engine
-    attributes:
-      label: Preferred engine
-      description: Leave as default to use the repository's default engine.
-      options:
-        - default ({{ agent_engine }})
-{%- for engine in ['claude', 'codex', 'copilot'] if engine in providers %}
-        - {{ engine }}
-{%- endfor %}
-      default: 0
-    validations:
-      required: true

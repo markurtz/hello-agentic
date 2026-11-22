@@ -113,8 +113,8 @@ INTAKE_HELP: Annotated[
 ] = {
     "local": ("Local agents", "Open the repo in any supported CLI or IDE agent; `mise run setup` prepares everything."),
     "form": ("Agent-task issue form", "Open an issue with the Agent Task form: goal, acceptance checks, files in scope."),
-    "mention": ("`/agent` command", "A maintainer comments `/agent <request>` (or `/agent:<engine> ...`) on an issue or pull request."),
-    "label": ("Label", "A maintainer adds `agent:ready` (or `agent:<provider>`) to an issue; the agent opens a draft pull request."),
+    "mention": ("`/agent` command", "A maintainer comments `/agent <request>` on an issue or pull request."),
+    "label": ("Label", "A maintainer adds `agent:ready` to an issue; the agent opens a draft pull request."),
     "ci_failure": ("CI-failure pickup", "One attempt at a draft fix when a `ci-failure` issue opens."),
     "bot_prs": ("Bot-PR help", "One attempt when a copier update, Dependabot or mise bump pull request fails `ci-ok`."),
     "triage": ("Issue triage", "Daily: labels new issues and asks for missing information; never closes."),
@@ -249,6 +249,7 @@ def build(src: Sources) -> dict[str, str | Link]:
         if servers:
             gemini["mcpServers"] = servers
         files[".gemini/settings.json"] = _json(gemini)
+    files.update(agent_workflow_limits(src))
     if "docs" in src.blocks:
         files["docs/agents/index.md"] = agents_page(src, providers)
         files["docs/agents/cloud.md"] = cloud_page(src)
@@ -620,7 +621,7 @@ def agents_page(src: Sources, providers: set[str]) -> str:
         ]
     lines += [
         "",
-        f"CI agent jobs use the `{agents.get('engine', {}).get('default', 'claude')}` engine unless the `AGENT_ENGINE` repository variable or an `agent:<provider>` label says otherwise.",
+        f"CI agent jobs run the `{agents.get('engine', {}).get('default', 'claude')}` engine, `[engine] default` in `.config/agents.toml`. To switch, change it there and run `mise run gen`, which recompiles the agent workflows.",
         "",
         "## Limits",
         "",
@@ -644,6 +645,32 @@ def agents_page(src: Sources, providers: set[str]) -> str:
     lines += [f"- `{path}`" for path in agents.get("protected", {}).get("paths", [])]
     return "\n".join(lines) + "\n"
 
+
+
+def agent_workflow_limits(src: Sources) -> dict[str, str]:
+    """
+    Keep each CI agent workflow's engine and limits equal to .config/agents.toml.
+
+    gh-aw needs them as literal values in the front matter; agents:compile then
+    writes them into the .lock.yml files.
+
+    :param src: The parsed sources.
+    :returns: Path to updated text for each ``.github/workflows/agent-*.md``.
+    """
+    limits = src.agents.get("limits", {})
+    values = {
+        r"^engine: \S+$": f"engine: {src.agents.get('engine', {}).get('default', 'claude')}",
+        r"^max-turns: \d+$": f"max-turns: {limits.get('max_turns', 60)}",
+        r"^timeout-minutes: \d+$": f"timeout-minutes: {limits.get('timeout_minutes', 30)}",
+        r'^(\s+)DAILY_RUNS: "\d+"$': f'\\1DAILY_RUNS: "{limits.get("daily_runs", 20)}"',
+    }
+    files = {}
+    for path in sorted((ROOT / ".github/workflows").glob("agent-*.md")):
+        text = path.read_text(encoding="utf-8")
+        for pattern, line in values.items():
+            text = re.sub(pattern, line, text, count=1, flags=re.MULTILINE)
+        files[path.relative_to(ROOT).as_posix()] = text
+    return files
 
 
 def cloud_page(src: Sources) -> str:

@@ -41,9 +41,15 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Hidden `agents:hook` task that runs an agent hook at the repo root from any folder, for Antigravity.
 - `template:adopt --vcs-ref` and `--source` on the mise task. Adopted repos record `gh:markurtz/template` and the latest release tag.
 - `shell_quote` Jinja filter.
+- CI agent jobs, built with GitHub Agentic Workflows (gh-aw, pinned in mise): each intake channel the `agent_intake` and `agent_review` answers turn on ships an `agent-<job>.md` source and the `.lock.yml` gh-aw compiles from it. `agent-issue` (`/agent` on an issue or the `agent:ready` label) opens a draft PR, `agent-pr` (`/agent` on a PR) pushes to its branch, `agent-review` comments on PRs (every PR, or `/review` and `agent:review`), `agent-ci-fix` takes `ci-failure` issues, `agent-bot-fix` makes one attempt on a failing Dependabot, copier or mise bump PR, `agent-triage` labels new issues daily and `agent-health` files a weekly health report. Each job runs `mise run setup`, gets only the hosts its blocks need, writes through gh-aw safe outputs (protected paths go to a maintainer) and stops past `.config/agents.toml` `[limits] daily_runs`. Only admins, maintainers and writers can start one. `agents:compile` compiles them (pinned to the gh-aw-actions release) and `mise run gen` keeps them current; `agents:gen` copies the engine and limits from `.config/agents.toml` into each source.
+- `agents:verify` and a weekly `agents-verify.yml` (agent-ready badge): `mise run setup` finishes in a bare `ubuntu:24.04` container with no input in under five minutes, every root verb in `AGENTS.md` passes, and the agent files, skill links and lock files are current. `agents:links` restores the skills folder links (run by setup). Block `block.toml` files declare the `system` packages and network `hosts` the check and the CI agents use.
+- Block skills in `.agents/skills/` for python, rust, web, api and db, and desktop; `docs/agents/` gains cloud sessions and scheduled jobs pages.
+- `.config/actionlint.yaml` (with the agent jobs): actionlint skips the newer Actions keys gh-aw writes; zizmor ignores the compiled jobs' comment triggers (gated on roles) and their pinned engine CLI installs.
 
 ### Changed
 
+- One CI agent engine: `.config/agents.toml` `[engine] default` is compiled into the agent jobs, so the per-run `AGENT_ENGINE` variable, the `/agent:<engine>` command and the `agent:<provider>` labels are gone (gh-aw needs a static engine). `SECRETS.md` lists only that engine's key, and the agent labels are `agent:ready`, `agent:review`, `agent` and `health-report`.
+- Bot pull requests are DCO-exempt only when GitHub reports a Bot author or the author has write access. copier update PRs carry the `deps` label like the other bot PRs.
 - Long descriptions no longer break `python:lint`: the CLI help string wraps, and so does the package docstring.
 - Package folders' AGENTS.md link the root AGENTS.md relatively, so lychee resolves them.
 - copier stages a fresh render (`git add --all`), so generated files in gitignored folders are ignored before the first commit too.

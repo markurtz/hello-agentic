@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# actionlint: GitHub Actions linter (mise run lint). Config: https://github.com/rhysd/actionlint/blob/main/docs/config.md
+paths:
+  # gh-aw compiles these from agent-<job>.md (mise run agents:compile). It
+  # uses Actions features newer than actionlint knows (job cache-mode,
+  # concurrency queue, job.workflow_ref and job.workflow_sha); the rest is
+  # still checked.
+  .github/workflows/*.lock.yml:
+    ignore:
+      - 'unexpected key "cache-mode" for "job" section'
+      - 'unexpected key "queue" for "concurrency" section'
+      - 'property "workflow_(ref|sha)" is not defined'

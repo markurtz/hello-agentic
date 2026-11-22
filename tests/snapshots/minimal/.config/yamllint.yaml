@@ -11,6 +11,7 @@ ignore: |
   site/
   pnpm-lock.yaml
   .copier-answers.yml
+  .github/workflows/*.lock.yml
 
 rules:
   # yamlfmt owns line breaks; long run steps and URLs are fine.

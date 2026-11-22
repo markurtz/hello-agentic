@@ -24,3 +24,5 @@ syft = "1.57.2"
 "pipx:copier" = { version = "9.19.1", uvx_args = "--with copier-template-extensions==0.3.4" }
 uv = "0.13.9"
 python = "3.13"
+# gh-aw compiles the agent workflows (agents:compile); its release binary is named for the OS.
+"github:github/gh-aw" = { version = "1.2.2", rename_exe = "gh-aw" }

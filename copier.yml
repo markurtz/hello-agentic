@@ -297,14 +297,14 @@ providers:
 
 agent_engine:
   type: str
-  help: Default engine for CI agent jobs (recorded now; the CI agent workflows ship in a later template release)
+  help: Engine the CI agent jobs run
   choices: [claude, codex, copilot]
   default: claude
   validator: "{% if agent_engine not in providers %}agent_engine must be one of the enabled providers{% endif %}"
 
 agent_intake:
   type: str
-  help: Work intake channels (local and form work now; the others wait for the CI agent workflows)
+  help: Work intake channels (each CI channel renders its agent workflow)
   multiselect: true
   choices:
     Local sessions: local
@@ -319,7 +319,7 @@ agent_intake:
 
 agent_review:
   type: str
-  help: When agents review PRs (once the CI agent workflows ship)
+  help: When agents review PRs
   choices:
     On request: on-request
     Every PR: always
