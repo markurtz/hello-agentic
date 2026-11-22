@@ -17,10 +17,9 @@ rm -rf dist && mkdir dist
 {%- endraw %}{% if 'rust' in enabled_blocks %}
 mise run --quiet release:stamp "$tag"
 {%- if 'python' in enabled_blocks %}
-# The stamp edits only the version manifests (Cargo.toml, Cargo.lock{% if 'wasm' in enabled_blocks %} and the
-# npm package.json{% endif %}); gitversioned must still see a clean tag, or the wheel would
-# get a dev version.
-export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "Cargo.toml", "Cargo.lock"{% if 'wasm' in enabled_blocks %}, "crates/wasm/package.json"{% endif %}]'
+# The stamp edits only the version manifests listed here; gitversioned must
+# still see a clean tag, or the wheel would get a dev version.
+export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "Cargo.toml", "Cargo.lock"{% if 'wasm' in enabled_blocks %}, "crates/wasm/package.json"{% endif %}{% if 'desktop' in enabled_blocks %}, "apps/desktop/src-tauri/Cargo.toml", "apps/desktop/src-tauri/Cargo.lock"{% endif %}]'
 {%- endif %}
 {%- endif %}{% raw %}
 # Every block's packages (`mise run build`), then their license notices. Images are

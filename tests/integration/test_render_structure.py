@@ -1561,7 +1561,10 @@ class TestDesktopBlock:
         assert (src_tauri / config["build"]["frontendDist"]).resolve() == (
             app / out
         ).resolve()
-        assert config["build"]["beforeBuildCommand"] == "mise run web:build"
+        assert (
+            config["build"]["beforeBuildCommand"]
+            == "mise run --quiet --skip-deps desktop:web"
+        )
         assert re.fullmatch(r"io\.github\.[a-z0-9-]+\.[a-z0-9-]+", config["identifier"])
         for icon in config["bundle"]["icon"]:
             assert (desktop / "apps/desktop/src-tauri" / icon).is_file(), icon

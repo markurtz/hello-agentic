@@ -13,10 +13,9 @@ tag=${usage_tag:?}
 version=$(release_version "$tag")
 rm -rf dist && mkdir dist
 mise run --quiet release:stamp "$tag"
-# The stamp edits only the version manifests (Cargo.toml, Cargo.lock and the
-# npm package.json); gitversioned must still see a clean tag, or the wheel would
-# get a dev version.
-export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "Cargo.toml", "Cargo.lock", "crates/wasm/package.json"]'
+# The stamp edits only the version manifests listed here; gitversioned must
+# still see a clean tag, or the wheel would get a dev version.
+export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "Cargo.toml", "Cargo.lock", "crates/wasm/package.json", "apps/desktop/src-tauri/Cargo.toml", "apps/desktop/src-tauri/Cargo.lock"]'
 # Every block's packages (`mise run build`), then their license notices. Images are
 # not packages: the release's ghcr job builds and pushes them (OCI_BUILD=skip). The
 # binding's wheels and the CLI archives need one runner per platform, so the

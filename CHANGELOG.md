@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-22
+
 ### Added
 
 - polyglot size: a root package plus language blocks. The `primary` question picks the root: the Python package (as in the python size), the core crate (Rust-first: one root `Cargo.toml` that is workspace and package, the CLI crate renamed `<name>-cli`) or the web app (web-first: its `package.json` is also the pnpm workspace root). Rust-first and web-first roots offer docs, rust, cli, wasm, web and desktop; the Python blocks need the Python root in this release.

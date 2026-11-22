@@ -6,7 +6,7 @@
     "frontendDist": "../../web/out",
     "devUrl": "http://localhost:3000",
     "beforeDevCommand": "mise run web:serve",
-    "beforeBuildCommand": "mise run web:build"
+    "beforeBuildCommand": "mise run --quiet --skip-deps desktop:web"
   },
   "app": {
     "windows": [

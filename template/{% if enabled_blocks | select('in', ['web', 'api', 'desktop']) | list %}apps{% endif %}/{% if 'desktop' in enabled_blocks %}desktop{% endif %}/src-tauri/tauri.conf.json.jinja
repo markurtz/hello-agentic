@@ -11,7 +11,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     "frontendDist": (block_folders['web'] ~ "/" ~ out) | relpath("apps/desktop/src-tauri"),
     "devUrl": "http://localhost:" ~ ("3000" if out == "out" else "4321"),
     "beforeDevCommand": "mise run web:serve",
-    "beforeBuildCommand": "mise run web:build",
+    "beforeBuildCommand": "mise run --quiet --skip-deps desktop:web",
   },
   "app": {
     "windows": [{"label": "main", "title": project_name, "width": 1024, "height": 768}],

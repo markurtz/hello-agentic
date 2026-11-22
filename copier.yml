@@ -55,6 +55,12 @@ _tasks:
       else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
       fi
     when: "{{ _copier_operation == 'copy' and 'rust' in (blocks | enabled_blocks) }}"
+  # The desktop app's crate is a Cargo workspace of its own, with its own lockfile.
+  - command: >-
+      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet --manifest-path apps/desktop/src-tauri/Cargo.toml;
+      else echo 'cargo not found: run `mise run setup` to write apps/desktop/src-tauri/Cargo.lock';
+      fi
+    when: "{{ _copier_operation == 'copy' and 'desktop' in (blocks | enabled_blocks) }}"
   # pnpm-lock.yaml likewise, resolved without installing anything.
   - command: >-
       if command -v mise >/dev/null 2>&1; then mise exec -- pnpm install --lockfile-only --silent;
