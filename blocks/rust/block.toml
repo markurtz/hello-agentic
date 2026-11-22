@@ -16,6 +16,8 @@ paths = [
   "rust-toolchain.toml",
   "deny.toml",
   ".config/nextest.toml",
+  ".config/about.toml",
+  ".config/about.hbs",
   ".mise/tasks/rust/**",
 ]
 owners = "@{owner}"

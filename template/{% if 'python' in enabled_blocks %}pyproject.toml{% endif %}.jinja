@@ -63,6 +63,10 @@ opentelemetry = [
   "opentelemetry-sdk>=1.45",
   "opentelemetry-instrumentation-logging>=0.66b2",
 ]
+{%- if 'python-ext' in enabled_blocks %}
+# The compiled core (crates/python-ext); without it the package runs in pure Python.
+fast = [{{ (slug ~ "-core") | toml_value }}]
+{%- endif %}
 
 [project.scripts]
 {{ slug }} = "{{ package_name }}.__main__:main"
@@ -119,6 +123,15 @@ dev = [{ include-group = "test" }, { include-group = "lint" }]
 
 [tool.uv]
 default-groups = ["dev"]
+{%- if 'python-ext' in enabled_blocks %}
+
+# The binding is a workspace member: `uv sync` builds it editable with maturin.
+[tool.uv.workspace]
+members = ["crates/python-ext"]
+
+[tool.uv.sources]
+{{ slug }}-core = { workspace = true }
+{%- endif %}
 
 
 # ==============================================================================
@@ -232,7 +245,7 @@ ignore = [
 ]
 
 [tool.ruff.lint.extend-per-file-ignores]
-"tests/**/*.py" = [
+"**/tests/**/*.py" = [
   "S101",    # asserts are the point of tests
   "S603",    # tests run fixed argument lists, never a shell
   "ARG",     # fixtures are often requested only for their side effects
@@ -254,6 +267,14 @@ ignore = [
   "S603",   # runs fixed formatter commands, never a shell
   "S607",   # formatters are resolved from PATH (mise)
 ]
+{%- if 'python-ext' in enabled_blocks %}
+# Written by pyo3-stub-gen from the Rust doc comments (python-ext:stubs).
+"crates/python-ext/python/*/_native/*.pyi" = [
+  "D",      # docstrings are the Rust doc comments, as written
+  "E501",
+  "RUF100", # the generator's own noqa line
+]
+{%- endif %}
 {%- if 'docs' in enabled_blocks %}
 "docs/.gen/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
@@ -266,7 +287,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = [{{ package_name | toml_value }}]
+known-first-party = [{{ package_name | toml_value }}{% if 'python-ext' in enabled_blocks %}, {{ (package_name ~ "_core") | toml_value }}{% endif %}]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -277,15 +298,16 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 
+{%- set typed = ["src", "tests"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) %}
 [tool.ty.src]
-include = ["src", "tests"]
+include = {{ typed | toml_value }}
 
 [tool.ty.environment]
 python-version = "{{ floor }}"
 
 [tool.mypy]
 python_version = "{{ floor }}"
-files = ["src", "tests"]
+files = {{ typed | toml_value }}
 strict = true
 
 

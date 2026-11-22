@@ -75,7 +75,7 @@ jobs:
 
   approve:
     name: release / approve
-    needs: [build]
+    needs: ["build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: release

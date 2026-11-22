@@ -89,10 +89,10 @@ mise run check
 | :-- | :-- | :-- |
 | general | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | core, docs |
 | python | [template-python](https://github.com/markurtz/template-python) | core, docs, python, oci |
-| polyglot | template-polyglot | every block |
+| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext (more blocks join as they land) |
 
 > [!NOTE]
-> This release renders the **general** and **python** sizes. The polyglot size arrives in a later release.
+> The polyglot size renders with Python as the primary (root) package. Rust-first and web-first roots, and the wasm, web, api, db, contract, desktop and notebooks blocks, land later in this release.
 
 Answer non-interactively with `--defaults --data`:
 

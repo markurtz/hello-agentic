@@ -13,8 +13,10 @@ tag=${usage_tag:?}
 version=$(release_version "$tag")
 rm -rf dist && mkdir dist
 # Every block's packages (`mise run build`), then their license notices. Images are
-# not packages: the release's ghcr job builds and pushes them (OCI_BUILD=skip).
-OCI_BUILD=skip mise run --quiet build
+# not packages: the release's ghcr job builds and pushes them (OCI_BUILD=skip). The
+# binding's wheels and the CLI archives need one runner per platform, so the
+# release's wheels and cli jobs build them (PYTHON_EXT_BUILD=skip, CLI_BUILD=skip).
+OCI_BUILD=skip PYTHON_EXT_BUILD=skip CLI_BUILD=skip mise run --quiet build
 mise run --quiet release:notices
 # The wheel's version comes from the tag (gitversioned), in PEP 440 form.
 pep440=$(printf '%s' "$version" | sed -e 's/-alpha\./a/' -e 's/-beta\./b/' -e 's/-rc\./rc/')

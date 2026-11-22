@@ -45,10 +45,12 @@ jobs:
             release
           scopes: |
             core
+            rust
+            cli
             docs
             oci
             python
-            rust
+            python-ext
             deps
             deps-dev
             ci

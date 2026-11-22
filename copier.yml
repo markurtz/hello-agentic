@@ -55,6 +55,10 @@ _tasks:
       else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
       fi
     when: "{{ _copier_operation == 'copy' and 'rust' in (blocks | enabled_blocks) }}"
+  # Stage the render, so git (and reuse, which asks git) tells generated files in
+  # gitignored paths apart from new ones before the first commit.
+  - command: "git add --all"
+    when: "{{ _copier_operation == 'copy' }}"
 _message_after_copy: |
   Rendered {{ project_name }} ({{ size }} size) with blocks: {{ blocks | enabled_blocks | join(', ') }}.
 
@@ -185,12 +189,6 @@ web_framework:
   default: next
   when: "{{ 'web' in blocks }}"
 
-rust_cli:
-  type: bool
-  help: Ship a Rust CLI crate
-  default: true
-  when: "{{ 'rust' in blocks }}"
-
 benchmarks:
   type: bool
   help: Add criterion benchmarks
@@ -255,6 +253,12 @@ pypi_repository:
     TestPyPI: testpypi
   default: pypi
   when: "{{ 'pypi' in registries }}"
+
+crates_dry_run:
+  type: bool
+  help: Only dry-run crates.io publishing (showcases do, so the names stay free)
+  default: false
+  when: "{{ 'crates' in registries }}"
 
 desktop_signing:
   type: bool

@@ -20,6 +20,7 @@ path = [
   "NOTICE",
   "**/*.lock",
   "**/py.typed",
+  "**/*.pyi",
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
@@ -32,10 +33,7 @@ SPDX-License-Identifier = "Apache-2.0"
 # Bytecode compiled from this project's sources. It is gitignored, but on a fresh
 # checkout pytest writes it while `mise run check` runs reuse in parallel, after
 # reuse has read the ignore list.
-# gitversioned's version.py is gitignored too, but git does not report it as
-# ignored while its folder is untracked, so a render checked before the first
-# commit would fail without this.
-path = ["**/__pycache__/**", "src/*/version.py"]
+path = "**/__pycache__/**"
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright contributors to the template-python project"
 SPDX-License-Identifier = "Apache-2.0"

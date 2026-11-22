@@ -35,7 +35,26 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "docker_meta": "docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0",
   "docker_build": "docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0",
   "rust_cache": "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3",
+  "maturin": "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0",
+  "crates_auth": "rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6",
 } -%}
+{#- One wheel per platform (abi3), built in maturin's manylinux containers on Linux. -#}
+{%- set wheel_targets = [
+  {"name": "linux-x86_64", "os": "ubuntu-24.04", "target": "x86_64", "manylinux": "auto"},
+  {"name": "linux-aarch64", "os": "ubuntu-24.04-arm", "target": "aarch64", "manylinux": "auto"},
+  {"name": "musllinux-x86_64", "os": "ubuntu-24.04", "target": "x86_64", "manylinux": "musllinux_1_2"},
+  {"name": "macos-arm64", "os": "macos-15", "target": "aarch64", "manylinux": "auto"},
+  {"name": "macos-x86_64", "os": "macos-15", "target": "x86_64", "manylinux": "auto"},
+  {"name": "windows-x64", "os": "windows-2025", "target": "x64", "manylinux": "auto"},
+] -%}
+{#- The CLI's dist targets, one native runner each (dist does not cross-compile). -#}
+{%- set cli_targets = [
+  {"os": "ubuntu-24.04", "target": "x86_64-unknown-linux-gnu"},
+  {"os": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-gnu"},
+  {"os": "macos-15", "target": "aarch64-apple-darwin"},
+  {"os": "macos-15", "target": "x86_64-apple-darwin"},
+  {"os": "windows-2025", "target": "x86_64-pc-windows-msvc"},
+] -%}
 {%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
 {#- Extra block names make the job also run when those blocks change (for example
     the docs build when Python docstrings change); disabled blocks are dropped. -#}
@@ -88,17 +107,27 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
         run: uv cache prune --ci
 {%- endmacro -%}
 {#- A Rust job's toolchain and build cache: rustup installs what
-    rust-toolchain.toml names, and only main saves target/ and the cargo registry. -#}
-{%- macro rust_setup(key="") -%}
+    rust-toolchain.toml names, and only main saves target/ and the cargo registry.
+    Release jobs pass cache=false: a poisoned cache must never reach an artifact. -#}
+{%- macro rust_setup(key="", cache=true) -%}
 {{ '' }}      - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+{%- if cache %}
       - uses: {{ uses.rust_cache }}
         with:
 {%- if key %}
           key: {{ key }}
 {%- endif %}
           save-if: ${{ '{{' }} github.ref == 'refs/heads/main' {{ '}}' }}
+{%- endif %}
+{%- endmacro -%}
+{#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext). -#}
+{%- macro python_setup() -%}
+{%- if 'python-ext' in enabled_blocks %}
+{{- rust_setup(key="python-ext") }}
+{% endif -%}
+{{ '' }}      - run: mise run python:setup
 {%- endmacro -%}
 {%- macro bots_token(permissions) -%}
 {{ '' }}      - name: Mint a short-lived bots app token

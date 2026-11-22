@@ -1,0 +1,51 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ python-ext
+{%- set dist_name = (slug ~ '-core') | replace('-', '_') %}
+# The binding is a uv workspace member, so `uv sync` (python:setup) builds and
+# installs it editable; Rust changes rebuild on the next `uv run`.
+[tasks."python-ext:stubs"]
+description = "Regenerate the binding's .pyi stubs with pyo3-stub-gen (--check fails if they are out of date)"
+usage = 'flag "--check" help="Fail if the committed stubs differ instead of writing them"'
+run = """
+set -e
+stubs=crates/python-ext/python/{{ package_name }}_core/_native/__init__.pyi
+before=$(cat "$stubs" 2>/dev/null || true)
+cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
+# ruff format owns the layout, so a fresh stub matches the committed one.
+uv run --quiet ruff format --quiet "$stubs"
+if [ -n "${usage_check:-}" ] && [ "$before" != "$(cat "$stubs")" ]; then
+  echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
+  printf '%s\\n' "$before" > "$stubs"
+  exit 1
+fi
+"""
+
+[tasks."python-ext:lint"]
+description = "Check that the committed .pyi stubs match the Rust code"
+run = "mise run --quiet python-ext:stubs --check"
+
+[tasks."python-ext:test-unit"]
+description = "Tests of the compiled binding (crates/python-ext/tests)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest crates/python-ext/tests "$@"'
+
+[tasks."python-ext:build"]
+description = "Build the release abi3 wheel and sdist into dist/ with maturin, and check them"
+run = """
+set -eu
+if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
+  echo "-- python-ext: build skipped (PYTHON_EXT_BUILD=skip)"
+  exit 0
+fi
+rm -f dist/{{ dist_name }}-*
+maturin build --release --locked --manifest-path crates/python-ext/Cargo.toml --out dist
+maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
+twine check --strict dist/{{ dist_name }}-*
+check-wheel-contents dist/{{ dist_name }}-*.whl
+abi3audit --strict --summary dist/{{ dist_name }}-*.whl
+uv run --quiet --isolated --no-project --with dist/{{ dist_name }}-*.whl \\
+  python -c "import {{ package_name }}_core as core; print(core.analyze('a b a', 1))"
+"""

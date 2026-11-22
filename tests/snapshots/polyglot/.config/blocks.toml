@@ -31,6 +31,28 @@ used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it 
 how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
 optional = false
 
+[rust]
+description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
+kind = "crate"
+folder = "crates/core"
+requires = ["core"]
+ecosystems = ["cargo"]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
+paths = ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".config/nextest.toml", ".config/about.toml", ".config/about.hbs", ".mise/tasks/rust/**"]
+owners = "@markurtz"
+ignore = ["/target/"]
+
+[cli]
+description = "Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist"
+kind = "crate"
+folder = "crates/cli"
+requires = ["rust"]
+ecosystems = []
+verbs = ["test-e2e", "build"]
+paths = ["crates/cli/**", ".mise/tasks/cli/**"]
+owners = "@markurtz"
+ignore = []
+
 [docs]
 description = "Zensical documentation site published to GitHub Pages"
 kind = "site"
@@ -96,13 +118,13 @@ paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "
 owners = "@markurtz"
 ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/python/", "/docs/reference/cli.md"]
 
-[rust]
-description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
+[python-ext]
+description = "Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs"
 kind = "crate"
-folder = "crates/core"
-requires = ["core"]
-ecosystems = ["cargo"]
-verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
-paths = ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".config/nextest.toml", ".mise/tasks/rust/**"]
+folder = "crates/python-ext"
+requires = ["rust", "python"]
+ecosystems = []
+verbs = ["lint", "test-unit", "build"]
+paths = ["crates/python-ext/**", ".mise/tasks/python-ext/**"]
 owners = "@markurtz"
-ignore = ["/target/"]
+ignore = ["/crates/python-ext/python/*/*.so", "/crates/python-ext/python/*/*.pyd"]

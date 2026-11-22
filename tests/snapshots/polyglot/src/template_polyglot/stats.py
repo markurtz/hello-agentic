@@ -9,6 +9,10 @@ Text statistics: the demo feature every showcase shares.
 most common words. Words are runs of letters, digits, underscores and
 apostrophes, compared case-insensitively.
 
+With the ``fast`` extra installed, the counting runs in the compiled Rust core
+(``template_polyglot_core``), which gives the same results; :data:`NATIVE` says
+which one is in use.
+
 Example:
     .. code-block:: python
 
@@ -28,7 +32,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field
 
-__all__ = ["WORD_PATTERN", "Stats", "analyze"]
+__all__ = ["NATIVE", "WORD_PATTERN", "Stats", "analyze", "analyze_python"]
 
 WORD_PATTERN: Annotated[
     re.Pattern[str],
@@ -36,6 +40,15 @@ WORD_PATTERN: Annotated[
 ] = re.compile(r"[\w']+")
 
 logger = logging.getLogger(__name__)
+
+try:
+    import template_polyglot_core as _core
+except ImportError:  # the fast extra is not installed
+    _core = None
+
+NATIVE: Annotated[
+    bool, "Whether analyze runs in the compiled core (template_polyglot_core)."
+] = _core is not None
 
 
 class Stats(BaseModel):
@@ -63,6 +76,25 @@ def analyze(text: str, top: int = 10) -> Stats:
     """
     if top < 0:
         raise ValueError(f"top must be zero or more, got {top}")
+    if _core is not None:
+        native = _core.analyze(text, top)
+        return Stats(
+            words=native.words,
+            chars=native.chars,
+            lines=native.lines,
+            top_words=native.top_words,
+        )
+    return analyze_python(text, top)
+
+
+def analyze_python(text: str, top: int = 10) -> Stats:
+    """
+    Count like :func:`analyze`, always in pure Python.
+
+    :param text: The text to analyze.
+    :param top: How many of the most common words to return; zero or more.
+    :returns: The text's statistics.
+    """
     words = [word.lower() for word in WORD_PATTERN.findall(text)]
     counts = Counter(words)
     ranked = sorted(counts.items(), key=lambda item: (-item[1], item[0]))[:top]

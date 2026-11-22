@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   python-test-e2e:
     name: python / test-e2e ({{ ci.gh("matrix.python") }}, {{ ci.gh("matrix.os") }})
-    if: {{ ci.when("python") }}
+    if: {{ ci.when("python", "python-ext") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 30
@@ -21,7 +21,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         with:
           name: python-dist
           path: dist/
-      - run: mise run python:setup
+{{ ci.python_setup() }}
       - name: Test the built wheel
         shell: bash
         run: |

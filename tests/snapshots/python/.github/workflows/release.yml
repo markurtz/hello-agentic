@@ -75,7 +75,7 @@ jobs:
 
   approve:
     name: release / approve
-    needs: [build]
+    needs: ["build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: release
@@ -100,7 +100,7 @@ jobs:
         with:
           name: dist
           path: dist/
-      # Only the wheel and sdist go to the index; the source archive ends in -source.
+      # Only wheels and sdists go to the index; the source archive ends in -source.
       - name: Pick the Python distributions
         run: |
           mkdir pypi

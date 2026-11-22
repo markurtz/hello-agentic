@@ -39,6 +39,15 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
     ),
     # The polyglot size with only its Python root, before other languages are added.
     "polyglot-python": ("python", {"size": "polyglot", "primary": "python"}),
+    # The rust block alone (no CLI or binding), publishing to crates.io for real.
+    "polyglot-crates": (
+        "polyglot",
+        {
+            "blocks": ["docs", "python", "rust"],
+            "registries": ["pypi", "crates"],
+            "crates_dry_run": False,
+        },
+    ),
     # An organization's repo with its own identity: a team maintainer, a one-word
     # author with an email, non-ASCII text, PyPI publishing and a quote in the name.
     "python-org": (

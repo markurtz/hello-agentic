@@ -18,6 +18,9 @@ blocks:
 - python
 - oci
 - rust
+- cli
+- python-ext
+crates_dry_run: true
 description: Polyglot template with a Python root package, Rust crates and a Zensical
     docs site
 fuzzing: false
@@ -45,9 +48,9 @@ python_versions:
 - '3.15'
 registries:
 - pypi
+- crates
 - ghcr
 repo_name: template-polyglot
-rust_cli: true
 size: polyglot
 slug: template-polyglot
 year: 2026

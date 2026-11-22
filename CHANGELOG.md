@@ -14,6 +14,10 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - polyglot size (Python primary): the same root package as the python size, plus language blocks. A `primary` question picks the root package; rust and web primaries arrive later in this release.
 - rust block: a Cargo virtual workspace (`Cargo.toml`, resolver 3, edition 2024, shared lints) with the demo's core crate in `crates/core/`, `rust-toolchain.toml`, `deny.toml` and nextest profiles. Verbs: setup, format (rustfmt), lint (clippy with warnings as errors, cargo-machete), test-unit and test-int (nextest, doctests), cov (cargo-llvm-cov), security (cargo-deny), build, compat (cargo-hack on the MSRV), plus `rust:semver`. CI runs quality, an OS-matrix test, coverage, security, compat and build jobs with rust-cache. Copier writes `Cargo.lock` after the first render.
 - `examples/polyglot` (published as template-polyglot).
+- cli block: a clap command line over the core crate (`<name> stats FILE`), published to crates.io as `<name>` and built by dist into archives and shell and PowerShell installers for five targets on each release. Replaces the `rust_cli` question.
+- python-ext block: the PyO3 binding (`<name>-core` on PyPI), built by maturin as one abi3 wheel per platform, with pyo3-stub-gen stubs that `python-ext:lint` keeps current. It is a uv workspace member, the root package's `fast` extra uses it, and the root falls back to pure Python without it.
+- Release flow for Rust: `release:stamp` writes the tag's version into the Cargo workspace before builds and publishes (until gitversioned stamps Cargo), a wheel matrix and a CLI matrix in `release.yml`, a crates.io job (trusted publishing, or a dry run with `crates_dry_run`), and cargo-about in the third-party notices. `rust:build` runs `cargo publish --dry-run`.
+- Change filters follow the package graph: a block's jobs also run when a block it requires changes.
 - `py_str` Jinja filter: a Python string literal wrapped to ruff's line length.
 - `maintainer` question: the GitHub user, or `org/team` for an organization, that owns `CODEOWNERS`, approves releases and is named in MAINTAINERS and GOVERNANCE. It defaults to `owner`; `repo:apply --check` now reads team reviewers back by slug.
 - `pr-title.yml`: the title check runs on its own on `edited`, so fixing a title never restarts the pipeline. `pr / title` joins `ci-ok` as a required check.
@@ -27,7 +31,9 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 - Long descriptions no longer break `python:lint`: the CLI help string wraps, and so does the package docstring.
 - Package folders' AGENTS.md link the root AGENTS.md relatively, so lychee resolves them.
-- REUSE covers gitversioned's `version.py`, which git does not report as ignored before the first commit.
+- copier stages a fresh render (`git add --all`), so generated files in gitignored folders are ignored before the first commit too.
+- `template:strip` refreshes Cargo.lock and the binding's stubs and runs the formatters after cutting the demo.
+- The rust quality job installs the pinned cargo-machete.
 - Dependabot reads cargo and npm workspaces at the root.
 - `BOTS_APP_CLIENT_ID` is a repository variable, not a `bots` environment one, because a job-level `if:` cannot see environment variables. The scheduled bot jobs were always skipped before.
 - `pr.yml`, `main.yml` and `nightly.yml` pass secrets to `ci.yml` when the oci block is on, so the DHI login reaches `oci-build`.

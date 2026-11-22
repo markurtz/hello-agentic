@@ -1,0 +1,28 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ cli
+# The CLI crate builds and tests with the rest of the workspace (rust:*); these
+# tasks cover its release binary.
+[tasks."cli:test-e2e"]
+description = "Run the release CLI binary on a sample text"
+run = """
+set -eu
+cargo build --quiet --locked --release -p {{ slug }}
+printf 'the cat and the hat\\n' | target/release/{{ slug }} stats - --top 1 --json | grep -q '"the"' # template:demo
+target/release/{{ slug }} --version
+"""
+
+[tasks."cli:build"]
+description = "Build this platform's release archive with dist into target/distrib/"
+run = """
+set -eu
+if [ "${CLI_BUILD:-}" = "skip" ]; then
+  echo "-- cli: build skipped (CLI_BUILD=skip)"
+  exit 0
+fi
+# This machine's target only: dist does not cross-compile. CI builds each target.
+host=$(rustc -vV | sed -n 's/^host: //p')
+dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
+"""

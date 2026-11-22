@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  cli-build:
+    name: cli / build
+    if: {{ ci.when("cli") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="cargo-dist") }}
+{{ ci.rust_setup(key="release") }}
+      # This runner's release archive; the release builds every target.
+      - run: mise run cli:build

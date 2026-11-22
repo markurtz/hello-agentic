@@ -20,7 +20,7 @@ mkdir -p dist
 # a scratch environment, then list their licenses with the full texts.
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-uv export --quiet --frozen --no-dev --all-extras --no-emit-project --no-hashes \
+uv export --quiet --frozen --no-dev --all-extras --no-emit-workspace --no-hashes \
 	--format requirements-txt --output-file "$scratch/requirements.txt"
 uv venv --quiet "$scratch/venv"
 uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
@@ -30,6 +30,15 @@ uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
 	echo
 	pip-licenses --python "$scratch/venv/bin/python" --from=mixed --with-urls \
 		--with-license-file --no-license-path --format=plain-vertical
+} >>"$out"
+{%- endraw %}{% endif %}
+{%- if 'rust' in enabled_blocks %}{% raw %}
+
+# Rust: the crates the published crates, binding and CLI link, with their texts.
+{
+	echo
+	echo "## Rust"
+	cargo about generate --workspace --locked --config .config/about.toml .config/about.hbs
 } >>"$out"
 {%- endraw %}{% endif %}
 printf '%s\n' "-- release: wrote $out"

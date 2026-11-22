@@ -5,14 +5,20 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Polyglot Example
 
-The polyglot showcase, published as [template-polyglot](https://github.com/markurtz/template-polyglot). It renders the python showcase with Python as the primary (root) package, plus a Cargo workspace: `crates/core/` holds the demo's Rust core, checked with rustfmt, clippy, nextest, cargo-deny, cargo-machete and cargo-hack, with llvm-cov coverage. Each later block (cli, python-ext, wasm, web, api, db, contract, desktop, notebooks) joins this example as it lands.
+The polyglot showcase, published as [template-polyglot](https://github.com/markurtz/template-polyglot). It renders the python showcase with Python as the primary (root) package, plus a Cargo workspace:
+
+- `crates/core/` holds the demo's Rust core, checked with rustfmt, clippy, nextest, cargo-deny, cargo-machete and cargo-hack, with llvm-cov coverage.
+- `crates/cli/` is the `template-polyglot` command line (clap), released as dist archives and installers and published to crates.io (a dry run for the showcase).
+- `crates/python-ext/` is the PyO3 binding, `template-polyglot-core` on PyPI: one abi3 wheel per platform, with committed pyo3-stub-gen stubs. The root package uses it through its `fast` extra and falls back to pure Python without it.
+
+Each later block (wasm, web, api, db, contract, desktop, notebooks) joins this example as it lands.
 
 | Answer | Value |
 | :-- | :-- |
 | size | polyglot |
 | primary | python |
-| blocks | core, docs, python, oci, rust |
-| registries | pypi (TestPyPI), ghcr |
+| blocks | core, docs, python, oci, rust, cli, python-ext |
+| registries | pypi (TestPyPI), crates (dry run), ghcr |
 | pages | on |
 
 ```bash

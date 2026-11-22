@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+# python-ext block pins. Written once by the template; `mise upgrade --bump` owns
+# them afterwards. uv builds the editable binding with the maturin in its
+# pyproject.toml; this maturin builds the release wheels.
+[tools]
+"github:PyO3/maturin" = "1.16.0"
+# Checks that the abi3 wheel uses only the stable Python ABI.
+"pipx:abi3audit" = "0.0.26"

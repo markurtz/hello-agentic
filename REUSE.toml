@@ -13,11 +13,12 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/template"
 
 [[annotations]]
-# Lockfiles, marker files, the license texts and rendered snapshots.
+# Lockfiles, marker files, generated stubs, the license texts and rendered snapshots.
 path = [
   "uv.lock",
   "NOTICE",
   "**/py.typed",
+  "**/*.pyi",
   "tests/snapshots/**",
   "template/LICENSE",
   "template/LICENSES/**",

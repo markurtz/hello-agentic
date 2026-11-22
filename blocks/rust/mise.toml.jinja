@@ -75,8 +75,14 @@ fi
 """
 
 [tasks."rust:build"]
-description = "Build every crate in release mode"
-run = "cargo build --workspace --release --locked"
+description = "Build every crate in release mode, then package and verify the publishable ones (cargo publish --dry-run)"
+run = """
+set -e
+cargo build --workspace --release --locked
+# Builds each crate from its packaged files, as crates.io would; crates with
+# publish = false (the Python binding) are skipped.
+cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+"""
 
 [tasks."rust:compat"]
 description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"

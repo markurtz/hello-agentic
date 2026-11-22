@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+
+# {{ slug }}-core
+
+The compiled core of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}) for Python: a PyO3 binding of the Rust core crate, shipped as one abi3 wheel per platform. `{{ slug }}` uses it when it is installed and falls back to pure Python when it is not.
+
+```bash
+pip install "{{ slug }}[fast]"
+```
+
+```bash
+mise run python-ext:test-unit   # tests of the compiled module
+mise run python-ext:stubs       # regenerate the committed .pyi stubs
+mise run python-ext:build       # release wheel and sdist into dist/
+```

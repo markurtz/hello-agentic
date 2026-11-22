@@ -1,0 +1,21 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{{ '{{!--' }} {{ ['SPDX', 'License', 'Identifier'] | join('-') }}: Apache-2.0 {{ '--}}' }}
+{{ '{{!--' }} {{ ['SPDX', 'FileCopyrightText'] | join('-') }}: Copyright contributors to the {{ project_name }} project {{ '--}}' }}
+{{ '{{!--' }} cargo-about template for THIRD_PARTY_LICENSES.txt (release:notices). {{ '--}}' }}
+{%- raw %}
+{{#each licenses}}
+### {{{name}}}
+
+Used by:
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+```text
+{{{text}}}
+```
+{{/each}}
+{%- endraw %}

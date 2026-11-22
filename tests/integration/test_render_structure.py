@@ -722,7 +722,7 @@ class TestOciBlock:
     def test_release_build_skips_images(self, oci: Path) -> None:
         """release:build builds packages only; the ghcr job builds the image."""
         text = (oci / ".mise/tasks/release/build").read_text(encoding="utf-8")
-        assert "OCI_BUILD=skip mise run --quiet build" in text
+        assert re.search(r"^OCI_BUILD=skip .*mise run --quiet build$", text, re.M)
 
 
 class TestRustBlock:
@@ -807,6 +807,150 @@ class TestRustBlock:
         )
         assert "/target/" in blocks["rust"]["ignore"]
         assert (rust / ".config/mise/conf.d/rust.toml").is_file()
+
+
+class TestPythonExtBlock:
+    """The python-ext block's binding crate, its uv workspace wiring and wheels."""
+
+    @pytest.fixture
+    def ext(self, rendered: Path) -> Path:
+        """The render, or a skip when the python-ext block is off."""
+        if not (rendered / "crates/python-ext").is_dir():
+            pytest.skip("python-ext block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_binding_is_a_uv_workspace_member(self, ext: Path) -> None:
+        """The root pyproject lists the binding as member, source and fast extra."""
+        root = tomllib.loads((ext / "pyproject.toml").read_text(encoding="utf-8"))
+        binding = tomllib.loads(
+            (ext / "crates/python-ext/pyproject.toml").read_text(encoding="utf-8")
+        )
+        name = binding["project"]["name"]
+        assert name == f"{root['project']['name']}-core"
+        assert root["tool"]["uv"]["workspace"]["members"] == ["crates/python-ext"]
+        assert root["tool"]["uv"]["sources"][name] == {"workspace": True}
+        assert root["project"]["optional-dependencies"]["fast"] == [name]
+        assert binding["project"]["dependencies"] == []
+
+    @pytest.mark.sanity
+    def test_abi3_floor_is_the_oldest_python(self, ext: Path) -> None:
+        """pyo3's abi3 feature and requires-python name the same oldest version."""
+        workspace = tomllib.loads((ext / "Cargo.toml").read_text(encoding="utf-8"))
+        binding = tomllib.loads(
+            (ext / "crates/python-ext/pyproject.toml").read_text(encoding="utf-8")
+        )
+        floor = binding["project"]["requires-python"].removeprefix(">=")
+        features = workspace["workspace"]["dependencies"]["pyo3"]["features"]
+        assert features == [f"abi3-py{floor.replace('.', '')}"]
+
+    @pytest.mark.regression
+    def test_stubs_are_committed(self, ext: Path) -> None:
+        """The pyo3-stub-gen output ships with the render, so lint passes on day 0."""
+        stubs = list(ext.glob("crates/python-ext/python/*_core/_native/__init__.pyi"))
+        assert len(stubs) == 1
+        assert "def analyze(" in stubs[0].read_text(encoding="utf-8")
+
+    @pytest.mark.regression
+    def test_release_builds_every_wheel(self, ext: Path) -> None:
+        """release.yml builds the wheel matrix and publishes the binding to PyPI."""
+        release = yaml.safe_load(
+            (ext / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )
+        wheels = release["jobs"]["wheels"]
+        names = {entry["name"] for entry in wheels["strategy"]["matrix"]["include"]}
+        assert {"linux-x86_64", "macos-arm64", "windows-x64"} <= names
+        assert "wheels" in release["jobs"]["approve"]["needs"]
+        if "pypi" in release["jobs"]:
+            assert "wheels-*" in str(release["jobs"]["pypi"]["steps"])
+
+
+class TestCliBlock:
+    """The cli block's crate, dist config and release archives."""
+
+    @pytest.fixture
+    def cli(self, rendered: Path) -> Path:
+        """The render, or a skip when the cli block is off."""
+        if not (rendered / "crates/cli").is_dir():
+            pytest.skip("cli block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_crate_and_binary_take_the_slug(self, cli: Path) -> None:
+        """The CLI is published and installed under the plain project name."""
+        crate = tomllib.loads(
+            (cli / "crates/cli/Cargo.toml").read_text(encoding="utf-8")
+        )
+        answers = yaml.safe_load(
+            (cli / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        assert crate["package"]["name"] == answers["slug"]
+        assert crate["bin"] == [{"name": answers["slug"], "path": "src/main.rs"}]
+        assert crate["package"]["metadata"]["dist"]["dist"] is True
+
+    @pytest.mark.sanity
+    def test_dist_never_writes_its_workflow(self, cli: Path) -> None:
+        """dist plans GitHub releases but its own workflow is not used."""
+        dist = tomllib.loads((cli / "Cargo.toml").read_text(encoding="utf-8"))[
+            "workspace"
+        ]["metadata"]["dist"]
+        assert dist["ci"] == "github"
+        assert dist["allow-dirty"] == ["ci"]
+        assert dist["precise-builds"] is True
+        assert not (cli / ".github/workflows/dist.yml").exists()
+
+    @pytest.mark.regression
+    def test_release_targets_match_dist(self, cli: Path) -> None:
+        """The release's cli matrix builds exactly the targets dist lists."""
+        dist = tomllib.loads((cli / "Cargo.toml").read_text(encoding="utf-8"))[
+            "workspace"
+        ]["metadata"]["dist"]
+        release = yaml.safe_load(
+            (cli / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )
+        matrix = release["jobs"]["cli"]["strategy"]["matrix"]["include"]
+        assert sorted(entry["target"] for entry in matrix) == sorted(dist["targets"])
+
+
+class TestRustRelease:
+    """Release wiring for the Cargo workspace: stamping and crates.io."""
+
+    @pytest.fixture
+    def rust(self, rendered: Path) -> Path:
+        """The render, or a skip when the rust block is off."""
+        if not (rendered / "Cargo.toml").is_file():
+            pytest.skip("rust block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_stamp_runs_before_the_build(self, rust: Path) -> None:
+        """release:build stamps the tag's version before building anything."""
+        text = (rust / ".mise/tasks/release/build").read_text(encoding="utf-8")
+        assert text.index("release:stamp") < text.index("mise run --quiet build")
+        assert (rust / ".mise/tasks/release/stamp").stat().st_mode & 0o111
+
+    @pytest.mark.regression
+    def test_crates_job_follows_the_answers(self, rust: Path) -> None:
+        """A crates job exists only with crates in registries; dry runs need no OIDC."""
+        answers = yaml.safe_load(
+            (rust / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        jobs = yaml.safe_load(
+            (rust / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        publishes = "crates" in answers.get("registries", [])
+        assert ("crates" in jobs) is publishes
+        if publishes:
+            steps = str(jobs["crates"]["steps"])
+            dry = answers.get("crates_dry_run", False)
+            assert ("--dry-run" in steps) is dry
+            assert ("id-token" in jobs["crates"]["permissions"]) is not dry
+
+    @pytest.mark.regression
+    def test_release_jobs_use_no_cache(self, rust: Path) -> None:
+        """No release job restores a Rust build cache (cache poisoning)."""
+        text = (rust / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        assert "rust-cache" not in text
 
 
 class TestSettings:

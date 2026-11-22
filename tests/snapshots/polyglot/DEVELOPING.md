@@ -81,10 +81,12 @@ This repository is composed of **blocks**: each block owns a folder, its tool pi
 | Block | Folder | Description |
 | :---- | :----- | :---------- |
 | `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
+| `rust` | `crates/core` | Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack |
+| `cli` | `crates/cli` | Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
 | `oci` | `.` | Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing |
 | `python` | `.` | Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
-| `rust` | `crates/core` | Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack |
+| `python-ext` | `crates/python-ext` | Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs |
 
 Key locations:
 
@@ -102,17 +104,17 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 
 | Verb | Description | Implemented by |
 | :--- | :---------- | :------------- |
-| `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `python:setup`, `rust:setup` |
-| `mise run format` | Rewrite files (--check only reports) | `core:format`, `oci:format`, `python:format`, `rust:format` |
-| `mise run lint` | Static checks that do not need types | `core:lint`, `oci:lint`, `python:lint`, `rust:lint` |
+| `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `rust:setup`, `python:setup` |
+| `mise run format` | Rewrite files (--check only reports) | `core:format`, `rust:format`, `oci:format`, `python:format` |
+| `mise run lint` | Static checks that do not need types | `core:lint`, `rust:lint`, `oci:lint`, `python:lint`, `python-ext:lint` |
 | `mise run types` | Type checking | `python:types` |
-| `mise run security` | Secret, dependency, config and license scans | `core:security`, `oci:security`, `rust:security` |
-| `mise run test-unit` | Unit tests | `python:test-unit`, `rust:test-unit` |
-| `mise run test-int` | Integration tests | `core:test-int`, `docs:test-int`, `python:test-int`, `rust:test-int` |
-| `mise run test-e2e` | End-to-end tests against built artifacts | `oci:test-e2e`, `python:test-e2e` |
+| `mise run security` | Secret, dependency, config and license scans | `core:security`, `rust:security`, `oci:security` |
+| `mise run test-unit` | Unit tests | `rust:test-unit`, `python:test-unit`, `python-ext:test-unit` |
+| `mise run test-int` | Integration tests | `core:test-int`, `rust:test-int`, `docs:test-int`, `python:test-int` |
+| `mise run test-e2e` | End-to-end tests against built artifacts | `cli:test-e2e`, `oci:test-e2e`, `python:test-e2e` |
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
-| `mise run cov` | Coverage reports (lcov and Markdown) | `python:cov`, `rust:cov` |
-| `mise run build` | Build artifacts and run package checks | `docs:build`, `oci:build`, `python:build`, `rust:build` |
+| `mise run cov` | Coverage reports (lcov and Markdown) | `rust:cov`, `python:cov` |
+| `mise run build` | Build artifacts and run package checks | `rust:build`, `cli:build`, `docs:build`, `oci:build`, `python:build`, `python-ext:build` |
 | `mise run docs` | Build API reference for each block | `python:docs` |
 | `mise run compat` | API and minimum-version compatibility | `rust:compat` |
 | `mise run check` | Format check, lint, types, unit tests, and derived files up to date | the verbs above |

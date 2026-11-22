@@ -31,10 +31,12 @@ jobs:
     outputs:
       shared: ${{ steps.filter.outputs.shared }}
       core: ${{ steps.filter.outputs.core }}
+      rust: ${{ steps.filter.outputs.rust }}
+      cli: ${{ steps.filter.outputs.cli }}
       docs: ${{ steps.filter.outputs.docs }}
       oci: ${{ steps.filter.outputs.oci }}
       python: ${{ steps.filter.outputs.python }}
-      rust: ${{ steps.filter.outputs.rust }}
+      python-ext: ${{ steps.filter.outputs.python-ext }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -82,6 +84,30 @@ jobs:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
 
+  rust-quality:
+    name: rust / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: github:bnjbvr/cargo-machete
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:format --check
+      - run: mise run rust:lint
+
   # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
   oci-quality:
     name: oci / quality
@@ -101,7 +127,7 @@ jobs:
 
   python-quality:
     name: python / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -112,6 +138,13 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
       - run: mise run python:format --check
       - run: mise run python:lint
@@ -120,9 +153,9 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
 
-  rust-quality:
-    name: rust / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+  python-ext-quality:
+    name: python-ext / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -133,21 +166,21 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-        with:
-          tools: cargo-machete
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
+          key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:format --check
-      - run: mise run rust:lint
+      - run: mise run python:setup
+      # The committed .pyi stubs must match the Rust code.
+      - run: mise run python-ext:lint
 
   stage-quality:
     name: stage / quality
     if: always()
-    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "rust-quality"]
+    needs: ["changes", "core-quality", "core-security", "rust-quality", "oci-quality", "python-quality", "python-ext-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -179,108 +212,6 @@ jobs:
       - run: mise run core:test-int
         env:
           GITHUB_TOKEN: ${{ github.token }}
-
-  docs-test-int:
-    name: docs / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Restore the link check cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-docs-${{ github.run_id }}
-          restore-keys: lychee-docs-
-      - run: mise run docs:test-int
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-  python-test:
-    name: python / test (${{ matrix.python }}, ${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
-    env:
-      UV_PYTHON: ${{ matrix.python }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: uv
-      - run: mise run python:setup
-      - run: mise run python:test-unit
-      - run: mise run python:test-int
-      - name: Prune the uv cache before it is saved
-        if: github.ref == 'refs/heads/main'
-        run: uv cache prune --ci
-
-  python-test-docs:
-    name: python / test-docs
-    # Sybil runs the code samples in README.md (a core file) and docs/.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: mise run python:setup
-      - run: mise run python:test-docs
-      - name: Prune the uv cache before it is saved
-        if: github.ref == 'refs/heads/main'
-        run: uv cache prune --ci
-
-  python-cov:
-    name: python / coverage
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - uses: ./.github/actions/setup
-      - run: mise run python:setup
-      - run: mise run python:cov
-        env:
-          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-      - name: Add the coverage summary to the job summary
-        run: |-
-          cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
-          if [ -f coverage/python-diff.md ]; then cat coverage/python-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-python
-          path: coverage/
-          retention-days: 14
-          if-no-files-found: error
 
   rust-test:
     name: rust / test (${{ matrix.os }})
@@ -345,10 +276,165 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  docs-test-int:
+    name: docs / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-docs-${{ github.run_id }}
+          restore-keys: lychee-docs-
+      - run: mise run docs:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  python-test:
+    name: python / test (${{ matrix.python }}, ${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run python:test-unit
+      - run: mise run python:test-int
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  python-test-docs:
+    name: python / test-docs
+    # Sybil runs the code samples in README.md (a core file) and docs/.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run python:test-docs
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  python-cov:
+    name: python / coverage
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run python:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/python-diff.md ]; then cat coverage/python-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-python
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+
+  python-ext-test:
+    name: python-ext / test (${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run python-ext:test-unit
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
   stage-functional:
     name: stage / functional
     if: always()
-    needs: ["changes", "stage-quality", "core-test-int", "docs-test-int", "python-test", "python-test-docs", "python-cov", "rust-test", "rust-cov"]
+    needs: ["changes", "stage-quality", "core-test-int", "rust-test", "rust-cov", "docs-test-int", "python-test", "python-test-docs", "python-cov", "python-ext-test"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -428,6 +514,55 @@ jobs:
         run: exit 1
 
   # ---------------------------------------------------------------- build
+  rust-build:
+    name: rust / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:build
+
+  cli-build:
+    name: cli / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-dist
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # This runner's release archive; the release builds every target.
+      - run: mise run cli:build
+
   docs-build:
     name: docs / build
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
@@ -508,7 +643,7 @@ jobs:
 
   python-build:
     name: python / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -529,10 +664,77 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  rust-build:
-    name: rust / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+  python-ext-build:
+    name: python-ext / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # One wheel and the sdist, with twine, check-wheel-contents and abi3audit.
+      - run: mise run python-ext:build
+
+  # Every platform's wheel, in maturin's manylinux containers: on release PRs and
+  # nightly (the full matrix), so a release never finds a broken platform first.
+  python-ext-wheels:
+    name: python-ext / wheel (${{ matrix.name }})
+    if: inputs.matrix == 'full'
+    needs: ["changes", "stage-integrity"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {"manylinux": "auto", "name": "linux-x86_64", "os": "ubuntu-24.04", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "linux-aarch64", "os": "ubuntu-24.04-arm", "target": "aarch64"}
+          - {"manylinux": "musllinux_1_2", "name": "musllinux-x86_64", "os": "ubuntu-24.04", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "macos-arm64", "os": "macos-15", "target": "aarch64"}
+          - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-15", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "windows-x64", "os": "windows-2025", "target": "x64"}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: crates/python-ext
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --locked --out dist
+
+  stage-build:
+    name: stage / build
+    if: always()
+    needs: ["changes", "stage-integrity", "rust-build", "cli-build", "docs-build", "oci-build", "python-build", "python-ext-build", "python-ext-wheels"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any build job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- e2e
+  cli-test-e2e:
+    name: cli / test-e2e
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
+    needs: ["changes", "stage-build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
@@ -551,24 +753,11 @@ jobs:
         with:
           key: release
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:build
+      - run: mise run cli:test-e2e
 
-  stage-build:
-    name: stage / build
-    if: always()
-    needs: ["changes", "stage-integrity", "docs-build", "oci-build", "python-build", "rust-build"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Fail if any build job or an earlier stage failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-
-  # ---------------------------------------------------------------- e2e
   python-test-e2e:
     name: python / test-e2e (${{ matrix.python }}, ${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-build"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -592,6 +781,13 @@ jobs:
         with:
           name: python-dist
           path: dist/
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
       - name: Test the built wheel
         shell: bash
@@ -605,7 +801,7 @@ jobs:
   stage-e2e:
     name: stage / e2e
     if: always()
-    needs: ["changes", "stage-build", "python-test-e2e"]
+    needs: ["changes", "stage-build", "cli-test-e2e", "python-test-e2e"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

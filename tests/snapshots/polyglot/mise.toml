@@ -19,7 +19,7 @@ _.file = ".env"
 
 [tasks."setup"]
 description = "Install tools, dependencies and git hooks. Never prompts"
-depends = ["core:setup", "python:setup", "rust:setup"]
+depends = ["core:setup", "rust:setup", "python:setup"]
 
 [tasks."format"]
 description = "Rewrite files (--check only reports)"
@@ -32,14 +32,14 @@ set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_files:-}"
 mise run --quiet core:format ${usage_check:+--check} "$@"
+mise run --quiet rust:format ${usage_check:+--check} "$@"
 mise run --quiet oci:format ${usage_check:+--check} "$@"
 mise run --quiet python:format ${usage_check:+--check} "$@"
-mise run --quiet rust:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
 description = "Static checks that do not need types"
-depends = ["core:lint", "oci:lint", "python:lint", "rust:lint"]
+depends = ["core:lint", "rust:lint", "oci:lint", "python:lint", "python-ext:lint"]
 
 [tasks."types"]
 description = "Type checking"
@@ -47,19 +47,19 @@ depends = ["python:types"]
 
 [tasks."security"]
 description = "Secret, dependency, config and license scans"
-depends = ["core:security", "oci:security", "rust:security"]
+depends = ["core:security", "rust:security", "oci:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
-depends = ["python:test-unit", "rust:test-unit"]
+depends = ["rust:test-unit", "python:test-unit", "python-ext:test-unit"]
 
 [tasks."test-int"]
 description = "Integration tests"
-depends = ["core:test-int", "docs:test-int", "python:test-int", "rust:test-int"]
+depends = ["core:test-int", "rust:test-int", "docs:test-int", "python:test-int"]
 
 [tasks."test-e2e"]
 description = "End-to-end tests against built artifacts"
-depends = ["oci:test-e2e", "python:test-e2e"]
+depends = ["cli:test-e2e", "oci:test-e2e", "python:test-e2e"]
 
 [tasks."test-docs"]
 description = "Code samples in the docs"
@@ -67,11 +67,11 @@ depends = ["python:test-docs"]
 
 [tasks."cov"]
 description = "Coverage reports (lcov and Markdown)"
-depends = ["python:cov", "rust:cov"]
+depends = ["rust:cov", "python:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["docs:build", "oci:build", "python:build", "rust:build"]
+depends = ["rust:build", "cli:build", "docs:build", "oci:build", "python:build", "python-ext:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
@@ -116,6 +116,126 @@ else
 fi
 """
 # core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
+
+# ------------------------------------------------------------------ rust
+# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
+# rustup installs the toolchain rust-toolchain.toml names on first use.
+[tasks."rust:setup"]
+description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+run = """
+set -e
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+  exit 1
+fi
+rustup toolchain install --no-self-update
+# A fresh render has no Cargo.lock yet: fetch writes it.
+if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
+"""
+
+[tasks."rust:format"]
+description = "Format the Rust code with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
+'''
+run = 'cargo fmt --all ${usage_check:+-- --check}'
+
+[tasks."rust:lint"]
+description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
+run = """
+set -e
+cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
+cargo machete
+"""
+
+[tasks."rust:test-unit"]
+description = "Unit tests (in-module) and doctests with nextest"
+run = """
+set -e
+cargo nextest run --workspace --lib --bins --locked --no-tests=pass
+cargo test --workspace --doc --locked --quiet
+"""
+
+[tasks."rust:test-int"]
+description = "Integration tests (each crate's tests/) with nextest"
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+run = """
+if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
+  echo "rust:test-int: skipped, no crate has integration tests"
+  exit 0
+fi
+cargo nextest run --workspace --test '*' --locked --no-tests=pass
+"""
+
+[tasks."rust:cov"]
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov)"
+run = """
+set -e
+mkdir -p coverage
+cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
+cargo llvm-cov report --summary-only | tee coverage/rust.txt
+"""
+
+[tasks."rust:security"]
+description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+run = """
+set -e
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --all-features check bans licenses sources
+else
+  cargo deny --all-features check
+fi
+"""
+
+[tasks."rust:build"]
+description = "Build every crate in release mode, then package and verify the publishable ones (cargo publish --dry-run)"
+run = """
+set -e
+cargo build --workspace --release --locked
+# Builds each crate from its packaged files, as crates.io would; crates with
+# publish = false (the Python binding) are skipped.
+cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+"""
+
+[tasks."rust:compat"]
+description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
+run = """
+set -e
+msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
+rustup toolchain install "$msrv" --profile minimal --no-self-update
+cargo hack check --rust-version --workspace --all-targets --locked
+"""
+
+[tasks."rust:semver"]
+description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
+run = "cargo semver-checks --workspace"
+
+# ------------------------------------------------------------------ cli
+# The CLI crate builds and tests with the rest of the workspace (rust:*); these
+# tasks cover its release binary.
+[tasks."cli:test-e2e"]
+description = "Run the release CLI binary on a sample text"
+run = """
+set -eu
+cargo build --quiet --locked --release -p template-polyglot
+printf 'the cat and the hat\\n' | target/release/template-polyglot stats - --top 1 --json | grep -q '"the"' # template:demo
+target/release/template-polyglot --version
+"""
+
+[tasks."cli:build"]
+description = "Build this platform's release archive with dist into target/distrib/"
+run = """
+set -eu
+if [ "${CLI_BUILD:-}" = "skip" ]; then
+  echo "-- cli: build skipped (CLI_BUILD=skip)"
+  exit 0
+fi
+# This machine's target only: dist does not cross-compile. CI builds each target.
+host=$(rustc -vV | sed -n 's/^host: //p')
+dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
+"""
 
 # ------------------------------------------------------------------ docs
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
@@ -360,91 +480,49 @@ pydistcheck --ignore unexpected-files dist/template_polyglot-*.tar.gz
 uv run --quiet --isolated --no-project --with dist/template_polyglot-*.whl template-polyglot --version
 """
 
-# ------------------------------------------------------------------ rust
-# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
-# rustup installs the toolchain rust-toolchain.toml names on first use.
-[tasks."rust:setup"]
-description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+# ------------------------------------------------------------------ python-ext
+# The binding is a uv workspace member, so `uv sync` (python:setup) builds and
+# installs it editable; Rust changes rebuild on the next `uv run`.
+[tasks."python-ext:stubs"]
+description = "Regenerate the binding's .pyi stubs with pyo3-stub-gen (--check fails if they are out of date)"
+usage = 'flag "--check" help="Fail if the committed stubs differ instead of writing them"'
 run = """
 set -e
-if ! command -v rustup >/dev/null 2>&1; then
-  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+stubs=crates/python-ext/python/template_polyglot_core/_native/__init__.pyi
+before=$(cat "$stubs" 2>/dev/null || true)
+cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+# ruff format owns the layout, so a fresh stub matches the committed one.
+uv run --quiet ruff format --quiet "$stubs"
+if [ -n "${usage_check:-}" ] && [ "$before" != "$(cat "$stubs")" ]; then
+  echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
+  printf '%s\\n' "$before" > "$stubs"
   exit 1
 fi
-rustup toolchain install --no-self-update
-# A fresh render has no Cargo.lock yet: fetch writes it.
-if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
 """
 
-[tasks."rust:format"]
-description = "Format the Rust code with rustfmt (--check only reports)"
-usage = '''
-flag "--check" help="Only report files that would change"
-arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
-'''
-run = 'cargo fmt --all ${usage_check:+-- --check}'
+[tasks."python-ext:lint"]
+description = "Check that the committed .pyi stubs match the Rust code"
+run = "mise run --quiet python-ext:stubs --check"
 
-[tasks."rust:lint"]
-description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
-usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
-run = """
-set -e
-cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
-cargo machete
-"""
+[tasks."python-ext:test-unit"]
+description = "Tests of the compiled binding (crates/python-ext/tests)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest crates/python-ext/tests "$@"'
 
-[tasks."rust:test-unit"]
-description = "Unit tests (in-module) and doctests with nextest"
+[tasks."python-ext:build"]
+description = "Build the release abi3 wheel and sdist into dist/ with maturin, and check them"
 run = """
-set -e
-cargo nextest run --workspace --lib --bins --locked --no-tests=pass
-cargo test --workspace --doc --locked --quiet
-"""
-
-[tasks."rust:test-int"]
-description = "Integration tests (each crate's tests/) with nextest"
-# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
-run = """
-if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
-  echo "rust:test-int: skipped, no crate has integration tests"
+set -eu
+if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
+  echo "-- python-ext: build skipped (PYTHON_EXT_BUILD=skip)"
   exit 0
 fi
-cargo nextest run --workspace --test '*' --locked --no-tests=pass
+rm -f dist/template_polyglot_core-*
+maturin build --release --locked --manifest-path crates/python-ext/Cargo.toml --out dist
+maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
+twine check --strict dist/template_polyglot_core-*
+check-wheel-contents dist/template_polyglot_core-*.whl
+abi3audit --strict --summary dist/template_polyglot_core-*.whl
+uv run --quiet --isolated --no-project --with dist/template_polyglot_core-*.whl \\
+  python -c "import template_polyglot_core as core; print(core.analyze('a b a', 1))"
 """
-
-[tasks."rust:cov"]
-description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov)"
-run = """
-set -e
-mkdir -p coverage
-cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
-cargo llvm-cov report --summary-only | tee coverage/rust.txt
-"""
-
-[tasks."rust:security"]
-description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
-run = """
-set -e
-if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
-  cargo deny --all-features check bans licenses sources
-else
-  cargo deny --all-features check
-fi
-"""
-
-[tasks."rust:build"]
-description = "Build every crate in release mode"
-run = "cargo build --workspace --release --locked"
-
-[tasks."rust:compat"]
-description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
-run = """
-set -e
-msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
-rustup toolchain install "$msrv" --profile minimal --no-self-update
-cargo hack check --rust-version --workspace --all-targets --locked
-"""
-
-[tasks."rust:semver"]
-description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
-run = "cargo semver-checks --workspace"

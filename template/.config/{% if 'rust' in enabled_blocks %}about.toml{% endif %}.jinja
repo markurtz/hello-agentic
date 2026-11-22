@@ -1,0 +1,25 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# cargo-about: the Rust half of THIRD_PARTY_LICENSES.txt (release:notices).
+# The accepted list matches deny.toml's allowlist; cargo-deny enforces it.
+accepted = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "CC0-1.0",
+  "Zlib",
+  "MPL-2.0",
+]
+# Only what ships: dev and build dependencies never reach a release artifact.
+ignore-dev-dependencies = true
+ignore-build-dependencies = true
+# The workspace's own crates are this project's license, not third-party.
+private = { ignore = true }

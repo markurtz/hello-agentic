@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "cli"
+description = "Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist"
+kind = "crate"
+folder = "crates/cli"
+requires = ["rust"]
+# cargo reads the root Cargo.lock.
+ecosystems = []
+verbs = ["test-e2e", "build"]
+paths = ["crates/cli/**", ".mise/tasks/cli/**"]
+owners = "@{owner}"
+swap = {}
+ignore = []

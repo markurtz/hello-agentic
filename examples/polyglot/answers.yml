@@ -11,9 +11,10 @@ year: 2026
 license_holder: Mark Kurtz
 size: polyglot
 primary: python
-blocks: [docs, python, oci, rust]
+blocks: [docs, python, oci, rust, cli, python-ext]
 pages: true
 github_discussions: false
-# Showcases publish to TestPyPI so the real PyPI name stays free (A2.8).
-registries: [pypi, ghcr]
+# Showcases publish to TestPyPI and dry-run crates.io, so the real names stay free (A2.8).
+registries: [pypi, crates, ghcr]
 pypi_repository: testpypi
+crates_dry_run: true

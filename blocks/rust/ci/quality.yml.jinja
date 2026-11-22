@@ -13,7 +13,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       contents: read
     steps:
 {{ ci.checkout() }}
-{{ ci.setup(tools="cargo-machete") }}
+{{ ci.setup(tools="github:bnjbvr/cargo-machete") }}
 {{ ci.rust_setup() }}
       - run: mise run rust:format --check
       - run: mise run rust:lint

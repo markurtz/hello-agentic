@@ -20,6 +20,7 @@ path = [
   "NOTICE",
   "**/*.lock",
   "**/py.typed",
+  "**/*.pyi",
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",

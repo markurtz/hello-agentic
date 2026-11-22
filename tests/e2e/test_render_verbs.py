@@ -402,6 +402,53 @@ class TestRustVerbs:
         assert "ptr_arg" in _output(result)
 
 
+class TestBindingAndCliVerbs:
+    """The python-ext and cli blocks' verbs pass in a fresh render."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        ("folder", "verb"),
+        [
+            ("crates/python-ext", "python-ext:lint"),
+            ("crates/python-ext", "python-ext:test-unit"),
+            ("crates/python-ext", "python-ext:build"),
+            ("crates/cli", "cli:test-e2e"),
+            ("crates/cli", "cli:build"),
+        ],
+    )
+    def test_verb(self, project: Path, run: Runner, folder: str, verb: str) -> None:
+        """Each verb passes on the rendered crate."""
+        if not (project / folder).is_dir():
+            pytest.skip(f"{folder} is not in this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_root_package_uses_the_binding(self, project: Path, mise: str) -> None:
+        """python:setup installs the fast extra, so the root package runs in Rust."""
+        if not (project / "crates/python-ext").is_dir():
+            pytest.skip("python-ext block is off for this example")
+        package = next(project.glob("src/*/__init__.py")).parent.name
+        result = subprocess.run(
+            [
+                mise,
+                "exec",
+                "--",
+                "uv",
+                "run",
+                "--no-sync",
+                "python",
+                "-c",
+                f"from {package} import stats; print(stats.NATIVE)",
+            ],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.stdout.strip() == "True", _output(result)
+
+
 class TestPythonVerbs:
     """The python block's verbs pass in a fresh render."""
 

@@ -1,0 +1,43 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+# The command line: a thin layer over the core crate. Published to crates.io as
+# {{ slug }} (`cargo install {{ slug }}`) and as dist archives on each GitHub release.
+[package]
+name = "{{ slug }}"
+description = {{ ("Command line for " ~ project_name) | toml_value }}
+readme = "README.md"
+keywords = []
+categories = ["command-line-utilities"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "{{ slug }}"
+path = "src/main.rs"
+
+[dependencies]
+# >>> template:demo
+{{ slug }}-core.workspace = true
+# <<< template:demo
+anyhow.workspace = true
+clap.workspace = true
+# >>> template:demo
+serde_json.workspace = true
+# <<< template:demo
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true
+
+# dist builds this binary's release archives and installers.
+[package.metadata.dist]
+dist = true

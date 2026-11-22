@@ -69,9 +69,119 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+{%- set built = ['build'] %}
+{%- if 'python-ext' in enabled_blocks %}
+{%- set _ = built.append('wheels') %}
+
+  # The binding's abi3 wheels, one per platform, plus its sdist.
+  wheels:
+    name: release / wheels ({{ ci.gh("matrix.name") }})
+    needs: [verify]
+    runs-on: {{ ci.gh("matrix.os") }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+{%- for t in ci.wheel_targets %}
+          - {{ t | tojson }}
+{%- endfor %}
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+      - name: Stamp the tag's version into the Cargo workspace
+        shell: bash
+        run: .mise/tasks/release/stamp "$TAG"
+      - uses: {{ ci.uses.maturin }}
+        with:
+          working-directory: crates/python-ext
+          target: {{ ci.gh("matrix.target") }}
+          manylinux: {{ ci.gh("matrix.manylinux") }}
+          args: --release --locked --out dist
+      - name: Build the sdist
+        if: matrix.name == 'linux-x86_64'
+        uses: {{ ci.uses.maturin }}
+        with:
+          working-directory: crates/python-ext
+          command: sdist
+          args: --out dist
+      - name: Attest build provenance
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: crates/python-ext/dist/*
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: wheels-{{ ci.gh("matrix.name") }}
+          path: crates/python-ext/dist/
+          retention-days: 14
+          if-no-files-found: error
+{%- endif %}
+{%- if 'cli' in enabled_blocks %}
+{%- set _ = built.append('cli') %}
+
+  # The CLI's archives, one native runner per target, then dist's installers.
+  cli:
+    name: release / cli ({{ ci.gh("matrix.target") }})
+    needs: [verify]
+    runs-on: {{ ci.gh("matrix.os") }}
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+{%- for t in ci.cli_targets %}
+          - {{ t | tojson }}
+{%- endfor %}
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup(tools="cargo-dist") }}
+{{ ci.rust_setup(cache=false) }}
+      - shell: bash
+        env:
+          TARGET: {{ ci.gh("matrix.target") }}
+        run: |
+          rustup target add "$TARGET"
+          mise run release:stamp "$TAG"
+      - name: Build the archive
+        shell: bash
+        env:
+          TARGET: {{ ci.gh("matrix.target") }}
+        run: dist build --tag "$TAG" --artifacts=local --allow-dirty --target "$TARGET"
+      # Installers and checksums are the same on every runner: build them once.
+      - name: Build the installers
+        if: matrix.target == 'x86_64-unknown-linux-gnu'
+        shell: bash
+        run: dist build --tag "$TAG" --artifacts=global --allow-dirty
+      # dist's source archive and sha256.sum are left out: release:build makes the
+      # source archive, and the release's SHA256SUMS covers every file.
+      - name: Collect the release files
+        shell: bash
+        run: |
+          mkdir -p cli-dist
+          find target/distrib -maxdepth 1 -type f ! -name 'source.tar.gz*' ! -name 'sha256.sum' ! -name '*.json' -exec cp {} cli-dist/ \;
+          ls cli-dist
+      - name: Attest build provenance
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: cli-dist/*
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: cli-{{ ci.gh("matrix.target") }}
+          path: cli-dist/
+          retention-days: 14
+          if-no-files-found: error
+{%- endif %}
+
   approve:
     name: release / approve
-    needs: [build]
+    needs: {{ built | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     environment: release
@@ -100,12 +210,19 @@ jobs:
         with:
           name: dist
           path: dist/
-      # Only the wheel and sdist go to the index; the source archive ends in -source.
+{%- if 'python-ext' in enabled_blocks %}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: wheels-*
+          path: dist/
+          merge-multiple: true
+{%- endif %}
+      # Only wheels and sdists go to the index; the source archive ends in -source.
       - name: Pick the Python distributions
         run: |
           mkdir pypi
           mv dist/*.whl pypi/
-          for sdist in dist/{{ slug | replace('-', '_') }}-*.tar.gz; do
+          for sdist in dist/{{ slug | replace('-', '_') }}{% if 'python-ext' in enabled_blocks %}{,_core}{% endif %}-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
           ls pypi
@@ -114,6 +231,49 @@ jobs:
           packages-dir: pypi/
 {%- if testpypi %}
           repository-url: https://test.pypi.org/legacy/
+{%- endif %}
+{%- endif %}
+{%- if 'crates' in registries | default([]) %}
+{%- set dry = crates_dry_run | default(false) %}
+{%- set _ = publish.append('crates') %}
+
+{%- if dry %}
+
+  # This repo only dry-runs crates.io (crates_dry_run), so the names stay free.
+{%- else %}
+
+  # Trusted publishing: crates.io trusts this workflow and the `crates` environment,
+  # so no token is stored. Add the publisher on each crate's crates.io settings first.
+{%- endif %}
+  crates:
+    name: release / crates
+    needs: [approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+{%- if not dry %}
+    environment:
+      name: crates
+      url: https://crates.io/crates/{{ slug }}-core
+{%- endif %}
+    permissions:
+      contents: read
+{%- if not dry %}
+      id-token: write
+{%- endif %}
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.rust_setup(cache=false) }}
+      - name: Stamp the tag's version into the Cargo workspace
+        run: .mise/tasks/release/stamp "$TAG"
+{%- if dry %}
+      - run: cargo publish --workspace --locked --allow-dirty --dry-run
+{%- else %}
+      - uses: {{ ci.uses.crates_auth }}
+        id: auth
+      # The workspace publishes in dependency order: the core crate first.
+      - run: cargo publish --workspace --locked --allow-dirty
+        env:
+          CARGO_REGISTRY_TOKEN: {{ ci.gh("steps.auth.outputs.token") }}
 {%- endif %}
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
@@ -149,6 +309,17 @@ jobs:
         with:
           name: dist
           path: dist/
+{%- for job in built[1:] %}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: {{ job }}-*
+          path: dist/
+          merge-multiple: true
+{%- endfor %}
+{%- if built | length > 1 %}
+      - name: Add the platform builds to SHA256SUMS
+        run: (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
+{%- endif %}
       - name: Publish the GitHub release
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
@@ -188,4 +359,4 @@ jobs:
 {%- endif %}
 
 {#- A dispatch on a branch skips every job: that is no success, so the open notice stays. #}
-{{ ci.failure_notice(["verify", "build", "approve"] + publish + finish, skip_if="github.ref_type != 'tag'") }}
+{{ ci.failure_notice(["verify"] + built + ["approve"] + publish + finish, skip_if="github.ref_type != 'tag'") }}

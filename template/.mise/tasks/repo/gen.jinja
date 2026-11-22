@@ -257,11 +257,34 @@ def filters(name: str, blocks: dict[str, Any]) -> str:
     lines += [f"  - {json.dumps(path)}" for path in SHARED_PATHS]
     for block, info in blocks.items():
         lines.append(f"{block}:")
-        paths = info.get("paths", [])
+        paths = list(info.get("paths", []))
         if block == "core":
             paths = [*paths, *(path for path in CORE_WATCH if path not in paths)]
+        # A block also runs when a block it builds on changes (the package graph):
+        # a change to the core crate runs the CLI and the binding.
+        for upstream in _upstream(block, blocks):
+            paths += [path for path in blocks[upstream].get("paths", []) if path not in paths]
         lines += [f"  - {json.dumps(path)}" for path in paths]
     return "\n".join(lines) + "\n"
+
+
+def _upstream(block: str, blocks: dict[str, Any]) -> list[str]:
+    """
+    List the enabled blocks a block requires, directly or not, except core.
+
+    :param block: The block name.
+    :param blocks: The parsed blocks.toml.
+    :returns: Block names, nearest first.
+    """
+    found: list[str] = []
+    queue = list(blocks.get(block, {}).get("requires", []))
+    while queue:
+        name = queue.pop(0)
+        if name == "core" or name in found or name not in blocks:
+            continue
+        found.append(name)
+        queue += blocks[name].get("requires", [])
+    return found
 
 
 def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:

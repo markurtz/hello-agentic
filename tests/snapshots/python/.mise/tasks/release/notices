@@ -17,7 +17,7 @@ mkdir -p dist
 # a scratch environment, then list their licenses with the full texts.
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-uv export --quiet --frozen --no-dev --all-extras --no-emit-project --no-hashes \
+uv export --quiet --frozen --no-dev --all-extras --no-emit-workspace --no-hashes \
 	--format requirements-txt --output-file "$scratch/requirements.txt"
 uv venv --quiet "$scratch/venv"
 uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
