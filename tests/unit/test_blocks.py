@@ -34,7 +34,7 @@ class TestLoadBlocks:
         (tmp_path / "solo").mkdir()
         (tmp_path / "solo" / "block.toml").write_text('name = "solo"\nkind = "lib"\n')
         info = blocks.load_blocks.__wrapped__(tmp_path)["solo"]
-        assert info["requires"] == info["verbs"] == info["paths"] == []
+        assert info["requires"] == info["uses"] == info["verbs"] == info["paths"] == []
         assert info["swap"] == {}
 
     @pytest.mark.sanity
@@ -53,6 +53,16 @@ class TestLoadBlocks:
             'name = "alpha"\nkind = "widget"\n'
         )
         with pytest.raises(blocks.BlockError, match="kind"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+
+    @pytest.mark.sanity
+    def test_rejects_unknown_use(self, tmp_path: Path) -> None:
+        """A block that uses a missing block is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\nuses = ["ghost"]\n'
+        )
+        with pytest.raises(blocks.BlockError, match="uses unknown"):
             blocks.load_blocks.__wrapped__(tmp_path)
 
     @pytest.mark.sanity
@@ -111,6 +121,17 @@ class TestBlockErrors:
         """A Python-first polyglot repo cannot drop the python block."""
         assert blocks.block_errors(["docs", "python"], "polyglot") == ""
         assert "needs the python block" in blocks.block_errors(["docs"], "polyglot")
+
+    @pytest.mark.regression
+    def test_internal_blocks_come_on_with_their_users(self) -> None:
+        """wasm needs node, but node is never chosen: it turns on by itself."""
+        assert blocks.block_info("node")["internal"] is True
+        assert blocks.block_errors(["python", "rust", "wasm"], "polyglot") == ""
+        assert "node" in blocks.order_blocks(["python", "rust", "wasm"])
+        assert "node" not in blocks.SIZE_CHOICES["polyglot"]
+        assert "wasm requires rust" in blocks.block_errors(
+            ["python", "wasm"], "polyglot"
+        )
 
 
 class TestBlockFolder:

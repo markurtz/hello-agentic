@@ -87,7 +87,7 @@ SIZE_CHOICES: Annotated[
 ] = {
     "general": ("docs", "oci"),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext"),
+    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext", "wasm", "web"),
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
@@ -103,7 +103,7 @@ SIZE_DEFAULTS: Annotated[
 ] = {
     "general": ("docs",),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext"),
+    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext", "wasm", "web"),
 }
 AGENT_WORKFLOWS: Annotated[
     bool,
@@ -273,7 +273,12 @@ def block_errors(selected: list[str] | None, size: str = "general") -> str:
         if name not in chosen
     ]
     for name in sorted(chosen & metadata.keys()):
-        missing = [req for req in metadata[name]["requires"] if req not in chosen]
+        # Internal blocks (such as node) come on with the blocks that need them.
+        missing = [
+            req
+            for req in metadata[name]["requires"]
+            if req not in chosen and not metadata[req]["internal"]
+        ]
         if missing:
             problems.append(f"{name} requires {', '.join(missing)}")
     return "; ".join(problems)
@@ -366,14 +371,26 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
             raise BlockError(
                 f"{path}: kind {metadata.get('kind')!r} must be one of {sorted(KINDS)}"
             )
-        for field in ("requires", "ecosystems", "verbs", "paths", "ignore", "secrets"):
+        for field in (
+            "requires",
+            "uses",
+            "ecosystems",
+            "verbs",
+            "paths",
+            "ignore",
+            "secrets",
+        ):
             metadata.setdefault(field, [])
         metadata.setdefault("swap", {})
         metadata.setdefault("editor", {})
         metadata.setdefault("description", "")
+        metadata.setdefault("internal", False)
         found[name] = metadata
     for name, metadata in found.items():
         unknown = [req for req in metadata["requires"] if req not in found]
         if unknown:
             raise BlockError(f"block {name!r} requires unknown blocks {unknown}")
+        unknown = [used for used in metadata["uses"] if used not in found]
+        if unknown:
+            raise BlockError(f"block {name!r} uses unknown blocks {unknown}")
     return found

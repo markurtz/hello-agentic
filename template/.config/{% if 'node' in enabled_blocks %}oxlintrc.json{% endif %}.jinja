@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set plugins = ["typescript", "unicorn", "oxc", "import", "promise", "vitest"] -%}
+{%- if 'web' in enabled_blocks %}{% set plugins = plugins + ["react", "jsx-a11y"] + (["nextjs"] if web_framework | default('next') == 'next' else []) %}{% endif -%}
+{%- set rules = {
+  "import/no-unassigned-import": ["error", {"allow": ["**/*.css", "@testing-library/jest-dom/vitest"]}],
+} -%}
+{%- if 'web' in enabled_blocks %}{% set _ = rules.update({"react/react-in-jsx-scope": "off"}) %}{% endif -%}
+{%- set config = {
+  "$schema": "../node_modules/oxlint/configuration_schema.json",
+  "plugins": plugins,
+  "categories": {"correctness": "error", "suspicious": "error", "perf": "error"},
+  "env": {"browser": true, "node": true, "es2024": true},
+  "rules": rules,
+  "ignorePatterns": ["**/pkg/**", "**/dist/**", "**/out/**", "**/.next/**", "**/.astro/**", "**/node_modules/**"],
+} -%}
+{{ config | json_doc }}

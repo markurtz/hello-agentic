@@ -1,0 +1,11 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/lib/*.ts"],
+  "out": "../../docs/reference/web",
+  "plugin": ["typedoc-plugin-markdown"],
+  "readme": "none",
+  "entryFileName": "index.md",
+  "excludePrivate": true,
+  "githubPages": false,
+  "hidePageHeader": true
+}

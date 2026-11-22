@@ -9,6 +9,7 @@ description = "Community and policy files, repo tooling, workflows and the deriv
 kind = "core"
 folder = "."
 requires = []
+uses = []
 ecosystems = ["github-actions"]
 verbs = ["setup", "hooks", "format", "lint", "security", "test-int"]
 paths = [".github/**", ".config/**", ".mise/tasks/core/**", ".mise/tasks/agents/**", ".mise/tasks/repo/**", ".mise/tasks/release/**", ".mise/tasks/template/**", "mise.toml", "*.md"]

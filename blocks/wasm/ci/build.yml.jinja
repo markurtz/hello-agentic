@@ -1,0 +1,22 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  wasm-build:
+    name: wasm / build
+    if: {{ ci.when("wasm") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{{ ci.rust_setup(key="wasm") }}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      # The npm tarball, within the size budget; npm publish --dry-run checks it.
+      - run: mise run wasm:build
+      - run: npm publish --dry-run ./dist/*.tgz

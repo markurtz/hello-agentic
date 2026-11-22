@@ -55,6 +55,12 @@ _tasks:
       else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
       fi
     when: "{{ _copier_operation == 'copy' and 'rust' in (blocks | enabled_blocks) }}"
+  # pnpm-lock.yaml likewise, resolved without installing anything.
+  - command: >-
+      if command -v mise >/dev/null 2>&1; then mise exec -- pnpm install --lockfile-only --silent;
+      else echo 'mise not found: run `mise run setup` to write pnpm-lock.yaml';
+      fi
+    when: "{{ _copier_operation == 'copy' and 'node' in (blocks | enabled_blocks) }}"
   # Stage the render, so git (and reuse, which asks git) tells generated files in
   # gitignored paths apart from new ones before the first commit.
   - command: "git add --all"
@@ -259,6 +265,12 @@ crates_dry_run:
   help: Only dry-run crates.io publishing (showcases do, so the names stay free)
   default: false
   when: "{{ 'crates' in registries }}"
+
+npm_dry_run:
+  type: bool
+  help: Only dry-run npm publishing (showcases do, so the names stay free)
+  default: false
+  when: "{{ 'npm' in registries }}"
 
 desktop_signing:
   type: bool

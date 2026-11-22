@@ -48,6 +48,27 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "crates_dry_run": False,
         },
     ),
+    # The wasm binding without the docs, CLI or Python binding, publishing to npm
+    # for real and supporting one Node line.
+    "polyglot-wasm": (
+        "polyglot",
+        {
+            "blocks": ["python", "rust", "wasm"],
+            "registries": ["npm"],
+            "npm_dry_run": False,
+            "npm_scope": "@acme",
+            "node_lts": ["24"],
+        },
+    ),
+    # The Astro web app without the docs site (so no Pages deploy) or the wasm package.
+    "polyglot-astro": (
+        "polyglot",
+        {
+            "blocks": ["python", "web"],
+            "web_framework": "astro",
+            "registries": [],
+        },
+    ),
     # An organization's repo with its own identity: a team maintainer, a one-word
     # author with an email, non-ASCII text, PyPI publishing and a quote in the name.
     "python-org": (

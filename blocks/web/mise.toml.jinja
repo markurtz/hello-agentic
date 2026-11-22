@@ -1,0 +1,93 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+{%- set next = (web_framework | default('next')) == 'next' %}
+{%- set out = 'out' if next else 'dist' %}
+# ------------------------------------------------------------------ web
+# The {{ 'Next.js' if next else 'Astro' }} app in apps/web/, a static site. node:format and node:lint
+# cover its files; these tasks run in apps/web/ with the workspace's packages.
+[tasks."web:serve"]
+description = "Run the app's dev server with live reload"
+dir = "apps/web"
+run = "pnpm exec {{ 'next dev' if next else 'astro dev' }}"
+
+[tasks."web:types"]
+description = "Type-check the app ({{ 'tsc, strict, after next typegen' if next else 'astro check, strict' }})"
+dir = "apps/web"
+{%- if next %}
+run = """
+set -e
+pnpm exec next typegen
+pnpm exec tsc --noEmit
+"""
+{%- else %}
+run = "pnpm exec astro check --minimumSeverity warning"
+{%- endif %}
+
+[tasks."web:test-unit"]
+description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests)"
+dir = "apps/web"
+run = "pnpm exec vitest run"
+
+[tasks."web:build"]
+description = "Build the static site into apps/web/{{ out }}/ and check its size budget (size-limit)"
+dir = "apps/web"
+run = """
+set -e
+# WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
+pnpm exec {{ 'next build' if next else 'astro build' }}
+pnpm exec size-limit
+"""
+
+[tasks."web:test-e2e"]
+description = "Browser tests on the built site with Playwright, including axe accessibility scans"
+dir = "apps/web"
+run = """
+set -e
+if [ ! -f {{ out }}/index.html ]; then mise run --quiet web:build; fi
+pnpm exec playwright install chromium
+pnpm exec playwright test
+"""
+
+
+[tasks."web:docs"]
+description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+dir = "apps/web"
+run = "pnpm exec typedoc --logLevel Warn"
+{%- if 'docs' in enabled_blocks and pages | default(true) %}
+
+[tasks."web:deploy"]
+description = "Build the site for GitHub Pages and copy it to app/ on the gh-pages branch (--push publishes it)"
+usage = 'flag "--push" help="Push gh-pages to origin; without it the commit stays local"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+WEB_BASE_PATH=/{{ repo_name }}/app mise run --quiet web:build
+pages_open
+rm -rf "$PAGES_DIR/app"
+cp -R apps/web/{{ out }} "$PAGES_DIR/app"
+pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
+"""
+
+[tasks."web:preview"]
+description = "Publish a PR's built app at /pr-<number>/app/ on gh-pages (--push publishes it)"
+usage = '''
+arg "<number>" help="Pull request number"
+flag "--app <dir>" required=#true help="The app built for the preview (base path /<repo>/pr-<number>/app)"
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+'''
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+case "$usage_number" in '' | *[!0-9]*) echo "web:preview: not a PR number: $usage_number" >&2; exit 2 ;; esac
+app=$(cd "$usage_app" && pwd)
+pages_open
+rm -rf "$PAGES_DIR/pr-$usage_number/app"
+mkdir -p "$PAGES_DIR/pr-$usage_number"
+cp -R "$app" "$PAGES_DIR/pr-$usage_number/app"
+pages_close "web: preview for #$usage_number" "${usage_push:-false}"
+"""
+{%- endif %}

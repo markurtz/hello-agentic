@@ -33,10 +33,10 @@ SPDX-License-Identifier = "Apache-2.0"
 {%- if 'python' in enabled_blocks %}
 
 [[annotations]]
-# Bytecode compiled from this project's sources. It is gitignored, but on a fresh
-# checkout pytest writes it while `mise run check` runs reuse in parallel, after
-# reuse has read the ignore list.
-path = "**/__pycache__/**"
+# Bytecode and pytest's cache. Both are gitignored, but on a fresh checkout pytest
+# writes them while `mise run check` runs reuse in parallel, after reuse has read
+# the ignore list.
+path = ["**/__pycache__/**", "**/.pytest_cache/**"]
 precedence = "override"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"

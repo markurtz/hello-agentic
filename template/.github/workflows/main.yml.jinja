@@ -58,6 +58,20 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:deploy dev --push
+{%- if 'web' in enabled_blocks %}
+{%- if 'wasm' in enabled_blocks %}
+{{ ci.rust_setup(cache=false) }}
+{%- endif %}
+      - run: mise run node:setup
+      - name: Deploy the web app to /app/ on gh-pages
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+        run: |
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run web:deploy --push
+{%- endif %}
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set needs = needs + ["image-dev"] %}

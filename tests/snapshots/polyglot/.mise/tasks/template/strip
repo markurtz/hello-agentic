@@ -37,7 +37,8 @@ from typing import Annotated
 
 __all__ = ["AFTER", "demo_file", "main", "strip_text"]
 
-COMMENT = r"(?:#|//|<!--)"
+# Comment openers: shell, TOML, YAML, Python, Rust and JS, HTML and Markdown, CSS, JSX.
+COMMENT = r"(?:#|//|<!--|/\*|\{/\*)"
 FILE_MARKER: Annotated[re.Pattern[str], "A demo file's marker line."] = re.compile(
     rf"^\s*{COMMENT}\s*template:demo-file:"
 )

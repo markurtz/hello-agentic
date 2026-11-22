@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "web"
+description = "Static web app (Next.js or Astro) in strict TypeScript: Vitest and Testing Library, Playwright with axe, size-limit, Lighthouse CI and TypeDoc, deployed to GitHub Pages under /app/"
+kind = "app"
+folder = "apps/web"
+requires = ["node"]
+# pnpm reads the root lockfile (pnpm-lock.yaml).
+ecosystems = []
+verbs = ["types", "test-unit", "test-e2e", "build", "docs"]
+paths = ["apps/web/**"]
+owners = "@{owner}"
+swap = {}
+# Build and test output, never committed. repo:gen writes them into .gitignore.
+ignore = [
+  "/apps/web/out/",
+  "/apps/web/dist/",
+  "/apps/web/.next/",
+  "/apps/web/.astro/",
+  "/apps/web/next-env.d.ts",
+  "/apps/web/test-results/",
+  "/apps/web/playwright-report/",
+  "/apps/web/.lighthouseci/",
+  "/docs/reference/web/",
+]

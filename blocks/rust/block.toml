@@ -22,8 +22,15 @@ paths = [
 ]
 owners = "@{owner}"
 swap = {}
-# Build output, never committed. repo:gen writes it into .gitignore.
-ignore = ["/target/"]
+# Build and fuzz output, never committed. repo:gen writes it into .gitignore.
+ignore = [
+  "/target/",
+  "/crates/core/fuzz/target/",
+  "/crates/core/fuzz/corpus/",
+  "/crates/core/fuzz/artifacts/",
+  "/crates/core/fuzz/coverage/",
+  "/crates/core/fuzz/Cargo.lock",
+]
 
 # Editor recommendations, merged into .vscode/ and the devcontainer.
 [editor]

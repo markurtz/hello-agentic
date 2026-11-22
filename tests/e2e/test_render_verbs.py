@@ -10,6 +10,8 @@ import secrets
 import shutil
 import string
 import subprocess
+import tarfile
+import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
@@ -116,6 +118,29 @@ class TestDerivedFiles:
         """A fresh render's derived files match their sources."""
         result = run("gen", "--check")
         assert result.returncode == 0, _output(result)
+
+    @pytest.mark.sanity
+    def test_package_graph(self, project: Path) -> None:
+        """AGENTS.md and the docs draw the package graph once a block uses another."""
+        blocks = tomllib.loads(
+            (project / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        edges = [
+            f"{name.replace('-', '_')} --> {used.replace('-', '_')}"
+            for name, info in blocks.items()
+            for used in info["uses"]
+        ]
+        agents_md = (project / "AGENTS.md").read_text(encoding="utf-8")
+        assert ("```mermaid" in agents_md) is bool(edges)
+        for edge in edges:
+            assert edge in agents_md
+        page = project / "docs/reference/packages.md"
+        if "docs" in blocks:
+            assert all(
+                f"`{name}`" in page.read_text(encoding="utf-8") for name in blocks
+            )
+        else:
+            assert not page.exists()
 
     @pytest.mark.regression
     def test_fresh_clone_is_current(
@@ -449,6 +474,86 @@ class TestBindingAndCliVerbs:
         assert result.stdout.strip() == "True", _output(result)
 
 
+class TestWasmVerbs:
+    """The wasm block's verbs, and its node workspace, pass in a fresh render."""
+
+    @pytest.fixture
+    def wasm(self, project: Path) -> Path:
+        """The render, or a skip when the wasm block is off."""
+        if not (project / "crates/wasm").is_dir():
+            pytest.skip("wasm block is off for this example")
+        return project
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        "verb",
+        ["node:lint", "wasm:lint", "wasm:test-unit", "wasm:test-int", "wasm:build"],
+    )
+    def test_verb(self, wasm: Path, run: Runner, verb: str) -> None:
+        """Each verb passes on the rendered crate and package."""
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_build_fails_over_the_size_budget(self, wasm: Path, run: Runner) -> None:
+        """wasm:build refuses a module larger than WASM_SIZE_BUDGET."""
+        result = run("wasm:pkg", WASM_SIZE_BUDGET="1024")
+        assert result.returncode != 0
+        assert "over the size budget" in _output(result)
+
+    @pytest.mark.regression
+    def test_tarball_holds_only_the_package(self, wasm: Path, run: Runner) -> None:
+        """npm pack writes one tarball with the built files and the licenses."""
+        result = run("wasm:build")
+        assert result.returncode == 0, _output(result)
+        tarballs = list((wasm / "dist").glob("*.tgz"))
+        assert len(tarballs) == 1
+        with tarfile.open(tarballs[0]) as archive:
+            names = {
+                Path(name).relative_to("package").as_posix()
+                for name in archive.getnames()
+            }
+        assert {
+            "package.json",
+            "LICENSE",
+            "NOTICE",
+            "pkg/index_bg.wasm",
+            "pkg/index.d.ts",
+        } <= names
+        assert not any(name.startswith(("src/", "tests/")) for name in names)
+
+
+class TestWebVerbs:
+    """The web block's verbs pass in a fresh render."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        "verb", ["web:types", "web:test-unit", "web:build", "web:test-e2e", "web:docs"]
+    )
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each verb passes on the rendered app."""
+        if not (project / "apps/web").is_dir():
+            pytest.skip("web block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_build_fails_over_the_size_budget(self, project: Path, run: Runner) -> None:
+        """web:build refuses a bundle over the size-limit budget in package.json."""
+        manifest = project / "apps/web/package.json"
+        if not manifest.is_file():
+            pytest.skip("web block is off for this example")
+        original = manifest.read_text(encoding="utf-8")
+        manifest.write_text(
+            original.replace('"limit": "200 kB"', '"limit": "1 kB"'), "utf-8"
+        )
+        try:
+            result = run("web:build")
+        finally:
+            manifest.write_text(original, encoding="utf-8")
+        assert result.returncode != 0
+
+
 class TestPythonVerbs:
     """The python block's verbs pass in a fresh render."""
 
@@ -543,6 +648,16 @@ class TestTemplateStrip:
         assert not list(repo.glob("src/*/stats.py"))
         assert not (repo / "examples").exists()
         assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
+        if (repo / "crates/core").is_dir():
+            # Each crate keeps one test to grow from; the fuzz targets go with the demo.
+            assert "#[test]" in (repo / "crates/core/src/lib.rs").read_text(
+                encoding="utf-8"
+            )
+            assert not (repo / "crates/core/fuzz").exists()
+        if (repo / "crates/cli").is_dir():
+            assert "fn prints_its_version" in (
+                repo / "crates/cli/tests/cli.rs"
+            ).read_text(encoding="utf-8")
         again = run("template:strip")
         assert "no demo code left" in _output(again)
         for verb in ("setup", "check", "test-int", "test-e2e", "test-docs"):

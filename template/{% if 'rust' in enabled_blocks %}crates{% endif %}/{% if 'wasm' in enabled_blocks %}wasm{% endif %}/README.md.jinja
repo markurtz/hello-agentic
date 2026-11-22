@@ -1,0 +1,26 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+
+# {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+
+The core of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}) compiled to WebAssembly, for browsers and bundlers: a wasm-bindgen binding of the Rust core crate, with TypeScript types.
+
+```bash
+npm install {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+```
+
+```ts
+import init, { version } from "{{ npm_scope | default('@' ~ owner) }}/{{ slug }}";
+
+await init(); // fetches and compiles index_bg.wasm once
+console.log(version());
+```
+
+```bash
+mise run wasm:test-unit   # wasm-bindgen tests in Node
+mise run wasm:test-int    # the same in headless Chrome, then Vitest on the built package
+mise run wasm:build       # pkg/ (wasm-pack, wasm-opt -Oz, size budget) and the npm tarball in dist/
+```

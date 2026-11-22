@@ -7,6 +7,8 @@ kind = "lib"
 # The primary block sits at the root; elsewhere Python is a library under packages/.
 folder = "packages/{name}"
 requires = ["core"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["python-ext"]
 ecosystems = ["uv"]
 verbs = [
   "setup",

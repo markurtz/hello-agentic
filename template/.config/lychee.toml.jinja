@@ -38,6 +38,10 @@ exclude = [
   # Reference pages python:docs generates at docs:build time (gitignored).
   "/docs/reference/(cli\\.md|python/)",
 {%- endif %}
+{%- if 'docs' in enabled_blocks and 'web' in enabled_blocks %}
+  # The web app's TypeDoc pages, written by web:docs at docs:build time (gitignored).
+  "/docs/reference/web/",
+{%- endif %}
 ]
 # site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

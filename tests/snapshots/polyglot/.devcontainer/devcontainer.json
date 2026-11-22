@@ -16,6 +16,7 @@
         "tekumara.typos-vscode",
         "github.vscode-github-actions",
         "rust-lang.rust-analyzer",
+        "oxc.oxc-vscode",
         "docker.docker",
         "exiasr.hadolint",
         "ms-python.python",
@@ -23,6 +24,14 @@
         "astral-sh.ty"
       ],
       "settings": {
+        "[javascript]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
+        },
+        "[json]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
+        },
         "[markdown]": {
           "editor.defaultFormatter": "rvben.rumdl"
         },
@@ -43,6 +52,10 @@
         "[toml]": {
           "editor.defaultFormatter": "tamasfe.even-better-toml"
         },
+        "[typescript]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
+        },
         "[yaml]": {
           "editor.formatOnSave": false
         },
@@ -56,6 +69,8 @@
         "files.insertFinalNewline": true,
         "files.trimFinalNewlines": true,
         "files.trimTrailingWhitespace": true,
+        "oxc.configPath": ".config/oxlintrc.json",
+        "oxc.fmt.configPath": ".config/oxfmtrc.json",
         "python.defaultInterpreterPath": ".venv/bin/python",
         "python.languageServer": "None",
         "python.testing.pytestArgs": [

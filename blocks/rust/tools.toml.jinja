@@ -14,3 +14,5 @@ cargo-deny = "0.22.0"
 "github:obi1kenobi/cargo-semver-checks" = "0.51.0"
 # Lists the Rust dependencies' licenses for the release notices (release:notices).
 "github:EmbarkStudios/cargo-about" = "0.9.3"
+# Runs the fuzz targets (rust:fuzz, weekly). Its releases ship Linux binaries only.
+"github:rust-fuzz/cargo-fuzz" = { version = "0.13.2", os = ["linux"] }

@@ -1,0 +1,51 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  web-build:
+    name: web / build
+    if: {{ ci.when("web", "wasm") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{%- if 'wasm' in enabled_blocks %}
+{{ ci.rust_setup(key="wasm") }}
+{%- endif %}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      # The static site within its size budget, then Playwright and axe on it.
+      - run: mise run web:build
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - run: mise run web:test-e2e
+{%- if 'docs' in enabled_blocks and pages %}
+      # Same-repo PRs get a preview at /pr-<n>/app/ (previews.yml): build it again
+      # under that base path, with the commit in version.txt for Lighthouse to wait on.
+      - name: Build the app for its PR preview
+        if: github.event_name == 'pull_request'
+        env:
+          WEB_BASE_PATH: /{{ repo_name }}/pr-{{ ci.gh("github.event.pull_request.number") }}/app
+          HEAD_SHA: {{ ci.gh("github.event.pull_request.head.sha") }}
+        run: |
+          mise run web:build
+          echo "$HEAD_SHA" > apps/web/{{ 'out' if (web_framework | default('next')) == 'next' else 'dist' }}/version.txt
+      - uses: {{ ci.uses.upload_artifact }}
+        if: github.event_name == 'pull_request'
+        with:
+          name: app
+          path: apps/web/{{ 'out' if (web_framework | default('next')) == 'next' else 'dist' }}/
+          retention-days: 7
+          if-no-files-found: error
+{%- endif %}
+      - uses: {{ ci.uses.upload_artifact }}
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 7

@@ -36,8 +36,8 @@ __all__ = ["app", "configure_logging", "main"]
 app: Annotated[typer.Typer, "The CLI application."] = typer.Typer(
     name="template-polyglot",
     help=(
-        "Polyglot template with a Python root package, Rust crates and a Zensical "
-        "docs site"
+        "Polyglot template with a Python root package, Rust crates, a WebAssembly "
+        "package, a web app and a Zensical docs site"
     ),
     no_args_is_help=True,
     add_completion=False,

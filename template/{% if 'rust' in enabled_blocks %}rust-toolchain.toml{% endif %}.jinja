@@ -9,3 +9,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 channel = "stable"
 components = ["rustfmt", "clippy", "llvm-tools-preview"]
 profile = "minimal"
+{%- if 'wasm' in enabled_blocks %}
+# The WebAssembly binding (crates/wasm) builds for this target too.
+targets = ["wasm32-unknown-unknown"]
+{%- endif %}

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 // SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-// template:demo-file: `mise run template:strip` removes this file.
-
 //! Runs the built `template-polyglot` binary like a user would.
 
 use std::io::Write;
@@ -30,6 +28,15 @@ fn run(args: &[&str], stdin: &str) -> (bool, String, String) {
 }
 
 #[test]
+fn prints_its_version() {
+    let (ok, stdout, _) = run(&["--version"], "");
+    assert!(ok);
+    let expected = format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+    assert_eq!(stdout.trim(), expected);
+}
+
+// >>> template:demo
+#[test]
 fn stats_reads_standard_input() {
     let (ok, stdout, _) = run(&["stats", "-", "--top", "1"], "the cat and the hat\n");
     assert!(ok);
@@ -52,3 +59,4 @@ fn missing_file_fails_with_a_message() {
     assert!(!ok);
     assert!(stderr.contains("no-such-file.txt"));
 }
+// <<< template:demo

@@ -122,6 +122,27 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           save-if: ${{ '{{' }} github.ref == 'refs/heads/main' {{ '}}' }}
 {%- endif %}
 {%- endmacro -%}
+{#- The pnpm store, keyed on pnpm-lock.yaml: only main saves it. -#}
+{%- macro pnpm_cache() -%}
+{{ '' }}      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: {{ uses.cache_restore }}
+        with:
+          path: ${{ '{{' }} steps.pnpm-store.outputs.path {{ '}}' }}
+          key: pnpm-${{ '{{' }} runner.os {{ '}}' }}-${{ '{{' }} hashFiles('pnpm-lock.yaml') {{ '}}' }}
+          restore-keys: pnpm-${{ '{{' }} runner.os {{ '}}' }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: {{ uses.cache }}
+        with:
+          path: ${{ '{{' }} steps.pnpm-store.outputs.path {{ '}}' }}
+          key: pnpm-${{ '{{' }} runner.os {{ '}}' }}-${{ '{{' }} hashFiles('pnpm-lock.yaml') {{ '}}' }}
+          restore-keys: pnpm-${{ '{{' }} runner.os {{ '}}' }}-
+{%- endmacro -%}
 {#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext). -#}
 {%- macro python_setup() -%}
 {%- if 'python-ext' in enabled_blocks %}

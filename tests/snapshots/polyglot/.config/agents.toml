@@ -10,7 +10,7 @@
 
 [project]
 name = "template-polyglot"
-description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+description = "Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site"
 repo = "https://github.com/markurtz/template-polyglot"
 docs = "https://markurtz.github.io/template-polyglot"
 

@@ -2,9 +2,10 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 # Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
-# the built site at /pr-<n>/ on gh-pages. Previews share the site's origin, so PRs
+# the built site at /pr-<n>/ on gh-pages{% if 'web' in enabled_blocks %} and the web app at /pr-<n>/app/, then
+# scores the app with Lighthouse CI{% endif %}. Previews share the site's origin, so PRs
 # from forks and from bots (Dependabot, agents) never get one; their site stays an
 # artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
 name: previews
@@ -75,3 +76,43 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:preview --site "$SITE_DIR" --push "$PR_NUMBER"
+{%- if 'web' in enabled_blocks %}
+      - if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        uses: {{ ci.uses.download_artifact }}
+        with:
+          name: app
+          path: {{ ci.gh("runner.temp") }}/app
+          run-id: {{ ci.gh("github.event.workflow_run.id") }}
+          github-token: {{ ci.gh("github.token") }}
+      - name: Publish /pr-<n>/app/
+        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
+          APP_DIR: {{ ci.gh("runner.temp") }}/app
+        run: |-
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run web:preview --app "$APP_DIR" --push "$PR_NUMBER"
+      # Pages serves the push a minute or two later: wait for this commit's version.txt.
+      - name: Score the preview with Lighthouse CI
+        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        env:
+          PREVIEW_URL: {{ links.docs }}/pr-{{ ci.gh("steps.meta.outputs.number") }}/app/
+          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
+        run: |-
+          for _ in $(seq 1 30); do
+            if [ "$(curl -fsS "${PREVIEW_URL}version.txt" 2>/dev/null)" = "$HEAD_SHA" ]; then break; fi
+            sleep 10
+          done
+          mise run node:setup
+          pnpm --dir apps/web exec lhci autorun --collect.url="$PREVIEW_URL"
+      - uses: {{ ci.uses.upload_artifact }}
+        if: always() && steps.meta.outputs.has-app == 'true'
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore
+{%- endif %}

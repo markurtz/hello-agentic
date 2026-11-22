@@ -7,3 +7,5 @@
 channel = "stable"
 components = ["rustfmt", "clippy", "llvm-tools-preview"]
 profile = "minimal"
+# The WebAssembly binding (crates/wasm) builds for this target too.
+targets = ["wasm32-unknown-unknown"]

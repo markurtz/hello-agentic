@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "wasm"
+description = "WebAssembly binding of the core crate: wasm-bindgen built by wasm-pack, shrunk by wasm-opt within a size budget, published to npm"
+kind = "crate"
+folder = "crates/wasm"
+# The binding wraps the core crate; its npm package joins the root pnpm workspace.
+requires = ["rust", "node"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["rust"]
+# cargo and pnpm both read the root lockfiles (Cargo.lock, pnpm-lock.yaml).
+ecosystems = []
+verbs = ["lint", "test-unit", "test-int", "build"]
+paths = ["crates/wasm/**"]
+owners = "@{owner}"
+swap = {}
+# wasm-pack's output, and the license files wasm:build copies in for npm pack.
+ignore = ["/crates/wasm/pkg/", "/crates/wasm/LICENSE", "/crates/wasm/NOTICE"]

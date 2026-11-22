@@ -1,0 +1,47 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+{%- set lines = node_lts | default(NODE_LTS) %}
+  # The npm package supports every LTS line in node_lts: PRs test the apps' line,
+  # nightly and release PRs all of them.
+  wasm-test:
+    name: wasm / test (node {{ ci.gh("matrix.node") }})
+    if: {{ ci.when("wasm") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        node: {{ ci.gh("fromJSON(inputs.matrix == 'full' && '" ~ (lines | tojson) ~ "' || '" ~ ([lines[0]] | tojson) ~ "')") }}
+    env:
+      MISE_NODE_VERSION: {{ ci.gh("matrix.node") }}
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen") }}
+{{ ci.rust_setup(key="wasm") }}
+      - run: mise run wasm:test-unit
+
+  # wasm-bindgen tests in headless Chrome (the runner's chromedriver), then Vitest
+  # in Playwright's Chromium on the built package.
+  wasm-test-browser:
+    name: wasm / test-int
+    if: {{ ci.when("wasm") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{{ ci.rust_setup(key="wasm") }}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --dir crates/wasm exec playwright install --with-deps chromium
+      - run: mise run wasm:test-int

@@ -26,6 +26,9 @@ outputs:
   has-site:
     description: true when the run uploaded a `site` artifact
     value: ${{ steps.info.outputs.has-site }}
+  has-app:
+    description: true when the run uploaded an `app` artifact (the web app built for its preview)
+    value: ${{ steps.info.outputs.has-app }}
   has-coverage:
     description: true when the run uploaded a `coverage-<block>` artifact
     value: ${{ steps.info.outputs.has-coverage }}
@@ -59,7 +62,7 @@ runs:
             (pr for pr in pulls if pr["head"]["sha"] == os.environ["HEAD_SHA"] and (pr["head"]["repo"] or {}).get("full_name") == os.environ["HEAD_REPO"]),
             None,
         )
-        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-coverage": "false", "author-is-bot": "false"}
+        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-app": "false", "has-coverage": "false", "author-is-bot": "false"}
         if match:
             number = match["number"]
             protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
@@ -72,6 +75,7 @@ runs:
                 "same-repo": str(os.environ["HEAD_REPO"] == repo).lower(),
                 "protected": json.dumps(hits),
                 "has-site": str(any(item["name"] == "site" and not item["expired"] for item in artifacts)).lower(),
+                "has-app": str(any(item["name"] == "app" and not item["expired"] for item in artifacts)).lower(),
                 "has-coverage": str(any(item["name"].startswith("coverage-") and not item["expired"] for item in artifacts)).lower(),
                 "author-is-bot": str(match["user"]["type"] == "Bot" or match["user"]["login"].endswith("[bot]")).lower(),
             }

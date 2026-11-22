@@ -6,6 +6,8 @@ description = "Container image on Docker Hardened Images: hadolint, dclint, triv
 kind = "app"
 folder = "."
 requires = ["core"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["python"]
 ecosystems = ["docker"]
 verbs = ["lint", "format", "security", "build", "test-e2e"]
 paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]

@@ -10,7 +10,7 @@
 [project]
 site_name = "template-polyglot"
 site_url = "https://markurtz.github.io/template-polyglot/"
-site_description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+site_description = "Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site"
 site_author = "Mark Kurtz"
 repo_url = "https://github.com/markurtz/template-polyglot"
 repo_name = "markurtz/template-polyglot"
@@ -89,11 +89,11 @@ filters = ["!^_"]
 
 # llms.txt needs site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+markdown_description = "Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site"
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Reference = ["reference/*.md", "reference/python/*.md"]
+Reference = ["reference/*.md", "reference/python/*.md", "reference/web/*.md"]
 Community = ["community/*.md"]

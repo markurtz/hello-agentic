@@ -6,6 +6,8 @@ description = "Rust command line over the core crate: clap, anyhow and tracing, 
 kind = "crate"
 folder = "crates/cli"
 requires = ["rust"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["rust"]
 # cargo reads the root Cargo.lock.
 ecosystems = []
 verbs = ["test-e2e", "build"]

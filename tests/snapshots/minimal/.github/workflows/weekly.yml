@@ -2,8 +2,9 @@
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Weekly: each swap tool through its verb, the full link check without
-# the cache (docs block), and settings drift. The mise bump and copier update PRs live in
-# maintenance.yml, so they run even when this workflow fails.
+# the cache (docs block), the fuzz targets (rust block), and settings drift.
+# The mise bump and copier update PRs live in maintenance.yml, so they run
+# even when this workflow fails.
 name: weekly
 
 on:

@@ -1,0 +1,11 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# Node workspace pins. Written once by the template; `mise upgrade --bump` owns them
+# afterwards. Apps run on this Node line; published packages are also tested on the
+# other LTS lines in the node_lts answer. oxlint, oxfmt and the test tools are
+# devDependencies (pnpm-workspace.yaml catalog), so Dependabot bumps them.
+[tools]
+node = "{{ NODE_RELEASES[node_lts | default(NODE_LTS) | sort_versions | last] }}"
+pnpm = "12.21.0"

@@ -13,6 +13,7 @@ description = {{ m.description | toml_value }}
 kind = {{ m.kind | toml_value }}
 folder = {{ block_folders[b] | toml_value }}
 requires = {{ m.requires | toml_value }}
+uses = {{ m.uses | select('in', enabled_blocks) | list | toml_value }}
 ecosystems = {{ m.ecosystems | toml_value }}
 verbs = {{ m.verbs | toml_value }}
 paths = {{ m.paths | toml_value }}

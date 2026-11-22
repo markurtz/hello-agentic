@@ -1,0 +1,45 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+# The WebAssembly binding: wasm-bindgen exports over the core crate, built by
+# wasm-pack (mise run wasm:build) and published to npm as {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+# (package.json), never to crates.io.
+[package]
+name = "{{ slug }}-wasm"
+description = {{ ("WebAssembly binding of " ~ project_name) | toml_value }}
+publish = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "{{ package_name }}_wasm"
+# cdylib is the .wasm module; rlib lets the native tests and clippy link the crate.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+# >>> template:demo
+{{ slug }}-core.workspace = true
+serde.workspace = true
+serde-wasm-bindgen.workspace = true
+# <<< template:demo
+wasm-bindgen.workspace = true
+
+[dev-dependencies]
+# >>> template:demo
+js-sys.workspace = true
+# <<< template:demo
+wasm-bindgen-test.workspace = true
+
+# wasm:build runs the pinned wasm-opt itself, so wasm-pack downloads nothing.
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false
+
+[lints]
+workspace = true

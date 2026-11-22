@@ -32,6 +32,8 @@ exclude = [
   "^https://img\\.shields\\.io/pypi/",
   # Reference pages python:docs generates at docs:build time (gitignored).
   "/docs/reference/(cli\\.md|python/)",
+  # The web app's TypeDoc pages, written by web:docs at docs:build time (gitignored).
+  "/docs/reference/web/",
 ]
 # site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

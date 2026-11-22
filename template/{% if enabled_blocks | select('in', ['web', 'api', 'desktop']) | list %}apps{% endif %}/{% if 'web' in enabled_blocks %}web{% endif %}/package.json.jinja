@@ -1,0 +1,49 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set next = web_framework == 'next' -%}
+{%- set dev = {
+  "@axe-core/playwright": "catalog:",
+  "@lhci/cli": "catalog:",
+  "@playwright/test": "catalog:",
+  "@size-limit/file": "catalog:",
+  "@testing-library/dom": "catalog:",
+  "@testing-library/jest-dom": "catalog:",
+  "@testing-library/react": "catalog:",
+  "@testing-library/user-event": "catalog:",
+  "@types/node": "catalog:",
+  "@types/react": "catalog:",
+  "@types/react-dom": "catalog:",
+  "@vitejs/plugin-react": "catalog:",
+} -%}
+{%- if not next %}{% set _ = dev.update({"@astrojs/check": "catalog:"}) %}{% endif -%}
+{%- set _ = dev.update({
+  "jsdom": "catalog:",
+  "msw": "catalog:",
+  "size-limit": "catalog:",
+  "typedoc": "catalog:",
+  "typedoc-plugin-markdown": "catalog:",
+  "typescript": "catalog:",
+  "vitest": "catalog:",
+}) -%}
+{%- set deps = {"next": "catalog:"} if next else {"@astrojs/react": "catalog:", "astro": "catalog:"} -%}
+{%- set _ = deps.update({"react": "catalog:", "react-dom": "catalog:"}) -%}
+{%- set manifest = {
+  "name": slug ~ "-web",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web app of " ~ project_name,
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "dev": "next dev" if next else "astro dev",
+    "build": "next build" if next else "astro build",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+  },
+  "dependencies": dict(deps | dictsort),
+  "devDependencies": dict(dev | dictsort),
+  "size-limit": [{"name": "JavaScript", "path": ("out" if next else "dist") ~ "/**/*.js", "limit": "200 kB"}],
+} -%}
+{{ manifest | json_doc }}

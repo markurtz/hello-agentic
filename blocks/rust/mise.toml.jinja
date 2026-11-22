@@ -63,6 +63,27 @@ cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
 """
 
+[tasks."rust:fuzz"]
+description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
+dir = "crates/core"
+run = """
+set -e
+if [ ! -d fuzz/fuzz_targets ]; then
+  echo "rust:fuzz: skipped, crates/core/fuzz has no targets"
+  exit 0
+fi
+if ! command -v cargo-fuzz >/dev/null 2>&1; then
+  echo "rust:fuzz: cargo-fuzz is not installed (mise installs it on Linux; elsewhere: cargo install cargo-fuzz)" >&2
+  exit 1
+fi
+rustup toolchain install nightly --profile minimal --no-self-update
+# The cargo-fuzz release binary is built for musl and defaults to that target.
+host=$(rustc +nightly -vV | sed -n 's/^host: //p')
+for target in $(cargo +nightly fuzz list); do
+  cargo +nightly fuzz run --target "$host" "$target" -- -max_total_time="${FUZZ_SECONDS:-60}"
+done
+"""
+
 [tasks."rust:security"]
 description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
 run = """

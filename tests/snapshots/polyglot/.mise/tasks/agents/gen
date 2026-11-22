@@ -251,6 +251,7 @@ def build(src: Sources) -> dict[str, str | Link]:
         files[".gemini/settings.json"] = _json(gemini)
     if "docs" in src.blocks:
         files["docs/agents/index.md"] = agents_page(src, providers)
+        files["docs/reference/packages.md"] = packages_page(src)
     return files
 
 
@@ -299,6 +300,9 @@ def agents_md(src: Sources) -> str:
     for block, info in src.blocks.items():
         block_tasks = sorted(task["name"] for task in src.tasks if task["name"].startswith(f"{block}:"))
         lines.append(f"| `{block}` | `{info.get('folder', '.')}` | {', '.join(f'`{t}`' for t in block_tasks) or '-'} |")
+    graph = package_graph(src)
+    if graph:
+        lines += ["", "## Packages", "", "An arrow points from a package to the one it imports or packages.", "", *graph]
     lines += [
         "",
         "## Code Standards",
@@ -332,6 +336,51 @@ def agents_md(src: Sources) -> str:
         lines += [f"- `{name}`: {_cell(description)}" for name, description in src.skills]
     lines += ["", "## Project Notes", "", "<!-- agents:keep:notes -->", src.keep["notes"], "<!-- /agents:keep:notes -->", ""]
     return "\n".join(lines)
+
+
+def package_graph(src: Sources) -> list[str]:
+    """
+    Render the package graph as a Mermaid flowchart.
+
+    The nodes are the blocks that hold code (kind lib, crate or app); an edge runs
+    from a block to each block it ``uses``.
+
+    :param src: The parsed sources.
+    :returns: The fenced Mermaid lines, or none when there are no edges.
+    """
+    code = {name: info for name, info in src.blocks.items() if info.get("kind") in {"lib", "crate", "app"}}
+    edges = [(name, used) for name, info in code.items() for used in info.get("uses", []) if used in code]
+    if not edges:
+        return []
+    ids = {name: name.replace("-", "_") for name in code}
+    lines = ["```mermaid", "flowchart LR"]
+    lines += [f'    {ids[name]}["{name}<br/>{info.get("folder", ".")}"]' for name, info in code.items()]
+    lines += [f"    {ids[name]} --> {ids[used]}" for name, used in edges]
+    return [*lines, "```"]
+
+
+def packages_page(src: Sources) -> str:
+    """
+    Render docs/reference/packages.md: every block, and the package graph.
+
+    :param src: The parsed sources.
+    :returns: Markdown text.
+    """
+    lines = [
+        _md_header(src.agents["project"]["name"]).rstrip("\n"),
+        "",
+        "# Packages",
+        "",
+        "The blocks this repository is built from. Each one owns its folder and its `mise run <block>:<verb>` tasks.",
+        "",
+        "| Block | Folder | What it is |",
+        "| :---- | :----- | :--------- |",
+    ]
+    lines += [f"| `{name}` | `{info.get('folder', '.')}` | {_cell(info.get('description', ''))} |" for name, info in src.blocks.items()]
+    graph = package_graph(src)
+    if graph:
+        lines += ["", "## Graph", "", "An arrow points from a package to the one it imports or packages.", "", *graph]
+    return "\n".join([*lines, ""])
 
 
 def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:

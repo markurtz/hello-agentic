@@ -2,7 +2,8 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
-# the built site at /pr-<n>/ on gh-pages. Previews share the site's origin, so PRs
+# the built site at /pr-<n>/ on gh-pages and the web app at /pr-<n>/app/, then
+# scores the app with Lighthouse CI. Previews share the site's origin, so PRs
 # from forks and from bots (Dependabot, agents) never get one; their site stays an
 # artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
 name: previews
@@ -76,3 +77,41 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:preview --site "$SITE_DIR" --push "$PR_NUMBER"
+      - if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: app
+          path: ${{ runner.temp }}/app
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+      - name: Publish /pr-<n>/app/
+        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ steps.meta.outputs.number }}
+          APP_DIR: ${{ runner.temp }}/app
+        run: |-
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run web:preview --app "$APP_DIR" --push "$PR_NUMBER"
+      # Pages serves the push a minute or two later: wait for this commit's version.txt.
+      - name: Score the preview with Lighthouse CI
+        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        env:
+          PREVIEW_URL: https://markurtz.github.io/template-polyglot/pr-${{ steps.meta.outputs.number }}/app/
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |-
+          for _ in $(seq 1 30); do
+            if [ "$(curl -fsS "${PREVIEW_URL}version.txt" 2>/dev/null)" = "$HEAD_SHA" ]; then break; fi
+            sleep 10
+          done
+          mise run node:setup
+          pnpm --dir apps/web exec lhci autorun --collect.url="$PREVIEW_URL"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.meta.outputs.has-app == 'true'
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore

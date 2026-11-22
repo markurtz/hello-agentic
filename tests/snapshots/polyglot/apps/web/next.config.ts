@@ -1,0 +1,16 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+// A static export in out/: no server at runtime. WEB_BASE_PATH is the folder it is
+// served from (web:deploy sets /template-polyglot/app for GitHub Pages).
+import type { NextConfig } from "next";
+
+const config: NextConfig = {
+  output: "export",
+  basePath: process.env.WEB_BASE_PATH ?? "",
+  trailingSlash: true,
+  images: { unoptimized: true },
+  reactStrictMode: true,
+};
+
+export default config;

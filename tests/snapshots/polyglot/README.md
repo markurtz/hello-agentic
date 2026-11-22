@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 <h1 align="center">template-polyglot</h1>
 
 <p align="center">
-  <em>Polyglot template with a Python root package, Rust crates and a Zensical docs site</em>
+  <em>Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site</em>
 </p>
 
 <p align="center">
@@ -47,7 +47,7 @@ ______________________________________________________________________
 
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
-`template-polyglot`: Polyglot template with a Python root package, Rust crates and a Zensical docs site.
+`template-polyglot`: Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site.
 
 ### Why Use template-polyglot?
 
@@ -124,6 +124,9 @@ assert stats.top_words == [("the", 2)]
 - `/` (oci): Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing.
 - `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference.
 - `crates/python-ext` (python-ext): Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs.
+- `/` (node): Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt.
+- `crates/wasm` (wasm): WebAssembly binding of the core crate: wasm-bindgen built by wasm-pack, shrunk by wasm-opt within a size budget, published to npm.
+- `apps/web` (web): Static web app (Next.js or Astro) in strict TypeScript: Vitest and Testing Library, Playwright with axe, size-limit, Lighthouse CI and TypeDoc, deployed to GitHub Pages under /app/.
 - `.config/`: tool configuration, tool pins (`mise/conf.d/`) and the enabled blocks (`blocks.toml`).
 - `.mise/tasks/`: file tasks behind each `mise run <block>:<verb>`.
 - `.github/`: workflows, issue forms, the PR template and Dependabot.

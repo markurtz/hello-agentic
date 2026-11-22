@@ -1,0 +1,42 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+
+// template:demo-file: `mise run template:strip` removes this file.
+import { describe, expect, test } from "vitest";
+
+import { analyze } from "../src/lib/stats";
+
+describe("analyze", () => {
+  test("counts words, characters and lines", () => {
+    expect(analyze("One two\ntwo three three three\n")).toEqual({
+      words: 6,
+      chars: 30,
+      lines: 2,
+      topWords: [
+        ["three", 3],
+        ["two", 2],
+        ["one", 1],
+      ],
+    });
+  });
+
+  test("ranks ties alphabetically and keeps the top words", () => {
+    expect(analyze("b a c a b", 2).topWords).toEqual([
+      ["a", 2],
+      ["b", 2],
+    ]);
+  });
+
+  test("splits lines like Python's str.splitlines", () => {
+    expect(analyze("a\r\nb\rc\u2028d").lines).toBe(4);
+    expect(analyze("a\n\n").lines).toBe(2);
+    expect(analyze("").lines).toBe(0);
+  });
+
+  test("counts code points, not UTF-16 units", () => {
+    expect(analyze("Zürich 🚀").chars).toBe(8);
+  });
+});

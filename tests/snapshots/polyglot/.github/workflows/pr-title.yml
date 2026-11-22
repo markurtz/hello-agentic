@@ -51,6 +51,9 @@ jobs:
             oci
             python
             python-ext
+            node
+            wasm
+            web
             deps
             deps-dev
             ci

@@ -12,6 +12,7 @@ Example:
     .. code-block:: jinja
 
         needs: {{ jobs | job_ids | tojson }}
+        {{ {"name": slug, "private": true} | json_doc }}
         requires = {{ block.requires | toml_value }}
 """
 
@@ -29,6 +30,7 @@ __all__ = [
     "FmtExtension",
     "indent_block",
     "job_ids",
+    "json_doc",
     "py_str",
     "toml_key",
     "toml_value",
@@ -49,6 +51,7 @@ class FmtExtension(Extension):
         environment.filters.update(
             indent_block=indent_block,
             job_ids=job_ids,
+            json_doc=json_doc,
             py_str=py_str,
             shell_quote=shlex.quote,
             toml_value=toml_value,
@@ -104,6 +107,59 @@ def py_str(value: str, indent: int = 0, lead: int = 0, width: int = 88) -> str:
     pad = " " * (indent + 4)
     body = "\n".join(pad + json.dumps(piece, ensure_ascii=False) for piece in pieces)
     return "(\n" + body + "\n" + " " * indent + ")"
+
+
+def json_doc(value: Any, width: int = 100) -> str:
+    """
+    Render a value as a JSON document laid out the way oxfmt and Prettier write it.
+
+    Unlike Jinja's ``tojson``, keys keep their order and nothing is HTML-escaped.
+    Objects always break onto one line per key; an array of plain values stays on
+    one line when it fits in ``width``, so node:format leaves the file unchanged.
+
+    :param value: Any JSON-serializable value.
+    :param width: The line width (oxfmt's printWidth).
+    :returns: Two-space indented JSON, without a trailing newline.
+    """
+    return _json_layout(value, 0, 0, width)
+
+
+def _json_layout(value: Any, indent: int, lead: int, width: int) -> str:
+    """
+    Lay out one JSON value for :func:`json_doc`.
+
+    :param value: The value.
+    :param indent: The indentation of the value's line.
+    :param lead: Characters before the value on its line (indent, key, colon).
+    :param width: The line width.
+    :returns: The value's JSON text, its first line unindented.
+    """
+    pad = " " * (indent + 2)
+    if isinstance(value, dict):
+        if not value:
+            return "{}"
+        items = []
+        for key, item in value.items():
+            head = f"{pad}{json.dumps(str(key), ensure_ascii=False)}: "
+            items.append(head + _json_layout(item, indent + 2, len(head), width))
+        return "{\n" + ",\n".join(items) + "\n" + " " * indent + "}"
+    if isinstance(value, list | tuple):
+        if not value:
+            return "[]"
+        if not any(isinstance(item, dict | list | tuple) for item in value):
+            flat = (
+                "["
+                + ", ".join(json.dumps(item, ensure_ascii=False) for item in value)
+                + "]"
+            )
+            # The trailing comma after the value counts toward the width.
+            if lead + len(flat) + 1 <= width:
+                return flat
+        items = [
+            pad + _json_layout(item, indent + 2, len(pad), width) for item in value
+        ]
+        return "[\n" + ",\n".join(items) + "\n" + " " * indent + "]"
+    return json.dumps(value, ensure_ascii=False)
 
 
 def toml_value(value: Any) -> str:

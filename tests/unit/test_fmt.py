@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import ast
+import json
 import tomllib
 
 import pytest
@@ -70,6 +71,34 @@ class TestPyStr:
         """Quotes and backslashes survive the round trip."""
         value = 'say "hi" \\ ' * 12
         assert ast.literal_eval(fmt.py_str(value, 4)) == value
+
+
+class TestJsonDoc:
+    """Test suite for json_doc."""
+
+    @pytest.mark.smoke
+    def test_keeps_key_order_and_round_trips(self) -> None:
+        """Keys stay in the given order and the text parses back unchanged."""
+        value = {"name": "x", "private": True, "a": {"z": 1, "b": None}}
+        text = fmt.json_doc(value)
+        assert json.loads(text) == value
+        assert list(json.loads(text)) == ["name", "private", "a"]
+
+    @pytest.mark.sanity
+    def test_short_arrays_stay_on_one_line(self) -> None:
+        """Arrays of plain values that fit stay inline; objects always break."""
+        text = fmt.json_doc({"files": ["a", "b"], "engines": {"node": ">=24"}})
+        assert (
+            text
+            == '{\n  "files": ["a", "b"],\n  "engines": {\n    "node": ">=24"\n  }\n}'
+        )
+
+    @pytest.mark.regression
+    def test_long_arrays_break_and_nothing_is_escaped(self) -> None:
+        """An array over the width breaks per item; <, & and non-ASCII stay as is."""
+        text = fmt.json_doc({"k": ["x" * 60, "<Zürich & 🚀>"]}, width=40)
+        assert text.splitlines()[1] == '  "k": ['
+        assert "<Zürich & 🚀>" in text
 
 
 class TestYamlList:

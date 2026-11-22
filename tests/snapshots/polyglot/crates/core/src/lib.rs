@@ -2,8 +2,8 @@
 // SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 //! Core library of template-polyglot.
-//!
 // >>> template:demo
+//!
 //! Text statistics, the demo every showcase shares: [`analyze`] counts the words,
 //! characters and lines of a text and ranks its most common words. Words are runs
 //! of letters, digits, underscores and apostrophes, compared case-insensitively,
@@ -87,9 +87,15 @@ fn count_lines(text: &str) -> usize {
     lines + usize::from(open)
 }
 
+// <<< template:demo
+
+/// The crate's version, as published.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 #[cfg(test)]
 mod tests {
     use super::*;
+    // >>> template:demo
     use proptest::prelude::*;
 
     #[test]
@@ -138,5 +144,10 @@ mod tests {
             prop_assert_eq!(stats.chars, text.chars().count());
         }
     }
+    // <<< template:demo
+
+    #[test]
+    fn version_is_the_package_version() {
+        assert_eq!(VERSION, env!("CARGO_PKG_VERSION"));
+    }
 }
-// <<< template:demo

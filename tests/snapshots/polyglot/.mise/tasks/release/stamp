@@ -2,11 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Write a release tag's version into the Cargo workspace (Cargo.toml and Cargo.lock), in the working tree only"
+#MISE description="Write a release tag's version into the Cargo workspace (Cargo.toml and Cargo.lock) and the npm packages, in the working tree only"
 #USAGE arg "<tag>" help="The tag, such as v1.2.0 or v1.2.0-rc.1"
 #
 # The Python package takes its version from the tag (gitversioned), but cargo and
-# maturin read the version from Cargo.toml, which stays at 0.0.0 between releases.
+# maturin read the version from Cargo.toml (and npm from package.json), which stays at 0.0.0 between releases.
 # The release jobs run this before they build or publish; nothing is committed.
 # Release jobs that skip mise run it directly: .mise/tasks/release/stamp <tag>.
 set -euo pipefail
@@ -26,3 +26,12 @@ mv Cargo.toml.stamp Cargo.toml
 # Refresh only the workspace's own entries in Cargo.lock.
 cargo update --workspace --quiet
 printf '%s\n' "-- release: Cargo workspace at $version"
+# The npm package (crates/wasm); npm takes its version from package.json only.
+node -e '
+	const fs = require("node:fs");
+	const [file, version] = process.argv.slice(1);
+	const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
+	manifest.version = version;
+	fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
+' crates/wasm/package.json "$version"
+printf '%s\n' "-- release: crates/wasm/package.json at $version"

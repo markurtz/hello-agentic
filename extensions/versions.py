@@ -26,6 +26,7 @@ from jinja2.ext import Extension
 
 __all__ = [
     "NODE_LTS",
+    "NODE_RELEASES",
     "PYTHON_PRERELEASES",
     "PYTHON_VERSIONS",
     "RUST_MSRV",
@@ -51,6 +52,11 @@ NODE_LTS: Annotated[
     "Node LTS lines offered by the node_lts question, newest first; "
     "apps run on the first.",
 ] = ("26", "24")
+NODE_RELEASES: Annotated[
+    dict[str, str],
+    "The Node release new renders pin for each LTS line; repos bump it themselves "
+    "afterwards (mise upgrade --bump).",
+] = {"26": "26.13.1", "24": "24.22.3"}
 RUST_MSRV: Annotated[
     str,
     "The rust-version new renders support: latest stable (1.100 in November "
@@ -64,7 +70,7 @@ class VersionsExtension(Extension):
 
     Filters: ``sort_versions``, ``python_min``, ``python_classifiers`` and
     ``pr_matrix``. Globals: ``current_year``, ``PYTHON_VERSIONS``,
-    ``PYTHON_PRERELEASES``, ``NODE_LTS`` and ``RUST_MSRV``.
+    ``PYTHON_PRERELEASES``, ``NODE_LTS``, ``NODE_RELEASES`` and ``RUST_MSRV``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -77,6 +83,7 @@ class VersionsExtension(Extension):
         )
         environment.globals.update(
             NODE_LTS=list(NODE_LTS),
+            NODE_RELEASES=dict(NODE_RELEASES),
             PYTHON_PRERELEASES=list(PYTHON_PRERELEASES),
             PYTHON_VERSIONS=list(PYTHON_VERSIONS),
             RUST_MSRV=RUST_MSRV,

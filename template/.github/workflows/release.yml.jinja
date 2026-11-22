@@ -276,6 +276,48 @@ jobs:
           CARGO_REGISTRY_TOKEN: {{ ci.gh("steps.auth.outputs.token") }}
 {%- endif %}
 {%- endif %}
+{%- if 'npm' in registries | default([]) and 'wasm' in enabled_blocks %}
+{%- set dry = npm_dry_run | default(false) %}
+{%- set _ = publish.append('npm') %}
+
+{%- if dry %}
+
+  # This repo only dry-runs npm (npm_dry_run), so the names stay free.
+{%- else %}
+
+  # Trusted publishing: npm trusts this workflow and the `npm` environment, so no
+  # token is stored, and npm adds provenance. Add the publisher on npmjs.com first.
+{%- endif %}
+  npm:
+    name: release / npm
+    needs: [approve]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+{%- if not dry %}
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/{{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+{%- endif %}
+    permissions:
+      contents: read
+{%- if not dry %}
+      id-token: write
+{%- endif %}
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="node") }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: dist
+          path: dist/
+      # The tarball release:build packed and attested, never a rebuild. A
+      # pre-release goes to the `next` dist-tag, so `latest` stays the last release.
+      - name: Publish the npm package
+        run: |
+          dist_tag=latest
+          case "$TAG" in *-*) dist_tag=next ;; esac
+          npm publish ./dist/*.tgz --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
+{%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set _ = publish.append('ghcr') %}
 

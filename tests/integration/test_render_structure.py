@@ -502,6 +502,17 @@ class TestAgentSources:
         assert agents["intake"]["review"] == answers["agent_review"]
 
     @pytest.mark.sanity
+    def test_uses_name_enabled_blocks(self, rendered: Path) -> None:
+        """The uses edges in blocks.toml (the package graph) name enabled blocks."""
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        for name, info in blocks.items():
+            assert set(info["uses"]) <= set(blocks) - {name}, name
+        if {"cli", "rust"} <= set(blocks):
+            assert blocks["cli"]["uses"] == ["rust"]
+
+    @pytest.mark.sanity
     def test_skills_have_front_matter(self, rendered: Path) -> None:
         """Every skill starts with front matter naming it and saying when to use it."""
         for skill in self.SKILLS:
@@ -808,6 +819,25 @@ class TestRustBlock:
         assert "/target/" in blocks["rust"]["ignore"]
         assert (rust / ".config/mise/conf.d/rust.toml").is_file()
 
+    @pytest.mark.sanity
+    def test_fuzz_target_sits_outside_the_workspace(self, rust: Path) -> None:
+        """The core crate's fuzz crate is its own workspace, run weekly on nightly."""
+        fuzz = tomllib.loads(
+            (rust / "crates/core/fuzz/Cargo.toml").read_text(encoding="utf-8")
+        )
+        assert fuzz["workspace"] == {"members": ["."]}
+        assert fuzz["package"]["metadata"]["cargo-fuzz"] is True
+        assert [target["name"] for target in fuzz["bin"]] == ["analyze"]
+        weekly = yaml.safe_load(
+            (rust / ".github/workflows/weekly.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        steps = [step.get("run", "") for step in weekly["fuzz"]["steps"]]
+        assert "mise run rust:fuzz" in steps
+        blocks = tomllib.loads(
+            (rust / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "/crates/core/fuzz/target/" in blocks["rust"]["ignore"]
+
 
 class TestPythonExtBlock:
     """The python-ext block's binding crate, its uv workspace wiring and wheels."""
@@ -951,6 +981,221 @@ class TestRustRelease:
         """No release job restores a Rust build cache (cache poisoning)."""
         text = (rust / ".github/workflows/release.yml").read_text(encoding="utf-8")
         assert "rust-cache" not in text
+
+
+class TestNodeWorkspace:
+    """The internal node block: one pnpm workspace, catalog and lockfile."""
+
+    @pytest.fixture
+    def node(self, rendered: Path) -> Path:
+        """The render, or a skip when no block needs the node workspace."""
+        if not (rendered / "pnpm-workspace.yaml").is_file():
+            pytest.skip("no npm package in this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_workspace_lists_each_package(self, node: Path) -> None:
+        """Every package folder in pnpm-workspace.yaml has a package.json."""
+        workspace = yaml.safe_load(
+            (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+        )
+        assert workspace["packages"]
+        for folder in workspace["packages"]:
+            assert (node / folder / "package.json").is_file()
+        root = json.loads((node / "package.json").read_text(encoding="utf-8"))
+        assert root["private"] is True
+
+    @pytest.mark.sanity
+    def test_every_dependency_comes_from_the_catalog(self, node: Path) -> None:
+        """Packages name `catalog:` only, and the catalog holds exact versions."""
+        workspace = yaml.safe_load(
+            (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+        )
+        catalog = workspace["catalog"]
+        manifests = [node / "package.json"] + [
+            node / folder / "package.json" for folder in workspace["packages"]
+        ]
+        for manifest in manifests:
+            data = json.loads(manifest.read_text(encoding="utf-8"))
+            for field in ("dependencies", "devDependencies"):
+                for name, spec in data.get(field, {}).items():
+                    assert spec == "catalog:", f"{manifest}: {name}"
+                    assert name in catalog
+        assert all(re.fullmatch(r"\d+\.\d+\.\d+", str(v)) for v in catalog.values())
+
+    @pytest.mark.regression
+    def test_supply_chain_settings(self, node: Path) -> None:
+        """pnpm waits 7 days for new versions and runs no unlisted build scripts."""
+        workspace = yaml.safe_load(
+            (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+        )
+        assert workspace["minimumReleaseAge"] == 10080
+        assert workspace["strictDepBuilds"] is True
+
+    @pytest.mark.regression
+    def test_node_pin_is_the_newest_lts_line(self, node: Path) -> None:
+        """mise pins a release of the newest node_lts line; engines take the oldest."""
+        answers = yaml.safe_load(
+            (node / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        lines: list[str] = sorted(
+            (str(line) for line in answers.get("node_lts", versions.NODE_LTS)), key=int
+        )
+        pins = tomllib.loads(
+            (node / ".config/mise/conf.d/node.toml").read_text(encoding="utf-8")
+        )
+        assert pins["tools"]["node"] == versions.NODE_RELEASES[lines[-1]]
+        root = json.loads((node / "package.json").read_text(encoding="utf-8"))
+        assert root["engines"]["node"] == f">={lines[0]}"
+
+
+class TestWasmBlock:
+    """The wasm block's crate, npm package and release job."""
+
+    @pytest.fixture
+    def wasm(self, rendered: Path) -> Path:
+        """The render, or a skip when the wasm block is off."""
+        if not (rendered / "crates/wasm").is_dir():
+            pytest.skip("wasm block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_package_is_the_scoped_slug(self, wasm: Path) -> None:
+        """The npm package is <scope>/<slug> and ships only the built files."""
+        answers = yaml.safe_load(
+            (wasm / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        package = json.loads(
+            (wasm / "crates/wasm/package.json").read_text(encoding="utf-8")
+        )
+        assert package["name"] == f"{answers['npm_scope']}/{answers['slug']}"
+        assert package["version"] == "0.0.0"
+        assert all(
+            path.startswith("pkg/") or path == "NOTICE" for path in package["files"]
+        )
+        assert package["exports"]["."]["types"] == package["types"]
+
+    @pytest.mark.sanity
+    def test_bindgen_crate_and_cli_agree(self, wasm: Path) -> None:
+        """wasm-bindgen is pinned exactly, at the CLI version mise installs."""
+        deps = tomllib.loads((wasm / "Cargo.toml").read_text(encoding="utf-8"))[
+            "workspace"
+        ]["dependencies"]
+        pins = tomllib.loads(
+            (wasm / ".config/mise/conf.d/wasm.toml").read_text(encoding="utf-8")
+        )["tools"]
+        assert deps["wasm-bindgen"] == "=" + pins["github:wasm-bindgen/wasm-bindgen"]
+        toolchain = tomllib.loads(
+            (wasm / "rust-toolchain.toml").read_text(encoding="utf-8")
+        )
+        assert toolchain["toolchain"]["targets"] == ["wasm32-unknown-unknown"]
+
+    @pytest.mark.regression
+    def test_build_output_is_ignored(self, wasm: Path) -> None:
+        """repo:gen ignores pkg/, the copied license files and node_modules/."""
+        blocks = tomllib.loads(
+            (wasm / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert {"/crates/wasm/pkg/", "/crates/wasm/LICENSE"} <= set(
+            blocks["wasm"]["ignore"]
+        )
+        assert "node_modules/" in blocks["node"]["ignore"]
+
+    @pytest.mark.regression
+    def test_npm_job_follows_the_answers(self, wasm: Path) -> None:
+        """An npm job exists only with npm in registries; dry runs need no OIDC."""
+        answers = yaml.safe_load(
+            (wasm / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        jobs = yaml.safe_load(
+            (wasm / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        publishes = "npm" in answers.get("registries", [])
+        assert ("npm" in jobs) is publishes
+        if publishes:
+            steps = str(jobs["npm"]["steps"])
+            dry = answers.get("npm_dry_run", False)
+            assert ("--dry-run" in steps) is dry
+            assert ("id-token" in jobs["npm"]["permissions"]) is not dry
+            assert "npm" in jobs["github-release"]["needs"]
+        stamp = (wasm / ".mise/tasks/release/stamp").read_text(encoding="utf-8")
+        assert "crates/wasm/package.json" in stamp
+
+
+class TestWebBlock:
+    """The web block's app, its framework files and its Pages wiring."""
+
+    @pytest.fixture
+    def web(self, rendered: Path) -> Path:
+        """The render, or a skip when the web block is off."""
+        if not (rendered / "apps/web").is_dir():
+            pytest.skip("web block is off for this example")
+        return rendered
+
+    @staticmethod
+    def _framework(web: Path) -> str:
+        answers = yaml.safe_load(
+            (web / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        return str(answers.get("web_framework", "next"))
+
+    @pytest.mark.smoke
+    def test_framework_files_follow_the_answer(self, web: Path) -> None:
+        """Exactly one framework's config, entry page and dependency are rendered."""
+        next_app = self._framework(web) == "next"
+        app = web / "apps/web"
+        assert (app / "next.config.ts").is_file() is next_app
+        assert (app / "src/app/page.tsx").is_file() is next_app
+        assert (app / "astro.config.mjs").is_file() is not next_app
+        assert (app / "src/pages/index.astro").is_file() is not next_app
+        package = json.loads((app / "package.json").read_text(encoding="utf-8"))
+        assert package["private"] is True
+        assert ("next" in package["dependencies"]) is next_app
+        assert ("astro" in package["dependencies"]) is not next_app
+
+    @pytest.mark.sanity
+    def test_typescript_is_strict(self, web: Path) -> None:
+        """tsconfig turns on strict mode and the stricter index and optional checks."""
+        options = json.loads(
+            (web / "apps/web/tsconfig.json").read_text(encoding="utf-8")
+        )["compilerOptions"]
+        assert options["strict"] is True
+        assert options["noUncheckedIndexedAccess"] is True
+        assert options["exactOptionalPropertyTypes"] is True
+
+    @pytest.mark.regression
+    def test_size_budget_reads_the_build_output(self, web: Path) -> None:
+        """size-limit measures the folder the framework builds into; git ignores it."""
+        out = "out" if self._framework(web) == "next" else "dist"
+        package = json.loads(
+            (web / "apps/web/package.json").read_text(encoding="utf-8")
+        )
+        assert package["size-limit"][0]["path"] == f"{out}/**/*.js"
+        blocks = tomllib.loads(
+            (web / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert f"/apps/web/{out}/" in blocks["web"]["ignore"]
+
+    @pytest.mark.regression
+    def test_pages_deploys_the_app_and_scores_previews(self, web: Path) -> None:
+        """With Pages, main deploys /app/ and PR previews run Lighthouse CI."""
+        answers = yaml.safe_load(
+            (web / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        pages = "docs" in answers["blocks"] and answers.get("pages", False)
+        previews = web / ".github/workflows/previews.yml"
+        assert previews.is_file() is pages
+        main = (web / ".github/workflows/main.yml").read_text(encoding="utf-8")
+        assert ("web:deploy --push" in main) is pages
+        if pages:
+            text = previews.read_text(encoding="utf-8")
+            assert "web:preview" in text
+            assert "lhci autorun" in text
+            config = json.loads(
+                (web / "apps/web/lighthouserc.json").read_text(encoding="utf-8")
+            )
+            # Reports stay in the run's artifacts, never on a public server.
+            assert config["ci"]["upload"]["target"] == "filesystem"
 
 
 class TestSettings:

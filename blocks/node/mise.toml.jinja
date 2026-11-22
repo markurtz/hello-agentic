@@ -1,0 +1,18 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ node
+# One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
+# node:format and node:lint (.mise/tasks/node/) cover all their files.
+[tasks."node:setup"]
+description = "Install the workspace's npm packages from pnpm-lock.yaml"
+run = """
+set -e
+# A fresh render has no lockfile yet: the first install writes it.
+if [ -f pnpm-lock.yaml ]; then
+  pnpm install --frozen-lockfile --silent
+else
+  pnpm install --silent
+fi
+"""

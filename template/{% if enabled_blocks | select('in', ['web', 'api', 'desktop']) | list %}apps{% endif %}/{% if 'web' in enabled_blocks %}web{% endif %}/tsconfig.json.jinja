@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set next = web_framework == 'next' -%}
+{%- set options = {
+  "target": "ES2023",
+  "lib": ["DOM", "DOM.Iterable", "ES2023"],
+  "module": "ESNext",
+  "moduleResolution": "Bundler",
+  "jsx": "react-jsx",
+  "strict": true,
+  "noUncheckedIndexedAccess": true,
+  "exactOptionalPropertyTypes": true,
+  "noImplicitOverride": true,
+  "noFallthroughCasesInSwitch": true,
+  "verbatimModuleSyntax": true,
+  "isolatedModules": true,
+  "esModuleInterop": true,
+  "resolveJsonModule": true,
+  "skipLibCheck": true,
+  "noEmit": true,
+  "types": ["vitest/globals", "@testing-library/jest-dom/vitest"],
+} -%}
+{%- if next %}{% set _ = options.update({"allowJs": false, "incremental": true, "plugins": [{"name": "next"}]}) %}{% endif -%}
+{%- set config = {"compilerOptions": options} -%}
+{%- if next -%}
+{%- set _ = config.update({"include": ["next-env.d.ts", "src", "tests", "e2e", "*.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"], "exclude": ["node_modules", "out"]}) -%}
+{%- else -%}
+{%- set config = {"extends": "astro/tsconfigs/strictest", "compilerOptions": options, "include": [".astro/types.d.ts", "src", "tests", "e2e", "*.ts", "*.mjs"], "exclude": ["node_modules", "dist"]} -%}
+{%- endif -%}
+{{ config | json_doc }}

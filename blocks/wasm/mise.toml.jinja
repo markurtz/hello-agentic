@@ -1,0 +1,74 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ wasm
+# The binding builds natively with the rest of the workspace (rust:*); these tasks
+# cover the wasm32 build, its tests in Node and a browser, and the npm package.
+[tasks."wasm:lint"]
+description = "Lint the binding for wasm32 with clippy, and check the wasm-bindgen CLI matches the crate"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole crate" var=#true'
+run = """
+set -eu
+cargo clippy -p {{ slug }}-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
+crate=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+cli=$(wasm-bindgen --version | awk '{ print $2 }')
+if [ "$crate" != "$cli" ]; then
+  echo "wasm:lint: Cargo.lock has wasm-bindgen $crate but the CLI is $cli; bump both together" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:test-unit"]
+description = "Run the binding's wasm-bindgen tests on wasm32 in Node"
+dir = "crates/wasm"
+run = "wasm-pack test --node --mode no-install -- --locked"
+
+[tasks."wasm:test-int"]
+description = "Run the wasm-bindgen tests in headless Chrome, then the Vitest browser tests on the built package"
+run = """
+set -eu
+# wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
+# CHROMEDRIVER picks one that matches the installed Chrome). The tests themselves
+# run in Node by default: WASM_BINDGEN_USE_BROWSER moves them into the browser.
+if [ -n "${CHROMEDRIVER:-}" ]; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" --mode no-install -- --locked)
+elif command -v chromedriver >/dev/null 2>&1; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --mode no-install -- --locked)
+else
+  echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
+fi
+mise run --quiet wasm:pkg
+pnpm --dir crates/wasm exec playwright install chromium
+pnpm --dir crates/wasm exec vitest run
+"""
+
+[tasks."wasm:pkg"]
+description = "Build the npm package's files into crates/wasm/pkg/ (wasm-pack, then wasm-opt -Oz) and check the size budget"
+hide = true
+dir = "crates/wasm"
+run = """
+set -eu
+# --no-pack: crates/wasm/package.json is the package's manifest, not a generated one.
+wasm-pack --quiet build --release --target web --out-dir pkg --out-name index --no-pack --mode no-install -- --locked
+# The features rustc turns on for wasm32 by default, all in Baseline browsers.
+wasm-opt -Oz --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue pkg/index_bg.wasm -o pkg/index_bg.wasm
+size=$(wc -c <pkg/index_bg.wasm | tr -d ' ')
+budget=${WASM_SIZE_BUDGET:-131072}
+echo "-- wasm: pkg/index_bg.wasm is $size bytes (budget $budget)"
+if [ "$size" -gt "$budget" ]; then
+  echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in mise.toml only on purpose" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:build"]
+description = "Build the npm package into dist/ (npm pack) within the size budget"
+run = """
+set -eu
+mise run --quiet wasm:pkg
+# npm pack takes license files only from the package folder (ignored by git).
+cp LICENSE NOTICE crates/wasm/
+mkdir -p dist
+pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
+"""

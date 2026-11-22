@@ -4,8 +4,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Weekly: each swap tool through its verb, the full link check without
-# the cache (docs block), and settings drift. The mise bump and copier update PRs live in
-# maintenance.yml, so they run even when this workflow fails.
+# the cache (docs block), the fuzz targets (rust block), and settings drift.
+# The mise bump and copier update PRs live in maintenance.yml, so they run
+# even when this workflow fails.
 name: weekly
 
 on:
@@ -72,6 +73,31 @@ jobs:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- endif %}
 
+{%- if 'rust' in enabled_blocks %}
+
+  fuzz:
+    name: rust / fuzz
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="github:rust-fuzz/cargo-fuzz") }}
+{{ ci.rust_setup(cache=false) }}
+      # Five minutes per target; a crash fails the job and uploads its input.
+      - run: mise run rust:fuzz
+        env:
+          FUZZ_SECONDS: "300"
+      - name: Upload the crashing inputs
+        if: failure()
+        uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: fuzz-artifacts
+          path: crates/core/fuzz/artifacts/
+          if-no-files-found: ignore
+{%- endif %}
+
   settings-drift:
     name: settings / drift
     # Needs the bots app (SECRETS.md); until it exists the job is skipped.
@@ -90,4 +116,4 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + ["settings-drift"]) }}
+{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + (["fuzz"] if 'rust' in enabled_blocks else []) + ["settings-drift"]) }}

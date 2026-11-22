@@ -20,13 +20,20 @@ blocks:
 - rust
 - cli
 - python-ext
+- wasm
+- web
 crates_dry_run: true
-description: Polyglot template with a Python root package, Rust crates and a Zensical
-    docs site
+description: Polyglot template with a Python root package, Rust crates, a WebAssembly
+    package, a web app and a Zensical docs site
 fuzzing: false
 github_discussions: false
 license_holder: Mark Kurtz
 maintainer: markurtz
+node_lts:
+- '26'
+- '24'
+npm_dry_run: true
+npm_scope: '@markurtz'
 owner: markurtz
 package_name: template_polyglot
 pages: true
@@ -49,8 +56,10 @@ python_versions:
 registries:
 - pypi
 - crates
+- npm
 - ghcr
 repo_name: template-polyglot
 size: polyglot
 slug: template-polyglot
+web_framework: next
 year: 2026

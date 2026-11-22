@@ -1,0 +1,34 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+
+// The built npm package in a real browser: it loads its .wasm file and its
+// exports return what the TypeScript types say.
+import { describe, expect, test } from "vitest";
+
+import init, * as wasm from "../pkg/index.js";
+
+describe("package", () => {
+  test("loads its WebAssembly module and reports its version", async () => {
+    await init();
+    expect(wasm.version()).toMatch(/^\d+\.\d+\.\d+/);
+  });
+  // >>> template:demo
+
+  test("analyze counts a text like the Python package", async () => {
+    await init();
+    const stats = wasm.analyze("The cat and the hat.\nThe end.", 2);
+    expect(stats).toEqual({
+      words: 7,
+      chars: 29,
+      lines: 2,
+      topWords: [
+        ["the", 3],
+        ["and", 1],
+      ],
+    });
+  });
+  // <<< template:demo
+});

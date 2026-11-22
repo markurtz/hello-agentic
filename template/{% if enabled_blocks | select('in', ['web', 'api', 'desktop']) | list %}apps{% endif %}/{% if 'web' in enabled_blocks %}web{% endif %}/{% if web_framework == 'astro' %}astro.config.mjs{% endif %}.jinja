@@ -1,0 +1,17 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+
+// A static site in dist/. WEB_BASE_PATH is the folder it is served from
+// (web:deploy sets /{{ repo_name }}/app for GitHub Pages).
+import react from "@astrojs/react";
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  base: process.env.WEB_BASE_PATH ?? "/",
+  output: "static",
+  trailingSlash: "always",
+  integrations: [react()],
+});

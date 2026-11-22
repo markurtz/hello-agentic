@@ -105,6 +105,6 @@ full_output = "llms-full.txt"
 [project.plugins.llmstxt.sections]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Reference = ["reference/*.md"{% if 'python' in enabled_blocks %}, "reference/python/*.md"{% endif %}]
+Reference = ["reference/*.md"{% if 'python' in enabled_blocks %}, "reference/python/*.md"{% endif %}{% if 'web' in enabled_blocks %}, "reference/web/*.md"{% endif %}]
 Community = ["community/*.md"]
 {%- endif %}

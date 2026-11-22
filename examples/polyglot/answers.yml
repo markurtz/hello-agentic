@@ -4,17 +4,19 @@
 # Answers for the polyglot showcase, published as markurtz/template-polyglot (A0.2).
 # Render: mise run render polyglot
 project_name: template-polyglot
-description: Polyglot template with a Python root package, Rust crates and a Zensical docs site
+description: Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site
 owner: markurtz
 author_name: Mark Kurtz
 year: 2026
 license_holder: Mark Kurtz
 size: polyglot
 primary: python
-blocks: [docs, python, oci, rust, cli, python-ext]
+blocks: [docs, python, oci, rust, cli, python-ext, wasm, web]
+web_framework: next
 pages: true
 github_discussions: false
-# Showcases publish to TestPyPI and dry-run crates.io, so the real names stay free (A2.8).
-registries: [pypi, crates, ghcr]
+# Showcases publish to TestPyPI and dry-run crates.io and npm, so the real names stay free (A2.8).
+registries: [pypi, crates, npm, ghcr]
 pypi_repository: testpypi
 crates_dry_run: true
+npm_dry_run: true

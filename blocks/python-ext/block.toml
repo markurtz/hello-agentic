@@ -7,6 +7,8 @@ kind = "crate"
 folder = "crates/python-ext"
 # The binding wraps the core crate, and its wheel joins the root uv workspace.
 requires = ["rust", "python"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["rust"]
 # cargo and uv both read the root lockfiles (Cargo.lock, uv.lock).
 ecosystems = []
 verbs = ["lint", "test-unit", "build"]

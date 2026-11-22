@@ -22,7 +22,7 @@ Each folder here is one complete set of copier answers plus a README that explai
 | **[`general/`](general/)** | general | core, docs | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | The general showcase: community and policy files, the full `.github/`, mise verbs and a Zensical docs site, with no language code. |
 | **[`minimal/`](minimal/)** | general | core | Not published | The smallest legal render. Guards the core block against accidentally depending on another block. |
 | **[`python/`](python/)** | python | core, docs, python, oci | [template-python](https://github.com/markurtz/template-python) | The python showcase: a root package built with hatchling and gitversioned, uv dependency groups, ruff, ty, pytest tiers, Sybil and coverage, plus the docs site. |
-| **[`polyglot/`](polyglot/)** | polyglot | core, docs, python, oci, rust, cli, python-ext | [template-polyglot](https://github.com/markurtz/template-polyglot) | The polyglot showcase: the python showcase plus a Cargo workspace with the demo's Rust core, its CLI and its Python binding. Later blocks join it as they land. |
+| **[`polyglot/`](polyglot/)** | polyglot | core, docs, python, oci, rust, cli, python-ext, wasm, web | [template-polyglot](https://github.com/markurtz/template-polyglot) | The polyglot showcase: the python showcase plus a Cargo workspace with the demo's Rust core, its CLI, its Python binding, its WebAssembly package and a Next.js web app. Later blocks join it as they land. |
 
 ## Rendering an Example
 

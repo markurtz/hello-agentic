@@ -14,12 +14,16 @@ _.file = ".env"
 
 # PYTHON_TYPES = "mypy"      # python: mypy instead of ty
 
+# NODE_FORMAT = "prettier"   # node: Prettier instead of oxfmt (add prettier to the root devDependencies)
+
+# WASM_SIZE_BUDGET = "131072"  # wasm: the largest .wasm file wasm:build accepts, in bytes
+
 
 # ------------------------------------------------------------------ root verbs
 
 [tasks."setup"]
 description = "Install tools, dependencies and git hooks. Never prompts"
-depends = ["core:setup", "rust:setup", "python:setup"]
+depends = ["core:setup", "rust:setup", "python:setup", "node:setup"]
 
 [tasks."format"]
 description = "Rewrite files (--check only reports)"
@@ -35,15 +39,16 @@ mise run --quiet core:format ${usage_check:+--check} "$@"
 mise run --quiet rust:format ${usage_check:+--check} "$@"
 mise run --quiet oci:format ${usage_check:+--check} "$@"
 mise run --quiet python:format ${usage_check:+--check} "$@"
+mise run --quiet node:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
 description = "Static checks that do not need types"
-depends = ["core:lint", "rust:lint", "oci:lint", "python:lint", "python-ext:lint"]
+depends = ["core:lint", "rust:lint", "oci:lint", "python:lint", "python-ext:lint", "node:lint", "wasm:lint"]
 
 [tasks."types"]
 description = "Type checking"
-depends = ["python:types"]
+depends = ["python:types", "web:types"]
 
 [tasks."security"]
 description = "Secret, dependency, config and license scans"
@@ -51,15 +56,15 @@ depends = ["core:security", "rust:security", "oci:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
-depends = ["rust:test-unit", "python:test-unit", "python-ext:test-unit"]
+depends = ["rust:test-unit", "python:test-unit", "python-ext:test-unit", "wasm:test-unit", "web:test-unit"]
 
 [tasks."test-int"]
 description = "Integration tests"
-depends = ["core:test-int", "rust:test-int", "docs:test-int", "python:test-int"]
+depends = ["core:test-int", "rust:test-int", "docs:test-int", "python:test-int", "wasm:test-int"]
 
 [tasks."test-e2e"]
 description = "End-to-end tests against built artifacts"
-depends = ["cli:test-e2e", "oci:test-e2e", "python:test-e2e"]
+depends = ["cli:test-e2e", "oci:test-e2e", "python:test-e2e", "web:test-e2e"]
 
 [tasks."test-docs"]
 description = "Code samples in the docs"
@@ -71,11 +76,11 @@ depends = ["rust:cov", "python:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["rust:build", "cli:build", "docs:build", "oci:build", "python:build", "python-ext:build"]
+depends = ["rust:build", "cli:build", "docs:build", "oci:build", "python:build", "python-ext:build", "wasm:build", "web:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
-depends = ["python:docs"]
+depends = ["python:docs", "web:docs"]
 
 [tasks."compat"]
 description = "API and minimum-version compatibility"
@@ -176,6 +181,27 @@ set -e
 mkdir -p coverage
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
+"""
+
+[tasks."rust:fuzz"]
+description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
+dir = "crates/core"
+run = """
+set -e
+if [ ! -d fuzz/fuzz_targets ]; then
+  echo "rust:fuzz: skipped, crates/core/fuzz has no targets"
+  exit 0
+fi
+if ! command -v cargo-fuzz >/dev/null 2>&1; then
+  echo "rust:fuzz: cargo-fuzz is not installed (mise installs it on Linux; elsewhere: cargo install cargo-fuzz)" >&2
+  exit 1
+fi
+rustup toolchain install nightly --profile minimal --no-self-update
+# The cargo-fuzz release binary is built for musl and defaults to that target.
+host=$(rustc +nightly -vV | sed -n 's/^host: //p')
+for target in $(cargo +nightly fuzz list); do
+  cargo +nightly fuzz run --target "$host" "$target" -- -max_total_time="${FUZZ_SECONDS:-60}"
+done
 """
 
 [tasks."rust:security"]
@@ -525,4 +551,172 @@ check-wheel-contents dist/template_polyglot_core-*.whl
 abi3audit --strict --summary dist/template_polyglot_core-*.whl
 uv run --quiet --isolated --no-project --with dist/template_polyglot_core-*.whl \\
   python -c "import template_polyglot_core as core; print(core.analyze('a b a', 1))"
+"""
+
+# ------------------------------------------------------------------ node
+# One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
+# node:format and node:lint (.mise/tasks/node/) cover all their files.
+[tasks."node:setup"]
+description = "Install the workspace's npm packages from pnpm-lock.yaml"
+run = """
+set -e
+# A fresh render has no lockfile yet: the first install writes it.
+if [ -f pnpm-lock.yaml ]; then
+  pnpm install --frozen-lockfile --silent
+else
+  pnpm install --silent
+fi
+"""
+
+# ------------------------------------------------------------------ wasm
+# The binding builds natively with the rest of the workspace (rust:*); these tasks
+# cover the wasm32 build, its tests in Node and a browser, and the npm package.
+[tasks."wasm:lint"]
+description = "Lint the binding for wasm32 with clippy, and check the wasm-bindgen CLI matches the crate"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole crate" var=#true'
+run = """
+set -eu
+cargo clippy -p template-polyglot-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
+crate=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+cli=$(wasm-bindgen --version | awk '{ print $2 }')
+if [ "$crate" != "$cli" ]; then
+  echo "wasm:lint: Cargo.lock has wasm-bindgen $crate but the CLI is $cli; bump both together" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:test-unit"]
+description = "Run the binding's wasm-bindgen tests on wasm32 in Node"
+dir = "crates/wasm"
+run = "wasm-pack test --node --mode no-install -- --locked"
+
+[tasks."wasm:test-int"]
+description = "Run the wasm-bindgen tests in headless Chrome, then the Vitest browser tests on the built package"
+run = """
+set -eu
+# wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
+# CHROMEDRIVER picks one that matches the installed Chrome). The tests themselves
+# run in Node by default: WASM_BINDGEN_USE_BROWSER moves them into the browser.
+if [ -n "${CHROMEDRIVER:-}" ]; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" --mode no-install -- --locked)
+elif command -v chromedriver >/dev/null 2>&1; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --mode no-install -- --locked)
+else
+  echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
+fi
+mise run --quiet wasm:pkg
+pnpm --dir crates/wasm exec playwright install chromium
+pnpm --dir crates/wasm exec vitest run
+"""
+
+[tasks."wasm:pkg"]
+description = "Build the npm package's files into crates/wasm/pkg/ (wasm-pack, then wasm-opt -Oz) and check the size budget"
+hide = true
+dir = "crates/wasm"
+run = """
+set -eu
+# --no-pack: crates/wasm/package.json is the package's manifest, not a generated one.
+wasm-pack --quiet build --release --target web --out-dir pkg --out-name index --no-pack --mode no-install -- --locked
+# The features rustc turns on for wasm32 by default, all in Baseline browsers.
+wasm-opt -Oz --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue pkg/index_bg.wasm -o pkg/index_bg.wasm
+size=$(wc -c <pkg/index_bg.wasm | tr -d ' ')
+budget=${WASM_SIZE_BUDGET:-131072}
+echo "-- wasm: pkg/index_bg.wasm is $size bytes (budget $budget)"
+if [ "$size" -gt "$budget" ]; then
+  echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in mise.toml only on purpose" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:build"]
+description = "Build the npm package into dist/ (npm pack) within the size budget"
+run = """
+set -eu
+mise run --quiet wasm:pkg
+# npm pack takes license files only from the package folder (ignored by git).
+cp LICENSE NOTICE crates/wasm/
+mkdir -p dist
+pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
+"""
+
+# ------------------------------------------------------------------ web
+# The Next.js app in apps/web/, a static site. node:format and node:lint
+# cover its files; these tasks run in apps/web/ with the workspace's packages.
+[tasks."web:serve"]
+description = "Run the app's dev server with live reload"
+dir = "apps/web"
+run = "pnpm exec next dev"
+
+[tasks."web:types"]
+description = "Type-check the app (tsc, strict, after next typegen)"
+dir = "apps/web"
+run = """
+set -e
+pnpm exec next typegen
+pnpm exec tsc --noEmit
+"""
+
+[tasks."web:test-unit"]
+description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests)"
+dir = "apps/web"
+run = "pnpm exec vitest run"
+
+[tasks."web:build"]
+description = "Build the static site into apps/web/out/ and check its size budget (size-limit)"
+dir = "apps/web"
+run = """
+set -e
+# WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
+pnpm exec next build
+pnpm exec size-limit
+"""
+
+[tasks."web:test-e2e"]
+description = "Browser tests on the built site with Playwright, including axe accessibility scans"
+dir = "apps/web"
+run = """
+set -e
+if [ ! -f out/index.html ]; then mise run --quiet web:build; fi
+pnpm exec playwright install chromium
+pnpm exec playwright test
+"""
+
+
+[tasks."web:docs"]
+description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+dir = "apps/web"
+run = "pnpm exec typedoc --logLevel Warn"
+
+[tasks."web:deploy"]
+description = "Build the site for GitHub Pages and copy it to app/ on the gh-pages branch (--push publishes it)"
+usage = 'flag "--push" help="Push gh-pages to origin; without it the commit stays local"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+WEB_BASE_PATH=/template-polyglot/app mise run --quiet web:build
+pages_open
+rm -rf "$PAGES_DIR/app"
+cp -R apps/web/out "$PAGES_DIR/app"
+pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
+"""
+
+[tasks."web:preview"]
+description = "Publish a PR's built app at /pr-<number>/app/ on gh-pages (--push publishes it)"
+usage = '''
+arg "<number>" help="Pull request number"
+flag "--app <dir>" required=#true help="The app built for the preview (base path /<repo>/pr-<number>/app)"
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+'''
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+case "$usage_number" in '' | *[!0-9]*) echo "web:preview: not a PR number: $usage_number" >&2; exit 2 ;; esac
+app=$(cd "$usage_app" && pwd)
+pages_open
+rm -rf "$PAGES_DIR/pr-$usage_number/app"
+mkdir -p "$PAGES_DIR/pr-$usage_number"
+cp -R "$app" "$PAGES_DIR/pr-$usage_number/app"
+pages_close "web: preview for #$usage_number" "${usage_push:-false}"
 """
