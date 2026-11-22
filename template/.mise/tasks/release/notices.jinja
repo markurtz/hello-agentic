@@ -10,7 +10,7 @@ set -euo pipefail
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
 {
-	echo "Third-party licenses for {{ project_name }}"
+	printf '%s\n' {{ ("Third-party licenses for " ~ project_name) | shell_quote }}
 	echo
 	echo "The licenses of the dependencies the released packages install at run time."
 } >"$out"

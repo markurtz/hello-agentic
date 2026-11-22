@@ -8,7 +8,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
     name: oci / build
-    if: {{ ci.when("oci") }}
+    # The image installs the python block's wheel, so a Python change rebuilds it.
+    if: {{ ci.when("oci", "python") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30

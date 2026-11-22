@@ -18,8 +18,8 @@ ignore = []
 [[core.secrets]]
 name = "BOTS_APP_CLIENT_ID"
 kind = "variable"
-environment = "bots"
-used_by = "release-pr, release-manual, the weekly mise bump and copier update jobs, ci-failure and settings-drift issues"
+environment = ""
+used_by = "release-pr, release-manual, the weekly mise bump and copier update jobs, and settings-drift issues"
 how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets and pages read; install it on this repo and copy its Client ID"
 optional = false
 
@@ -27,6 +27,6 @@ optional = false
 name = "BOTS_APP_PRIVATE_KEY"
 kind = "secret"
 environment = "bots"
-used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token"
+used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it stays in the bots environment)"
 how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
 optional = false

@@ -24,7 +24,7 @@ Security fixes land on `main` and ship in the next release. Only the latest rele
 If you discover a security vulnerability, please bring it to our attention right away using one of the following methods:
 
 1. **GitHub Security Advisories (Preferred):** Use the "Report a vulnerability" button on the **[Security tab](https://github.com/markurtz/template-python/security/advisories/new)** of this repository. This keeps the report private until a fix is released.
-1. **Private channel:** If you cannot use advisories, open an issue that asks a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md) for a private channel. Do not include any detail of the vulnerability in it.
+1. **Private channel:** If you cannot use advisories, contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md) through a contact on their GitHub profile and ask for a private channel. Do not open an issue.
 
 ### What to Include in Your Report
 

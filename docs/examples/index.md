@@ -56,6 +56,7 @@ Each example is a set of copier answers in [`examples/`](https://github.com/mark
 | Example | Size | Blocks | Published as |
 | :-- | :-- | :-- | :-- |
 | [`general`](https://github.com/markurtz/template/tree/main/examples/general) | general | core, docs | [template-apache2.0](https://github.com/markurtz/template-apache2.0) |
+| [`python`](https://github.com/markurtz/template/tree/main/examples/python) | python | core, docs, python, oci | [template-python](https://github.com/markurtz/template-python) |
 | [`minimal`](https://github.com/markurtz/template/tree/main/examples/minimal) | general | core | Not published |
 
 ```bash

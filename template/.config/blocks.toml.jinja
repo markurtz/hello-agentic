@@ -16,7 +16,7 @@ requires = {{ m.requires | toml_value }}
 ecosystems = {{ m.ecosystems | toml_value }}
 verbs = {{ m.verbs | toml_value }}
 paths = {{ m.paths | toml_value }}
-owners = {{ m.owners | replace('{owner}', owner) | toml_value }}
+owners = {{ m.owners | replace('{owner}', maintainer | default(owner)) | toml_value }}
 ignore = {{ m.ignore | toml_value }}
 {%- for secret in m.secrets %}
 

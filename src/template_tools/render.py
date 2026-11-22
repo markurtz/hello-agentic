@@ -85,6 +85,7 @@ def render_example(
     source: str | Path = ROOT_DIR,
     skip_tasks: bool = False,
     overrides: dict[str, Any] | None = None,
+    exact: bool = False,
 ) -> Path:
     """
     Render one example with copier and return the folder it was written to.
@@ -100,10 +101,17 @@ def render_example(
         ``mise run gen``), for checks that only inspect files.
     :param overrides: Answers to change on top of the example's, for test
         variants that cover other branches of the templates.
+    :param exact: Use ``overrides`` as the complete answers instead of merging
+        them over the example's, so an answer they leave out takes its default
+        (matrix cases drop answers such as ``pages`` on purpose).
     :returns: The folder holding the render.
     :raises FileNotFoundError: If the example does not exist.
     """
-    answers = {**example_answers(name), **(overrides or {})}
+    answers = (
+        dict(overrides or {})
+        if exact
+        else {**example_answers(name), **(overrides or {})}
+    )
     output = Path(destination) if destination else RENDERS_DIR / name
     if output.exists():
         shutil.rmtree(output)

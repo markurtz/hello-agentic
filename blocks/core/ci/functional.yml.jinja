@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   core-test-int:
     name: core / test-int
-    if: {{ ci.when("core") }}
+    if: {{ ci.when("core", "docs") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20

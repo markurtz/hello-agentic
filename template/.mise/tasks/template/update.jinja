@@ -12,7 +12,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # local changes first.
 set -euo pipefail
 
-# shellcheck disable=SC2086 # usage_args is a space-separated list
-copier update --trust --defaults --conflict inline ${usage_args:-}
+extra=()
+# mise passes the args shell-quoted in one string; eval splits them back.
+eval "extra=(${usage_args:-})"
+copier update --trust --defaults --conflict inline ${extra[@]+"${extra[@]}"}
 mise run gen || echo "template:update: mise run gen failed; resolve the conflicts, then run it again" >&2
 {% endraw %}

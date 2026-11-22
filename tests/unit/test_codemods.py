@@ -91,3 +91,51 @@ class TestConvertLoguru:
         )
         assert "'a {} {}'" in result.text
         assert any("placeholders" in item for item in result.manual)
+
+
+class TestConvertLoguruEdgeCases:
+    """Shapes the first codemod got wrong: each result parses and runs."""
+
+    @pytest.mark.regression
+    def test_multi_line_import(self) -> None:
+        """A parenthesized import is removed whole, leaving valid Python."""
+        result = convert_loguru(
+            "from loguru import (\n    logger,\n)\n\nlogger.info('x')\n"
+        )
+        ast.parse(result.text)
+        assert "logger,\n" not in result.text
+        assert result.text.startswith("import logging\n")
+
+    @pytest.mark.regression
+    def test_aliased_logging_import(self) -> None:
+        """`import logging as std` does not provide `logging`, so it is added."""
+        result = convert_loguru("import logging as std\nfrom loguru import logger\n")
+        assert "\nimport logging\n" in "\n" + result.text
+
+    @pytest.mark.regression
+    def test_logger_defined_before_module_level_use(self) -> None:
+        """A late import still defines logger before the module-level calls after it."""
+        source = (
+            '"""Doc."""\n\nfrom loguru import logger\n\nlogger.info("a")\n\nimport os\n'
+        )
+        result = convert_loguru(source)
+        text = result.text
+        assert text.index("getLogger") < text.index('logger.info("a")')
+        namespace: dict[str, object] = {"__name__": "mod"}
+        exec(compile(text, "mod", "exec"), namespace)  # noqa: S102
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        ("source", "needle"),
+        [
+            ('logger.info("done", user=1)\n', "loguru extras"),
+            ('logger.log("INFO", "x")\n', "level number"),
+            ('logger.info("{} {}", *parts)\n', "*args"),
+            ('logger.info("dict {{{}}}", 1)\n', "placeholders"),
+        ],
+    )
+    def test_reports_unsafe_calls(self, source: str, needle: str) -> None:
+        """Calls stdlib would reject or misformat are reported and left alone."""
+        result = convert_loguru("from loguru import logger\n" + source)
+        assert source in result.text
+        assert any(needle in item for item in result.manual)

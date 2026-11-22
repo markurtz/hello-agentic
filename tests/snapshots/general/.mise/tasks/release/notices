@@ -8,7 +8,7 @@ set -euo pipefail
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
 {
-	echo "Third-party licenses for template-apache2.0"
+	printf '%s\n' 'Third-party licenses for template-apache2.0'
 	echo
 	echo "The licenses of the dependencies the released packages install at run time."
 } >"$out"

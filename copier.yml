@@ -99,6 +99,12 @@ owner:
   help: GitHub owner (user or organization)
   default: markurtz
 
+maintainer:
+  type: str
+  help: GitHub user, or org/team for an organization, that owns reviews (CODEOWNERS) and approves releases
+  default: "{{ owner }}"
+  validator: "{{ handle_error(maintainer) }}"
+
 author_name:
   type: str
   help: Author name for metadata and CITATION.cff

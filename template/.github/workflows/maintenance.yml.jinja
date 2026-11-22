@@ -177,7 +177,7 @@ jobs:
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
-{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write', 'issues': 'write'}) }}
       - name: Bump the tool pins and open or update the PR
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}

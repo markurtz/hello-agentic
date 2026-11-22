@@ -16,6 +16,7 @@ blocks: []
 description: Smallest render of the standard, core block only
 github_discussions: false
 license_holder: Mark Kurtz
+maintainer: markurtz
 owner: markurtz
 project_name: minimal-example
 providers:

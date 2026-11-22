@@ -27,6 +27,9 @@ exclude = [
   # Badges for services that know the repo only after it is published.
   "^https://api\\.reuse\\.software/",
   "^https://img\\.shields\\.io/github/",
+  # The package page and its badge 404 until the first release reaches PyPI.
+  "^https://(test\\.)?pypi\\.org/project/template-python([/#?]|$)",
+  "^https://img\\.shields\\.io/pypi/",
   # Reference pages python:docs generates at docs:build time (gitignored).
   "/docs/reference/(cli\\.md|python/)",
 ]

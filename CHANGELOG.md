@@ -9,6 +9,40 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- `maintainer` question: the GitHub user, or `org/team` for an organization, that owns `CODEOWNERS`, approves releases and is named in MAINTAINERS and GOVERNANCE. It defaults to `owner`; `repo:apply --check` now reads team reviewers back by slug.
+- `pr-title.yml`: the title check runs on its own on `edited`, so fixing a title never restarts the pipeline. `pr / title` joins `ci-ok` as a required check.
+- `oci-quality` CI job (hadolint, dclint, `docker compose config`), which runs on fork PRs too.
+- `docs:deploy --default <alias>`: the site root redirects to a version. The first deploy sets it, and releases move it to `latest`.
+- Hidden `agents:hook` task that runs an agent hook at the repo root from any folder, for Antigravity.
+- `template:adopt --vcs-ref` and `--source` on the mise task. Adopted repos record `gh:markurtz/template` and the latest release tag.
+- `shell_quote` Jinja filter.
+
+### Changed
+
+- `BOTS_APP_CLIENT_ID` is a repository variable, not a `bots` environment one, because a job-level `if:` cannot see environment variables. The scheduled bot jobs were always skipped before.
+- `pr.yml`, `main.yml` and `nightly.yml` pass secrets to `ci.yml` when the oci block is on, so the DHI login reaches `oci-build`.
+- `core-quality` and `core-derived` run on every PR, and `core-test-int` also runs on docs changes. `oci-build` also runs on Python changes, and `python-test-docs` on core changes.
+- `ci:full` and `ci:full-os` labels are read live from the API, so a re-run after labelling works.
+- PR previews check the PR author from the API, not the run's actor, so re-running a bot's PR run never publishes its site.
+- `check:fast` runs its checks as sub-invocations, because mise does not pass a task's env to its `depends`. `CHANGED_ONLY=1` now applies.
+- Antigravity hooks: `SessionStart` and `Stop` take flat handler lists, every command runs through `agents:hook` at the repo root, `format-edited` answers `{}`, and the stop hook answers `{"decision": "stop"}`. The stop hook runs at the repo root, keeps its retry count in the main `.git` folder (so it works in worktrees), lets the agent stop outside git, and skips the checks when Cursor or Antigravity report a cancelled or failed run.
+- Variadic task arguments (`[files]...`, `[args]...`, `--label`, `--add`, `--remove`, aliases) are split the way mise quotes them, so names with spaces and pytest `-k "a and b"` work.
+- `python:test-e2e` stops when `PYTHON_WHEEL` is missing or fails to install, instead of testing the editable copy.
+- `docs:prune` accepts only numbers for `--pr`, `--days` and `--open`.
+- Compose's local override runs the image `oci:build` made (`pull_policy: never`) instead of building without a wheel. The Dockerfile needs exactly one wheel and uses the uv minor version the pins use (0.13).
+- lychee skips the PyPI project page and badges, which 404 until the first release.
+- TOML values are written as UTF-8, with no surrogate-pair escapes, and REUSE.toml and the other TOML files quote the project name safely.
+- Protected paths add `.github/actions/**`, the scanner configs, `mise.toml`, `.mise/tasks/core/security` and `LICENSES/**`. Claude's settings deny `git diff`/`git log --output` and reading `.env`.
+- The workflow token can no longer approve pull requests. CodeQL also scans Python when the python block is on, and Scorecard publishes only for public repos.
+- The bots token gets `issues: write` for the mise bump and `contents: read` for the settings drift check.
+- A `release.yml` dispatch on a branch no longer closes an open release failure issue.
+- SECURITY.md and CODE_OF_CONDUCT.md never point reporters at a public issue.
+- `template:adopt` keeps `scripts/` for review instead of deleting it. When the block that replaces a legacy file is off, that file is also kept for review. It detects `docker-compose.yaml` and `compose.yml`.
+- The loguru codemod removes multi-line imports whole and adds `import logging` past an aliased one. It defines `logger` after the leading imports. It reports loguru extras passed as keywords, string levels in `logger.log`, `*args` and escaped braces.
+- Matrix cases render with exactly their answers, so the answers they leave out take their defaults.
+
 ## [0.2.0] - 2026-11-22
 
 ### Added

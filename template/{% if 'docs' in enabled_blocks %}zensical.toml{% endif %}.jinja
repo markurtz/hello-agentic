@@ -10,18 +10,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Options: https://zensical.org/docs/setup/basics/
 
 [project]
-site_name = {{ project_name | tojson }}
+site_name = {{ project_name | toml_value }}
 {%- if pages %}
-site_url = {{ (links.docs ~ "/") | tojson }}
+site_url = {{ (links.docs ~ "/") | toml_value }}
 {%- endif %}
-site_description = {{ description | tojson }}
-site_author = {{ author_name | tojson }}
-repo_url = {{ links.repo | tojson }}
-repo_name = {{ (owner ~ "/" ~ repo_name) | tojson }}
+site_description = {{ description | toml_value }}
+site_author = {{ author_name | toml_value }}
+repo_url = {{ links.repo | toml_value }}
+repo_name = {{ (owner ~ "/" ~ repo_name) | toml_value }}
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
-copyright = {{ ("Copyright contributors to the " ~ project_name ~ " project. Apache-2.0.") | tojson }}
+copyright = {{ ("Copyright contributors to the " ~ project_name ~ " project. Apache-2.0.") | toml_value }}
 # Macro sources and helpers are not pages.
 exclude_docs = """
 .gen/
@@ -36,7 +36,7 @@ default = "latest"
 {%- endif %}
 
 [project.extra]
-social = [{ icon = "fontawesome/brands/github", link = {{ links.repo | tojson }} }]
+social = [{ icon = "fontawesome/brands/github", link = {{ links.repo | toml_value }} }]
 
 
 # ==============================================================================
@@ -99,7 +99,7 @@ filters = ["!^_"]
 
 # llms.txt needs site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = {{ description | tojson }}
+markdown_description = {{ description | toml_value }}
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]

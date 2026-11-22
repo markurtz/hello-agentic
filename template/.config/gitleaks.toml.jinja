@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # gitleaks: secret scanner (mise run security, and a prek hook on staged changes).
 # Extends the default rules. Add an allowlist entry only with a comment saying why.
 # Docs: https://github.com/gitleaks/gitleaks#configuration
-title = {{ (project_name ~ " gitleaks config") | tojson }}
+title = {{ (project_name ~ " gitleaks config") | toml_value }}
 
 [extend]
 useDefault = true

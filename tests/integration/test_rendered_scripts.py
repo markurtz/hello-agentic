@@ -23,6 +23,7 @@ import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -355,6 +356,21 @@ class TestFormatHook:
         assert found == ["README.md"]
 
     @pytest.mark.regression
+    def test_antigravity_reply(
+        self,
+        scripts: dict[str, ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+        tmp_path: Path,
+    ) -> None:
+        """With --antigravity the hook answers {} and ignores the flag as a path."""
+        hook = scripts["hook"]
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(hook.sys, "stdin", io.StringIO("{}"))
+        assert hook.main(["--antigravity"]) == 0
+        assert json.loads(capsys.readouterr().out) == {}
+
+    @pytest.mark.regression
     def test_root_from_the_event(
         self,
         scripts: dict[str, ModuleType],
@@ -388,14 +404,24 @@ class TestStopHook:
         monkeypatch: pytest.MonkeyPatch,
         tmp_path: Path,
     ) -> ModuleType:
-        """The hook with check:fast failing and its counter in a scratch git folder."""
+        """The hook in a scratch repo's subfolder, with check:fast failing."""
         stop = scripts["stop"]
-        (tmp_path / ".git").mkdir()
-        monkeypatch.chdir(tmp_path)
-        monkeypatch.setattr(stop, "COUNTER", tmp_path / ".git/count")
+        subprocess.run(["git", "init", "--quiet", str(tmp_path)], check=True)
+        (tmp_path / ".agents").mkdir()
+        monkeypatch.chdir(tmp_path / ".agents")
         result = subprocess.CompletedProcess([], 1, stdout="lint failed\n", stderr="")
-        monkeypatch.setattr(stop.subprocess, "run", lambda *_, **__: result)
+        real_run = subprocess.run
+        calls: list[dict[str, Any]] = []
+
+        def fake_run(cmd: list[str], **kwargs: Any) -> Any:
+            if cmd[0] == "git":
+                return real_run(cmd, **kwargs)
+            calls.append({"cmd": cmd, **kwargs})
+            return result
+
+        monkeypatch.setattr(stop.subprocess, "run", fake_run)
         monkeypatch.setattr(stop.sys, "stdin", io.StringIO("{}"))
+        setattr(stop, "calls", calls)  # noqa: B010 (the tests read it back)
         return stop
 
     @pytest.mark.smoke
@@ -433,8 +459,55 @@ class TestStopHook:
             assert failing.main(["--antigravity"]) == 0
             assert json.loads(capsys.readouterr().out)["decision"] == "continue"
         assert failing.main(["--antigravity"]) == 0
-        assert capsys.readouterr().out == ""
-        assert not failing.COUNTER.exists()
+        assert json.loads(capsys.readouterr().out)["decision"] == "stop"
+        assert not list(Path.cwd().parent.glob(".git/" + failing.COUNTER))
+
+    @pytest.mark.regression
+    def test_checks_run_at_the_root(self, failing: ModuleType) -> None:
+        """A hook started in .agents/ still runs check:fast at the repo root."""
+        failing.main([])
+        assert Path(failing.calls[0]["cwd"]).resolve() == Path.cwd().parent.resolve()
+
+    @pytest.mark.regression
+    def test_worktree_counter(
+        self,
+        failing: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """In a worktree (.git is a file) the count lives in the main git folder."""
+        repo = Path.cwd().parent
+        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(
+            [*git, "commit", "--quiet", "--allow-empty", "-m", "x"], check=True
+        )
+        tree = repo.parent / f"{repo.name}-tree"
+        subprocess.run([*git, "worktree", "add", "--quiet", str(tree)], check=True)
+        monkeypatch.chdir(tree)
+        for _ in range(failing.MAX_RETRIES):
+            failing.main(["--antigravity"])
+        assert (repo / ".git" / failing.COUNTER).read_text(encoding="utf-8") == str(
+            failing.MAX_RETRIES
+        )
+        capsys.readouterr()
+        failing.main(["--antigravity"])
+        assert json.loads(capsys.readouterr().out)["decision"] == "stop"
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize(
+        "event",
+        [{"status": "aborted"}, {"status": "error"}, {"terminationReason": "error"}],
+    )
+    def test_interrupted_runs_skip(
+        self,
+        failing: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        event: dict[str, str],
+    ) -> None:
+        """A cancelled or failed run stops without running the checks."""
+        monkeypatch.setattr(failing.sys, "stdin", io.StringIO(json.dumps(event)))
+        assert failing.main(["--cursor"]) == 0
+        assert failing.calls == []
 
 
 class TestAntigravityFiles:
@@ -449,8 +522,11 @@ class TestAntigravityFiles:
         assert set(config) == {"setup-on-start", "format-on-edit", "check-before-stop"}
         edit = config["format-on-edit"]["PostToolUse"][0]
         assert "replace_file_content" in edit["matcher"]
-        stop = config["check-before-stop"]["Stop"][0]["hooks"][0]["command"]
-        assert stop.endswith("check-before-stop.py --antigravity")
+        assert edit["hooks"][0]["command"].startswith("mise run --quiet agents:hook ")
+        # SessionStart and Stop take flat handler lists, without matcher groups.
+        stop = config["check-before-stop"]["Stop"][0]
+        assert stop["command"].endswith("agents:hook check-before-stop --antigravity")
+        assert "matcher" not in config["setup-on-start"]["SessionStart"][0]
         assert scripts["agents"].antigravity_hook_config({}) == {}
 
     @pytest.mark.regression

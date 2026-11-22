@@ -55,9 +55,18 @@ check_before_stop = false
 [protected]
 paths = [
   ".github/workflows/**",
+  ".github/actions/**",
   ".github/settings.toml",
   ".config/agents.toml",
   ".config/mise/conf.d/**",
+  # The scanners: an agent must not quiet the checks that review its own change.
+  ".config/gitleaks.toml",
+  ".config/osv-scanner.toml",
+  ".config/trivy.yaml",
+  ".config/zizmor.yml",
+  ".config/pre-commit.yaml",
+  "mise.toml",
+  ".mise/tasks/core/security",
   ".mise/tasks/release/**",
   "SECRETS.md",
   "SECURITY.md",
@@ -66,6 +75,7 @@ paths = [
   "LICENSE",
   "NOTICE",
   "REUSE.toml",
+  "LICENSES/**",
 ]
 
 # MCP servers for every agent. None by default; none that need a secret.

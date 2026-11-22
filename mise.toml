@@ -159,8 +159,12 @@ usage = """
 arg "<repo>" help="Path to the repo to adopt"
 flag "--apply" help="Make the changes on a new template/adopt branch"
 flag "--answers <file>" help="Reviewed answers file to use over the inferred ones"
+flag "--vcs-ref <ref>" help="Template version to adopt (default: the latest release tag)"
+flag "--source <source>" help="copier source to render from (default: this checkout)"
 """
-run = 'uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) ${usage_answers:+--answers "$usage_answers"}'
+run = '''uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) \
+  ${usage_answers:+--answers "$usage_answers"} ${usage_vcs_ref:+--vcs-ref "$usage_vcs_ref"} \
+  ${usage_source:+--source "$usage_source"}'''
 
 [tasks.matrix]
 description = "List the render matrix cases (pairwise or full) and what each changes"

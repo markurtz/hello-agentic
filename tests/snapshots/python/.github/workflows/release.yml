@@ -223,9 +223,8 @@ jobs:
           version="${TAG#v}"
           case "$version" in
             *-*) echo "::notice::$TAG is a pre-release; /latest/ docs stay where they are" ;;
-            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --push ;;
+            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --default latest --push ;;
           esac
-
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
@@ -247,4 +246,4 @@ jobs:
       - uses: ./.github/actions/ci-failure
         with:
           token: ${{ github.token }}
-          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (github.ref_type != 'tag' && 'skipped' || 'success') }}

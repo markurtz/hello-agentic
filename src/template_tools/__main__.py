@@ -126,8 +126,12 @@ def adopt(
         ),
     ] = None,
     vcs_ref: Annotated[
-        str, typer.Option("--vcs-ref", help="Template version to adopt.")
-    ] = "HEAD",
+        str | None,
+        typer.Option(
+            "--vcs-ref",
+            help="Template version to adopt (default: the latest release tag).",
+        ),
+    ] = None,
     source: Annotated[
         str,
         typer.Option("--source", help="copier source, such as gh:markurtz/template."),

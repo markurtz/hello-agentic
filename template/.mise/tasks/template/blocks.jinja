@@ -31,6 +31,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -48,8 +49,9 @@ def main() -> int:
 
     :returns: copier's exit code, or 0 after listing.
     """
-    add = os.environ.get("usage_add", "").split()
-    remove = os.environ.get("usage_remove", "").split()
+    # mise passes repeated flags shell-quoted in one string.
+    add = shlex.split(os.environ.get("usage_add", ""))
+    remove = shlex.split(os.environ.get("usage_remove", ""))
     current = current_blocks(ANSWERS.read_text(encoding="utf-8"))
     if not add and not remove:
         print("core (always on)")

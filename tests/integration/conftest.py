@@ -37,6 +37,24 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "package_name": "wordy",
         },
     ),
+    # An organization's repo with its own identity: a team maintainer, a one-word
+    # author with an email, non-ASCII text, PyPI publishing and a quote in the name.
+    "python-org": (
+        "python",
+        {
+            "project_name": 'Acme "Rocket" Tools',
+            "slug": "acme-rocket",
+            "repo_name": "acme-rocket",
+            "package_name": "acme_rocket",
+            "description": "Launch tools 🚀 for Zürich",
+            "owner": "acme-org",
+            "maintainer": "acme-org/core",
+            "author_name": "Acme",
+            "author_email": "dev@acme.example",
+            "registries": ["pypi"],
+            "pypi_repository": "pypi",
+        },
+    ),
 }
 
 
@@ -54,5 +72,9 @@ def rendered(
     destination = tmp_path_factory.mktemp("render") / request.param
     base, overrides = (VARIANTS | MATRIX).get(request.param, (request.param, {}))
     return render_example(
-        base, destination=destination, skip_tasks=True, overrides=overrides
+        base,
+        destination=destination,
+        skip_tasks=True,
+        overrides=overrides,
+        exact=request.param in MATRIX,
     )

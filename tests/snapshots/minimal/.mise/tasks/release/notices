@@ -8,7 +8,7 @@ set -euo pipefail
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
 {
-	echo "Third-party licenses for minimal-example"
+	printf '%s\n' 'Third-party licenses for minimal-example'
 	echo
 	echo "The licenses of the dependencies the released packages install at run time."
 } >"$out"

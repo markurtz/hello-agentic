@@ -383,12 +383,14 @@ def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[str
     # A trailing " *" also matches the bare command; each part of a compound command must match.
     allow = ["Bash(mise tasks *)", *(f"Bash(mise run {task} *)" for task in tasks)]
     allow += [f"Bash(git {command} *)" for command in ("status", "diff", "log")]
+    # git diff and git log can write files with --output, past the protected-path
+    # denies; local secrets in .env are never read.
+    deny = [f"{tool}({path})" for path in protected for tool in ("Edit", "Write")]
+    deny += [f"Bash(git {command} *--output*)" for command in ("diff", "log")]
+    deny += ["Read(./.env)", "Read(./.env.*.local)"]
     settings: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/claude-code-settings.json",
-        "permissions": {
-            "allow": allow,
-            "deny": [f"{tool}({path})" for path in protected for tool in ("Edit", "Write")],
-        },
+        "permissions": {"allow": allow, "deny": deny},
     }
     events: dict[str, Any] = {}
     if hooks.get("setup_on_start"):
@@ -429,20 +431,23 @@ def antigravity_hook_config(hooks: dict[str, Any]) -> dict[str, Any]:
     :returns: The hooks object; empty when nothing is on.
     """
     config: dict[str, Any] = {}
+    # SessionStart and Stop take a flat list of handlers; only the tool events
+    # group handlers under a matcher. Antigravity does not document the folder a
+    # hook starts in, so each command goes through mise, which runs at the root.
     if hooks.get("setup_on_start"):
-        config["setup-on-start"] = {"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "mise run --quiet setup"}]}]}
+        config["setup-on-start"] = {"SessionStart": [{"type": "command", "command": "mise run --quiet setup"}]}
     if hooks.get("format_on_edit"):
         config["format-on-edit"] = {
             "PostToolUse": [
                 {
                     "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
-                    "hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/format-edited.py"}],
+                    "hooks": [{"type": "command", "command": "mise run --quiet agents:hook format-edited --antigravity"}],
                 }
             ]
         }
     if hooks.get("check_before_stop"):
         config["check-before-stop"] = {
-            "Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/check-before-stop.py --antigravity"}]}]
+            "Stop": [{"type": "command", "command": "mise run --quiet agents:hook check-before-stop --antigravity", "timeout": 600}]
         }
     return config
 

@@ -9,7 +9,8 @@
 #          then the wheel `mise run python:build` checked, never the source tree.
 # runtime: no shell and no package manager, runs as the nonroot user.
 
-FROM dhi.io/uv:0.11 AS uv
+# The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
+FROM dhi.io/uv:0.13 AS uv
 
 FROM dhi.io/python:3.15-dev AS build
 COPY --from=uv /usr/local/bin/uv /usr/local/bin/uv
@@ -22,9 +23,14 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     uv sync --locked --no-install-project --no-default-groups --no-editable
+# Exactly one wheel: build with `mise run oci:build`, which runs python:build first.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
-    uv pip install --python /app/.venv/bin/python --no-deps /dist/template_python-*.whl
+    set -- /dist/template_python-*.whl \
+    && if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then \
+         echo "Need exactly one wheel in dist/: run mise run oci:build" >&2; exit 1; \
+       fi \
+    && uv pip install --python /app/.venv/bin/python --no-deps "$1"
 
 FROM dhi.io/python:3.15 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/markurtz/template-python" \

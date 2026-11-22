@@ -67,7 +67,7 @@ Before you start coding, please refer to our [Development Guide](DEVELOPING.md) 
 1. **Push your branch:** `git push origin feat/my-contribution`.
 1. **Open a Pull Request:** Open a PR against the `main` branch of the upstream repository.
 1. **Fill out the PR Template:** Provide a clear description of your changes, link to any relevant issues (e.g., `Closes #42`), disclose any use of AI, and complete the checklist.
-1. **Pass CI:** The `ci-ok` check is the only required check. It passes when every job of the PR pipeline passes.
+1. **Pass CI:** `ci-ok` and `pr / title` are the required checks. `ci-ok` passes when every job of the PR pipeline passes; `pr / title` re-runs by itself when you edit the title.
 1. **Review:** Address any feedback from the maintainers. Once approved and checks pass, a maintainer will merge your PR.
 
 ## Developer Certificate of Origin

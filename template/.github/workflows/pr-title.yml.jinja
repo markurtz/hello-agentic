@@ -1,0 +1,52 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# PR title check, apart from pr.yml so editing the title re-checks it at once,
+# without restarting (or cancelling) the stage pipeline. A required check next to ci-ok.
+name: pr-title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+  merge_group:
+
+permissions: {}
+
+concurrency:
+  group: pr-title-{{ ci.gh("github.event.pull_request.number || github.ref") }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr / title
+    # Skipped (which counts as passing) in a merge queue: the title was checked on the PR.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      # The squash commit takes the PR title: a Conventional Commit with a known scope.
+      - uses: {{ ci.uses.semantic_pr }}
+        env:
+          GITHUB_TOKEN: {{ ci.gh("github.token") }}
+        with:
+          types: |
+            feat
+            fix
+            perf
+            refactor
+            docs
+            test
+            build
+            ci
+            chore
+            revert
+            release
+          scopes: |
+{%- for scope in (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique %}
+            {{ scope }}
+{%- endfor %}
+          requireScope: false

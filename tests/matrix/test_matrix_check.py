@@ -50,6 +50,7 @@ class TestMatrixCheck:
             destination=destination,
             skip_tasks=True,
             overrides=case.answers,
+            exact=True,
         )
         bootstrap_render(destination, mise=mise)
         result = subprocess.run(

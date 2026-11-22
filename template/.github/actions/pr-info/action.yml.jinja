@@ -31,6 +31,9 @@ outputs:
   has-coverage:
     description: true when the run uploaded a `coverage-<block>` artifact
     value: {% raw %}${{ steps.info.outputs.has-coverage }}{% endraw %}
+  author-is-bot:
+    description: true when the PR was opened by a bot account (the run's actor is whoever ran it last)
+    value: {% raw %}${{ steps.info.outputs.author-is-bot }}{% endraw %}
 
 runs:
   using: composite
@@ -58,7 +61,7 @@ runs:
             (pr for pr in pulls if pr["head"]["sha"] == os.environ["HEAD_SHA"] and (pr["head"]["repo"] or {}).get("full_name") == os.environ["HEAD_REPO"]),
             None,
         )
-        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-coverage": "false"}
+        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-coverage": "false", "author-is-bot": "false"}
         if match:
             number = match["number"]
             protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
@@ -72,6 +75,7 @@ runs:
                 "protected": json.dumps(hits),
                 "has-site": str(any(item["name"] == "site" and not item["expired"] for item in artifacts)).lower(),
                 "has-coverage": str(any(item["name"].startswith("coverage-") and not item["expired"] for item in artifacts)).lower(),
+                "author-is-bot": str(match["user"]["type"] == "Bot" or match["user"]["login"].endswith("[bot]")).lower(),
             }
         else:
             print(f"::notice::No open PR has head {os.environ['HEAD_SHA']}; it was closed or has moved on")

@@ -12,7 +12,7 @@ The people below maintain {{ project_name }}. Their responsibilities are describ
 
 | Name               | GitHub                                       | Areas |
 | :----------------- | :------------------------------------------- | :---- |
-| {{ author_name }} | [@{{ owner }}](https://github.com/{{ owner }}) | Lead; all areas |
+{% set who = maintainer | default(owner) %}{% set url = ('https://github.com/orgs/' ~ who.split('/')[0] ~ '/teams/' ~ who.split('/')[1]) if '/' in who else ('https://github.com/' ~ who) %}| {{ author_name }} | [@{{ who }}]({{ url }}) | Lead; all areas |
 
 ## Emeritus Maintainers
 

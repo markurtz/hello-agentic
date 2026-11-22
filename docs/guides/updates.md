@@ -10,7 +10,7 @@ Every rendered repo receives template changes through a weekly `copier update` P
 ## How a change reaches your repo
 
 1. A generator release tags `vX.Y.Z` and lists any **Migrations** in the changelog.
-1. The weekly maintenance job runs `copier update --trust --defaults --conflict inline` and opens or updates the PR, copying the migrations section into the PR body.
+1. The weekly maintenance job runs `copier update --trust --defaults --conflict inline` and opens or updates the PR. Migrations run during the update; read the release's **Migrations** notes in the generator's changelog while reviewing it.
 1. Conflicts stay as inline markers and the PR is labelled for a human or an agent.
 
 ## Local edits

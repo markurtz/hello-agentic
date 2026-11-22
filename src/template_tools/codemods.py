@@ -33,13 +33,14 @@ Example:
 from __future__ import annotations
 
 import ast
-import re
+import string
 from dataclasses import dataclass, field
 from typing import Annotated
 
 __all__ = [
     "LOGURU_ONLY",
     "RENAMED",
+    "STDLIB_KEYWORDS",
     "LoguruResult",
     "convert_loguru",
 ]
@@ -68,6 +69,10 @@ LOGURU_ONLY: Annotated[
         "remove",
     }
 )
+STDLIB_KEYWORDS: Annotated[
+    frozenset[str],
+    "Keyword arguments stdlib logger methods accept; loguru treats others as extras.",
+] = frozenset({"exc_info", "stack_info", "stacklevel", "extra"})
 LEVELS: Annotated[
     frozenset[str],
     "Logger methods whose first argument is the message.",
@@ -168,24 +173,35 @@ def convert_loguru(source: str) -> LoguruResult:
             result.converted.append(
                 f"line {node.lineno}: logger.{method} -> logger.{RENAMED[method]}"
             )
+        if method == "log":
+            level = node.args[0] if node.args else None
+            if isinstance(level, ast.Constant) and isinstance(level.value, str):
+                result.manual.append(
+                    f"line {node.lineno}: logger.log() takes a level number"
+                    f" (logging.{level.value.upper()}), not a name"
+                )
+            continue
         if method in LEVELS:
             edits += _placeholder_edit(node, lines, result)
 
-    last_import = max(
-        node.end_lineno or node.lineno
-        for node in tree.body
-        if isinstance(node, ast.Import | ast.ImportFrom)
-    )
+    first = imports[0]
+    insert_at = max(_leading_imports_end(tree), first.end_lineno or first.lineno)
     text = _apply(lines, edits)
     out = text.splitlines(keepends=True)
-    first = imports[0]
+    # A plain `import logging` before the logger line already provides the name.
     has_logging = any(
         isinstance(node, ast.Import)
-        and any(alias.name == "logging" for alias in node.names)
+        and any(
+            alias.name == "logging" and alias.asname is None for alias in node.names
+        )
+        and (node.end_lineno or node.lineno) <= insert_at
         for node in tree.body
     )
     newline = "\n"
-    out.insert(last_import, f"{newline}logger = logging.getLogger(__name__){newline}")
+    out.insert(insert_at, f"{newline}logger = logging.getLogger(__name__){newline}")
+    # The import may span lines (`from loguru import (\n    logger,\n)`).
+    for row in range(first.lineno, (first.end_lineno or first.lineno) + 1):
+        out[row - 1] = ""
     out[first.lineno - 1] = "" if has_logging else f"import logging{newline}"
     result.text = "".join(out)
     result.converted.insert(
@@ -195,26 +211,35 @@ def convert_loguru(source: str) -> LoguruResult:
     return result
 
 
+def _leading_imports_end(tree: ast.Module) -> int:
+    """Find the last line of the module's leading docstring and import block."""
+    end = 0
+    for index, node in enumerate(tree.body):
+        is_docstring = (
+            index == 0
+            and isinstance(node, ast.Expr)
+            and isinstance(node.value, ast.Constant)
+            and isinstance(node.value.value, str)
+        )
+        if not (is_docstring or isinstance(node, ast.Import | ast.ImportFrom)):
+            break
+        end = node.end_lineno or node.lineno
+    return end
+
+
 def _placeholder_edit(
     node: ast.Call, lines: list[str], result: LoguruResult
 ) -> list[tuple[int, int, int, int, str]]:
     """Switch ``{}`` placeholders to ``%s`` when the call allows it."""
     message = node.args[0] if node.args else None
-    if not (isinstance(message, ast.Constant) and isinstance(message.value, str)):
+    fields = _fields(message)
+    problem = _call_problem(node, message, fields)
+    if problem:
+        result.manual.append(f"line {node.lineno}: {problem}")
         return []
-    braces = re.findall(r"\{[^{}]*\}", message.value)
-    positional = len(node.args) - 1
-    if not braces:
-        return []
-    if (
-        any(brace != "{}" for brace in braces)
-        or len(braces) != positional
-        or node.keywords
+    if not fields or not (
+        isinstance(message, ast.Constant) and isinstance(message.value, str)
     ):
-        result.manual.append(
-            f"line {node.lineno}: message placeholders"
-            f" {', '.join(sorted(set(braces)))} need %-style arguments"
-        )
         return []
     if message.lineno != message.end_lineno:
         result.manual.append(
@@ -239,6 +264,65 @@ def _placeholder_edit(
             literal.replace("{}", "%s"),
         )
     ]
+
+
+def _fields(message: ast.expr | None) -> list[str]:
+    """
+    List a constant message's format fields, as written (``{}``, ``{x:>3}``).
+
+    :param message: The call's first argument.
+    :returns: The fields; empty for a non-constant message; ``["{?}"]`` when
+        the message is not a valid format string.
+    """
+    if not (isinstance(message, ast.Constant) and isinstance(message.value, str)):
+        return []
+    try:
+        return [
+            "{"
+            + name
+            + (f"!{conv}" if conv else "")
+            + (f":{spec}" if spec else "")
+            + "}"
+            for _, name, spec, conv in string.Formatter().parse(message.value)
+            if name is not None
+        ]
+    except ValueError:
+        return ["{?}"]
+
+
+def _call_problem(
+    node: ast.Call, message: ast.expr | None, fields: list[str]
+) -> str | None:
+    """
+    Say why a log call cannot be converted mechanically, if it cannot.
+
+    :param node: The call.
+    :param message: Its first argument.
+    :param fields: The message's format fields.
+    :returns: The reason for the checklist, or None when the call is safe.
+    """
+    if any(isinstance(arg, ast.Starred) for arg in node.args):
+        return "*args in a log call; check the message by hand"
+    extras = sorted({kw.arg or "**" for kw in node.keywords} - STDLIB_KEYWORDS)
+    if extras and not fields:
+        # loguru keeps unused keywords as extras; stdlib raises TypeError on them.
+        return (
+            f"keyword arguments {', '.join(extras)} are loguru extras;"
+            " pass them in extra={...}"
+        )
+    text = message.value if isinstance(message, ast.Constant) else ""
+    if fields and (
+        any(brace != "{}" for brace in fields)
+        or len(fields) != len(node.args) - 1
+        or node.keywords
+        or "{{" in str(text)
+        or "}}" in str(text)
+    ):
+        return (
+            f"message placeholders {', '.join(sorted(set(fields)))}"
+            " need %-style arguments"
+        )
+    return None
 
 
 def _apply(lines: list[str], edits: list[tuple[int, int, int, int, str]]) -> str:

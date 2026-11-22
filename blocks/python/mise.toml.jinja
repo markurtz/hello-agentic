@@ -24,25 +24,33 @@ fi
 [tasks."python:test-unit"]
 description = "Unit tests (tests/unit)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = "uv run pytest tests/unit ${usage_args:-}"
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/unit "$@"'
 
 [tasks."python:test-int"]
 description = "Integration tests (tests/integration)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = "uv run pytest tests/integration ${usage_args:-}"
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/integration "$@"'
 
 [tasks."python:test-e2e"]
 description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+set -eu
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_args:-}"
 if [ -n "${PYTHON_WHEEL:-}" ]; then
   # CI tests the wheel the build stage made: install it over the editable copy and
-  # keep uv from syncing the editable copy back before pytest runs.
+  # keep uv from syncing the editable copy back before pytest runs. A missing or
+  # failed install stops here, so the editable copy is never tested in its place.
+  if [ ! -f "$PYTHON_WHEEL" ]; then
+    echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
+    exit 1
+  fi
   uv sync --quiet --locked --all-extras
   uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
-  uv run --no-sync pytest tests/e2e ${usage_args:-}
+  uv run --no-sync pytest tests/e2e "$@"
 else
-  uv run pytest tests/e2e ${usage_args:-}
+  uv run pytest tests/e2e "$@"
 fi
 """
 

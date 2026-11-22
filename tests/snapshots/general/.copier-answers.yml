@@ -17,6 +17,7 @@ blocks:
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license
 github_discussions: false
 license_holder: Mark Kurtz
+maintainer: markurtz
 owner: markurtz
 pages: true
 project_name: template-apache2.0

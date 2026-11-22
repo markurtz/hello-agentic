@@ -183,8 +183,9 @@ jobs:
           version="${TAG#v}"
           case "$version" in
             *-*) echo "::notice::$TAG is a pre-release; /latest/ docs stay where they are" ;;
-            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --push ;;
+            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --default latest --push ;;
           esac
 {%- endif %}
 
-{{ ci.failure_notice(["verify", "build", "approve"] + publish + finish) }}
+{#- A dispatch on a branch skips every job: that is no success, so the open notice stays. #}
+{{ ci.failure_notice(["verify", "build", "approve"] + publish + finish, skip_if="github.ref_type != 'tag'") }}

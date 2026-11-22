@@ -46,8 +46,10 @@ fi
 
 create_labels=()
 edit_labels=()
-# shellcheck disable=SC2086 # usage_label is a space-separated list
-for label in ${usage_label:-}; do
+labels=()
+# mise passes repeated flags shell-quoted in one string; eval splits them back.
+eval "labels=(${usage_label:-})"
+for label in ${labels[@]+"${labels[@]}"}; do
 	create_labels+=(--label "$label")
 	edit_labels+=(--add-label "$label") # gh pr edit has no --label
 done

@@ -22,7 +22,7 @@ Security fixes land on `main` and ship in the next release. Rendered repos recei
 > **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
 
 1. **GitHub Security Advisories (preferred):** use "Report a vulnerability" on the [Security tab](https://github.com/markurtz/template/security/advisories/new). The report stays private until a fix ships.
-1. **Direct message:** message [markurtz](https://github.com/markurtz) on GitHub and ask for a private channel.
+1. **Private channel:** if you cannot use advisories, contact the maintainer through a contact on their [GitHub profile](https://github.com/markurtz) and ask for a private channel. Do not open an issue.
 
 ### What to Include
 

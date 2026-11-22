@@ -33,7 +33,8 @@ jobs:
 {{ ci.checkout() }}
       - uses: {{ ci.uses.codeql_init }}
         with:
-          languages: actions
+          # Workflows always; Python source when the python block is on (no build needed).
+          languages: {{ (["actions"] + (["python"] if 'python' in enabled_blocks else [])) | join(",") }}
       - uses: {{ ci.uses.codeql_analyze }}
 
   scorecard:
@@ -51,7 +52,8 @@ jobs:
         with:
           results_file: scorecard.sarif
           results_format: sarif
-          publish_results: true
+          # Publishing to the Scorecard API (and the badge) works for public repos only.
+          publish_results: {{ ci.gh("github.event.repository.private == false") }}
       - uses: {{ ci.uses.codeql_upload }}
         with:
           sarif_file: scorecard.sarif

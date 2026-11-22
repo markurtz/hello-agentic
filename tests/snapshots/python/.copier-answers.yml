@@ -21,6 +21,7 @@ description: Python package template with uv, ruff, ty, pytest and a Zensical do
 fuzzing: false
 github_discussions: false
 license_holder: Mark Kurtz
+maintainer: markurtz
 owner: markurtz
 package_name: template_python
 pages: true

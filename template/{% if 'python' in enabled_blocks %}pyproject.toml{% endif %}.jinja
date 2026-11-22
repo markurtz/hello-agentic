@@ -23,9 +23,9 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = {{ slug | tojson }}
+name = {{ slug | toml_value }}
 dynamic = ["version"]
-description = {{ description | tojson }}
+description = {{ description | toml_value }}
 readme = "README.md"
 requires-python = ">={{ floor }}"
 license = "Apache-2.0"
@@ -41,7 +41,7 @@ classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
 {%- for classifier in versions | python_classifiers %}
-  {{ classifier | tojson }},
+  {{ classifier | toml_value }},
 {%- endfor %}
   "Typing :: Typed",
 ]
@@ -266,7 +266,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = [{{ package_name | tojson }}]
+known-first-party = [{{ package_name | toml_value }}]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -321,7 +321,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = [{{ package_name | tojson }}]
+source = [{{ package_name | toml_value }}]
 parallel = true
 
 [tool.coverage.report]

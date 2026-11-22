@@ -30,6 +30,7 @@ from jinja2.ext import Extension
 
 __all__ = [
     "EMAIL_PATTERN",
+    "HANDLE_PATTERN",
     "NPM_SCOPE_PATTERN",
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
@@ -39,6 +40,7 @@ __all__ = [
     "NamesExtension",
     "crate_name",
     "email_error",
+    "handle_error",
     "name_warnings",
     "npm_name",
     "npm_scope_error",
@@ -66,6 +68,10 @@ NPM_SCOPE_PATTERN: Annotated[
     re.Pattern[str],
     "npm scope such as @owner.",
 ] = re.compile(r"^@[a-z0-9][a-z0-9._~-]*$")
+HANDLE_PATTERN: Annotated[
+    re.Pattern[str],
+    "A GitHub user login, or an organization's team as org/team.",
+] = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?")
 EMAIL_PATTERN: Annotated[
     re.Pattern[str],
     "A plausible email address: one @, no spaces, a dot in the domain.",
@@ -90,7 +96,8 @@ class NamesExtension(Extension):
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
-    ``npm_scope_error``, ``email_error``, ``name_warnings`` and ``registry_names``.
+    ``npm_scope_error``, ``email_error``, ``handle_error``, ``name_warnings``
+    and ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -103,6 +110,7 @@ class NamesExtension(Extension):
         )
         environment.globals.update(
             email_error=email_error,
+            handle_error=handle_error,
             name_warnings=name_warnings,
             registry_names=registry_names,
             npm_scope_error=npm_scope_error,
@@ -217,6 +225,22 @@ def email_error(value: str) -> str:
     if not text or EMAIL_PATTERN.match(text):
         return ""
     return "use an address such as name@example.com, or leave it empty"
+
+
+def handle_error(value: str) -> str:
+    """
+    Validate a maintainer answer: a GitHub user login or ``org/team``.
+
+    An organization login alone cannot own code or approve deployments, so
+    an organization names one of its teams.
+
+    :param value: The answer, without a leading ``@``.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    text = str(value or "").strip()
+    if HANDLE_PATTERN.fullmatch(text):
+        return ""
+    return "use a GitHub login such as octocat, or org/team for an organization's team"
 
 
 def name_warnings(names: dict[str, str]) -> list[str]:

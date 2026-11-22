@@ -43,9 +43,10 @@ jobs:
           filters: .github/filters.yml
 
   # ---------------------------------------------------------------- quality
+  # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
+  # on every PR, whatever it changed.
   core-quality:
     name: core / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -128,7 +129,7 @@ jobs:
   # ---------------------------------------------------------------- integrity
   core-derived:
     name: core / derived files
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes", "stage-functional"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -29,6 +29,11 @@ exclude = [
   # Badges for services that know the repo only after it is published.
   "^https://api\\.reuse\\.software/",
   "^https://img\\.shields\\.io/github/",
+{%- if 'pypi' in registries | default([]) %}
+  # The package page and its badge 404 until the first release reaches PyPI.
+  "^https://(test\\.)?pypi\\.org/project/{{ slug | replace(".", "\\\\.") }}([/#?]|$)",
+  "^https://img\\.shields\\.io/pypi/",
+{%- endif %}
 {%- if 'docs' in enabled_blocks and 'python' in enabled_blocks %}
   # Reference pages python:docs generates at docs:build time (gitignored).
   "/docs/reference/(cli\\.md|python/)",

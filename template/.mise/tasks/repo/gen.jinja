@@ -269,7 +269,7 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     :returns: Markdown text.
     """
     rows = [
-        (entry["name"], entry.get("kind", "secret"), entry.get("environment", "repository"), entry.get("used_by", block), entry.get("how", ""), entry.get("optional", False))
+        (entry["name"], entry.get("kind", "secret"), entry.get("environment") or "repository", entry.get("used_by", block), entry.get("how", ""), entry.get("optional", False))
         for block, info in blocks.items()
         for entry in info.get("secrets", [])
     ]

@@ -56,7 +56,10 @@ from template_tools.migrations import steps
 from template_tools.render import ROOT_DIR
 
 __all__ = [
+    "CANONICAL_SOURCE",
+    "CONTAINER_FILES",
     "LEGACY_PATHS",
+    "TARGET_BLOCKS",
     "AdoptionPlan",
     "Move",
     "apply_adoption",
@@ -65,15 +68,24 @@ __all__ = [
     "plan_moves",
 ]
 
+CANONICAL_SOURCE: Annotated[
+    str,
+    "The copier source recorded in an adopted repo's answers file, whatever "
+    "source rendered it, so copier update works for every collaborator and in CI.",
+] = "gh:markurtz/template"
 LEGACY_PATHS: Annotated[
     dict[str, tuple[str, str | None, str]],
     "Paths older repos use, as (action, target, reason). Actions: move (to "
-    "target), remove, or replace (removed; the template ships target instead).",
+    "target), remove, replace (removed; the template ships target instead) or "
+    "review (left in place and listed for a person).",
 ] = {
     "scripts": (
-        "remove",
+        "review",
         None,
-        "lychee, Sybil and the oci tasks replace these scripts",
+        (
+            "lychee, Sybil and the oci tasks replace the usual scripts;"
+            " port or delete the rest"
+        ),
     ),
     "docs/scripts": ("move", "docs/.gen", "docs build helpers live in docs/.gen/"),
     ".yamllint": ("replace", ".config/yamllint.yaml", "tool configs live in .config/"),
@@ -108,6 +120,26 @@ LEGACY_PATHS: Annotated[
     ),
     "docs/stylesheets": ("remove", None, "the Zensical theme needs no custom CSS"),
 }
+TARGET_BLOCKS: Annotated[
+    dict[str, str],
+    "Template files that only a block renders: a legacy path replaced by one "
+    "is reviewed instead of removed when that block is off.",
+] = {
+    "compose.yaml": "oci",
+    ".config/cst.yaml": "oci",
+    "zensical.toml": "docs",
+    "docs/.gen": "docs",
+}
+CONTAINER_FILES: Annotated[
+    tuple[str, ...],
+    "Files that mean a repo builds or runs containers, so the oci block is on.",
+] = (
+    "Dockerfile",
+    "docker-compose.yml",
+    "docker-compose.yaml",
+    "compose.yaml",
+    "compose.yml",
+)
 SKIP_PARTS: Annotated[
     frozenset[str],
     "Folders never scanned or overlaid: VCS data, environments and build output.",
@@ -308,7 +340,7 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
     if python and (package := _package(repo)):
         prefix = "src/" if (repo / "src").is_dir() else ""
         found.put("package_name", package, f"{prefix}{package}/__init__.py")
-    containers = ("Dockerfile", "docker-compose.yml", "compose.yaml")
+    containers = CONTAINER_FILES
     blocks = [
         name
         for name, present in (
@@ -363,11 +395,14 @@ def _infer_releases(repo: Path, found: _Answers) -> None:
         )
 
 
-def plan_moves(repo: Path) -> list[Move]:
+def plan_moves(repo: Path, blocks: list[str] | None = None) -> list[Move]:
     """
     List the scripted layout changes for a repo, from what it holds.
 
     :param repo: The repo root.
+    :param blocks: The blocks the adoption turns on; None means every block.
+        A legacy path whose replacement only an off block renders is listed
+        for review and left in place.
     :returns: One move per legacy path present, ``tests/python/`` first.
     """
     moves = []
@@ -376,7 +411,16 @@ def plan_moves(repo: Path) -> list[Move]:
             Move("move", "tests/python", "tests", "tests live under tests/<tier>/")
         )
     for path, (action, target, reason) in LEGACY_PATHS.items():
-        if (repo / path).exists():
+        if not (repo / path).exists():
+            continue
+        needs = TARGET_BLOCKS.get(target or "")
+        if needs and blocks is not None and needs not in blocks:
+            note = (
+                f"the {needs} block is off, so nothing replaces it;"
+                " keep or port it by hand"
+            )
+            moves.append(Move("review", path, target, note))
+        else:
             moves.append(Move(action, path, target, reason))
     return moves
 
@@ -385,7 +429,7 @@ def plan_adoption(
     repo: Path,
     *,
     source: str | Path = ROOT_DIR,
-    vcs_ref: str = "HEAD",
+    vcs_ref: str | None = None,
     answers: dict[str, Any] | None = None,
     scratch: Path | None = None,
 ) -> AdoptionPlan:
@@ -394,7 +438,8 @@ def plan_adoption(
 
     :param repo: The repo root.
     :param source: The copier source, the generator by default.
-    :param vcs_ref: The template version to adopt.
+    :param vcs_ref: The template version to adopt; by default the source's
+        latest release tag, so the answers file records a published version.
     :param answers: Answers to use instead of the inferred ones, such as a
         reviewed draft; inferred answers fill any gaps.
     :param scratch: Folder for the render; a temporary one by default. It is
@@ -409,19 +454,24 @@ def plan_adoption(
     render = (scratch or Path(tempfile.mkdtemp(prefix="adopt-"))) / repo.name
     if render.exists():
         shutil.rmtree(render)
+    ref = vcs_ref or _latest_tag(source) or "HEAD"
     run_copy(
         str(source),
         render,
         data=merged,
-        vcs_ref=vcs_ref,
+        vcs_ref=ref,
         defaults=True,
         unsafe=True,
         quiet=True,
         skip_tasks=True,
     )
     _strip_demo(render)
+    _canonical_source(render)
     plan = AdoptionPlan(repo=repo, answers=merged, sources=sources, render=render)
-    plan.moves = plan_moves(repo)
+    blocks = yaml.safe_load(
+        (render / ".copier-answers.yml").read_text(encoding="utf-8")
+    ).get("blocks")
+    plan.moves = plan_moves(repo, blocks if isinstance(blocks, list) else None)
     _sort_rendered(plan)
     _scan_loguru(plan)
     rendered = {path.name for path in (render / ".github/workflows").glob("*.y*ml")}
@@ -454,7 +504,8 @@ def _sort_rendered(plan: AdoptionPlan) -> None:
 
 def _scan_loguru(plan: AdoptionPlan) -> None:
     """Record what the codemod converts and leaves in each loguru module."""
-    removed = [move.path for move in plan.moves if move.action == "remove"]
+    # Paths that go away or wait for a person's review are not converted.
+    removed = [move.path for move in plan.moves if move.action in {"remove", "review"}]
     for module in _files(plan.repo):
         relative = module.relative_to(plan.repo).as_posix()
         if module.suffix != ".py" or any(
@@ -504,7 +555,7 @@ def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> lis
             (repo / move.target).parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(path), str(repo / move.target))
             log.append(f"moved {move.path} to {move.target}")
-        elif move.action in {"remove", "replace"}:
+        elif move.action in {"remove", "replace"}:  # "review" stays for a person
             shutil.rmtree(path) if path.is_dir() else path.unlink()
             log.append(f"removed {move.path} ({move.reason})")
     for relative in [*plan.new, *plan.conflicts]:
@@ -523,6 +574,31 @@ def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> lis
             shutil.copy2(rendered, target, follow_symlinks=False)
             log.append(f"wrote {relative}")
     return log
+
+
+def _latest_tag(source: str | Path) -> str | None:
+    """Find the newest ``v*`` tag of a local git source (None: remote or no tags)."""
+    path = Path(str(source))
+    if not (path / ".git").exists():
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(path), "tag", "--list", "v*", "--sort=-v:refname"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    tags = result.stdout.split()
+    return tags[0] if result.returncode == 0 and tags else None
+
+
+def _canonical_source(render: Path) -> None:
+    """Record :data:`CANONICAL_SOURCE` in the answers file instead of a local path."""
+    answers = render / ".copier-answers.yml"
+    text = answers.read_text(encoding="utf-8")
+    answers.write_text(
+        re.sub(r"(?m)^_src_path: .*$", f"_src_path: {CANONICAL_SOURCE}", text),
+        encoding="utf-8",
+    )
 
 
 def _strip_demo(render: Path) -> None:
@@ -698,6 +774,8 @@ def _inline(value: Any) -> str:
 
 
 def _move_line(move: Move) -> str:
+    if move.action == "review":
+        return f"- [ ] `{move.path}` is kept for review: {move.reason}."
     if move.action == "move":
         return f"- `{move.path}` moves to `{move.target}`: {move.reason}."
     if move.action == "replace":

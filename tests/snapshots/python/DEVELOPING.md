@@ -194,7 +194,7 @@ docker login dhi.io      # once, with a Docker account
 mise run oci:build       # this machine's platform; OCI_PLATFORMS=linux/amd64,linux/arm64 for both
 mise run oci:test-e2e    # container-structure-test (.config/cst.yaml)
 mise run oci:security    # trivy image scan
-docker compose up        # compose.yaml plus compose.override.yaml, from the local image
+docker compose up        # compose.yaml plus compose.override.yaml, runs the image oci:build made
 ```
 
 Without Docker, or without a `dhi.io` login, these tasks skip with a note, so `setup` and `check` still pass. In CI the build stage builds and tests an amd64 image on every PR (it needs `DHI_USERNAME` and `DHI_TOKEN` in the `dhi` environment, see `SECRETS.md`). `main.yml` pushes a multi-arch `ghcr.io/markurtz/template-python:dev` and each release pushes `X.Y.Z`, `X.Y`, `X` and `latest`, all with an SBOM, provenance and a GitHub attestation.

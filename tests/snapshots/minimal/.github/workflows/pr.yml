@@ -3,9 +3,10 @@
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # PR pipeline: the PR checks plus the stage pipeline in ci.yml, then `ci-ok`, the
 # only required check. Read-only token; fork PRs run the same jobs with no secrets.
-# pr-report.yml and previews.yml run after it from main's copy of their files.
-# Title edits and labels do not restart CI (each restart would cancel a running
-# pipeline): after fixing the title or adding a ci:full label, re-run this workflow.
+# pr-report.yml and previews.yml run after it from main's copy of their files; the
+# title check is pr-title.yml, so a title edit never restarts the pipeline. Labels
+# do not restart CI either: after adding a ci:full label, re-run this workflow
+# (the labels job reads them live).
 name: pr
 
 on:
@@ -20,39 +21,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pr-title:
-    name: pr / title
-    if: github.event_name == 'pull_request'
+  labels:
+    name: pr / labels
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       pull-requests: read
+    outputs:
+      full: ${{ steps.labels.outputs.full }}
+      matrix: ${{ steps.labels.outputs.matrix }}
     steps:
-      # The squash commit takes the PR title: a Conventional Commit with a known scope.
-      - uses: amannn/action-semantic-pull-request@c5e23b7e584519ee15caa684cf60d056aa9f035f # v6.1.3
+      # Live labels from the API: a re-run replays the original event, whose label
+      # list is frozen at the time of the push.
+      - name: Read the PR's current ci:* labels
+        id: labels
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        with:
-          types: |
-            feat
-            fix
-            perf
-            refactor
-            docs
-            test
-            build
-            ci
-            chore
-            revert
-            release
-          scopes: |
-            core
-            deps
-            deps-dev
-            ci
-            docs
-            release
-          requireScope: false
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |-
+          if [ "$EVENT" != pull_request ]; then
+            printf 'full=true\nmatrix=pr\n' >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --paginate --jq '.[].name')
+          full=false matrix=pr
+          if grep -qx 'ci:full' <<<"$labels"; then
+            full=true matrix=full
+          elif grep -qx 'ci:full-os' <<<"$labels"; then
+            matrix=os
+          fi
+          printf 'full=%s\nmatrix=%s\n' "$full" "$matrix" >>"$GITHUB_OUTPUT"
 
   dco:
     name: pr / dco
@@ -120,18 +119,19 @@ jobs:
 
   ci:
     name: ci
+    needs: [labels]
     uses: ./.github/workflows/ci.yml
     permissions:
       contents: read
       pull-requests: read
     with:
-      full: ${{ github.event_name == 'merge_group' || contains(github.event.pull_request.labels.*.name, 'ci:full') }}
-      matrix: ${{ contains(github.event.pull_request.labels.*.name, 'ci:full') && 'full' || contains(github.event.pull_request.labels.*.name, 'ci:full-os') && 'os' || 'pr' }}
+      full: ${{ needs.labels.outputs.full == 'true' }}
+      matrix: ${{ needs.labels.outputs.matrix }}
 
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [pr-title, dco, protected-paths, ci]
+    needs: [labels, dco, protected-paths, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

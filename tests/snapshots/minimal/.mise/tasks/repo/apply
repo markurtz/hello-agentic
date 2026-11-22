@@ -447,13 +447,14 @@ def check_calls(gh: Gh, calls: list[Call]) -> list[str]:
             continue
         want = call.want
         if call.method == "GET" and "reviewers" in want:
+            # Users read back by login, teams by slug (org/team is wanted as its team slug).
             have = sorted(
-                reviewer["reviewer"].get("login", "")
+                (reviewer["reviewer"].get("login") or reviewer["reviewer"].get("slug") or "").lower()
                 for rule in body.get("protection_rules", [])
                 if rule.get("type") == "required_reviewers"
                 for reviewer in rule.get("reviewers", [])
             )
-            if have != sorted(want["reviewers"]):
+            if have != sorted(name.split("/")[-1].lower() for name in want["reviewers"]):
                 problems.append(f"{call.area}: /{call.read} reviewers are {have}, want {sorted(want['reviewers'])}")
             continue
         problems += [f"{call.area}: /{call.read} {line}" for line in diff(want, body)]

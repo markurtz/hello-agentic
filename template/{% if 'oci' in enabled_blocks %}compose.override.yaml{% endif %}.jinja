@@ -3,11 +3,13 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-# Local development: build the image from this checkout instead of pulling it.
+# Local development: run the image `mise run oci:build` built from this checkout
+# instead of pulling it. Compose does not build it itself: the image installs the
+# checked wheel from python:build (or the project files), which a bare
+# `docker build` would not make first.
 name: {{ slug }}
 
 services:
   app:
     image: {{ repo_name | lower }}:local
-    build:
-      context: .
+    pull_policy: never

@@ -15,7 +15,7 @@ This document describes how decisions are made for {{ project_name }} and how pe
 | **Users**       | Anyone using {{ project_name }}       | Report bugs, request features, and help others.                                  |
 | **Contributors**| Anyone with a merged pull request     | Propose changes through pull requests, following [CONTRIBUTING.md](CONTRIBUTING.md). |
 | **Maintainers** | Listed in [MAINTAINERS.md](MAINTAINERS.md) | Review and merge pull requests, triage issues, cut releases, and enforce the [Code of Conduct](CODE_OF_CONDUCT.md). |
-| **Lead**        | [{{ owner }}](https://github.com/{{ owner }}) | Sets direction, resolves disagreements, and owns the repository settings and secrets. |
+{% set who = maintainer | default(owner) %}{% set url = ('https://github.com/orgs/' ~ who.split('/')[0] ~ '/teams/' ~ who.split('/')[1]) if '/' in who else ('https://github.com/' ~ who) %}| **Lead**        | [{{ who }}]({{ url }}) | Sets direction, resolves disagreements, and owns the repository settings and secrets. |
 
 ## Decision Making
 

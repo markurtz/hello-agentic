@@ -104,7 +104,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: mise run release:publish "$TAG"
-
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
@@ -126,4 +125,4 @@ jobs:
       - uses: ./.github/actions/ci-failure
         with:
           token: ${{ github.token }}
-          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (github.ref_type != 'tag' && 'skipped' || 'success') }}

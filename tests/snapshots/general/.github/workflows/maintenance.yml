@@ -177,6 +177,7 @@ jobs:
           private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
+          permission-issues: write
       - name: Bump the tool pins and open or update the PR
         env:
           GH_TOKEN: ${{ steps.bots.outputs.token }}

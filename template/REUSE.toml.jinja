@@ -12,8 +12,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # REUSE-IgnoreStart
 
 version = 1
-SPDX-PackageName = {{ project_name | tojson }}
-SPDX-PackageSupplier = {{ author_name | tojson }}
+SPDX-PackageName = {{ project_name | toml_value }}
+SPDX-PackageSupplier = {{ author_name | toml_value }}
 SPDX-PackageDownloadLocation = "https://github.com/{{ owner }}/{{ repo_name }}"
 
 [[annotations]]
@@ -27,7 +27,7 @@ path = [
   "pnpm-lock.yaml",
 ]
 precedence = "aggregate"
-SPDX-FileCopyrightText = "Copyright contributors to the {{ project_name }} project"
+SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
 {%- if 'python' in enabled_blocks %}
 
@@ -37,7 +37,7 @@ SPDX-License-Identifier = "Apache-2.0"
 # reuse has read the ignore list.
 path = "**/__pycache__/**"
 precedence = "override"
-SPDX-FileCopyrightText = "Copyright contributors to the {{ project_name }} project"
+SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
 {%- endif %}
 # REUSE-IgnoreEnd

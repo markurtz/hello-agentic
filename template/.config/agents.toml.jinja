@@ -12,10 +12,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = {{ project_name | tojson }}
-description = {{ description | tojson }}
-repo = {{ links.repo | tojson }}
-docs = {{ links.docs | tojson }}
+name = {{ project_name | toml_value }}
+description = {{ description | toml_value }}
+repo = {{ links.repo | toml_value }}
+docs = {{ links.docs | toml_value }}
 
 [providers]
 {%- for provider in ['antigravity', 'claude', 'codex', 'copilot', 'cursor', 'gemini'] %}
@@ -24,14 +24,14 @@ docs = {{ links.docs | tojson }}
 
 # CI agent jobs. The AGENT_ENGINE repo variable overrides the default.
 [engine]
-default = {{ agent_engine | tojson }}
+default = {{ agent_engine | toml_value }}
 
 # Work intake channels. review: on-request | always | never.
 [intake]
 {%- for channel in ['local', 'form', 'mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report'] %}
 {{ channel }} = {{ (channel in agent_intake) | toml_value }}
 {%- endfor %}
-review = {{ agent_review | tojson }}
+review = {{ agent_review | toml_value }}
 
 # Per-run limits for CI agent jobs.
 [limits]
@@ -50,9 +50,18 @@ check_before_stop = false
 [protected]
 paths = [
   ".github/workflows/**",
+  ".github/actions/**",
   ".github/settings.toml",
   ".config/agents.toml",
   ".config/mise/conf.d/**",
+  # The scanners: an agent must not quiet the checks that review its own change.
+  ".config/gitleaks.toml",
+  ".config/osv-scanner.toml",
+  ".config/trivy.yaml",
+  ".config/zizmor.yml",
+  ".config/pre-commit.yaml",
+  "mise.toml",
+  ".mise/tasks/core/security",
   ".mise/tasks/release/**",
   "SECRETS.md",
   "SECURITY.md",
@@ -61,6 +70,7 @@ paths = [
   "LICENSE",
   "NOTICE",
   "REUSE.toml",
+  "LICENSES/**",
 ]
 
 # MCP servers for every agent. None by default; none that need a secret.

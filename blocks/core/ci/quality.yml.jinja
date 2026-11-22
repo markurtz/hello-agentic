@@ -3,9 +3,10 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
+  # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
+  # on every PR, whatever it changed.
   core-quality:
     name: core / quality
-    if: {{ ci.when("core") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

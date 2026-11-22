@@ -25,7 +25,9 @@ arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
 set -e
-mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+mise run --quiet core:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
@@ -79,7 +81,9 @@ depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
 [tasks."check:fast"]
 description = "Format check, lint and types on changed files only"
 env = { CHANGED_ONLY = "1" }
-depends = ["format --check", "lint", "types"]
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
 
 [tasks.gen]
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"

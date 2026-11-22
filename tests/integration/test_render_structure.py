@@ -44,6 +44,17 @@ class TestRenderedFiles:
         ]
         assert not leftovers
 
+    @pytest.mark.regression
+    def test_file_tasks_are_executable(self, rendered: Path) -> None:
+        """mise only lists a file task whose file is executable."""
+        tasks = [
+            path
+            for path in (rendered / ".mise/tasks").rglob("*")
+            if path.is_file() and path.read_bytes().startswith(b"#!")
+        ]
+        assert tasks
+        assert [path for path in tasks if not path.stat().st_mode & 0o111] == []
+
     @pytest.mark.sanity
     def test_toml_parses(self, rendered: Path) -> None:
         """Every TOML file parses."""
@@ -649,6 +660,22 @@ class TestOciBlock:
         assert "USER nonroot" in runtime
 
     @pytest.mark.regression
+    def test_uv_image_matches_the_uv_pin(self, oci: Path) -> None:
+        """The build stage's uv has the minor version that wrote uv.lock."""
+        match = re.search(
+            r"^FROM dhi\.io/uv:(\S+)",
+            (oci / "Dockerfile").read_text(encoding="utf-8"),
+            re.MULTILINE,
+        )
+        if match is None:
+            pytest.skip("no uv stage without the python block")
+        tools = tomllib.loads(
+            (oci / ".config/mise/conf.d/core.toml").read_text(encoding="utf-8")
+        )["tools"]
+        pin = ".".join(str(tools["uv"]).split(".")[:2])
+        assert match.group(1) == pin
+
+    @pytest.mark.regression
     def test_context_is_an_allowlist(self, oci: Path) -> None:
         """The build context starts from nothing, so .git and .env never reach it."""
         lines = [
@@ -711,8 +738,33 @@ class TestSettings:
         assert settings["repo"] == f"{answers['owner']}/{answers['repo_name']}"
         for area in ("repository", "security", "actions", "environments", "rulesets"):
             assert settings[area], area
-        assert settings["rulesets"]["main"]["required_status_checks"] == ["ci-ok"]
+        assert settings["rulesets"]["main"]["required_status_checks"] == [
+            "ci-ok",
+            "pr / title",
+        ]
         assert settings["repository"]["allow_merge_commit"] is False
+
+    @pytest.mark.regression
+    def test_maintainer_owns_reviews(self, rendered: Path) -> None:
+        """CODEOWNERS and release approvals name the maintainer, a team for an org."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        maintainer = answers["maintainer"]
+        settings = tomllib.loads(
+            (rendered / ".github/settings.toml").read_text(encoding="utf-8")
+        )
+        assert settings["environments"]["release"]["reviewers"] == [maintainer]
+        # repo:gen writes CODEOWNERS from each block's owners in blocks.toml.
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        owners = {
+            block["owners"]
+            for block in blocks.values()
+            if isinstance(block, dict) and "owners" in block
+        }
+        assert owners == {f"@{maintainer}"}
 
 
 class TestSnapshots:

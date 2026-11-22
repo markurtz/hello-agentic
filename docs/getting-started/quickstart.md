@@ -19,8 +19,12 @@ copier asks for the project name, size and blocks; every question has a default 
 ### Non-interactive
 
 ```bash
-copier copy --trust --defaults --data project_name="My Project" gh:markurtz/template my-project
+copier copy --trust --defaults gh:markurtz/template my-project \
+  --data project_name="My Project" --data owner=my-org --data maintainer=my-org/maintainers \
+  --data author_name="My Team" --data author_email=team@example.com
 ```
+
+Set `owner`, `maintainer`, `author_name` and `license_holder` (it defaults to `author_name`) for your project: their defaults name the generator's author. For an organization, `maintainer` is one of its teams (`org/team`), since an organization login cannot own code or approve releases.
 
 ## From a showcase
 

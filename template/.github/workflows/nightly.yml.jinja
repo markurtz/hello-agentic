@@ -53,6 +53,11 @@ jobs:
     needs: [freshness]
     if: needs.freshness.outputs.changed == 'true'
     uses: ./.github/workflows/ci.yml
+{%- if 'oci' in enabled_blocks %}
+    # oci-build's `dhi` environment secrets reach a called workflow only when the
+    # caller passes its secrets on. ci.yml is this repo's own file; fork PRs get none.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+{%- endif %}
     permissions:
       contents: read
       pull-requests: read

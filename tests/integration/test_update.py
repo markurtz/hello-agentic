@@ -74,6 +74,15 @@ def _latest_release() -> str:
         return ""
 
 
+def _releases() -> list[str]:
+    """The newest and the oldest ``v*`` tag: the oldest crosses every migration."""
+    try:
+        tags = _git(ROOT_DIR, "tag", "--list", "v*", "--sort=v:refname").split()
+    except subprocess.CalledProcessError:
+        return [""]
+    return sorted({tags[-1], tags[0]}) if tags else [""]
+
+
 def _commit_all(repo: Path, message: str) -> None:
     _git(repo, "add", "--all")
     _git(repo, "commit", "--quiet", "--no-verify", "-m", message)
@@ -127,15 +136,17 @@ class TestCopierUpdate:
         assert answers["_commit"] == "v0.0.2"
 
     @pytest.mark.sanity
+    @pytest.mark.parametrize("release", _releases())
     @pytest.mark.parametrize("example", EXAMPLES)
-    def test_update_from_last_release(self, example: str, tmp_path: Path) -> None:
-        """A render of the last release updates to the working tree cleanly."""
-        release = _latest_release()
+    def test_update_from_last_release(
+        self, example: str, release: str, tmp_path: Path
+    ) -> None:
+        """A render of a release, with that release's answers, updates cleanly."""
         if not release:
             pytest.skip("the generator has no release tag yet")
         try:
-            _git(
-                ROOT_DIR, "cat-file", "-e", f"{release}:examples/{example}/answers.yml"
+            old_answers = yaml.safe_load(
+                _git(ROOT_DIR, "show", f"{release}:examples/{example}/answers.yml")
             )
         except subprocess.CalledProcessError:
             pytest.skip(f"examples/{example} is newer than {release}")
@@ -161,6 +172,7 @@ class TestCopierUpdate:
             source=generator,
             vcs_ref=release,
             skip_tasks=True,
+            overrides=old_answers,
         )
         edits = _local_edits(project)
         run_update(
@@ -198,6 +210,26 @@ class TestMigrations:
         assert not (project / "tests/python").exists()
 
     @pytest.mark.regression
+    def test_tests_python_merges_into_existing_tiers(
+        self, generator: Path, tmp_path: Path
+    ) -> None:
+        """On a python render, tests/python/unit/ joins the existing tests/unit/."""
+        project = self._render(generator, tmp_path, example="python")
+        assert (project / "tests/unit").is_dir()
+        kept = sorted(path.name for path in (project / "tests/unit").glob("*.py"))
+        old = project / "tests/python/unit/test_old.py"
+        old.parent.mkdir(parents=True)
+        old.write_text("def test_old() -> None:\n    pass\n", encoding="utf-8")
+        _commit_all(project, "chore: an older layout")
+        self._release(generator, "v0.2.0")
+        self._update(project, "v0.2.0")
+        assert (project / "tests/unit/test_old.py").is_file()
+        assert set(kept) <= {
+            path.name for path in (project / "tests/unit").glob("*.py")
+        }
+        assert not (project / "tests/python").exists()
+
+    @pytest.mark.regression
     def test_newer_pin_is_kept(self, generator: Path, tmp_path: Path) -> None:
         """A pin newer than the floor is the repo's choice and stays."""
         project = self._render(generator, tmp_path)
@@ -220,9 +252,9 @@ class TestMigrations:
         assert 'uv = "0.11.33"' in pins
 
     @staticmethod
-    def _render(generator: Path, tmp_path: Path) -> Path:
+    def _render(generator: Path, tmp_path: Path, example: str = "minimal") -> Path:
         project = render_example(
-            "minimal",
+            example,
             destination=tmp_path / "project",
             source=generator,
             vcs_ref="v0.0.1",

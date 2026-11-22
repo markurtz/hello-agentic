@@ -25,7 +25,9 @@ arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
 set -e
-mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+mise run --quiet core:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
@@ -79,7 +81,9 @@ depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
 [tasks."check:fast"]
 description = "Format check, lint and types on changed files only"
 env = { CHANGED_ONLY = "1" }
-depends = ["format --check", "lint", "types"]
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
 
 [tasks.gen]
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
@@ -136,15 +140,24 @@ usage = '''
 arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
 arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
 flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
 '''
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
 set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
 mise run --quiet docs
 zensical_version=$(zensical --version | awk '{print $NF}')
 uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
-  --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+  --update-aliases ${usage_push:+--push} "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \
+    ${usage_push:+--push} "${usage_default:-$usage_version}"
+fi
 """

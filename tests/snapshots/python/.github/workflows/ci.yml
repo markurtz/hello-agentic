@@ -46,9 +46,10 @@ jobs:
           filters: .github/filters.yml
 
   # ---------------------------------------------------------------- quality
+  # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
+  # on every PR, whatever it changed.
   core-quality:
     name: core / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -80,6 +81,23 @@ jobs:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
 
+  # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
+  oci-quality:
+    name: oci / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run oci:format --check
+      - run: mise run oci:lint
+
   python-quality:
     name: python / quality
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
@@ -104,7 +122,7 @@ jobs:
   stage-quality:
     name: stage / quality
     if: always()
-    needs: ["changes", "core-quality", "core-security", "python-quality"]
+    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -116,7 +134,7 @@ jobs:
   # ---------------------------------------------------------------- functional
   core-test-int:
     name: core / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.docs == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -191,7 +209,8 @@ jobs:
 
   python-test-docs:
     name: python / test-docs
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true' }}
+    # Sybil runs the code samples in README.md (a core file) and docs/.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -253,7 +272,7 @@ jobs:
   # ---------------------------------------------------------------- integrity
   core-derived:
     name: core / derived files
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
+    # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes", "stage-functional"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -306,7 +325,8 @@ jobs:
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
     name: oci / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
+    # The image installs the python block's wheel, so a Python change rebuilds it.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-integrity"]
     runs-on: ubuntu-24.04
     timeout-minutes: 30

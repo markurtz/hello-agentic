@@ -15,6 +15,15 @@ if [ -z "${usage_pr:-}" ] && [ -z "${usage_days:-}" ] && [ -z "${usage_open+set}
 	echo "docs:prune: pass --pr <number>, --open <numbers> or --days <days>" >&2
 	exit 2
 fi
+# Numbers only: --days goes into shell arithmetic and --pr into a folder name.
+for value in "${usage_pr:-}" "${usage_days:-}" ${usage_open:-}; do
+	case $value in
+		*[!0-9]*)
+			echo "docs:prune: not a number: $value" >&2
+			exit 2
+			;;
+	esac
+done
 cutoff=0
 if [ -n "${usage_days:-}" ]; then cutoff=$(($(date +%s) - usage_days * 86400)); fi
 

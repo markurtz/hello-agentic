@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from typing import Annotated, Any
 
 from jinja2.ext import Extension
@@ -40,13 +41,14 @@ BARE_KEY: Annotated[
 
 
 class FmtExtension(Extension):
-    """Add indent_block, toml_value, yaml_list and job_ids as Jinja filters."""
+    """Add indent_block, toml_value, yaml_list, job_ids and shell_quote filters."""
 
     def __init__(self, environment: Any) -> None:
         super().__init__(environment)
         environment.filters.update(
             indent_block=indent_block,
             job_ids=job_ids,
+            shell_quote=shlex.quote,
             toml_value=toml_value,
             yaml_list=yaml_list,
         )
@@ -85,7 +87,9 @@ def toml_value(value: Any) -> str:
     if isinstance(value, int | float):
         return str(value)
     if isinstance(value, str):
-        return json.dumps(value)
+        # TOML strings take raw UTF-8 but no surrogate-pair escapes, which
+        # json.dumps writes for characters beyond the BMP by default.
+        return json.dumps(value, ensure_ascii=False).replace("\x7f", "\\u007f")
     if isinstance(value, list | tuple):
         return "[" + ", ".join(toml_value(item) for item in value) + "]"
     if isinstance(value, dict):
@@ -103,7 +107,7 @@ def toml_key(key: str) -> str:
     :param key: The key.
     :returns: ``key`` or its quoted form, so ``editor.formatOnSave`` stays one key.
     """
-    return key if BARE_KEY.fullmatch(key) else json.dumps(key)
+    return key if BARE_KEY.fullmatch(key) else toml_value(key)
 
 
 def yaml_list(values: list[Any] | tuple[Any, ...], width: int = 0) -> str:

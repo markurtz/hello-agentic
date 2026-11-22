@@ -46,13 +46,18 @@ jobs:
         uses: ./.github/actions/pr-info
         with:
           token: ${{ github.token }}
+      # The run's actor is whoever last ran it, so a person re-running a bot's PR run
+      # passes the job filter: the PR author from the API decides.
+      - name: Skip bot and fork PRs
+        if: steps.meta.outputs.number != '' && (steps.meta.outputs.author-is-bot == 'true' || steps.meta.outputs.same-repo != 'true')
+        run: echo "::notice::PR from a bot or a fork; no preview"
       # No site artifact means the docs did not change: keep the last preview, build nothing.
       - name: Skip without a site artifact
         if: steps.meta.outputs.number == '' || steps.meta.outputs.has-site != 'true'
         run: echo "::notice::No site artifact on this run; the preview stays as it was"
-      - if: steps.meta.outputs.has-site == 'true'
+      - if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
         uses: ./.github/actions/setup
-      - if: steps.meta.outputs.has-site == 'true'
+      - if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: site
@@ -60,7 +65,7 @@ jobs:
           run-id: ${{ github.event.workflow_run.id }}
           github-token: ${{ github.token }}
       - name: Publish /pr-<n>/
-        if: steps.meta.outputs.has-site == 'true'
+        if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.meta.outputs.number }}

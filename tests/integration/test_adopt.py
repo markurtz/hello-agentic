@@ -18,7 +18,12 @@ from pathlib import Path
 import pytest
 import yaml
 
-from template_tools.adopt import apply_adoption, infer_answers, plan_adoption
+from template_tools.adopt import (
+    CANONICAL_SOURCE,
+    apply_adoption,
+    infer_answers,
+    plan_adoption,
+)
 from template_tools.render import GIT_IDENTITY
 
 pytestmark = pytest.mark.integration
@@ -171,12 +176,12 @@ class TestPlanAdoption:
     @pytest.mark.sanity
     def test_plan_changes_nothing(self, legacy: Path, tmp_path: Path) -> None:
         """The plan lists moves, conflicts, loguru and workflows; git stays clean."""
-        plan = plan_adoption(legacy, scratch=tmp_path / "scratch")
+        plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
         assert _git(legacy, "status", "--porcelain") == ""
         moved = {(move.action, move.path) for move in plan.moves}
         assert ("move", "tests/python") in moved
         assert ("replace", "mkdocs.yml") in moved
-        assert ("remove", "scripts") in moved
+        assert ("review", "scripts") in moved
         assert "README.md" in plan.conflicts
         assert "zensical.toml" in plan.new
         assert ".copier-answers.yml" in plan.new
@@ -201,13 +206,13 @@ class TestApplyAdoption:
     @pytest.mark.sanity
     def test_apply(self, legacy: Path, tmp_path: Path) -> None:
         """Moves, codemod, new files and .rej diffs land on template/adopt."""
-        plan = plan_adoption(legacy, scratch=tmp_path / "scratch")
+        plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
         apply_adoption(plan)
         assert _git(legacy, "branch", "--show-current").strip() == "template/adopt"
         assert (legacy / "tests/unit/test_greet.py").is_file()
         assert not (legacy / "tests/python").exists()
         assert not (legacy / "mkdocs.yml").exists()
-        assert not (legacy / "scripts").exists()
+        assert (legacy / "scripts").is_dir()  # reviewed by a person, never deleted
         assert (legacy / "zensical.toml").is_file()
         assert (legacy / "README.md").read_text(encoding="utf-8") == FILES["README.md"]
         rejected = (legacy / "README.md.rej").read_text(encoding="utf-8")
@@ -220,12 +225,30 @@ class TestApplyAdoption:
             (legacy / ".copier-answers.yml").read_text(encoding="utf-8")
         )
         assert answers["_commit"]
+        assert answers["_src_path"] == CANONICAL_SOURCE
         assert answers["owner"] == "someone"
+
+    @pytest.mark.regression
+    def test_off_blocks_keep_their_legacy_files(
+        self, legacy: Path, tmp_path: Path
+    ) -> None:
+        """With oci off, docker-compose.yml is kept for review, not removed."""
+        answers, _ = infer_answers(legacy)
+        answers["blocks"] = ["docs", "python"]
+        answers["registries"] = ["pypi"]  # ghcr needs the oci block
+        plan = plan_adoption(
+            legacy, vcs_ref="HEAD", answers=answers, scratch=tmp_path / "scratch"
+        )
+        moves = {move.path: move.action for move in plan.moves}
+        assert moves["docker-compose.yml"] == "review"
+        assert moves["mkdocs.yml"] == "replace"
+        apply_adoption(plan)
+        assert (legacy / "docker-compose.yml").is_file()
 
     @pytest.mark.regression
     def test_refuses_a_dirty_repo(self, legacy: Path, tmp_path: Path) -> None:
         """Uncommitted changes stop the adoption before anything is written."""
-        plan = plan_adoption(legacy, scratch=tmp_path / "scratch")
+        plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
         (legacy / "README.md").write_text("edited\n", encoding="utf-8")
         with pytest.raises(RuntimeError, match="commit or stash"):
             apply_adoption(plan)

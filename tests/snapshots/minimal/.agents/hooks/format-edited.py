@@ -11,7 +11,8 @@ Antigravity: ``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the c
 ``mise run format``, which runs only the formatter for that file's type.
 
 The hook never blocks the agent: formatting problems are reported on stderr
-and the exit code is always 0. Standard library only.
+and the exit code is always 0. With ``--antigravity`` it also prints the empty
+JSON reply (``{}``) Antigravity expects on stdout. Standard library only.
 """
 
 from __future__ import annotations
@@ -50,8 +51,9 @@ def main(argv: list[str]) -> int:
             event = json.loads(sys.stdin.read() or "{}")
         except json.JSONDecodeError:
             event = {}
+    antigravity = "--antigravity" in argv
     root = project_root(event)
-    paths = edited_paths(event, argv, root)
+    paths = edited_paths(event, [arg for arg in argv if not arg.startswith("--")], root)
     if paths:
         result = subprocess.run(
             ["mise", "run", "--quiet", "format", *paths],
@@ -62,6 +64,8 @@ def main(argv: list[str]) -> int:
         )
         if result.returncode:
             sys.stderr.write(result.stdout + result.stderr)
+    if antigravity:
+        sys.stdout.write("{}\n")
     return 0
 
 

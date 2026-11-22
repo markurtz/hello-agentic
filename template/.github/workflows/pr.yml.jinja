@@ -5,9 +5,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # PR pipeline: the PR checks plus the stage pipeline in ci.yml, then `ci-ok`, the
 # only required check. Read-only token; fork PRs run the same jobs with no secrets.
-# pr-report.yml and previews.yml run after it from main's copy of their files.
-# Title edits and labels do not restart CI (each restart would cancel a running
-# pipeline): after fixing the title or adding a ci:full label, re-run this workflow.
+# pr-report.yml and previews.yml run after it from main's copy of their files; the
+# title check is pr-title.yml, so a title edit never restarts the pipeline. Labels
+# do not restart CI either: after adding a ci:full label, re-run this workflow
+# (the labels job reads them live).
 name: pr
 
 on:
@@ -22,36 +23,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  pr-title:
-    name: pr / title
-    if: github.event_name == 'pull_request'
+  labels:
+    name: pr / labels
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
       pull-requests: read
+    outputs:
+      full: {{ ci.gh("steps.labels.outputs.full") }}
+      matrix: {{ ci.gh("steps.labels.outputs.matrix") }}
     steps:
-      # The squash commit takes the PR title: a Conventional Commit with a known scope.
-      - uses: {{ ci.uses.semantic_pr }}
+      # Live labels from the API: a re-run replays the original event, whose label
+      # list is frozen at the time of the push.
+      - name: Read the PR's current ci:* labels
+        id: labels
         env:
-          GITHUB_TOKEN: {{ ci.gh("github.token") }}
-        with:
-          types: |
-            feat
-            fix
-            perf
-            refactor
-            docs
-            test
-            build
-            ci
-            chore
-            revert
-            release
-          scopes: |
-{%- for scope in (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique %}
-            {{ scope }}
-{%- endfor %}
-          requireScope: false
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          EVENT: {{ ci.gh("github.event_name") }}
+          PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
+        run: |-
+          if [ "$EVENT" != pull_request ]; then
+            printf 'full=true\nmatrix=pr\n' >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --paginate --jq '.[].name')
+          full=false matrix=pr
+          if grep -qx 'ci:full' <<<"$labels"; then
+            full=true matrix=full
+          elif grep -qx 'ci:full-os' <<<"$labels"; then
+            matrix=os
+          fi
+          printf 'full=%s\nmatrix=%s\n' "$full" "$matrix" >>"$GITHUB_OUTPUT"
 
   dco:
     name: pr / dco
@@ -116,18 +118,24 @@ jobs:
 
   ci:
     name: ci
+    needs: [labels]
     uses: ./.github/workflows/ci.yml
+{%- if 'oci' in enabled_blocks %}
+    # oci-build's `dhi` environment secrets reach a called workflow only when the
+    # caller passes its secrets on. ci.yml is this repo's own file; fork PRs get none.
+    secrets: inherit # zizmor: ignore[secrets-inherit]
+{%- endif %}
     permissions:
       contents: read
       pull-requests: read
     with:
-      full: {{ ci.gh("github.event_name == 'merge_group' || contains(github.event.pull_request.labels.*.name, 'ci:full')") }}
-      matrix: {{ ci.gh("contains(github.event.pull_request.labels.*.name, 'ci:full') && 'full' || contains(github.event.pull_request.labels.*.name, 'ci:full-os') && 'os' || 'pr'") }}
+      full: {{ ci.gh("needs.labels.outputs.full == 'true'") }}
+      matrix: {{ ci.gh("needs.labels.outputs.matrix") }}
 
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [pr-title, dco, protected-paths, ci]
+    needs: [labels, dco, protected-paths, ci]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

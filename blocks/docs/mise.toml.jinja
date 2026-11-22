@@ -41,11 +41,14 @@ usage = '''
 arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
 arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
 flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
 '''
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
 set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
 mise run --quiet docs
@@ -59,5 +62,15 @@ uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
 zensical_version=$(zensical --version | awk '{print $NF}')
 uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
 {%- endif %}
-  --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+  --update-aliases ${usage_push:+--push} "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+{%- if 'python' in enabled_blocks %}
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
+{%- else %}
+  uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \
+{%- endif %}
+    ${usage_push:+--push} "${usage_default:-$usage_version}"
+fi
 """

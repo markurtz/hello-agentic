@@ -70,6 +70,7 @@ jobs:
           client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
           permission-administration: read
+          permission-contents: read
           permission-environments: read
           permission-secrets: read
           permission-pages: read

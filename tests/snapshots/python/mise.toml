@@ -29,9 +29,11 @@ arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
 set -e
-mise run --quiet core:format ${usage_check:+--check} ${usage_files:-}
-mise run --quiet oci:format ${usage_check:+--check} ${usage_files:-}
-mise run --quiet python:format ${usage_check:+--check} ${usage_files:-}
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+mise run --quiet core:format ${usage_check:+--check} "$@"
+mise run --quiet oci:format ${usage_check:+--check} "$@"
+mise run --quiet python:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
@@ -85,7 +87,9 @@ depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
 [tasks."check:fast"]
 description = "Format check, lint and types on changed files only"
 env = { CHANGED_ONLY = "1" }
-depends = ["format --check", "lint", "types"]
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
 
 [tasks.gen]
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
@@ -144,11 +148,14 @@ usage = '''
 arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
 arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
 flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
 '''
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
 set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
 mise run --quiet docs
@@ -157,7 +164,13 @@ requirements=$(mktemp)
 trap 'rm -f "$requirements"' EXIT
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
 uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
-  --update-aliases ${usage_push:+--push} "${usage_version}" ${usage_aliases:-}
+  --update-aliases ${usage_push:+--push} "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
+    ${usage_push:+--push} "${usage_default:-$usage_version}"
+fi
 """
 
 # ------------------------------------------------------------------ oci
@@ -270,25 +283,33 @@ fi
 [tasks."python:test-unit"]
 description = "Unit tests (tests/unit)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = "uv run pytest tests/unit ${usage_args:-}"
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/unit "$@"'
 
 [tasks."python:test-int"]
 description = "Integration tests (tests/integration)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = "uv run pytest tests/integration ${usage_args:-}"
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/integration "$@"'
 
 [tasks."python:test-e2e"]
 description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+set -eu
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_args:-}"
 if [ -n "${PYTHON_WHEEL:-}" ]; then
   # CI tests the wheel the build stage made: install it over the editable copy and
-  # keep uv from syncing the editable copy back before pytest runs.
+  # keep uv from syncing the editable copy back before pytest runs. A missing or
+  # failed install stops here, so the editable copy is never tested in its place.
+  if [ ! -f "$PYTHON_WHEEL" ]; then
+    echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
+    exit 1
+  fi
   uv sync --quiet --locked --all-extras
   uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
-  uv run --no-sync pytest tests/e2e ${usage_args:-}
+  uv run --no-sync pytest tests/e2e "$@"
 else
-  uv run pytest tests/e2e ${usage_args:-}
+  uv run pytest tests/e2e "$@"
 fi
 """
 

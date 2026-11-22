@@ -33,9 +33,11 @@ core_read() {
 
 core_files() {
 	if [ -n "${usage_files:-}" ]; then
-		# Explicit files win; keep only the ones the pathspecs match.
-		# shellcheck disable=SC2086 # usage_files is a space-separated list
-		git ls-files --cached --others --exclude-standard -- "$@" | grep -Fxf <(printf '%s\n' ${usage_files}) || true
+		# Explicit files win; keep only the ones the pathspecs match. mise passes
+		# them shell-quoted in one string, so eval splits them back into words.
+		local -a __files
+		eval "__files=(${usage_files})"
+		git ls-files --cached --others --exclude-standard -- "$@" | grep -Fxf <(printf '%s\n' ${__files[@]+"${__files[@]}"}) || true
 		return
 	fi
 	if [ "${CHANGED_ONLY:-0}" = "1" ]; then

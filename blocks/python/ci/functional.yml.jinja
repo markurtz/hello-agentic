@@ -27,7 +27,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
   python-test-docs:
     name: python / test-docs
-    if: {{ ci.when("python", "docs") }}
+    # Sybil runs the code samples in README.md (a core file) and docs/.
+    if: {{ ci.when("python", "docs", "core") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
