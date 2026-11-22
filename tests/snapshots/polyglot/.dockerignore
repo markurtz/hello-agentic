@@ -7,3 +7,5 @@
 !pyproject.toml
 !uv.lock
 !dist/*.whl
+!crates/python-ext/pyproject.toml
+!apps/api/pyproject.toml

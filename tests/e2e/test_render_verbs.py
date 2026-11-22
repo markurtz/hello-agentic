@@ -523,6 +523,34 @@ class TestWasmVerbs:
         assert not any(name.startswith(("src/", "tests/")) for name in names)
 
 
+class TestApiVerbs:
+    """The api block's verbs pass in a fresh render."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize("verb", ["api:lint", "api:test-unit", "api:build"])
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each verb passes (api:build skips the image without dhi.io)."""
+        if not (project / "apps/api").is_dir():
+            pytest.skip("api block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_lint_catches_schema_drift(self, project: Path, run: Runner) -> None:
+        """api:lint fails when openapi.json no longer matches the app."""
+        schema = project / "apps/api/openapi.json"
+        if not schema.is_file():
+            pytest.skip("api block is off for this example")
+        original = schema.read_text(encoding="utf-8")
+        schema.write_text(original.replace('"1.0.0"', '"0.9.0"', 1), "utf-8")
+        try:
+            result = run("api:lint")
+        finally:
+            schema.write_text(original, encoding="utf-8")
+        assert result.returncode != 0
+        assert "out of date" in _output(result)
+
+
 class TestWebVerbs:
     """The web block's verbs pass in a fresh render."""
 

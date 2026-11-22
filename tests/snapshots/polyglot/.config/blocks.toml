@@ -32,42 +32,6 @@ used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it 
 how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
 optional = false
 
-[rust]
-description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
-kind = "crate"
-folder = "crates/core"
-requires = ["core"]
-uses = []
-ecosystems = ["cargo"]
-verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
-paths = ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".config/nextest.toml", ".config/about.toml", ".config/about.hbs", ".mise/tasks/rust/**"]
-owners = "@markurtz"
-ignore = ["/target/", "/crates/core/fuzz/target/", "/crates/core/fuzz/corpus/", "/crates/core/fuzz/artifacts/", "/crates/core/fuzz/coverage/", "/crates/core/fuzz/Cargo.lock"]
-
-[cli]
-description = "Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist"
-kind = "crate"
-folder = "crates/cli"
-requires = ["rust"]
-uses = ["rust"]
-ecosystems = []
-verbs = ["test-e2e", "build"]
-paths = ["crates/cli/**", ".mise/tasks/cli/**"]
-owners = "@markurtz"
-ignore = []
-
-[docs]
-description = "Zensical documentation site published to GitHub Pages"
-kind = "site"
-folder = "docs"
-requires = ["core"]
-uses = []
-ecosystems = []
-verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
-owners = "@markurtz"
-ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
-
 [oci]
 description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"
 kind = "app"
@@ -123,6 +87,54 @@ verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e"
 paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
 owners = "@markurtz"
 ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/python/", "/docs/reference/cli.md"]
+
+[api]
+description = "FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image"
+kind = "app"
+folder = "apps/api"
+requires = ["python", "oci"]
+uses = ["python"]
+ecosystems = []
+verbs = ["setup", "lint", "test-unit", "build", "test-e2e"]
+paths = ["apps/api/**", ".mise/tasks/api/**"]
+owners = "@markurtz"
+ignore = []
+
+[rust]
+description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
+kind = "crate"
+folder = "crates/core"
+requires = ["core"]
+uses = []
+ecosystems = ["cargo"]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
+paths = ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".config/nextest.toml", ".config/about.toml", ".config/about.hbs", ".mise/tasks/rust/**"]
+owners = "@markurtz"
+ignore = ["/target/", "/crates/core/fuzz/target/", "/crates/core/fuzz/corpus/", "/crates/core/fuzz/artifacts/", "/crates/core/fuzz/coverage/", "/crates/core/fuzz/Cargo.lock"]
+
+[cli]
+description = "Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist"
+kind = "crate"
+folder = "crates/cli"
+requires = ["rust"]
+uses = ["rust"]
+ecosystems = []
+verbs = ["test-e2e", "build"]
+paths = ["crates/cli/**", ".mise/tasks/cli/**"]
+owners = "@markurtz"
+ignore = []
+
+[docs]
+description = "Zensical documentation site published to GitHub Pages"
+kind = "site"
+folder = "docs"
+requires = ["core"]
+uses = []
+ecosystems = []
+verbs = ["build", "serve", "deploy", "test-int"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+owners = "@markurtz"
+ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
 
 [python-ext]
 description = "Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs"

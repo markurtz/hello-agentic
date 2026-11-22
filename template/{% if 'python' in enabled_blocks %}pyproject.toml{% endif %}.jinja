@@ -98,6 +98,10 @@ test = [
   "pytest-xdist>=3.8,<4",
   # httpx mocking
   "respx>=0.23",
+{%- if 'api' in enabled_blocks %}
+  # The client of FastAPI's TestClient (apps/api/tests); starlette moved to httpx2
+  "httpx2>=2.16,<3",
+{%- endif %}
   # Code samples in README.md and docs/ (test-docs)
   "sybil>=10.1,<11",
 {%- if fuzzing | default(false) %}
@@ -123,11 +127,19 @@ dev = [{ include-group = "test" }, { include-group = "lint" }]
 
 [tool.uv]
 default-groups = ["dev"]
-{%- if 'python-ext' in enabled_blocks %}
+{%- set members = (["crates/python-ext"] if 'python-ext' in enabled_blocks else []) + (["apps/api"] if 'api' in enabled_blocks else []) %}
+{%- if members %}
 
-# The binding is a workspace member: `uv sync` builds it editable with maturin.
+# Workspace members share uv.lock and the .venv: `uv sync` installs each editable
+{%- if 'python-ext' in enabled_blocks %}
+# (the binding through maturin).
+{%- else %}
+# with the root package.
+{%- endif %}
 [tool.uv.workspace]
-members = ["crates/python-ext"]
+members = {{ members | toml_value }}
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
 
 [tool.uv.sources]
 {{ slug }}-core = { workspace = true }
@@ -287,7 +299,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = [{{ package_name | toml_value }}{% if 'python-ext' in enabled_blocks %}, {{ (package_name ~ "_core") | toml_value }}{% endif %}]
+known-first-party = [{{ package_name | toml_value }}{% if 'python-ext' in enabled_blocks %}, {{ (package_name ~ "_core") | toml_value }}{% endif %}{% if 'api' in enabled_blocks %}, {{ (package_name ~ "_api") | toml_value }}{% endif %}]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -298,7 +310,7 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 
-{%- set typed = ["src", "tests"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) %}
+{%- set typed = ["src", "tests"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 

@@ -52,15 +52,19 @@ class TestMatrixCheck:
             overrides=case.answers,
             exact=True,
         )
-        bootstrap_render(destination, mise=mise)
-        result = subprocess.run(
-            [mise, "run", "--quiet", "check"],
-            cwd=destination,
-            env={**os.environ, **OFFLINE_ENV},
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        try:
+            bootstrap_render(destination, mise=mise)
+            result = subprocess.run(
+                [mise, "run", "--quiet", "check"],
+                cwd=destination,
+                env={**os.environ, **OFFLINE_ENV},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        finally:
+            # A polyglot render's target/ and node_modules/ take gigabytes.
+            shutil.rmtree(destination, ignore_errors=True)
         assert result.returncode == 0, (
             f"{case.name} ({case.summary})\n{result.stdout}\n{result.stderr}"
         )

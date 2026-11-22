@@ -19,10 +19,14 @@ ENV UV_COMPILE_BYTECODE=1 \
     UV_PYTHON_DOWNLOADS=never \
     UV_PROJECT_ENVIRONMENT=/app/.venv
 WORKDIR /src
+# --frozen: python:setup (uv sync --locked) checks uv.lock in CI, and checking it here
+# would need every workspace member's sources; their pyproject.toml are enough.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
-    uv sync --locked --no-install-project --no-default-groups --no-editable
+    --mount=type=bind,source=crates/python-ext/pyproject.toml,target=crates/python-ext/pyproject.toml \
+    --mount=type=bind,source=apps/api/pyproject.toml,target=apps/api/pyproject.toml \
+    uv sync --frozen --no-install-project --no-default-groups --no-editable
 # Exactly one wheel: build with `mise run oci:build`, which runs python:build first.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \

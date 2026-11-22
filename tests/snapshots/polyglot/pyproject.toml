@@ -90,6 +90,8 @@ test = [
   "pytest-xdist>=3.8,<4",
   # httpx mocking
   "respx>=0.23",
+  # The client of FastAPI's TestClient (apps/api/tests); starlette moved to httpx2
+  "httpx2>=2.16,<3",
   # Code samples in README.md and docs/ (test-docs)
   "sybil>=10.1,<11",
   # Property tests; the ci and dev profiles live in tests/conftest.py
@@ -110,9 +112,10 @@ dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group =
 [tool.uv]
 default-groups = ["dev"]
 
-# The binding is a workspace member: `uv sync` builds it editable with maturin.
+# Workspace members share uv.lock and the .venv: `uv sync` installs each editable
+# (the binding through maturin).
 [tool.uv.workspace]
-members = ["crates/python-ext"]
+members = ["crates/python-ext", "apps/api"]
 
 [tool.uv.sources]
 template-polyglot-core = { workspace = true }
@@ -267,7 +270,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["template_polyglot", "template_polyglot_core"]
+known-first-party = ["template_polyglot", "template_polyglot_core", "template_polyglot_api"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -278,14 +281,14 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 [tool.ty.src]
-include = ["src", "tests", "crates/python-ext/python", "crates/python-ext/tests"]
+include = ["src", "tests", "crates/python-ext/python", "crates/python-ext/tests", "apps/api/src", "apps/api/tests"]
 
 [tool.ty.environment]
 python-version = "3.11"
 
 [tool.mypy]
 python_version = "3.11"
-files = ["src", "tests", "crates/python-ext/python", "crates/python-ext/tests"]
+files = ["src", "tests", "crates/python-ext/python", "crates/python-ext/tests", "apps/api/src", "apps/api/tests"]
 strict = true
 
 

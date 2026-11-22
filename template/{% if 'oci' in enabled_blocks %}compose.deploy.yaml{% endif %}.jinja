@@ -10,3 +10,9 @@ services:
   app:
     restart: "no"
     pull_policy: always
+{%- if 'api' in enabled_blocks %}
+
+  api:
+    restart: "no"
+    pull_policy: always
+{%- endif %}

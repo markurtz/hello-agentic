@@ -122,10 +122,68 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
+  api-image-dev:
+    name: api / publish dev
+    needs: [ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # The root package's and the API's wheels, without building the image here.
+      - run: mise run api:build
+        env:
+          OCI_BUILD: skip
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ghcr.io/markurtz/template-polyglot-api
+          tags: |
+            type=raw,value=dev
+      # No build cache here: a published image never reuses layers a PR could write.
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          sbom: true
+          provenance: mode=max
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ghcr.io/markurtz/template-polyglot-api
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["ci", "docs-dev", "image-dev"]
+    needs: ["ci", "docs-dev", "image-dev", "api-image-dev"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.

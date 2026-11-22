@@ -11,3 +11,7 @@ services:
   app:
     image: template-polyglot:local
     pull_policy: never
+
+  api:
+    image: template-polyglot-api:local
+    pull_policy: never

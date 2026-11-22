@@ -31,11 +31,12 @@ jobs:
     outputs:
       shared: ${{ steps.filter.outputs.shared }}
       core: ${{ steps.filter.outputs.core }}
+      oci: ${{ steps.filter.outputs.oci }}
+      python: ${{ steps.filter.outputs.python }}
+      api: ${{ steps.filter.outputs.api }}
       rust: ${{ steps.filter.outputs.rust }}
       cli: ${{ steps.filter.outputs.cli }}
       docs: ${{ steps.filter.outputs.docs }}
-      oci: ${{ steps.filter.outputs.oci }}
-      python: ${{ steps.filter.outputs.python }}
       python-ext: ${{ steps.filter.outputs.python-ext }}
       node: ${{ steps.filter.outputs.node }}
       wasm: ${{ steps.filter.outputs.wasm }}
@@ -87,30 +88,6 @@ jobs:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
 
-  rust-quality:
-    name: rust / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: github:bnjbvr/cargo-machete
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:format --check
-      - run: mise run rust:lint
-
   # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
   oci-quality:
     name: oci / quality
@@ -155,6 +132,55 @@ jobs:
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+
+  api-quality:
+    name: api / quality
+    # The schema follows the root package's models, so a Python change rechecks it.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
+      - run: mise run api:lint
+
+  rust-quality:
+    name: rust / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: github:bnjbvr/cargo-machete
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:format --check
+      - run: mise run rust:lint
 
   python-ext-quality:
     name: python-ext / quality
@@ -280,7 +306,7 @@ jobs:
   stage-quality:
     name: stage / quality
     if: always()
-    needs: ["changes", "core-quality", "core-security", "rust-quality", "oci-quality", "python-quality", "python-ext-quality", "node-quality", "wasm-quality", "web-quality"]
+    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "python-ext-quality", "node-quality", "wasm-quality", "web-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -310,92 +336,6 @@ jobs:
           key: lychee-${{ github.run_id }}
           restore-keys: lychee-
       - run: mise run core:test-int
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-  rust-test:
-    name: rust / test (${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
-    env:
-      NEXTEST_PROFILE: ci
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: cargo-nextest
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:test-unit
-      - run: mise run rust:test-int
-
-  rust-cov:
-    name: rust / coverage
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: cargo-nextest github:taiki-e/cargo-llvm-cov
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: cov
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:cov
-      - name: Add the coverage summary to the job summary
-        run: |-
-          { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: coverage-rust
-          path: coverage/
-          retention-days: 14
-          if-no-files-found: error
-
-  docs-test-int:
-    name: docs / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Restore the link check cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-docs-${{ github.run_id }}
-          restore-keys: lychee-docs-
-      - run: mise run docs:test-int
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -499,6 +439,120 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
+
+  api-test:
+    name: api / test
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run api:test-unit
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  rust-test:
+    name: rust / test (${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    env:
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-nextest
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:test-unit
+      - run: mise run rust:test-int
+
+  rust-cov:
+    name: rust / coverage
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-nextest github:taiki-e/cargo-llvm-cov
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: cov
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:cov
+      - name: Add the coverage summary to the job summary
+        run: |-
+          { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+
+  docs-test-int:
+    name: docs / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-docs-${{ github.run_id }}
+          restore-keys: lychee-docs-
+      - run: mise run docs:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
 
   python-ext-test:
     name: python-ext / test (${{ matrix.os }})
@@ -648,7 +702,7 @@ jobs:
   stage-functional:
     name: stage / functional
     if: always()
-    needs: ["changes", "stage-quality", "core-test-int", "rust-test", "rust-cov", "docs-test-int", "python-test", "python-test-docs", "python-cov", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
+    needs: ["changes", "stage-quality", "core-test-int", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "docs-test-int", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -728,77 +782,6 @@ jobs:
         run: exit 1
 
   # ---------------------------------------------------------------- build
-  rust-build:
-    name: rust / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: uv
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:build
-
-  cli-build:
-    name: cli / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
-    needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: cargo-dist
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      # This runner's release archive; the release builds every target.
-      - run: mise run cli:build
-
-  docs-build:
-    name: docs / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - run: mise run docs:build
-      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site
-          path: site/
-          retention-days: 14
-          if-no-files-found: error
-
   # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
@@ -876,6 +859,135 @@ jobs:
           name: python-dist
           path: dist/
           retention-days: 7
+          if-no-files-found: error
+
+  # amd64 only, loaded into the runner's Docker, started and scanned. Pushes
+  # (multi-arch, with attestations) happen in main.yml and release.yml.
+  api-build:
+    name: api / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # The root package's and the API's wheels, which the image installs.
+      - run: mise run api:build
+        env:
+          OCI_BUILD: skip
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: ${{ secrets.DHI_TOKEN != '' }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          platforms: linux/amd64
+          load: true
+          tags: template-polyglot-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run api:test-e2e
+        env:
+          API_IMAGE: template-polyglot-api:ci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:security
+        env:
+          OCI_IMAGE: template-polyglot-api:ci
+
+  rust-build:
+    name: rust / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:build
+
+  cli-build:
+    name: cli / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-dist
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      # This runner's release archive; the release builds every target.
+      - run: mise run cli:build
+
+  docs-build:
+    name: docs / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run docs:build
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          retention-days: 14
           if-no-files-found: error
 
   python-ext-build:
@@ -1046,7 +1158,7 @@ jobs:
   stage-build:
     name: stage / build
     if: always()
-    needs: ["changes", "stage-integrity", "rust-build", "cli-build", "docs-build", "oci-build", "python-build", "python-ext-build", "python-ext-wheels", "wasm-build", "web-build"]
+    needs: ["changes", "stage-integrity", "oci-build", "python-build", "api-build", "rust-build", "cli-build", "docs-build", "python-ext-build", "python-ext-wheels", "wasm-build", "web-build"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -1056,30 +1168,6 @@ jobs:
         run: exit 1
 
   # ---------------------------------------------------------------- e2e
-  cli-test-e2e:
-    name: cli / test-e2e
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
-    needs: ["changes", "stage-build"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: uv
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run cli:test-e2e
-
   python-test-e2e:
     name: python / test-e2e (${{ matrix.python }}, ${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
@@ -1123,10 +1211,34 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
 
+  cli-test-e2e:
+    name: cli / test-e2e
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
+    needs: ["changes", "stage-build"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run cli:test-e2e
+
   stage-e2e:
     name: stage / e2e
     if: always()
-    needs: ["changes", "stage-build", "cli-test-e2e", "python-test-e2e"]
+    needs: ["changes", "stage-build", "python-test-e2e", "cli-test-e2e"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

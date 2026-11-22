@@ -8,3 +8,7 @@ services:
   app:
     restart: "no"
     pull_policy: always
+
+  api:
+    restart: "no"
+    pull_policy: always

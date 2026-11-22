@@ -701,12 +701,13 @@ class TestOciBlock:
 
     @pytest.mark.sanity
     def test_compose_files_share_a_name(self, oci: Path) -> None:
-        """All three compose files name the same project and service."""
+        """All three compose files name the same project and services."""
+        services = {"app"} | ({"api"} if (oci / "apps/api").is_dir() else set())
         names = set()
         for name in ("compose.yaml", "compose.override.yaml", "compose.deploy.yaml"):
             data = yaml.safe_load((oci / name).read_text(encoding="utf-8"))
             names.add(data["name"])
-            assert set(data["services"]) == {"app"}
+            assert set(data["services"]) == services
         assert len(names) == 1
 
     @pytest.mark.regression
@@ -884,7 +885,7 @@ class TestPythonExtBlock:
         )
         name = binding["project"]["name"]
         assert name == f"{root['project']['name']}-core"
-        assert root["tool"]["uv"]["workspace"]["members"] == ["crates/python-ext"]
+        assert root["tool"]["uv"]["workspace"]["members"][0] == "crates/python-ext"
         assert root["tool"]["uv"]["sources"][name] == {"workspace": True}
         assert root["project"]["optional-dependencies"]["fast"] == [name]
         assert binding["project"]["dependencies"] == []
@@ -1307,3 +1308,64 @@ class TestShellPortability:
                         f"{path.relative_to(rendered)}:{number}: {line.strip()}"
                     )
         assert not offenders, "\n".join(offenders)
+
+
+class TestApiBlock:
+    """The api block's workspace member, image, compose service and CI jobs."""
+
+    @pytest.fixture
+    def api(self, rendered: Path) -> Path:
+        """The render, or a skip when the api block is off."""
+        if not (rendered / "apps/api").is_dir():
+            pytest.skip("api block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_workspace_member(self, api: Path) -> None:
+        """apps/api joins the uv workspace and depends on the root package."""
+        root = tomllib.loads((api / "pyproject.toml").read_text(encoding="utf-8"))
+        assert "apps/api" in root["tool"]["uv"]["workspace"]["members"]
+        member = tomllib.loads(
+            (api / "apps/api/pyproject.toml").read_text(encoding="utf-8")
+        )
+        slug = root["project"]["name"]
+        assert member["project"]["name"] == f"{slug}-api"
+        assert slug in member["project"]["dependencies"]
+        assert member["tool"]["uv"]["sources"][slug] == {"workspace": True}
+        assert "Private :: Do Not Upload" in member["project"]["classifiers"]
+        mise = tomllib.loads((api / "mise.toml").read_text(encoding="utf-8"))
+        assert "--all-packages" in mise["tasks"]["python:setup"]["run"]
+
+    @pytest.mark.sanity
+    def test_image_and_compose(self, api: Path) -> None:
+        """The API image installs wheels over frozen dependencies; compose runs it."""
+        dockerfile = (api / "apps/api/Dockerfile").read_text(encoding="utf-8")
+        assert "uv sync --frozen --package" in dockerfile
+        assert "target=apps/api/pyproject.toml" in dockerfile
+        ignore = (api / ".dockerignore").read_text(encoding="utf-8")
+        assert "!apps/api/pyproject.toml" in ignore
+        compose = yaml.safe_load((api / "compose.yaml").read_text(encoding="utf-8"))
+        assert compose["services"]["api"]["image"].endswith("-api:${IMAGE_TAG:-dev}")
+        assert compose["services"]["api"]["read_only"] is True
+
+    @pytest.mark.sanity
+    def test_ci_and_release_jobs(self, api: Path) -> None:
+        """CI lints, tests and builds the API; main and releases push its image."""
+        jobs = yaml.safe_load(
+            (api / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert {"api-quality", "api-test", "api-build"} <= set(jobs)
+        answers = yaml.safe_load(
+            (api / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        release = yaml.safe_load(
+            (api / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert ("ghcr-api" in release) is ("ghcr" in answers["registries"])
+
+    @pytest.mark.regression
+    def test_root_image_reads_every_member(self, api: Path) -> None:
+        """With workspace members, the root image syncs frozen with their manifests."""
+        dockerfile = (api / "Dockerfile").read_text(encoding="utf-8")
+        assert "uv sync --frozen --no-install-project" in dockerfile
+        assert "target=apps/api/pyproject.toml" in dockerfile

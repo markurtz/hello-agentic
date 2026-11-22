@@ -9,12 +9,12 @@
     "mkhl.shfmt",
     "tekumara.typos-vscode",
     "github.vscode-github-actions",
-    "rust-lang.rust-analyzer",
-    "oxc.oxc-vscode",
     "docker.docker",
     "exiasr.hadolint",
     "ms-python.python",
     "charliermarsh.ruff",
-    "astral-sh.ty"
+    "astral-sh.ty",
+    "rust-lang.rust-analyzer",
+    "oxc.oxc-vscode"
   ]
 }

@@ -1,0 +1,39 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+{%- set versions = python_versions | default(PYTHON_VERSIONS) | sort_versions %}
+{%- set person = {"name": author_name, "email": author_email} if author_email else {"name": author_name} %}
+
+# The HTTP API over the root package, a uv workspace member. It is never published
+# to PyPI: api:build builds its wheel into the image (apps/api/Dockerfile).
+[build-system]
+requires = ["hatchling>=1.33"]
+build-backend = "hatchling.build"
+
+[project]
+name = {{ (slug ~ "-api") | toml_value }}
+# The API contract's version is API_VERSION in the package; this one never ships.
+version = "0.0.0"
+description = {{ ("HTTP API of " ~ project_name) | toml_value }}
+readme = "README.md"
+requires-python = ">={{ versions | python_min }}"
+license = "Apache-2.0"
+authors = [{{ person | toml_value }}]
+classifiers = ["Private :: Do Not Upload"]
+dependencies = [
+  {{ slug | toml_value }},
+  "fastapi>=0.165,<1",
+  "uvicorn>=0.54,<1",
+]
+
+[project.scripts]
+{{ slug }}-api = "{{ package_name }}_api.__main__:main"
+
+# The root package, from this workspace.
+[tool.uv.sources]
+{{ slug }} = { workspace = true }
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{ package_name }}_api"]

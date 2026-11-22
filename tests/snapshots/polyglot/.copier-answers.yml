@@ -22,6 +22,7 @@ blocks:
 - python-ext
 - wasm
 - web
+- api
 crates_dry_run: true
 description: Polyglot template with a Python root package, Rust crates, a WebAssembly
     package, a web app and a Zensical docs site

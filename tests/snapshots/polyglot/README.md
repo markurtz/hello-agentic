@@ -118,11 +118,12 @@ assert stats.top_words == [("the", 2)]
 ## Component Architecture
 
 - `/` (core): Community and policy files, repo tooling, workflows and the derived-file tasks.
+- `/` (oci): Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing.
+- `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference.
+- `apps/api` (api): FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image.
 - `crates/core` (rust): Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack.
 - `crates/cli` (cli): Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist.
 - `docs` (docs): Zensical documentation site published to GitHub Pages.
-- `/` (oci): Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing.
-- `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference.
 - `crates/python-ext` (python-ext): Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs.
 - `/` (node): Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt.
 - `crates/wasm` (wasm): WebAssembly binding of the core crate: wasm-bindgen built by wasm-pack, shrunk by wasm-opt within a size budget, published to npm.

@@ -195,14 +195,25 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {#- Build the multi-arch image and push it to GHCR with SBOM, provenance and a
     GitHub attestation. `artifact` names the Python dist artifact holding the wheel;
     `tags` are docker/metadata-action tag rules, one per line. -#}
-{%- macro image_publish(artifact, tags) -%}
-{%- set image = "ghcr.io/" ~ (owner | lower) ~ "/" ~ (repo_name | lower) %}
+{#- Build and push an image with attestations. api=true pushes the API image
+    (apps/api/Dockerfile), whose wheels the job builds itself. -#}
+{%- macro image_publish(artifact, tags, api=false) -%}
+{%- set image = "ghcr.io/" ~ (owner | lower) ~ "/" ~ (repo_name | lower) ~ ("-api" if api else "") %}
+{%- if api %}
+{{ checkout(fetch_depth=0) }}
+{{ setup() }}
+      # The root package's and the API's wheels, without building the image here.
+      - run: mise run api:build
+        env:
+          OCI_BUILD: skip
+{%- else %}
 {{ checkout() }}
 {%- if 'python' in enabled_blocks %}
       - uses: {{ uses.download_artifact }}
         with:
           name: {{ artifact }}
           path: dist/
+{%- endif %}
 {%- endif %}
       - uses: {{ uses.docker_login }}
         with:
@@ -229,6 +240,9 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
         uses: {{ uses.docker_build }}
         with:
           context: .
+{%- if api %}
+          file: apps/api/Dockerfile
+{%- endif %}
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ '{{' }} steps.meta.outputs.tags {{ '}}' }}

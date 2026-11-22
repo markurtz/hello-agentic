@@ -11,7 +11,7 @@ year: 2026
 license_holder: Mark Kurtz
 size: polyglot
 primary: python
-blocks: [docs, python, oci, rust, cli, python-ext, wasm, web]
+blocks: [docs, python, oci, rust, cli, python-ext, wasm, web, api]
 web_framework: next
 benchmarks: true
 fuzzing: true

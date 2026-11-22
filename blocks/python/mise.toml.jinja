@@ -4,12 +4,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ python
 {%- set dist_name = slug | replace('-', '_') %}
+{#- Workspace apps (api) are members no extra pulls in, so sync installs every member. -#}
+{%- set sync = "uv sync --locked --all-extras" ~ (" --all-packages" if 'api' in enabled_blocks else "") %}
 # python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
 # pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
 # CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
-description = "Install the Python environment from uv.lock (all extras and dependency groups)"
-run = "uv sync --locked --all-extras"
+description = "Install the Python environment from uv.lock (all extras and dependency groups{{ ', every workspace member' if 'api' in enabled_blocks }})"
+run = "{{ sync }}"
 
 [tasks."python:types"]
 description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
@@ -46,7 +48,7 @@ if [ -n "${PYTHON_WHEEL:-}" ]; then
     echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
     exit 1
   fi
-  uv sync --quiet --locked --all-extras
+  {{ sync | replace("uv sync", "uv sync --quiet") }}
   uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
   uv run --no-sync pytest tests/e2e "$@"
 else

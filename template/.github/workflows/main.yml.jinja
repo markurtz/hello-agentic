@@ -89,6 +89,23 @@ jobs:
       attestations: write
     steps:
 {{ ci.image_publish("python-dist", ["type=raw,value=dev"]) }}
+{%- if 'api' in enabled_blocks %}
+{%- set needs = needs + ["api-image-dev"] %}
+
+  api-image-dev:
+    name: api / publish dev
+    needs: [ci]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.image_publish("", ["type=raw,value=dev"], api=true) }}
+{%- endif %}
 {%- endif %}
 
 {{ ci.failure_notice(needs) }}

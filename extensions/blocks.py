@@ -87,7 +87,17 @@ SIZE_CHOICES: Annotated[
 ] = {
     "general": ("docs", "oci"),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext", "wasm", "web"),
+    "polyglot": (
+        "docs",
+        "python",
+        "oci",
+        "rust",
+        "cli",
+        "python-ext",
+        "wasm",
+        "web",
+        "api",
+    ),
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
@@ -103,7 +113,17 @@ SIZE_DEFAULTS: Annotated[
 ] = {
     "general": ("docs",),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci", "rust", "cli", "python-ext", "wasm", "web"),
+    "polyglot": (
+        "docs",
+        "python",
+        "oci",
+        "rust",
+        "cli",
+        "python-ext",
+        "wasm",
+        "web",
+        "api",
+    ),
 }
 AGENT_WORKFLOWS: Annotated[
     bool,

@@ -45,11 +45,12 @@ jobs:
             release
           scopes: |
             core
+            oci
+            python
+            api
             rust
             cli
             docs
-            oci
-            python
             python-ext
             node
             wasm

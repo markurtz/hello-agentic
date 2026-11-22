@@ -1,0 +1,100 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ api
+{%- set api_pkg = package_name ~ "_api" %}
+{%- set api_dist = (slug ~ "-api") | replace("-", "_") %}
+{%- set image = repo_name | lower ~ "-api:local" %}
+# The API is a uv workspace member, so `uv sync` (python:setup) installs it
+# editable next to the root package. It ships only as an image.
+[tasks."api:openapi"]
+description = "Write the API's OpenAPI schema to apps/api/openapi.json (--check fails if it is out of date)"
+usage = 'flag "--check" help="Fail if the committed schema differs instead of writing it"'
+run = """
+set -e
+schema=apps/api/openapi.json
+fresh=$(uv run --quiet python -m {{ api_pkg }}.openapi)
+if [ -n "${usage_check:-}" ]; then
+  if [ "$fresh" != "$(cat "$schema" 2>/dev/null)" ]; then
+    echo "api:openapi: $schema is out of date; run mise run api:openapi" >&2
+    exit 1
+  fi
+  exit 0
+fi
+printf '%s\\n' "$fresh" > "$schema"
+"""
+
+[tasks."api:setup"]
+description = "Write apps/api/openapi.json if the repo has none yet (a fresh render)"
+depends = ["python:setup"]
+run = "if [ ! -f apps/api/openapi.json ]; then mise run --quiet api:openapi; fi"
+
+[tasks."api:lint"]
+description = "Lint the API's Dockerfile with hadolint and check that openapi.json matches the app"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml apps/api/Dockerfile
+mise run --quiet api:openapi --check
+"""
+
+[tasks."api:test-unit"]
+description = "Tests of the API through its ASGI app (apps/api/tests)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest apps/api/tests "$@"'
+
+[tasks."api:serve"]
+description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
+run = "uv run uvicorn {{ api_pkg }}:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
+
+[tasks."api:build"]
+description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
+depends = ["python:build"]
+run = """
+set -e
+rm -f dist/{{ api_dist }}-*.whl
+uv build --quiet --package {{ slug }}-api --wheel --out-dir dist
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- api: image build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- api: image build skipped (no Docker daemon)"
+  exit 0
+fi
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' apps/api/Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+docker buildx build ${platforms:+--platform "$platforms"} \\
+  --sbom=true --provenance=mode=max --load \\
+  --file apps/api/Dockerfile --tag "${API_IMAGE:-{{ image }}}" .
+"""
+
+[tasks."api:test-e2e"]
+description = "Start the built API image and check /health and the schema it serves (api:build first)"
+run = """
+set -e
+image=${API_IMAGE:-{{ image }}}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- api: e2e skipped ($image is not built; run mise run api:build)"
+  exit 0
+fi
+container=$(docker run --detach --rm --read-only --cap-drop ALL --publish 127.0.0.1::8000 "$image")
+trap 'docker stop "$container" >/dev/null' EXIT
+port=$(docker port "$container" 8000/tcp | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 30); do
+  if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl --silent --fail --show-error "http://127.0.0.1:$port/health"
+echo
+served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
+uv run --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+"""

@@ -13,3 +13,9 @@ services:
   app:
     image: {{ repo_name | lower }}:local
     pull_policy: never
+{%- if 'api' in enabled_blocks %}
+
+  api:
+    image: {{ repo_name | lower }}-api:local
+    pull_policy: never
+{%- endif %}

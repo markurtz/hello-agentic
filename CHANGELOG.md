@@ -26,6 +26,7 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Render matrix: a `stack` factor (crates, wasm-astro, all) and an `every` registries value put the polyglot blocks in the pairwise (28 cases) and full (78 cases) sets.
 - `template:adopt` reads Cargo workspaces (clap, PyO3 and wasm-bindgen crates, criterion and proptest) and Next.js or Astro apps, finds `cargo publish` and `npm publish` steps, and takes names and authors from `Cargo.toml` when there is no `pyproject.toml`.
 - Guide: Polyglot Repos (layout, toolchains, the demo on each surface, releases and matrix coverage).
+- api block: a FastAPI service in `apps/api/` over the root package (`GET /health`, the demo's `POST /stats`), a uv workspace member installed by `python:setup`. `openapi.json` is committed and `api:lint` fails when it drifts (with hadolint on `apps/api/Dockerfile`). `api:build` builds the API wheel and its own image (`<repo>-api`, Docker Hardened Images, nonroot, port 8000), `api:test-e2e` starts the image and checks `/health` and the schema it serves, and `api:serve` runs it with reload. compose gains an `api` service; main pushes `:dev` and releases push the version tags to GHCR.
 - Release flow for Rust: `release:stamp` writes the tag's version into the Cargo workspace before builds and publishes (until gitversioned stamps Cargo), a wheel matrix and a CLI matrix in `release.yml`, a crates.io job (trusted publishing, or a dry run with `crates_dry_run`), and cargo-about in the third-party notices. `rust:build` runs `cargo publish --dry-run`.
 - Change filters follow the package graph: a block's jobs also run when a block it requires changes.
 - `py_str` Jinja filter: a Python string literal wrapped to ruff's line length.
@@ -45,6 +46,7 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - `template:strip` refreshes Cargo.lock and the binding's stubs and runs the formatters after cutting the demo.
 - `template:strip` keeps one test in each crate and app (the core crate's `VERSION`, the CLI's `--version`, the web app's `src/lib/site.ts`).
 - REUSE annotates `.pytest_cache/` like `__pycache__/`, which pytest can write while reuse runs.
+- The root image syncs with `--frozen` and the workspace members' `pyproject.toml` when the uv workspace has members, which `--locked` could not do without their sources.
 - The rust quality job installs the pinned cargo-machete.
 - Dependabot reads cargo and npm workspaces at the root.
 - `BOTS_APP_CLIENT_ID` is a repository variable, not a `bots` environment one, because a job-level `if:` cannot see environment variables. The scheduled bot jobs were always skipped before.

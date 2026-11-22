@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "api"
+description = "FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image"
+kind = "app"
+folder = "apps/api"
+# A Python app in the root uv workspace, shipped only as an image.
+requires = ["python", "oci"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["python"]
+# uv reads the root lockfile (uv.lock); Docker updates come from the oci block.
+ecosystems = []
+verbs = ["setup", "lint", "test-unit", "build", "test-e2e"]
+paths = ["apps/api/**", ".mise/tasks/api/**"]
+owners = "@{owner}"
+swap = {}
+ignore = []
