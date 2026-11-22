@@ -346,12 +346,15 @@ def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:
     :returns: Markdown text.
     """
     tasks = [task for task in src.tasks if task["name"].startswith(f"{block}:")]
+    # A relative link: lychee and editors resolve it from the file, with no root dir.
+    depth = len(Path(info["folder"].removeprefix("./")).parts)
+    root_link = "../" * depth + "AGENTS.md"
     lines = [
         _md_header(src.agents["project"]["name"]).rstrip("\n"),
         "",
         f"# AGENTS.md: {block}",
         "",
-        f"{info.get('description', '')}. The root [AGENTS.md](/AGENTS.md) applies here too.",
+        f"{info.get('description', '')}. The root [AGENTS.md]({root_link}) applies here too.",
         "",
         "| Command | Description |",
         "| :------ | :---------- |",

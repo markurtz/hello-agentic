@@ -38,7 +38,7 @@ import tomllib
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["CORE_WATCH", "LABELS", "SHARED_PATHS", "build", "main"]
+__all__ = ["CORE_WATCH", "LABELS", "ROOT_ECOSYSTEMS", "SHARED_PATHS", "build", "main"]
 
 ROOT: Annotated[Path, "Repository root: mise runs file tasks from it."] = Path.cwd()
 # Built at runtime so license scanners do not read them as this file's own tags.
@@ -88,6 +88,10 @@ ENGINE_SECRETS: Annotated[
     "codex": ("OPENAI_API_KEY", "Create an API key in the OpenAI platform dashboard (platform.openai.com)"),
     "copilot": ("COPILOT_GITHUB_TOKEN", "Create a fine-grained personal access token with the Copilot Requests permission"),
 }
+ROOT_ECOSYSTEMS: Annotated[
+    frozenset[str],
+    "Ecosystems Dependabot reads at the root: Actions, and workspaces with one root lockfile.",
+] = frozenset({"github-actions", "cargo", "npm"})
 BEGIN: Annotated[str, "Start of a generated section."] = ">>> repo:gen >>>"
 END: Annotated[str, "End of a generated section."] = "<<< repo:gen <<<"
 
@@ -173,7 +177,8 @@ def dependabot(name: str, blocks: dict[str, Any]) -> str:
     entries: list[tuple[str, str]] = []
     for info in blocks.values():
         for ecosystem in info.get("ecosystems", []):
-            folder = "/" if ecosystem == "github-actions" else _repo_dir(info.get("folder", "."))
+            # Workspace ecosystems keep one lockfile at the root for every member.
+            folder = "/" if ecosystem in ROOT_ECOSYSTEMS else _repo_dir(info.get("folder", "."))
             if (ecosystem, folder) not in entries:
                 entries.append((ecosystem, folder))
     lines = [*_hash_header(name), "version: 2"]

@@ -1,0 +1,30 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+# The core crate: the logic every other surface (CLI, Python binding, WASM) wraps.
+[package]
+name = "{{ slug }}-core"
+description = {{ ("Core library of " ~ project_name) | toml_value }}
+readme = "README.md"
+keywords = []
+categories = []
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[lib]
+name = "{{ package_name }}_core"
+
+[dependencies]
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

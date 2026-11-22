@@ -1,0 +1,19 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "hverlin.mise-vscode",
+    "tamasfe.even-better-toml",
+    "redhat.vscode-yaml",
+    "rvben.rumdl",
+    "timonwong.shellcheck",
+    "mkhl.shfmt",
+    "tekumara.typos-vscode",
+    "github.vscode-github-actions",
+    "docker.docker",
+    "exiasr.hadolint",
+    "ms-python.python",
+    "charliermarsh.ruff",
+    "astral-sh.ty",
+    "rust-lang.rust-analyzer"
+  ]
+}

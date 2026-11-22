@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# cargo-nextest reads this file from .config/ at the workspace root.
+# Docs: https://nexte.st/docs/configuration/
+
+[profile.default]
+fail-fast = true
+
+# CI runs with NEXTEST_PROFILE=ci: every test runs, nothing is retried, and the
+# results land in target/nextest/ci/junit.xml for the job summary.
+[profile.ci]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "60s", terminate-after = 2 }
+
+[profile.ci.junit]
+path = "junit.xml"

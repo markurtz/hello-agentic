@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# taplo: TOML formatter and schema linter (mise run format / lint).
+# Options: https://taplo.tamasfe.dev/configuration/formatter-options.html
+include = ["**/*.toml"]
+exclude = [".venv/**", "node_modules/**", "target/**", "site/**"]
+
+[formatting]
+align_entries = false
+# Keep arrays as written: generated files write one line, hand-written ones often many.
+array_auto_collapse = false
+array_auto_expand = false
+column_width = 100
+indent_string = "  "
+reorder_keys = false

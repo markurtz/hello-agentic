@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 """
 The {{ project_name }} package.
 
-{{ description }}
+{{ description | wordwrap(88) }}
 
 The package logs through the standard library: every module calls
 ``logging.getLogger(__name__)``, and only a ``NullHandler`` is attached here, so

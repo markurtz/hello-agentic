@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Lint Python files with ruff (security rules included) and validate pyproject.toml"
+#USAGE arg "[files]..." help="Limit to these files" var=#true
+#
+# ruff reads pyproject.toml, whose rule set includes the S (bandit) rules.
+# validate-pyproject checks pyproject.toml against the packaging and tool
+# schemas. CHANGED_ONLY=1 limits ruff to changed files.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=../core/_lib.sh
+source "$(dirname "$0")/../core/_lib.sh"
+
+core_run "pyproject" validate-pyproject pyproject.toml
+
+python=() # filled by core_read
+core_read python core_files '*.py' '*.pyi'
+if [ ${#python[@]} -eq 0 ]; then
+	printf '%s\n' "-- python: lint skipped, no Python files"
+	exit 0
+fi
+core_run "ruff" uv run --quiet ruff check ${python[@]+"${python[@]}"}

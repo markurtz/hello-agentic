@@ -1,0 +1,92 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ rust
+# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
+# rustup installs the toolchain rust-toolchain.toml names on first use.
+[tasks."rust:setup"]
+description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+run = """
+set -e
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+  exit 1
+fi
+rustup toolchain install --no-self-update
+# A fresh render has no Cargo.lock yet: fetch writes it.
+if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
+"""
+
+[tasks."rust:format"]
+description = "Format the Rust code with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
+'''
+run = 'cargo fmt --all ${usage_check:+-- --check}'
+
+[tasks."rust:lint"]
+description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
+run = """
+set -e
+cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
+cargo machete
+"""
+
+[tasks."rust:test-unit"]
+description = "Unit tests (in-module) and doctests with nextest"
+run = """
+set -e
+cargo nextest run --workspace --lib --bins --locked --no-tests=pass
+cargo test --workspace --doc --locked --quiet
+"""
+
+[tasks."rust:test-int"]
+description = "Integration tests (each crate's tests/) with nextest"
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+run = """
+if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
+  echo "rust:test-int: skipped, no crate has integration tests"
+  exit 0
+fi
+cargo nextest run --workspace --test '*' --locked --no-tests=pass
+"""
+
+[tasks."rust:cov"]
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov)"
+run = """
+set -e
+mkdir -p coverage
+cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
+cargo llvm-cov report --summary-only | tee coverage/rust.txt
+"""
+
+[tasks."rust:security"]
+description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+run = """
+set -e
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --all-features check bans licenses sources
+else
+  cargo deny --all-features check
+fi
+"""
+
+[tasks."rust:build"]
+description = "Build every crate in release mode"
+run = "cargo build --workspace --release --locked"
+
+[tasks."rust:compat"]
+description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
+run = """
+set -e
+msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
+rustup toolchain install "$msrv" --profile minimal --no-self-update
+cargo hack check --rust-version --workspace --all-targets --locked
+"""
+
+[tasks."rust:semver"]
+description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
+run = "cargo semver-checks --workspace"

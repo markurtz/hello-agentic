@@ -28,6 +28,7 @@ __all__ = [
     "NODE_LTS",
     "PYTHON_PRERELEASES",
     "PYTHON_VERSIONS",
+    "RUST_MSRV",
     "VersionsExtension",
     "current_year",
     "pr_matrix",
@@ -50,6 +51,11 @@ NODE_LTS: Annotated[
     "Node LTS lines offered by the node_lts question, newest first; "
     "apps run on the first.",
 ] = ("26", "24")
+RUST_MSRV: Annotated[
+    str,
+    "The rust-version new renders support: latest stable (1.100 in November "
+    "2026) minus two. Repos raise it themselves in a normal PR afterwards.",
+] = "1.98"
 
 
 class VersionsExtension(Extension):
@@ -58,7 +64,7 @@ class VersionsExtension(Extension):
 
     Filters: ``sort_versions``, ``python_min``, ``python_classifiers`` and
     ``pr_matrix``. Globals: ``current_year``, ``PYTHON_VERSIONS``,
-    ``PYTHON_PRERELEASES`` and ``NODE_LTS``.
+    ``PYTHON_PRERELEASES``, ``NODE_LTS`` and ``RUST_MSRV``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -73,6 +79,7 @@ class VersionsExtension(Extension):
             NODE_LTS=list(NODE_LTS),
             PYTHON_PRERELEASES=list(PYTHON_PRERELEASES),
             PYTHON_VERSIONS=list(PYTHON_VERSIONS),
+            RUST_MSRV=RUST_MSRV,
             current_year=current_year,
         )
 

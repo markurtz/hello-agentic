@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+
+# ==============================================================================
+# REUSE: licensing for files that cannot carry an SPDX comment header
+# ==============================================================================
+# Spec: https://reuse.software/spec-3.3/. Checked by `mise run lint` (reuse lint).
+# Every other file carries its own two-line SPDX header.
+# REUSE-IgnoreStart
+
+version = 1
+SPDX-PackageName = "template-polyglot"
+SPDX-PackageSupplier = "Mark Kurtz"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot"
+
+[[annotations]]
+# Lockfiles, generated files and marker files.
+path = [
+  "NOTICE",
+  "**/*.lock",
+  "**/py.typed",
+  ".python-version",
+  "**/*.json",
+  "pnpm-lock.yaml",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+# Bytecode compiled from this project's sources. It is gitignored, but on a fresh
+# checkout pytest writes it while `mise run check` runs reuse in parallel, after
+# reuse has read the ignore list.
+# gitversioned's version.py is gitignored too, but git does not report it as
+# ignored while its folder is untracked, so a render checked before the first
+# commit would fail without this.
+path = ["**/__pycache__/**", "src/*/version.py"]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
+SPDX-License-Identifier = "Apache-2.0"
+# REUSE-IgnoreEnd

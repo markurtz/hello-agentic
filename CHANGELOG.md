@@ -11,6 +11,10 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ### Added
 
+- polyglot size (Python primary): the same root package as the python size, plus language blocks. A `primary` question picks the root package; rust and web primaries arrive later in this release.
+- rust block: a Cargo virtual workspace (`Cargo.toml`, resolver 3, edition 2024, shared lints) with the demo's core crate in `crates/core/`, `rust-toolchain.toml`, `deny.toml` and nextest profiles. Verbs: setup, format (rustfmt), lint (clippy with warnings as errors, cargo-machete), test-unit and test-int (nextest, doctests), cov (cargo-llvm-cov), security (cargo-deny), build, compat (cargo-hack on the MSRV), plus `rust:semver`. CI runs quality, an OS-matrix test, coverage, security, compat and build jobs with rust-cache. Copier writes `Cargo.lock` after the first render.
+- `examples/polyglot` (published as template-polyglot).
+- `py_str` Jinja filter: a Python string literal wrapped to ruff's line length.
 - `maintainer` question: the GitHub user, or `org/team` for an organization, that owns `CODEOWNERS`, approves releases and is named in MAINTAINERS and GOVERNANCE. It defaults to `owner`; `repo:apply --check` now reads team reviewers back by slug.
 - `pr-title.yml`: the title check runs on its own on `edited`, so fixing a title never restarts the pipeline. `pr / title` joins `ci-ok` as a required check.
 - `oci-quality` CI job (hadolint, dclint, `docker compose config`), which runs on fork PRs too.
@@ -21,6 +25,10 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ### Changed
 
+- Long descriptions no longer break `python:lint`: the CLI help string wraps, and so does the package docstring.
+- Package folders' AGENTS.md link the root AGENTS.md relatively, so lychee resolves them.
+- REUSE covers gitversioned's `version.py`, which git does not report as ignored before the first commit.
+- Dependabot reads cargo and npm workspaces at the root.
 - `BOTS_APP_CLIENT_ID` is a repository variable, not a `bots` environment one, because a job-level `if:` cannot see environment variables. The scheduled bot jobs were always skipped before.
 - `pr.yml`, `main.yml` and `nightly.yml` pass secrets to `ci.yml` when the oci block is on, so the DHI login reaches `oci-build`.
 - `core-quality` and `core-derived` run on every PR, and `core-test-int` also runs on docs changes. `oci-build` also runs on Python changes, and `python-test-docs` on core changes.

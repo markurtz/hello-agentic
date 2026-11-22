@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Take the latest markurtz/template release with copier update; conflicts stay as inline markers"
+#USAGE arg "[args]..." help="Extra copier update arguments, such as --vcs-ref v0.2.0" var=#true
+#
+# copier and its extension loader are pinned in .config/mise/conf.d/core.toml.
+# maintenance.yml runs this weekly and opens the copier/update PR. Commit or stash
+# local changes first.
+set -euo pipefail
+
+extra=()
+# mise passes the args shell-quoted in one string; eval splits them back.
+eval "extra=(${usage_args:-})"
+copier update --trust --defaults --conflict inline ${extra[@]+"${extra[@]}"}
+mise run gen || echo "template:update: mise run gen failed; resolve the conflicts, then run it again" >&2

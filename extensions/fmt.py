@@ -29,6 +29,7 @@ __all__ = [
     "FmtExtension",
     "indent_block",
     "job_ids",
+    "py_str",
     "toml_key",
     "toml_value",
     "yaml_list",
@@ -41,13 +42,14 @@ BARE_KEY: Annotated[
 
 
 class FmtExtension(Extension):
-    """Add indent_block, toml_value, yaml_list, job_ids and shell_quote filters."""
+    """Add the TOML, YAML, Python, shell and job-id formatting filters."""
 
     def __init__(self, environment: Any) -> None:
         super().__init__(environment)
         environment.filters.update(
             indent_block=indent_block,
             job_ids=job_ids,
+            py_str=py_str,
             shell_quote=shlex.quote,
             toml_value=toml_value,
             yaml_list=yaml_list,
@@ -72,6 +74,36 @@ def indent_block(text: str, width: int = 2, *, first: bool = True) -> str:
         pad + line if line.strip() and (first or index) else line.rstrip()
         for index, line in enumerate(lines)
     )
+
+
+def py_str(value: str, indent: int = 0, lead: int = 0, width: int = 88) -> str:
+    """
+    Render a string as a Python literal that fits ruff's line length.
+
+    A literal that fits after ``indent`` columns (plus a trailing comma) stays on
+    one line. A longer one becomes a parenthesized implicit concatenation of
+    word-wrapped pieces, which ruff format leaves as it is.
+
+    :param value: The string.
+    :param indent: Indentation of the line the literal is on.
+    :param lead: Characters before the literal on that line, after the indentation.
+    :param width: Maximum line length.
+    :returns: The Python source for the value.
+    """
+    text = str(value)
+    literal = json.dumps(text, ensure_ascii=False)
+    if indent + lead + len(literal) + 1 <= width:
+        return literal
+    room = max(width - indent - 4 - 3, 20)
+    pieces: list[str] = []
+    for word in re.findall(r"\S+\s*", text):
+        if pieces and len(json.dumps(pieces[-1] + word, ensure_ascii=False)) <= room:
+            pieces[-1] += word
+        else:
+            pieces.append(word)
+    pad = " " * (indent + 4)
+    body = "\n".join(pad + json.dumps(piece, ensure_ascii=False) for piece in pieces)
+    return "(\n" + body + "\n" + " " * indent + ")"
 
 
 def toml_value(value: Any) -> str:

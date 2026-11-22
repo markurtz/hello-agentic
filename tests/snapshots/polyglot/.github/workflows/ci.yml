@@ -1,0 +1,615 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# The stage pipeline, called by pr, main and nightly so every event runs the
+# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
+# only when its paths or the shared config changed, unless `full` is set.
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every block's jobs, whatever changed
+        type: boolean
+        default: false
+      matrix:
+        description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
+        type: string
+        default: pr
+
+permissions: {}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      shared: ${{ steps.filter.outputs.shared }}
+      core: ${{ steps.filter.outputs.core }}
+      docs: ${{ steps.filter.outputs.docs }}
+      oci: ${{ steps.filter.outputs.oci }}
+      python: ${{ steps.filter.outputs.python }}
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect changed blocks
+        id: filter
+        if: ${{ !inputs.full }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/filters.yml
+
+  # ---------------------------------------------------------------- quality
+  # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
+  # on every PR, whatever it changed.
+  core-quality:
+    name: core / quality
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run core:format --check
+      - run: mise run core:lint
+
+  # Secret and vulnerability scans run on every PR, whatever it changed.
+  core-security:
+    name: core / security
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run core:security
+        env:
+          # zizmor's online audits and the scanners' API calls use the read-only token.
+          GH_TOKEN: ${{ github.token }}
+
+  # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
+  oci-quality:
+    name: oci / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run oci:format --check
+      - run: mise run oci:lint
+
+  python-quality:
+    name: python / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run python:setup
+      - run: mise run python:format --check
+      - run: mise run python:lint
+      - run: mise run python:types
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  rust-quality:
+    name: rust / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-machete
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:format --check
+      - run: mise run rust:lint
+
+  stage-quality:
+    name: stage / quality
+    if: always()
+    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "rust-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any quality job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- functional
+  core-test-int:
+    name: core / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.docs == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-${{ github.run_id }}
+          restore-keys: lychee-
+      - run: mise run core:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  docs-test-int:
+    name: docs / test-int
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Restore the link check cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-docs-${{ github.run_id }}
+          restore-keys: lychee-docs-
+      - run: mise run docs:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  python-test:
+    name: python / test (${{ matrix.python }}, ${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - run: mise run python:setup
+      - run: mise run python:test-unit
+      - run: mise run python:test-int
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  python-test-docs:
+    name: python / test-docs
+    # Sybil runs the code samples in README.md (a core file) and docs/.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run python:setup
+      - run: mise run python:test-docs
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  python-cov:
+    name: python / coverage
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/setup
+      - run: mise run python:setup
+      - run: mise run python:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/python-diff.md ]; then cat coverage/python-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-python
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+
+  rust-test:
+    name: rust / test (${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    env:
+      NEXTEST_PROFILE: ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-nextest
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:test-unit
+      - run: mise run rust:test-int
+
+  rust-cov:
+    name: rust / coverage
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-nextest github:taiki-e/cargo-llvm-cov
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: cov
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:cov
+      - name: Add the coverage summary to the job summary
+        run: |-
+          { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+
+  stage-functional:
+    name: stage / functional
+    if: always()
+    needs: ["changes", "stage-quality", "core-test-int", "docs-test-int", "python-test", "python-test-docs", "python-cov", "rust-test", "rust-cov"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any functional job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- integrity
+  core-derived:
+    name: core / derived files
+    # Derived files read every block's sources, so any change can make them stale.
+    needs: ["changes", "stage-functional"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check
+
+  rust-security:
+    name: rust / security
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-functional"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: cargo-deny
+      - run: mise run rust:security
+
+  rust-compat:
+    name: rust / minimum version
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-functional"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: github:taiki-e/cargo-hack
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: msrv
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:compat
+
+  stage-integrity:
+    name: stage / integrity
+    if: always()
+    needs: ["changes", "stage-functional", "core-derived", "rust-security", "rust-compat"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any integrity job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- build
+  docs-build:
+    name: docs / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run docs:build
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          retention-days: 14
+          if-no-files-found: error
+
+  # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
+  # (multi-arch, with attestations) happen in main.yml and release.yml.
+  oci-build:
+    name: oci / build
+    # The image installs the python block's wheel, so a Python change rebuilds it.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
+      - run: mise run python:build
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: ${{ secrets.DHI_TOKEN != '' }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: template-polyglot:ci
+          cache-from: type=gha,scope=oci
+          cache-to: type=gha,mode=max,scope=oci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:test-e2e
+        env:
+          OCI_IMAGE: template-polyglot:ci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:security
+        env:
+          OCI_IMAGE: template-polyglot:ci
+
+  python-build:
+    name: python / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - run: mise run python:build
+      # The e2e stage tests this wheel instead of an editable install.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  rust-build:
+    name: rust / build
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    needs: ["changes", "stage-integrity"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:build
+
+  stage-build:
+    name: stage / build
+    if: always()
+    needs: ["changes", "stage-integrity", "docs-build", "oci-build", "python-build", "rust-build"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any build job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- e2e
+  python-test-e2e:
+    name: python / test-e2e (${{ matrix.python }}, ${{ matrix.os }})
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
+    needs: ["changes", "stage-build"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+    env:
+      UV_PYTHON: ${{ matrix.python }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: uv
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: python-dist
+          path: dist/
+      - run: mise run python:setup
+      - name: Test the built wheel
+        shell: bash
+        run: |
+          wheel=$(ls dist/*.whl)
+          PYTHON_WHEEL="$wheel" mise run python:test-e2e
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
+
+  stage-e2e:
+    name: stage / e2e
+    if: always()
+    needs: ["changes", "stage-build", "python-test-e2e"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Fail if any e2e job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1

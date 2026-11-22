@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import ast
 import tomllib
 
 import pytest
@@ -46,6 +47,29 @@ class TestTomlValue:
         """Unsupported types raise TypeError."""
         with pytest.raises(TypeError):
             fmt.toml_value(object())
+
+
+class TestPyStr:
+    """Test suite for py_str."""
+
+    @pytest.mark.smoke
+    def test_short_stays_on_one_line(self) -> None:
+        """A literal that fits is a plain one-line string."""
+        assert fmt.py_str("short", 4, 5) == '"short"'
+
+    @pytest.mark.sanity
+    def test_long_wraps_within_the_width(self) -> None:
+        """A long string wraps into pieces that fit and join back to the value."""
+        value = "Polyglot template with a Python root package, " * 4 + "Zürich 🚀"
+        text = "    help=" + fmt.py_str(value, 4, 5) + ","
+        assert all(len(line) <= 88 for line in text.splitlines())
+        assert ast.literal_eval(text.split("=", 1)[1].rstrip(",")) == value
+
+    @pytest.mark.regression
+    def test_quotes_are_escaped(self) -> None:
+        """Quotes and backslashes survive the round trip."""
+        value = 'say "hi" \\ ' * 12
+        assert ast.literal_eval(fmt.py_str(value, 4)) == value
 
 
 class TestYamlList:

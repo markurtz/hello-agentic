@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+agent_engine: claude
+agent_intake:
+- local
+- form
+- mention
+- label
+agent_review: on-request
+author_email: ''
+author_name: Mark Kurtz
+benchmarks: false
+blocks:
+- docs
+- python
+- oci
+- rust
+description: Polyglot template with a Python root package, Rust crates and a Zensical
+    docs site
+fuzzing: false
+github_discussions: false
+license_holder: Mark Kurtz
+maintainer: markurtz
+owner: markurtz
+package_name: template_polyglot
+pages: true
+primary: python
+project_name: template-polyglot
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+pypi_repository: testpypi
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries:
+- pypi
+- ghcr
+repo_name: template-polyglot
+rust_cli: true
+size: polyglot
+slug: template-polyglot
+year: 2026

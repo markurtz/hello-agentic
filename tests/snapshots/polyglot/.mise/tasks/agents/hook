@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Run an agent hook from .agents/hooks/ at the repo root (for providers that start hooks elsewhere)"
+#MISE hide=true
+#
+# Antigravity does not document the folder it starts hook commands in. mise finds
+# this task from any folder below the repo and runs it at the root, with the
+# hook event still on stdin: `mise run --quiet agents:hook format-edited --antigravity`.
+set -euo pipefail
+name=${1:?usage: agents:hook <hook-name> [args...]}
+shift
+case $name in
+	*[!a-z0-9-]*)
+		echo "agents:hook: bad hook name: $name" >&2
+		exit 2
+		;;
+esac
+exec python ".agents/hooks/$name.py" "$@"

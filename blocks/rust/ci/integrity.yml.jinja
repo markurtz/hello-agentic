@@ -1,0 +1,31 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  rust-security:
+    name: rust / security
+    if: {{ ci.when("rust") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="cargo-deny") }}
+      - run: mise run rust:security
+
+  rust-compat:
+    name: rust / minimum version
+    if: {{ ci.when("rust") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="github:taiki-e/cargo-hack") }}
+{{ ci.rust_setup(key="msrv") }}
+      - run: mise run rust:compat

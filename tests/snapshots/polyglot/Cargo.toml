@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+# ==============================================================================
+# Cargo workspace
+# ==============================================================================
+# A virtual manifest: it ships nothing itself and anchors every crate in crates/
+# to one Cargo.lock, one target/ and shared package fields, dependencies and lints.
+
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+# Shared by every crate through `field.workspace = true`.
+[workspace.package]
+# release:stamp writes the tag's version here at release time; 0.0.0 between releases.
+version = "0.0.0"
+edition = "2024"
+# Latest stable minus two; rust:compat (cargo-hack) checks the workspace builds on it.
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/markurtz/template-polyglot"
+authors = ["Mark Kurtz"]
+
+# ==============================================================================
+# Dependencies
+# ==============================================================================
+# One version per dependency for the whole workspace; crates opt in with
+# `name.workspace = true`. Dependabot bumps them (cargo ecosystem).
+
+[workspace.dependencies]
+proptest = "1.12"
+
+# ==============================================================================
+# Lints
+# ==============================================================================
+# Every crate inherits these with `[lints] workspace = true`; rust:lint passes
+# -D warnings, so a warning fails CI.
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+# Pedantic, minus the lints that fight ordinary library code.
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+
+# ==============================================================================
+# Profiles
+# ==============================================================================
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

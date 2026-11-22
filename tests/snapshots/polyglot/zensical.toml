@@ -1,0 +1,99 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+
+# ==============================================================================
+# Site: built by `mise run docs:build`, served by `mise run docs:serve`
+# ==============================================================================
+# Options: https://zensical.org/docs/setup/basics/
+
+[project]
+site_name = "template-polyglot"
+site_url = "https://markurtz.github.io/template-polyglot/"
+site_description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+site_author = "Mark Kurtz"
+repo_url = "https://github.com/markurtz/template-polyglot"
+repo_name = "markurtz/template-polyglot"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+copyright = "Copyright contributors to the template-polyglot project. Apache-2.0."
+# Macro sources and helpers are not pages.
+exclude_docs = """
+.gen/
+"""
+
+# Versioned deploys: /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
+[project.extra.version]
+provider = "mike"
+default = "latest"
+
+[project.extra]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-polyglot" }]
+
+
+# ==============================================================================
+# Theme
+# ==============================================================================
+
+[project.theme]
+variant = "modern"
+features = [
+  "content.code.copy",
+  "content.tabs.link",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.sections",
+  "navigation.top",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+
+# ==============================================================================
+# Plugins: macros, plus llms.txt generated at build time (not committed)
+# ==============================================================================
+
+[project.plugins.macros]
+module_name = "docs/.gen/macros"
+
+# The Python API reference (docs/reference/python/, written by python:docs).
+# Docstrings use Sphinx fields (:param:, :returns:, :raises:).
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+# Docstring examples are Sphinx code-block directives; this extension fences them.
+extensions = ["docs/.gen/griffe_code_blocks.py:CodeBlocks"]
+docstring_style = "sphinx"
+show_source = false
+show_root_heading = false
+show_root_toc_entry = false
+members_order = "source"
+separate_signature = true
+show_signature_annotations = true
+signature_crossrefs = true
+merge_init_into_class = true
+filters = ["!^_"]
+
+# llms.txt needs site_url for absolute links, so it ships only with Pages.
+[project.plugins.llmstxt]
+markdown_description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+full_output = "llms-full.txt"
+
+[project.plugins.llmstxt.sections]
+"Getting started" = ["getting-started/*.md"]
+Guides = ["guides/*.md"]
+Reference = ["reference/*.md", "reference/python/*.md"]
+Community = ["community/*.md"]

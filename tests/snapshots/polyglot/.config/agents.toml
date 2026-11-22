@@ -1,0 +1,85 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+# ==============================================================================
+# Agents: the single source for every agent file
+# ==============================================================================
+# `mise run agents:gen` writes AGENTS.md, the provider files (CLAUDE.md,
+# .claude/, .codex/, .cursor/, GEMINI.md) and docs/agents/ from this file.
+# Turning a provider or hook off removes its files on the next run.
+
+[project]
+name = "template-polyglot"
+description = "Polyglot template with a Python root package, Rust crates and a Zensical docs site"
+repo = "https://github.com/markurtz/template-polyglot"
+docs = "https://markurtz.github.io/template-polyglot"
+
+[providers]
+antigravity = true
+claude = true
+codex = true
+copilot = true
+cursor = true
+gemini = true
+
+# CI agent jobs. The AGENT_ENGINE repo variable overrides the default.
+[engine]
+default = "claude"
+
+# Work intake channels. review: on-request | always | never.
+[intake]
+local = true
+form = true
+mention = true
+label = true
+ci_failure = false
+bot_prs = false
+triage = false
+health_report = false
+review = "on-request"
+
+# Per-run limits for CI agent jobs.
+[limits]
+timeout_minutes = 30
+max_turns = 60
+daily_runs = 20
+
+# Hooks rendered for every provider that supports them.
+[hooks]
+setup_on_start = true
+format_on_edit = true
+check_before_stop = false
+
+# Paths agents never write without a person: CODEOWNERS, safe outputs,
+# the protected-paths PR check and local permission configs all read this list.
+[protected]
+paths = [
+  ".github/workflows/**",
+  ".github/actions/**",
+  ".github/settings.toml",
+  ".config/agents.toml",
+  ".config/mise/conf.d/**",
+  # The scanners: an agent must not quiet the checks that review its own change.
+  ".config/gitleaks.toml",
+  ".config/osv-scanner.toml",
+  ".config/trivy.yaml",
+  ".config/zizmor.yml",
+  ".config/pre-commit.yaml",
+  "mise.toml",
+  ".mise/tasks/core/security",
+  ".mise/tasks/release/**",
+  "SECRETS.md",
+  "SECURITY.md",
+  "AI_POLICY.md",
+  "GOVERNANCE.md",
+  "LICENSE",
+  "NOTICE",
+  "REUSE.toml",
+  "LICENSES/**",
+]
+
+# MCP servers for every agent. None by default; none that need a secret.
+# [mcp.servers.docs]
+# command = "uvx"
+# args = ["mcp-server-fetch"]
+[mcp.servers]

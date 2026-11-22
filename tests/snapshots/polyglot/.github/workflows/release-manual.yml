@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Interim release path: the owner enters a version, the job checks that
+# CHANGELOG.md has its section, and tags main with the bots app token, which starts
+# release.yml. Retired once release-pr.yml is on.
+name: release-manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 1.2.0 or 1.2.0-rc.1 (CHANGELOG.md needs a matching section)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-manual
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: release / tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+      - name: Check the version and its changelog section
+        env:
+          VERSION: ${{ inputs.version }}
+        run: mise run release:verify "v${VERSION#v}"
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Tag main
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: |-
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v${VERSION#v}" -f sha="$GITHUB_SHA"
+          echo "::notice::Tagged v${VERSION#v} at $GITHUB_SHA; release.yml takes it from here"

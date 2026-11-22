@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# trivy: config scanning for Dockerfiles, compose files and IaC (mise run security).
+# Workflows are zizmor's job. Docs: https://trivy.dev/latest/docs/references/configuration/config-file/
+severity:
+  - HIGH
+  - CRITICAL
+misconfiguration:
+  scanners:
+    - dockerfile
+    - kubernetes
+    - terraform
+    - helm
+scan:
+  skip-dirs:
+    - .venv
+    - node_modules
+    - site

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import re
@@ -16,6 +17,7 @@ from typing import Any
 import pytest
 import yaml
 
+from extensions import versions
 from template_tools.render import EXAMPLES_DIR
 from template_tools.snapshots import compare_snapshot
 
@@ -721,6 +723,90 @@ class TestOciBlock:
         """release:build builds packages only; the ghcr job builds the image."""
         text = (oci / ".mise/tasks/release/build").read_text(encoding="utf-8")
         assert "OCI_BUILD=skip mise run --quiet build" in text
+
+
+class TestRustBlock:
+    """The rust block's Cargo workspace, core crate, toolchain and CI jobs."""
+
+    @pytest.fixture
+    def rust(self, rendered: Path) -> Path:
+        """The render, or a skip when the rust block is off."""
+        if not (rendered / "Cargo.toml").is_file():
+            pytest.skip("rust block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_workspace_holds_the_core_crate(self, rust: Path) -> None:
+        """A virtual workspace at the root, with the core crate under crates/."""
+        workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
+        assert "package" not in workspace
+        assert workspace["workspace"]["members"] == ["crates/*"]
+        assert workspace["workspace"]["resolver"] == "3"
+        core = tomllib.loads(
+            (rust / "crates/core/Cargo.toml").read_text(encoding="utf-8")
+        )
+        answers = yaml.safe_load(
+            (rust / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        assert core["package"]["name"] == f"{answers['slug']}-core"
+        assert core["package"]["version"] == {"workspace": True}
+
+    @pytest.mark.sanity
+    def test_msrv_is_the_shared_pin(self, rust: Path) -> None:
+        """rust-version is the generator's MSRV pin, and the toolchain is stable."""
+        workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
+        assert workspace["workspace"]["package"]["rust-version"] == versions.RUST_MSRV
+        toolchain = tomllib.loads(
+            (rust / "rust-toolchain.toml").read_text(encoding="utf-8")
+        )["toolchain"]
+        assert toolchain["channel"] == "stable"
+        assert {"rustfmt", "clippy", "llvm-tools-preview"} <= set(
+            toolchain["components"]
+        )
+
+    @pytest.mark.regression
+    def test_core_dependency_waits_for_a_consumer(self, rust: Path) -> None:
+        """The workspace lists the core crate only once a crate depends on it.
+
+        cargo warns about an unused workspace dependency, and clippy runs with
+        warnings as errors.
+        """
+        workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
+        blocks = tomllib.loads(
+            (rust / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        consumers = {"cli", "python-ext", "wasm"} & set(blocks)
+        dependencies = workspace["workspace"]["dependencies"]
+        listed = any(name.endswith("-core") for name in dependencies)
+        assert listed is bool(consumers)
+
+    @pytest.mark.regression
+    def test_cargo_updates_run_at_the_root(self, rust: Path) -> None:
+        """repo:gen points Dependabot at the workspace's one Cargo.lock, at the root."""
+        text = (rust / ".mise/tasks/repo/gen").read_text(encoding="utf-8")
+        match = re.search(
+            r"ROOT_ECOSYSTEMS: Annotated\[.*?frozenset\((\{.*?\})\)", text, re.S
+        )
+        assert match is not None
+        assert "cargo" in ast.literal_eval(match.group(1))
+
+    @pytest.mark.sanity
+    def test_ci_runs_every_rust_stage(self, rust: Path) -> None:
+        """ci.yml has every rust stage: quality, tests, coverage, security, build."""
+        jobs = yaml.safe_load(
+            (rust / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        expected = {"rust-quality", "rust-test", "rust-cov", "rust-security"}
+        assert expected | {"rust-compat", "rust-build"} <= set(jobs)
+
+    @pytest.mark.regression
+    def test_target_is_ignored_everywhere(self, rust: Path) -> None:
+        """repo:gen ignores target/, and the rust tools pin file is rendered."""
+        blocks = tomllib.loads(
+            (rust / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "/target/" in blocks["rust"]["ignore"]
+        assert (rust / ".config/mise/conf.d/rust.toml").is_file()
 
 
 class TestSettings:

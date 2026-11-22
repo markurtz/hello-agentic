@@ -87,7 +87,7 @@ SIZE_CHOICES: Annotated[
 ] = {
     "general": ("docs", "oci"),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci"),
+    "polyglot": ("docs", "python", "oci", "rust"),
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
@@ -103,7 +103,7 @@ SIZE_DEFAULTS: Annotated[
 ] = {
     "general": ("docs",),
     "python": ("docs", "python", "oci"),
-    "polyglot": ("docs", "python", "oci"),
+    "polyglot": ("docs", "python", "oci", "rust"),
 }
 AGENT_WORKFLOWS: Annotated[
     bool,

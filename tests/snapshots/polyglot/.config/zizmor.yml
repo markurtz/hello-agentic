@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# zizmor: security audits for GitHub Actions workflows (mise run security).
+# Disable a rule only with a comment saying why. Docs: https://docs.zizmor.sh/configuration/
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Every action is pinned to a full commit SHA, local actions excepted.
+        "*": hash-pin
+  # actionlint 1.7 rejects the `$/` self-repository syntax this rule suggests;
+  # keep `./.github/actions/...` until actionlint supports it.
+  self-repository:
+    disable: true

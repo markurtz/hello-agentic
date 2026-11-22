@@ -49,6 +49,12 @@ _tasks:
       else echo 'mise not found: run `uv lock` after installing mise';
       fi
     when: "{{ _copier_operation == 'copy' and 'python' in (blocks | enabled_blocks) }}"
+  # Cargo.lock likewise: written once, then owned by the repo and Renovate.
+  - command: >-
+      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet;
+      else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
+      fi
+    when: "{{ _copier_operation == 'copy' and 'rust' in (blocks | enabled_blocks) }}"
 _message_after_copy: |
   Rendered {{ project_name }} ({{ size }} size) with blocks: {{ blocks | enabled_blocks | join(', ') }}.
 

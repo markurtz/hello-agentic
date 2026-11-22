@@ -360,6 +360,48 @@ def _pages_tree(project: Path) -> set[str]:
     )
 
 
+class TestRustVerbs:
+    """The rust block's verbs pass in a fresh render."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        "verb",
+        ["rust:test-int", "rust:cov", "rust:security", "rust:build", "rust:compat"],
+    )
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each Rust verb passes on the rendered workspace."""
+        if not (project / "Cargo.toml").is_file():
+            pytest.skip("rust block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.sanity
+    def test_setup_writes_the_lockfile(self, project: Path) -> None:
+        """setup fetches the crates, which writes Cargo.lock on a fresh render."""
+        if not (project / "Cargo.toml").is_file():
+            pytest.skip("rust block is off for this example")
+        assert (project / "Cargo.lock").is_file()
+
+    @pytest.mark.regression
+    def test_lint_catches_a_clippy_warning(self, project: Path, run: Runner) -> None:
+        """A clippy warning fails rust:lint, since warnings are errors."""
+        if not (project / "Cargo.toml").is_file():
+            pytest.skip("rust block is off for this example")
+        lib = project / "crates/core/src/lib.rs"
+        original = lib.read_text(encoding="utf-8")
+        lib.write_text(
+            original
+            + "\n/// Doubles.\npub fn bad(x: &Vec<u8>) -> usize {\n    x.len()\n}\n",
+            encoding="utf-8",
+        )
+        try:
+            result = run("rust:lint")
+        finally:
+            lib.write_text(original, encoding="utf-8")
+        assert result.returncode != 0
+        assert "ptr_arg" in _output(result)
+
+
 class TestPythonVerbs:
     """The python block's verbs pass in a fresh render."""
 

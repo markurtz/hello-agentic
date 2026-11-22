@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  rust-quality:
+    name: rust / quality
+    if: {{ ci.when("rust") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup(tools="cargo-machete") }}
+{{ ci.rust_setup() }}
+      - run: mise run rust:format --check
+      - run: mise run rust:lint

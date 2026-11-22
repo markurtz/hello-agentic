@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "rust"
+description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
+kind = "crate"
+# The primary block sits at the root; elsewhere the core crate lives in crates/core.
+folder = "crates/core"
+requires = ["core"]
+ecosystems = ["cargo"]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
+paths = [
+  "crates/**",
+  "Cargo.toml",
+  "Cargo.lock",
+  "rust-toolchain.toml",
+  "deny.toml",
+  ".config/nextest.toml",
+  ".mise/tasks/rust/**",
+]
+owners = "@{owner}"
+swap = {}
+# Build output, never committed. repo:gen writes it into .gitignore.
+ignore = ["/target/"]
+
+# Editor recommendations, merged into .vscode/ and the devcontainer.
+[editor]
+extensions = ["rust-lang.rust-analyzer"]
+
+[editor.settings]
+"rust-analyzer.check.command" = "clippy"
+"[rust]" = { "editor.defaultFormatter" = "rust-lang.rust-analyzer", "editor.formatOnSave" = true }

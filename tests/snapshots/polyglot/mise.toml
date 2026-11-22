@@ -1,0 +1,450 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
+# `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
+min_version = "2026.11.0"
+
+[env]
+_.file = ".env"
+# Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
+# CORE_HOOKS = "pre-commit"
+# CORE_MARKDOWN = "mdformat"
+# OCI_PLATFORMS = "linux/amd64,linux/arm64"  # oci: platforms for oci:build (default: this machine's)
+
+# PYTHON_TYPES = "mypy"      # python: mypy instead of ty
+
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup", "python:setup", "rust:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+mise run --quiet core:format ${usage_check:+--check} "$@"
+mise run --quiet oci:format ${usage_check:+--check} "$@"
+mise run --quiet python:format ${usage_check:+--check} "$@"
+mise run --quiet rust:format ${usage_check:+--check} "$@"
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint", "oci:lint", "python:lint", "rust:lint"]
+
+[tasks."types"]
+description = "Type checking"
+depends = ["python:types"]
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security", "oci:security", "rust:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+depends = ["python:test-unit", "rust:test-unit"]
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int", "docs:test-int", "python:test-int", "rust:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["oci:test-e2e", "python:test-e2e"]
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+depends = ["python:test-docs"]
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+depends = ["python:cov", "rust:cov"]
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+depends = ["docs:build", "oci:build", "python:build", "rust:build"]
+
+[tasks."docs"]
+description = "Build API reference for each block"
+depends = ["python:docs"]
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+depends = ["rust:compat"]
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check, lint and types on changed files only"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = ["mise install --quiet", "mise run --quiet core:hooks"]
+
+[tasks."core:hooks"]
+description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
+run = """
+if [ "${CORE_HOOKS:-prek}" = "pre-commit" ]; then
+  uvx pre-commit install --config .config/pre-commit.yaml --overwrite
+else
+  prek install --config .config/pre-commit.yaml --overwrite
+fi
+"""
+# core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
+
+# ------------------------------------------------------------------ docs
+# Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
+# reference builds with the same locked versions everywhere.
+[tasks."docs:build"]
+description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
+# `docs` runs every block's reference generator (python:docs) first.
+depends = ["docs"]
+run = "uv run --quiet zensical build --clean --strict"
+sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
+outputs = { auto = true }
+
+[tasks."docs:serve"]
+description = "Serve the docs site locally with live reload"
+run = "uv run --quiet zensical serve"
+
+[tasks."docs:test-int"]
+description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
+depends = ["docs:build"]
+run = '''
+offline=""
+if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
+# Pages serve the site under /template-polyglot/, so root-relative links carry that prefix.
+lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
+  --remap "^file://$PWD/site/template\-polyglot/? file://$PWD/site/" 'site/**/*.html'
+'''
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit.
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
+# Start from origin's gh-pages when there is one, so mike adds to what is published.
+git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+mise run --quiet docs
+# mike builds the site itself, so it gets the docs group exactly as locked.
+requirements=$(mktemp)
+trap 'rm -f "$requirements"' EXIT
+uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
+  --update-aliases ${usage_push:+--push} "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
+    ${usage_push:+--push} "${usage_default:-$usage_version}"
+fi
+"""
+
+# ------------------------------------------------------------------ oci
+# Tasks that need Docker skip with a note when no Docker daemon answers, so setup
+# and check work in a bare container. Images build from Docker Hardened Images on
+# dhi.io: run `docker login dhi.io` once with a Docker account.
+[tasks."oci:lint"]
+description = "Lint the Dockerfile with hadolint and the compose files with dclint"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml Dockerfile
+dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+if docker compose version >/dev/null 2>&1; then
+  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+else
+  echo "-- oci: docker compose config skipped (no docker compose)"
+fi
+"""
+
+[tasks."oci:format"]
+description = "Format the compose files with dclint (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: the compose files are always formatted together" var=#true
+'''
+run = """
+if [ "${usage_check:-false}" = "true" ]; then
+  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+else
+  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+fi
+"""
+
+[tasks."oci:build"]
+description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
+# The image installs the wheel python:build checked, over the locked dependencies.
+depends = ["python:build"]
+run = """
+set -e
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- oci: build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- oci: build skipped (no Docker daemon)"
+  exit 0
+fi
+# Without a dhi.io login the base images cannot be read: say so instead of failing.
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+docker buildx build ${platforms:+--platform "$platforms"} \\
+  --sbom=true --provenance=mode=max --load \\
+  --tag "${OCI_IMAGE:-template-polyglot:local}" .
+"""
+
+[tasks."oci:test-e2e"]
+description = "Run container-structure-test against the built image (oci:build first)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-polyglot:local}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+container-structure-test test --image "$image" --config .config/cst.yaml
+"""
+
+[tasks."oci:security"]
+description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-polyglot:local}
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  exit 0
+fi
+trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
+"""
+
+# ------------------------------------------------------------------ python
+# python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
+# pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
+# CI sets UV_PYTHON to run the same tasks on each matrix version.
+[tasks."python:setup"]
+description = "Install the Python environment from uv.lock (all extras and dependency groups)"
+run = "uv sync --locked --all-extras"
+
+[tasks."python:types"]
+description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
+run = """
+if [ "${PYTHON_TYPES:-ty}" = "mypy" ]; then
+  uv run --quiet --with mypy mypy
+else
+  uv run --quiet ty check
+fi
+"""
+
+[tasks."python:test-unit"]
+description = "Unit tests (tests/unit)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/unit "$@"'
+
+[tasks."python:test-int"]
+description = "Integration tests (tests/integration)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/integration "$@"'
+
+[tasks."python:test-e2e"]
+description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_args:-}"
+if [ -n "${PYTHON_WHEEL:-}" ]; then
+  # CI tests the wheel the build stage made: install it over the editable copy and
+  # keep uv from syncing the editable copy back before pytest runs. A missing or
+  # failed install stops here, so the editable copy is never tested in its place.
+  if [ ! -f "$PYTHON_WHEEL" ]; then
+    echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
+    exit 1
+  fi
+  uv sync --quiet --locked --all-extras
+  uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
+  uv run --no-sync pytest tests/e2e "$@"
+else
+  uv run pytest tests/e2e "$@"
+fi
+"""
+
+[tasks."python:test-docs"]
+description = "Run the Python code samples in README.md and docs/ with Sybil"
+run = """
+# Exit code 5 means no samples were found, which is not a failure.
+uv run pytest -p no:cacheprovider --no-header -n 0 README.md docs || [ $? -eq 5 ]
+"""
+
+[tasks."python:cov"]
+description = "Unit and integration tests with branch coverage into coverage/; COVERAGE_BASE=<ref> adds coverage of the lines changed since it"
+run = """
+set -e
+mkdir -p coverage
+rm -f coverage/python-diff.json coverage/python-diff.md
+uv run pytest tests/unit tests/integration --cov --cov-report=term \
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+  --cov-report=markdown:coverage/python.md
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
+  uv run diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
+fi
+# Plain numbers for the PR report, which trusts nothing else from a PR run.
+uv run python - <<'PY'
+import json, pathlib, subprocess, sys
+total = float(subprocess.run([sys.executable, "-m", "coverage", "report", "--format=total", "--precision=1", "--fail-under=0"], capture_output=True, text=True, check=True).stdout)
+diff = pathlib.Path("coverage/python-diff.json")
+changed = json.loads(diff.read_text(encoding="utf-8")) if diff.is_file() else {}
+summary = {"total": total, "diff": changed.get("total_percent_covered"), "diff_lines": changed.get("total_num_lines")}
+pathlib.Path("coverage/python.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
+"""
+
+[tasks."python:build"]
+description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
+run = """
+set -eu
+rm -f dist/template_polyglot-*.whl dist/template_polyglot-*.tar.gz
+uv build --quiet --out-dir dist
+twine check --strict dist/template_polyglot-*
+check-wheel-contents dist/template_polyglot-*.whl
+pydistcheck dist/template_polyglot-*.whl
+# hatchling always ships .gitignore in the sdist, so that one check is off for it.
+pydistcheck --ignore unexpected-files dist/template_polyglot-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/template_polyglot-*.whl template-polyglot --version
+"""
+
+# ------------------------------------------------------------------ rust
+# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
+# rustup installs the toolchain rust-toolchain.toml names on first use.
+[tasks."rust:setup"]
+description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+run = """
+set -e
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+  exit 1
+fi
+rustup toolchain install --no-self-update
+# A fresh render has no Cargo.lock yet: fetch writes it.
+if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
+"""
+
+[tasks."rust:format"]
+description = "Format the Rust code with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Ignored: rustfmt formats the whole workspace" var=#true
+'''
+run = 'cargo fmt --all ${usage_check:+-- --check}'
+
+[tasks."rust:lint"]
+description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
+run = """
+set -e
+cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
+cargo machete
+"""
+
+[tasks."rust:test-unit"]
+description = "Unit tests (in-module) and doctests with nextest"
+run = """
+set -e
+cargo nextest run --workspace --lib --bins --locked --no-tests=pass
+cargo test --workspace --doc --locked --quiet
+"""
+
+[tasks."rust:test-int"]
+description = "Integration tests (each crate's tests/) with nextest"
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+run = """
+if ! ls crates/*/tests/*.rs >/dev/null 2>&1; then
+  echo "rust:test-int: skipped, no crate has integration tests"
+  exit 0
+fi
+cargo nextest run --workspace --test '*' --locked --no-tests=pass
+"""
+
+[tasks."rust:cov"]
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov)"
+run = """
+set -e
+mkdir -p coverage
+cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
+cargo llvm-cov report --summary-only | tee coverage/rust.txt
+"""
+
+[tasks."rust:security"]
+description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+run = """
+set -e
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --all-features check bans licenses sources
+else
+  cargo deny --all-features check
+fi
+"""
+
+[tasks."rust:build"]
+description = "Build every crate in release mode"
+run = "cargo build --workspace --release --locked"
+
+[tasks."rust:compat"]
+description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
+run = """
+set -e
+msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
+rustup toolchain install "$msrv" --profile minimal --no-self-update
+cargo hack check --rust-version --workspace --all-targets --locked
+"""
+
+[tasks."rust:semver"]
+description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
+run = "cargo semver-checks --workspace"
