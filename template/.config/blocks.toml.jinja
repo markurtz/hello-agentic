@@ -16,9 +16,16 @@ requires = {{ m.requires | toml_value }}
 uses = {{ m.uses | select('in', enabled_blocks) | list | toml_value }}
 ecosystems = {{ m.ecosystems | toml_value }}
 verbs = {{ m.verbs | toml_value }}
-paths = {{ m.paths | toml_value }}
+{%- set rooted = block_folders[b] == '.' and m.root %}
+paths = {{ (m.root.paths if rooted else m.paths) | toml_value }}
 owners = {{ m.owners | replace('{owner}', maintainer | default(owner)) | toml_value }}
-ignore = {{ m.ignore | toml_value }}
+ignore = {{ (m.root.ignore if rooted else m.ignore) | toml_value }}
+{%- if m.system %}
+system = {{ m.system | toml_value }}
+{%- endif %}
+{%- if m.hosts %}
+hosts = {{ m.hosts | toml_value }}
+{%- endif %}
 {%- for secret in m.secrets %}
 
 [[{{ b }}.secrets]]

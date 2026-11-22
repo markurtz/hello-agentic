@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|text: &str| {
-    let stats = {{ package_name }}_core::analyze(text, usize::MAX);
+    let stats = {{ core_lib }}::analyze(text, usize::MAX);
     let total: usize = stats.top_words.iter().map(|(_, count)| count).sum();
     assert_eq!(total, stats.words);
     assert_eq!(stats.chars, text.chars().count());

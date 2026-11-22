@@ -25,6 +25,7 @@ Example:
 
 from __future__ import annotations
 
+import posixpath
 import tomllib
 from functools import cache
 from pathlib import Path
@@ -42,6 +43,7 @@ __all__ = [
     "IMPLEMENTED_PRIMARIES",
     "IMPLEMENTED_SIZES",
     "KINDS",
+    "PRIMARY_BLOCKS",
     "ROOT_VERBS",
     "SIZE_CHOICES",
     "SIZE_DEFAULTS",
@@ -56,6 +58,8 @@ __all__ = [
     "load_blocks",
     "order_blocks",
     "primary_error",
+    "size_choices",
+    "size_defaults",
     "size_error",
     "verb_blocks",
 ]
@@ -78,9 +82,16 @@ IMPLEMENTED_SIZES: Annotated[
 ] = ("general", "python", "polyglot")
 IMPLEMENTED_PRIMARIES: Annotated[
     tuple[str, ...],
-    "Blocks this release can put at the root of a polyglot repo; rust and web "
-    "arrive with build step 5 (P.2).",
-] = ("python",)
+    "Blocks a polyglot repo can put at its root (A3.3, A3.4).",
+] = ("python", "rust", "web")
+PRIMARY_BLOCKS: Annotated[
+    dict[str, tuple[str, ...]],
+    "Blocks each non-Python primary offers. The Python package, and the blocks "
+    "built on it, need the Python root in this release.",
+] = {
+    "rust": ("docs", "rust", "cli", "wasm", "web", "desktop"),
+    "web": ("docs", "web", "rust", "cli", "wasm", "desktop"),
+}
 SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
@@ -106,7 +117,8 @@ SIZE_CHOICES: Annotated[
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks a size cannot drop (A3.10): the python size is defined by its "
-    "package, and a Python-first polyglot repo by its root package.",
+    "package, and a Python-first polyglot repo by its root package (a Rust-first "
+    "or web-first one needs its primary block instead).",
 ] = {
     "python": ("python",),
     "polyglot": ("python",),
@@ -166,11 +178,13 @@ class BlocksExtension(Extension):
     Add the block helpers as Jinja globals and filters.
 
     Globals: ``block(name)``, ``paths(name)``, ``all_blocks()``,
-    ``block_errors(selected, size)``, ``size_error(size)``, ``primary_error(primary)``,
-    ``editor_config(selected)``,
-    ``size_choices(size)``, ``size_defaults(size)``, ``root_verbs`` and
+    ``block_errors(selected, size, primary)``, ``size_error(size)``,
+    ``primary_error(primary)``, ``editor_config(selected)``,
+    ``size_choices(size, primary)``, ``size_defaults(size, primary)``,
+    ``root_verbs`` and
     ``agent_workflows`` (whether CI agent workflows ship).
-    Filters: ``enabled_blocks`` and ``verb_blocks(verb)``.
+    Filters: ``enabled_blocks``, ``relpath(start)`` (a path relative to a block
+    folder, such as the docs folder from ``apps/web``) and ``verb_blocks(verb)``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -188,12 +202,16 @@ class BlocksExtension(Extension):
             editor_config=editor_config,
             paths=paths,
             root_verbs=ROOT_VERBS,
-            size_choices=lambda size: list(SIZE_CHOICES.get(size, ())),
+            size_choices=size_choices,
             size_error=size_error,
             primary_error=primary_error,
-            size_defaults=lambda size: list(SIZE_DEFAULTS.get(size, ())),
+            size_defaults=size_defaults,
         )
-        environment.filters.update(enabled_blocks=order_blocks, verb_blocks=verb_blocks)
+        environment.filters.update(
+            enabled_blocks=order_blocks,
+            relpath=lambda target, start=".": posixpath.relpath(target, start),
+            verb_blocks=verb_blocks,
+        )
 
 
 class BlocksContext(ContextHook):
@@ -210,6 +228,14 @@ class BlocksContext(ContextHook):
         context["block_folders"] = {
             name: block_folder(name, context.get("primary")) for name in enabled
         }
+        # The core crate is the root package of a Rust-first repo and takes the
+        # plain name there; elsewhere it is <slug>-core, wrapped by the other surfaces.
+        rooted = context.get("primary") == "rust"
+        slug = str(context.get("slug", ""))
+        package = str(context.get("package_name", ""))
+        context["core_crate"] = slug if rooted else f"{slug}-core"
+        context["core_lib"] = package if rooted else f"{package}_core"
+        context["cli_crate"] = f"{slug}-cli" if rooted else slug
 
 
 def order_blocks(selected: list[str] | tuple[str, ...] | None) -> list[str]:
@@ -277,12 +303,41 @@ def primary_error(primary: str) -> str:
     )
 
 
-def block_errors(selected: list[str] | None, size: str = "general") -> str:
+def size_choices(size: str, primary: str | None = None) -> list[str]:
     """
-    Validate a block selection for a size, as a copier validator message.
+    Return the blocks the blocks question offers for a size and primary.
+
+    :param size: The ``size`` answer.
+    :param primary: The ``primary`` answer; only the polyglot size asks it.
+    :returns: Block names, in the question's order.
+    """
+    choices = list(SIZE_CHOICES.get(size, ()))
+    if size == "polyglot" and primary in PRIMARY_BLOCKS:
+        return [name for name in choices if name in PRIMARY_BLOCKS[primary]]
+    return choices
+
+
+def size_defaults(size: str, primary: str | None = None) -> list[str]:
+    """
+    Return the blocks turned on by default for a size and primary.
+
+    :param size: The ``size`` answer.
+    :param primary: The ``primary`` answer; only the polyglot size asks it.
+    :returns: Block names, a subset of :func:`size_choices`.
+    """
+    offered = size_choices(size, primary)
+    return [name for name in SIZE_DEFAULTS.get(size, ()) if name in offered]
+
+
+def block_errors(
+    selected: list[str] | None, size: str = "general", primary: str | None = None
+) -> str:
+    """
+    Validate a block selection for a size and primary, as a copier validator message.
 
     :param selected: Block names from the ``blocks`` answer.
     :param size: The ``size`` answer.
+    :param primary: The ``primary`` answer; only the polyglot size asks it.
     :returns: An empty string when the selection is legal, otherwise every
         problem joined with ``"; "``.
     """
@@ -290,14 +345,20 @@ def block_errors(selected: list[str] | None, size: str = "general") -> str:
         return size_error(size)
     metadata = load_blocks()
     chosen = set(selected or ()) | set(ALWAYS_ON)
-    allowed = set(SIZE_CHOICES.get(size, ())) | set(ALWAYS_ON)
+    allowed = set(size_choices(size, primary)) | set(ALWAYS_ON)
+    rooted = size == "polyglot" and primary in PRIMARY_BLOCKS
     problems = [
-        f"{name} is not offered for the {size} size"
+        f"{name} needs the python primary in this release"
+        if rooted and name in SIZE_CHOICES.get(size, ())
+        else f"{name} is not offered for the {size} size"
         for name in sorted(chosen - allowed)
     ]
+    if size == "polyglot" and primary and primary not in chosen:
+        problems.append(f"the {primary} primary needs the {primary} block")
+    # A Rust-first or web-first repo needs its primary block instead (checked above).
     problems += [
         f"the {size} size needs the {name} block"
-        for name in SIZE_REQUIRED.get(size, ())
+        for name in ([] if rooted else SIZE_REQUIRED.get(size, ()))
         if name not in chosen
     ]
     for name in sorted(chosen & metadata.keys()):
@@ -407,12 +468,16 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
             "paths",
             "ignore",
             "secrets",
+            "system",
+            "hosts",
         ):
             metadata.setdefault(field, [])
         metadata.setdefault("swap", {})
         metadata.setdefault("editor", {})
         metadata.setdefault("description", "")
         metadata.setdefault("internal", False)
+        # paths and ignore for when the block is the primary, at the root.
+        metadata.setdefault("root", {})
         found[name] = metadata
     for name, metadata in found.items():
         unknown = [req for req in metadata["requires"] if req not in found]

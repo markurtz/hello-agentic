@@ -10,6 +10,8 @@ internal = true
 requires = ["core"]
 ecosystems = ["npm"]
 verbs = ["setup", "format", "lint"]
+# Node itself and the npm registry (pnpm).
+hosts = ["nodejs.org", "registry.npmjs.org"]
 paths = [
   "package.json",
   "pnpm-lock.yaml",

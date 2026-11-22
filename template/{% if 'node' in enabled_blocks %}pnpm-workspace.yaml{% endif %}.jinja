@@ -12,7 +12,7 @@ packages:
   - crates/wasm
 {%- endif %}
 {%- if 'web' in enabled_blocks %}
-  - apps/web
+  - {{ block_folders['web'] | toml_value if block_folders['web'] == '.' else block_folders['web'] }}
 {%- endif %}
 {%- if 'contract' in enabled_blocks %}
   - packages/client
@@ -34,7 +34,7 @@ catalog:
   "@vitest/browser-playwright": 5.1.0
 {%- endif %}
 {%- if 'web' in enabled_blocks %}
-  # The web app (apps/web).
+  # The web app ({{ block_folders['web'] }}).
 {%- if web_framework | default('next') == 'next' %}
   next: 16.4.6
 {%- else %}

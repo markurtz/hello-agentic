@@ -2,17 +2,32 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx('#') }}
+{% from 'includes/managed.jinja' import spdx with context %}{% import 'includes/links.jinja' as links with context %}{% from 'includes/rust.jinja' import core_package with context %}{{ spdx('#') }}
+{%- set rooted = block_folders['rust'] == '.' %}
+{%- set wrappers = enabled_blocks | select("in", ["cli", "python-ext", "wasm"]) | list %}
 
 # ==============================================================================
 # Cargo workspace
 # ==============================================================================
+{%- if rooted %}
+{%- if wrappers %}
+# The core crate is the root package (below). The workspace anchors it and every
+# crate in crates/ to one Cargo.lock, one target/ and shared package fields,
+# dependencies and lints.
+{%- else %}
+# The core crate is the root package (below), with the workspace's shared
+# package fields, dependencies and lints.
+{%- endif %}
+{%- else %}
 # A virtual manifest: it ships nothing itself and anchors every crate in crates/
 # to one Cargo.lock, one target/ and shared package fields, dependencies and lints.
+{%- endif %}
 
 [workspace]
 resolver = "3"
+{%- if not rooted or wrappers %}
 members = ["crates/*"]
+{%- endif %}
 
 # Shared by every crate through `field.workspace = true`.
 [workspace.package]
@@ -32,10 +47,10 @@ authors = [{{ (author_name ~ (" <" ~ author_email ~ ">" if author_email else "")
 # `name.workspace = true`. Dependabot bumps them (cargo ecosystem).
 
 [workspace.dependencies]
-{%- if enabled_blocks | select("in", ["cli", "python-ext", "wasm"]) | list %}
+{%- if wrappers %}
 # The shared core, for the crates that wrap it.
 # >>> template:demo
-{{ slug }}-core = { path = "crates/core", version = "0.0.0" }
+{{ core_crate }} = { path = "{{ block_folders['rust'] }}", version = "0.0.0" }
 # <<< template:demo
 {%- endif %}
 {%- if fuzzing | default(false) %}
@@ -43,7 +58,7 @@ authors = [{{ (author_name ~ (" <" ~ author_email ~ ">" if author_email else "")
 proptest = "1.12"
 {%- endif %}
 {%- if benchmarks | default(false) %}
-# Benchmarks in crates/core/benches (benchmarks answer).
+# Benchmarks in {{ (block_folders['rust'] ~ '/') if not rooted else '' }}benches (benchmarks answer).
 criterion = "0.8.2"
 {%- endif %}
 {%- if 'cli' in enabled_blocks %}
@@ -72,6 +87,16 @@ js-sys = "0.3.107"
 serde = { version = "1.0.229", features = ["derive"] }
 serde-wasm-bindgen = "0.6.5"
 # <<< template:demo
+{%- endif %}
+
+{%- if rooted %}
+
+# ==============================================================================
+# The core crate
+# ==============================================================================
+# The logic every other surface wraps, published to crates.io as {{ core_crate }}.
+
+{{ core_package() }}
 {%- endif %}
 
 # ==============================================================================

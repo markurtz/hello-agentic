@@ -33,7 +33,7 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
-{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts"] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
+{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo", ((block_folders['web'] ~ "/.next/**") | relpath), ((block_folders['web'] ~ "/next-env.d.ts") | relpath)] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
 {%- if caches %}
 
 [[annotations]]

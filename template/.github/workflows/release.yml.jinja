@@ -299,7 +299,7 @@ jobs:
 {%- if not dry %}
     environment:
       name: crates
-      url: https://crates.io/crates/{{ slug }}-core
+      url: https://crates.io/crates/{{ core_crate }}
 {%- endif %}
     permissions:
       contents: read

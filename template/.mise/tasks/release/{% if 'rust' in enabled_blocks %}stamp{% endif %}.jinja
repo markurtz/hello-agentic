@@ -21,7 +21,7 @@ version=$(release_version "$tag")
 # its version inline, so path and published builds agree.
 awk -v version="$version" '
 	!done && /^version = "/ { print "version = \"" version "\""; done = 1; next }
-	/-core = \{ path = "crates\/core"/ { sub(/version = "[^"]*"/, "version = \"" version "\"") }
+	/^[^ ]+ = \{ path = "[^"]*", version = "/ { sub(/version = "[^"]*"/, "version = \"" version "\"") }
 	{ print }
 ' Cargo.toml >Cargo.toml.stamp
 mv Cargo.toml.stamp Cargo.toml

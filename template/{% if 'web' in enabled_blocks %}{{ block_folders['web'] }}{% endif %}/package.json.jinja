@@ -18,6 +18,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "@vitejs/plugin-react": "catalog:",
 } -%}
 {%- if not next %}{% set _ = dev.update({"@astrojs/check": "catalog:"}) %}{% endif -%}
+{#- At the root the app is also the pnpm workspace root (A3.4): it carries the
+    workspace's own tools and engines, which the node block puts in a package.json
+    of its own otherwise. -#}
+{%- set root = block_folders['web'] == '.' -%}
+{%- if root %}{% set _ = dev.update({"oxfmt": "catalog:", "oxlint": "catalog:"}) %}{% endif -%}
 {%- set _ = dev.update({
   "jsdom": "catalog:",
   "msw": "catalog:",
@@ -31,10 +36,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set _ = deps.update({"react": "catalog:", "react-dom": "catalog:"}) -%}
 {%- if 'contract' in enabled_blocks %}{% set _ = deps.update({(npm_scope | default('@' ~ owner)) ~ "/" ~ slug ~ "-client": "workspace:*"}) %}{% endif -%}
 {%- set manifest = {
-  "name": slug ~ "-web",
+  "name": slug if root else slug ~ "-web",
   "version": "0.0.0",
   "private": true,
-  "description": "Web app of " ~ project_name,
+  "description": ("Web app of " ~ project_name ~ ", and the root of its pnpm workspace") if root else ("Web app of " ~ project_name),
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -47,4 +52,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "devDependencies": dict(dev | dictsort),
   "size-limit": [{"name": "JavaScript", "path": ("out" if next else "dist") ~ "/**/*.js", "limit": "200 kB"}],
 } -%}
+{%- if root %}{% set _ = manifest.update({"engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)}}) %}{% endif -%}
 {{ manifest | json_doc }}

@@ -94,7 +94,7 @@ jobs:
         uses: {{ ci.uses.upload_artifact }}
         with:
           name: fuzz-artifacts
-          path: crates/core/fuzz/artifacts/
+          path: {{ (block_folders['rust'] ~ '/') if block_folders['rust'] != '.' else '' }}fuzz/artifacts/
           if-no-files-found: ignore
 {%- endif %}
 

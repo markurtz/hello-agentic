@@ -22,6 +22,9 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
   <a href="https://github.com/markurtz/template-python/actions/workflows/security.yml">
     <img src="https://github.com/markurtz/template-python/actions/workflows/security.yml/badge.svg" alt="Security">
   </a>
+  <a href="https://github.com/markurtz/template-python/actions/workflows/agents-verify.yml">
+    <img src="https://github.com/markurtz/template-python/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
+  </a>
   <br/>
   <!-- Issues & License -->
   <a href="https://github.com/markurtz/template-python/issues?q=is%3Aissue+is%3Aopen">

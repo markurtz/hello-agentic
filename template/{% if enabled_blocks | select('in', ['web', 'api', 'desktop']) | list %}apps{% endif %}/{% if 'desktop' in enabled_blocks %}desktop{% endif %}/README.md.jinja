@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # {{ project_name }} desktop
 
-The web app (`apps/web`) in a native window, built with [Tauri 2](https://tauri.app) on the system webview. `src-tauri/` is a Rust crate in its own Cargo workspace, so the rust block's jobs never build it.
+The web app (`{{ block_folders['web'] }}`) in a native window, built with [Tauri 2](https://tauri.app) on the system webview. `src-tauri/` is a Rust crate in its own Cargo workspace, so the rust block's jobs never build it.
 
 | Task | What it does |
 | :-- | :-- |

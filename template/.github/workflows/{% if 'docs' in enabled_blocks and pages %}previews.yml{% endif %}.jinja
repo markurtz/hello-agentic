@@ -107,12 +107,12 @@ jobs:
             sleep 10
           done
           mise run node:setup
-          pnpm --dir apps/web exec lhci autorun --collect.url="$PREVIEW_URL"
+          pnpm --dir {{ block_folders['web'] }} exec lhci autorun --collect.url="$PREVIEW_URL"
       - uses: {{ ci.uses.upload_artifact }}
         if: always() && steps.meta.outputs.has-app == 'true'
         with:
           name: lighthouse
-          path: apps/web/.lighthouseci/
+          path: {{ ('.lighthouseci' if block_folders['web'] == '.' else block_folders['web'] ~ '/.lighthouseci') }}/
           retention-days: 14
           if-no-files-found: ignore
 {%- endif %}

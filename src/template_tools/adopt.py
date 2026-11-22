@@ -51,6 +51,7 @@ from typing import Annotated, Any
 import yaml
 from copier import run_copy
 
+from extensions.blocks import size_choices
 from extensions.versions import PYTHON_VERSIONS
 from template_tools.codemods import convert_loguru
 from template_tools.migrations import steps
@@ -354,12 +355,9 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
     else:
         size, why = "general", "no pyproject.toml, Cargo.toml or web app"
     found.put("size", size, why)
+    primary = "python" if python else "rust" if "rust" in stack else "web"
     if stack:
-        found.put(
-            "primary",
-            "python" if python else "rust" if "rust" in stack else "web",
-            "the language at the repo root",
-        )
+        found.put("primary", primary, "the language at the repo root")
     if python and (package := _package(repo)):
         prefix = "src/" if (repo / "src").is_dir() else ""
         found.put("package_name", package, f"{prefix}{package}/__init__.py")
@@ -373,11 +371,16 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         )
         if present
     ]
-    found.put(
-        "blocks",
-        blocks + [name for name in POLYGLOT_BLOCKS if name in stack],
-        "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json)",
-    )
+    blocks += [name for name in POLYGLOT_BLOCKS if name in stack]
+    why = "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json)"
+    if stack and not python:
+        # A Rust-first or web-first root offers fewer blocks in this release.
+        offered = set(size_choices("polyglot", primary))
+        dropped = [name for name in blocks if name not in offered]
+        blocks = [name for name in blocks if name in offered]
+        if dropped:
+            why += f"; {', '.join(dropped)} left off (needs the python primary)"
+    found.put("blocks", blocks, why)
     if "web" in stack:
         found.put(
             "web_framework",
@@ -506,9 +509,23 @@ def plan_moves(repo: Path, blocks: list[str] | None = None) -> list[Move]:
     :param blocks: The blocks the adoption turns on; None means every block.
         A legacy path whose replacement only an off block renders is listed
         for review and left in place.
-    :returns: One move per legacy path present, ``tests/python/`` first.
+    :returns: One move per legacy path present: a Rust root's ``src/main.rs``
+        first, then ``tests/python/``.
     """
     moves = []
+    rust_root = (repo / "Cargo.toml").is_file() and not (
+        repo / "pyproject.toml"
+    ).is_file()
+    if rust_root and (repo / "src/main.rs").is_file():
+        # A Rust-first repo's root crate is the library; the binary is crates/cli.
+        moves.append(
+            Move(
+                "review",
+                "src/main.rs",
+                "crates/cli/src/main.rs",
+                "the root crate is the library; the command line lives in crates/cli",
+            )
+        )
     if (repo / "tests/python").is_dir():
         moves.append(
             Move("move", "tests/python", "tests", "tests live under tests/<tier>/")

@@ -57,6 +57,7 @@ usage = 'flag "--check" help="Fail if a derived file is out of date instead of w
 run = """
 set -e
 mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
 mise run --quiet repo:gen ${usage_check:+--check}
 """
 {%- for b in enabled_blocks %}

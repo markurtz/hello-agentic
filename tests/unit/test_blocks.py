@@ -209,9 +209,25 @@ class TestSizeError:
 
     @pytest.mark.sanity
     def test_primaries(self) -> None:
-        """Only a Python-first root renders until build step 5."""
-        assert blocks.primary_error("python") == ""
-        assert "not available yet" in blocks.primary_error("rust")
+        """Python-first, Rust-first and web-first roots render; others are refused."""
+        for primary in ("python", "rust", "web"):
+            assert blocks.primary_error(primary) == ""
+        assert "not available yet" in blocks.primary_error("go")
+
+    @pytest.mark.sanity
+    def test_rooted_primaries_offer_fewer_blocks(self) -> None:
+        """A Rust-first or web-first root offers no Python blocks and needs its own."""
+        rust = blocks.size_choices("polyglot", "rust")
+        assert "rust" in rust
+        assert not {"python", "oci", "python-ext", "api"} & set(rust)
+        assert blocks.block_errors(["rust", "cli"], "polyglot", "rust") == ""
+        assert "needs the python primary" in blocks.block_errors(
+            ["rust", "python-ext"], "polyglot", "rust"
+        )
+        assert "the web primary needs the web block" in blocks.block_errors(
+            ["rust"], "polyglot", "web"
+        )
+        assert "python" not in blocks.size_defaults("polyglot", "web")
 
 
 class TestSizeRequired:

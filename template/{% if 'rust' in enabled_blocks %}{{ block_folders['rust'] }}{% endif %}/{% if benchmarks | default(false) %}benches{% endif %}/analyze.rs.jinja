@@ -15,10 +15,10 @@ fn analyze(c: &mut Criterion) {
     let short = "It was the best of times, it was the worst of times.";
     let long = short.repeat(1_000);
     c.bench_function("analyze short", |b| {
-        b.iter(|| {{ package_name }}_core::analyze(black_box(short), 10));
+        b.iter(|| {{ core_lib }}::analyze(black_box(short), 10));
     });
     c.bench_function("analyze long", |b| {
-        b.iter(|| {{ package_name }}_core::analyze(black_box(&long), 10));
+        b.iter(|| {{ core_lib }}::analyze(black_box(&long), 10));
     });
 }
 

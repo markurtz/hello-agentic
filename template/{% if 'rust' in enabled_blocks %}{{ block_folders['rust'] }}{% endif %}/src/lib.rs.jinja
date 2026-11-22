@@ -13,7 +13,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 //! the same rule as the Python package, so both give the same numbers.
 //!
 //! ```
-//! let stats = {{ package_name }}_core::analyze("the cat and the hat", 10);
+//! let stats = {{ core_lib }}::analyze("the cat and the hat", 10);
 //! assert_eq!(stats.words, 5);
 //! assert_eq!(stats.top_words[0], ("the".to_string(), 2));
 //! ```

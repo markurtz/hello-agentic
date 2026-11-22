@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set config = {
   "$schema": "https://typedoc.org/schema.json",
   "entryPoints": ["src/lib/*.ts"],
-  "out": "../../docs/reference/web",
+  "out": "docs/reference/web" | relpath(block_folders["web"]),
   "plugin": ["typedoc-plugin-markdown"],
   "readme": "none",
   "entryFileName": "index.md",

@@ -49,7 +49,7 @@ struct Stats {
 /// Fails only if the result cannot be turned into a JavaScript object.
 #[wasm_bindgen(unchecked_return_type = "Stats")]
 pub fn analyze(text: &str, top: Option<usize>) -> Result<JsValue, JsError> {
-    let stats = {{ package_name }}_core::analyze(text, top.unwrap_or(10));
+    let stats = {{ core_lib }}::analyze(text, top.unwrap_or(10));
     let stats = Stats {
         words: stats.words,
         chars: stats.chars,

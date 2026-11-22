@@ -2,12 +2,13 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
-
-# The core crate: the logic every other surface (CLI, Python binding, WASM) wraps.
+{#- The core crate's manifest sections, shared by crates/core/Cargo.toml and, in a
+    Rust-first repo, the root Cargo.toml (where the core crate is the root package).
+    Usage: {% from 'includes/rust.jinja' import core_package with context %}{{ core_package() }} -#}
+{%- macro core_package() -%}
 [package]
-name = "{{ slug }}-core"
-description = {{ ("Core library of " ~ project_name) | toml_value }}
+name = "{{ core_crate }}"
+description = {{ (("Core library of " ~ project_name) if block_folders['rust'] != '.' else project_name) | toml_value }}
 readme = "README.md"
 keywords = []
 categories = []
@@ -17,9 +18,13 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
+{%- if block_folders['rust'] == '.' %}
+# The workspace root holds more than the crate; publish only what builds it.
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+{%- endif %}
 
 [lib]
-name = "{{ package_name }}_core"
+name = "{{ core_lib }}"
 
 [dependencies]
 
@@ -44,3 +49,4 @@ harness = false
 
 [lints]
 workspace = true
+{%- endmacro %}

@@ -92,7 +92,7 @@ mise run check
 | polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext, wasm, web (more blocks join as they land) |
 
 > [!NOTE]
-> The polyglot size renders with Python as the primary (root) package. Rust-first and web-first roots, and the wasm, web, api, db, contract, desktop and notebooks blocks, land later in this release.
+> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root. The Python package and the blocks built on it need the Python root in this release; see [Polyglot Repos](docs/guides/polyglot.md#choosing-the-primary).
 
 Answer non-interactively with `--defaults --data`:
 

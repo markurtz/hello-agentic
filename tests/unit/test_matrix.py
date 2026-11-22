@@ -58,8 +58,8 @@ class TestPairwiseCases:
 
     @pytest.mark.smoke
     def test_small(self, pairwise: list[matrix.MatrixCase]) -> None:
-        """The pairwise set stays near the planned size of about 20 renders."""
-        assert 10 <= len(pairwise) <= 30
+        """The pairwise set stays near the planned size of about 30 renders."""
+        assert 10 <= len(pairwise) <= 40
 
     @pytest.mark.sanity
     def test_every_legal_pair_is_covered(
@@ -86,7 +86,9 @@ class TestPairwiseCases:
         """Each case's answers pass the copier validators they touch."""
         for case in pairwise:
             answers = case.answers
-            assert block_errors(answers["blocks"], answers["size"]) == "", case.name
+            primary = answers.get("primary")
+            errors = block_errors(answers["blocks"], answers["size"], primary)
+            assert errors == "", case.name
             assert answers["agent_engine"] in answers["providers"], case.name
             if "ghcr" in answers["registries"]:
                 assert "oci" in answers["blocks"], case.name
@@ -110,7 +112,7 @@ class TestFullCases:
             tuple(case.factors[name] for name in shaping)
             for case in matrix.full_cases()
         ]
-        assert len(seen) == len(set(seen)) == 72
+        assert len(seen) == len(set(seen)) == 80
         assert ("general", False, False, "none", "none") in seen
         assert ("polyglot", True, True, "all", "every") in seen
         assert ("polyglot", True, False, "all", "none") not in seen

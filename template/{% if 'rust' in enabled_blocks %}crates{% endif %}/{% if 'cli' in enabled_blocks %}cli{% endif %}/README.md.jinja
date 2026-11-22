@@ -6,10 +6,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # {{ slug }}
 
-The command line of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}), a thin layer over the [core crate](../core/README.md).
+The command line of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}), a thin layer over the [core crate]({{ (block_folders['rust'] ~ '/README.md') | relpath('crates/cli') }}).
 
 ```bash
-cargo install {{ slug }}
+cargo install {{ cli_crate }}
 {{ slug }} stats README.md --top 5
 echo "the cat and the hat" | {{ slug }} stats - --json
 ```

@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed_html with context %}---
+name: api-db
+description: Conventions for the FastAPI service in apps/api/{{ ', its SQLModel tables and Alembic migrations' if 'db' in enabled_blocks else '' }}. Use when you change a route, a model{{ ' or the database schema' if 'db' in enabled_blocks else '' }}.
+paths: ["apps/api/**"]
+---
+
+{{ managed_html() }}
+
+# API{{ ' and Database' if 'db' in enabled_blocks else '' }}
+
+## Routes
+
+- Routes live in the API package under `apps/api/src/` and call the root package for their logic; keep handlers thin.
+- Request and response bodies are Pydantic models, so the schema documents itself. The operation id is the route function's name.
+- `apps/api/openapi.json` is committed. After changing a route, run `mise run api:openapi` and commit the schema; `api:lint` fails when it drifts{{ ', and the TypeScript client in packages/client regenerates from it' if 'contract' in enabled_blocks else '' }}.
+- Settings come from the environment (`.env.example` lists every key); never hard-code a URL or secret.
+{%- if 'db' in enabled_blocks %}
+
+## Models and Migrations
+
+- Tables are SQLModel classes in the API package. After changing one, write a migration with `mise run db:revision "Add the thing"` and read it before committing; autogenerate misses renames and data moves.
+- Never edit a migration that is on `main`; add a new one.
+- `mise run db:lint` fails when the models and migrations differ, and `db:test-int` runs every migration up, down and up again on SQLite. `db:test-e2e` repeats that on Postgres.
+{%- endif %}
+
+## Verbs
+
+`mise run api:serve` (with reload), `api:test-unit`, `api:build` (the image), `api:test-e2e` (the running image){{ ', db:upgrade, db:test-int' if 'db' in enabled_blocks else '' }}.

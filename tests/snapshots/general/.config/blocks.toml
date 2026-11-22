@@ -15,6 +15,8 @@ verbs = ["setup", "hooks", "format", "lint", "security", "test-int"]
 paths = [".github/**", ".config/**", ".mise/tasks/core/**", ".mise/tasks/agents/**", ".mise/tasks/repo/**", ".mise/tasks/release/**", ".mise/tasks/template/**", "mise.toml", "*.md"]
 owners = "@markurtz"
 ignore = []
+system = ["git", "curl", "ca-certificates"]
+hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "raw.githubusercontent.com", "mise.run", "mise.jdx.dev", "mise-versions.jdx.dev", "pypi.org", "files.pythonhosted.org"]
 
 [[core.secrets]]
 name = "BOTS_APP_CLIENT_ID"

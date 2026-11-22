@@ -1,0 +1,58 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+{%- set system = [] %}
+{%- for b in enabled_blocks %}{% for name in block(b).system %}{% if name not in system %}{% set _ = system.append(name) %}{% endif %}{% endfor %}{% endfor %}
+# The agent-ready check (README badge): in a bare Ubuntu container, follow
+# AGENTS.md's setup section, run every documented verb and check the agent files
+# are current (mise run agents:verify). Weekly, and when a template update lands.
+# The workflow name is the badge text.
+name: agent-ready
+
+on:
+  schedule:
+    - cron: "0 8 * * 0"
+  push:
+    branches: [main]
+    paths: [.copier-answers.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: agent-ready
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: agent-ready / verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # Nothing preinstalled: only what AGENTS.md tells a person to install.
+    container: ubuntu:24.04
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install the system packages AGENTS.md lists
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends {{ system | join(' ') }}
+{{ ci.checkout() }}
+      - name: Install mise (AGENTS.md setup section)
+        run: |
+          curl -fsSL https://mise.run | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Trust the repo's mise config
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mise trust
+      - run: mise run agents:verify
+        env:
+          GITHUB_TOKEN: {{ ci.gh("github.token") }}
+
+{{ ci.failure_notice(["verify"]) }}

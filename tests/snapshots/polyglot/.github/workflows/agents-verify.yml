@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# The agent-ready check (README badge): in a bare Ubuntu container, follow
+# AGENTS.md's setup section, run every documented verb and check the agent files
+# are current (mise run agents:verify). Weekly, and when a template update lands.
+# The workflow name is the badge text.
+name: agent-ready
+
+on:
+  schedule:
+    - cron: "0 8 * * 0"
+  push:
+    branches: [main]
+    paths: [.copier-answers.yml]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: agent-ready
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: agent-ready / verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # Nothing preinstalled: only what AGENTS.md tells a person to install.
+    container: ubuntu:24.04
+    permissions:
+      contents: read
+    env:
+      CI: "true"
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - name: Install the system packages AGENTS.md lists
+        run: |
+          apt-get update -q
+          apt-get install -y -q --no-install-recommends git curl ca-certificates build-essential pkg-config libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install mise (AGENTS.md setup section)
+        run: |
+          curl -fsSL https://mise.run | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Trust the repo's mise config
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          mise trust
+      - run: mise run agents:verify
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["verify"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

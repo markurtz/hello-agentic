@@ -81,7 +81,7 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?
     };
     tracing::debug!(chars = text.len(), "read the text");
-    let stats = {{ package_name }}_core::analyze(&text, top);
+    let stats = {{ core_lib }}::analyze(&text, top);
     if json {
         let top_words: Vec<_> = stats
             .top_words

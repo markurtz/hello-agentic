@@ -165,16 +165,8 @@ size:
 
 primary:
   type: str
-  help: Block at the repo root
-  # Rust-first and web-first roots arrive in a later release (P.2 step 5).
-  choices:
-    python: python
-    rust (later release):
-      value: rust
-      validator: "{{ primary_error('rust') }}"
-    web (later release):
-      value: web
-      validator: "{{ primary_error('web') }}"
+  help: Block at the repo root (rust and web leave out the Python package and the blocks on it)
+  choices: [python, rust, web]
   validator: "{{ primary_error(primary) }}"
   default: python
   when: "{{ size == 'polyglot' }}"
@@ -183,9 +175,9 @@ blocks:
   type: str
   help: Blocks to turn on (core is always on)
   multiselect: true
-  choices: "{{ size_choices(size) | tojson }}"
-  default: "{{ size_defaults(size) | tojson }}"
-  validator: "{{ block_errors(blocks, size) }}"
+  choices: "{{ size_choices(size, primary | default('python')) | tojson }}"
+  default: "{{ size_defaults(size, primary | default('python')) | tojson }}"
+  validator: "{{ block_errors(blocks, size, primary | default('python')) }}"
 
 # ---------------------------------------------------------------- Block options
 web_framework:

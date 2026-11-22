@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "productName": project_name,
   "identifier": "io.github." ~ (owner | lower) ~ "." ~ (slug | replace('.', '-')),
   "build": {
-    "frontendDist": "../../web/" ~ out,
+    "frontendDist": (block_folders['web'] ~ "/" ~ out) | relpath("apps/desktop/src-tauri"),
     "devUrl": "http://localhost:" ~ ("3000" if out == "out" else "4321"),
     "beforeDevCommand": "mise run web:serve",
     "beforeBuildCommand": "mise run web:build",

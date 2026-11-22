@@ -10,6 +10,8 @@ requires = ["core"]
 uses = ["python"]
 ecosystems = ["docker"]
 verbs = ["lint", "format", "security", "build", "test-e2e"]
+# Docker Hardened Images and the image registry.
+hosts = ["dhi.io", "ghcr.io"]
 paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]
 owners = "@{owner}"
 swap = {}

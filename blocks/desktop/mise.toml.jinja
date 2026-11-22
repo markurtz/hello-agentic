@@ -3,8 +3,9 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 {%- set out = 'out' if (web_framework | default('next')) == 'next' else 'dist' %}
+{%- set web_out = (block_folders['web'] ~ '/' ~ out) | relpath %}
 # ------------------------------------------------------------------ desktop
-# Tauri around the web app's static build (apps/web/{{ out }}). src-tauri is its own
+# Tauri around the web app's static build ({{ web_out }}). src-tauri is its own
 # Cargo workspace; its tasks pass --manifest-path, and --locked once Cargo.lock exists.
 [tasks."desktop:serve"]
 description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
@@ -38,9 +39,14 @@ cargo test "${cargo_args[@]}"
 """
 
 [tasks."desktop:web"]
-description = "Build the web app for the desktop window when apps/web/{{ out }} is missing"
+description = "Build the web app for the desktop window when {{ web_out }} is missing"
 hide = true
-run = "if [ ! -f apps/web/{{ out }}/index.html ]; then mise run --quiet web:build; fi"
+{%- if 'contract' in enabled_blocks %}
+# The client builds here, in this run, so the nested build below never
+# regenerates it while this run's other client tasks read it.
+depends = ["contract:build"]
+{%- endif %}
+run = "if [ ! -f {{ web_out }}/index.html ]; then mise run --quiet --skip-deps web:build; fi"
 
 [tasks."desktop:build"]
 description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"

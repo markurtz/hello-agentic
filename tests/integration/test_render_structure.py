@@ -33,6 +33,20 @@ def _files(root: Path, *suffixes: str) -> list[Path]:
     ]
 
 
+def _folder(rendered: Path, block: str) -> Path:
+    """Return a block's folder in a render, from the rendered .config/blocks.toml."""
+    blocks = tomllib.loads(
+        (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+    )
+    return rendered / blocks[block]["folder"]
+
+
+def _prefix(rendered: Path, block: str) -> str:
+    """Return a block's folder as a path prefix: ``""`` at the root, else ``"dir/"``."""
+    folder = _folder(rendered, block).relative_to(rendered).as_posix()
+    return "" if folder == "." else f"{folder}/"
+
+
 class TestRenderedFiles:
     """Every rendered file is fully rendered and parses."""
 
@@ -362,7 +376,14 @@ class TestPythonBlock:
         )
         for path in self.FILES:
             assert (rendered / path).exists() == ("python" in enabled), path
-        assert (rendered / "src").is_dir() == ("python" in enabled)
+        # A Rust-first or web-first root keeps its own src/ at the root.
+        rooted = any(
+            info["folder"] == "."
+            for name, info in enabled.items()
+            if name in {"rust", "web"}
+        )
+        if not rooted:
+            assert (rendered / "src").is_dir() == ("python" in enabled)
 
     @pytest.mark.sanity
     def test_pyproject_follows_the_answers(self, rendered: Path) -> None:
@@ -752,18 +773,27 @@ class TestRustBlock:
 
     @pytest.mark.smoke
     def test_workspace_holds_the_core_crate(self, rust: Path) -> None:
-        """A virtual workspace at the root, with the core crate under crates/."""
+        """A virtual workspace with the core crate under crates/, or rooted on it.
+
+        A Rust-first repo's root manifest is both the workspace and the core
+        crate, which takes the plain slug.
+        """
         workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
-        assert "package" not in workspace
-        assert workspace["workspace"]["members"] == ["crates/*"]
-        assert workspace["workspace"]["resolver"] == "3"
-        core = tomllib.loads(
-            (rust / "crates/core/Cargo.toml").read_text(encoding="utf-8")
-        )
         answers = yaml.safe_load(
             (rust / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        assert core["package"]["name"] == f"{answers['slug']}-core"
+        assert workspace["workspace"]["resolver"] == "3"
+        core_dir = _folder(rust, "rust")
+        if core_dir == rust:
+            core = workspace
+            assert core["package"]["name"] == answers["slug"]
+            assert core["lib"]["name"] == answers["package_name"]
+            assert not (rust / "crates/core").exists()
+        else:
+            assert "package" not in workspace
+            assert workspace["workspace"]["members"] == ["crates/*"]
+            core = tomllib.loads((core_dir / "Cargo.toml").read_text(encoding="utf-8"))
+            assert core["package"]["name"] == f"{answers['slug']}-core"
         assert core["package"]["version"] == {"workspace": True}
 
     @pytest.mark.sanity
@@ -792,7 +822,11 @@ class TestRustBlock:
         )
         consumers = {"cli", "python-ext", "wasm"} & set(blocks)
         dependencies = workspace["workspace"]["dependencies"]
-        listed = any(name.endswith("-core") for name in dependencies)
+        core = _prefix(rust, "rust").rstrip("/") or "."
+        listed = any(
+            isinstance(spec, dict) and spec.get("path") == core
+            for spec in dependencies.values()
+        )
         assert listed is bool(consumers)
 
     @pytest.mark.regression
@@ -829,12 +863,11 @@ class TestRustBlock:
         answers = yaml.safe_load(
             (rust / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        core = tomllib.loads(
-            (rust / "crates/core/Cargo.toml").read_text(encoding="utf-8")
-        )
+        core_dir = _folder(rust, "rust")
+        core = tomllib.loads((core_dir / "Cargo.toml").read_text(encoding="utf-8"))
         mise = tomllib.loads((rust / "mise.toml").read_text(encoding="utf-8"))
         on = bool(answers.get("benchmarks"))
-        assert (rust / "crates/core/benches/analyze.rs").is_file() is on
+        assert (core_dir / "benches/analyze.rs").is_file() is on
         assert ("rust:bench" in mise["tasks"]) is on
         if on:
             assert core["bench"] == [{"name": "analyze", "harness": False}]
@@ -846,15 +879,14 @@ class TestRustBlock:
         answers = yaml.safe_load(
             (rust / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        lib = (rust / "crates/core/src/lib.rs").read_text(encoding="utf-8")
+        core_dir = _folder(rust, "rust")
+        lib = (core_dir / "src/lib.rs").read_text(encoding="utf-8")
         if not answers.get("fuzzing"):
-            assert not (rust / "crates/core/fuzz").exists()
+            assert not (core_dir / "fuzz").exists()
             assert "proptest" not in lib
             return
         assert "proptest!" in lib
-        fuzz = tomllib.loads(
-            (rust / "crates/core/fuzz/Cargo.toml").read_text(encoding="utf-8")
-        )
+        fuzz = tomllib.loads((core_dir / "fuzz/Cargo.toml").read_text(encoding="utf-8"))
         assert fuzz["workspace"] == {"members": ["."]}
         assert fuzz["package"]["metadata"]["cargo-fuzz"] is True
         assert [target["name"] for target in fuzz["bin"]] == ["analyze"]
@@ -866,7 +898,13 @@ class TestRustBlock:
         blocks = tomllib.loads(
             (rust / ".config/blocks.toml").read_text(encoding="utf-8")
         )
-        assert "/crates/core/fuzz/target/" in blocks["rust"]["ignore"]
+        assert f"/{_prefix(rust, 'rust')}fuzz/target/" in blocks["rust"]["ignore"]
+        artifacts = [
+            step["with"]["path"]
+            for step in weekly["fuzz"]["steps"]
+            if "upload" in step.get("uses", "")
+        ]
+        assert artifacts == [f"{_prefix(rust, 'rust')}fuzz/artifacts/"]
 
 
 class TestPythonExtBlock:
@@ -937,14 +975,20 @@ class TestCliBlock:
 
     @pytest.mark.smoke
     def test_crate_and_binary_take_the_slug(self, cli: Path) -> None:
-        """The CLI is published and installed under the plain project name."""
+        """The CLI takes the plain project name, or <slug>-cli under a Rust root.
+
+        A Rust-first repo's core crate has the plain name, so the CLI crate is
+        <slug>-cli; its binary keeps the plain name either way.
+        """
         crate = tomllib.loads(
             (cli / "crates/cli/Cargo.toml").read_text(encoding="utf-8")
         )
         answers = yaml.safe_load(
             (cli / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        assert crate["package"]["name"] == answers["slug"]
+        rooted = answers.get("primary") == "rust"
+        name = f"{answers['slug']}-cli" if rooted else answers["slug"]
+        assert crate["package"]["name"] == name
         assert crate["bin"] == [{"name": answers["slug"], "path": "src/main.rs"}]
         assert crate["package"]["metadata"]["dist"]["dist"] is True
 
@@ -1165,7 +1209,10 @@ class TestWebBlock:
     @pytest.fixture
     def web(self, rendered: Path) -> Path:
         """The render, or a skip when the web block is off."""
-        if not (rendered / "apps/web").is_dir():
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        if "web" not in blocks:
             pytest.skip("web block is off for this example")
         return rendered
 
@@ -1180,7 +1227,7 @@ class TestWebBlock:
     def test_framework_files_follow_the_answer(self, web: Path) -> None:
         """Exactly one framework's config, entry page and dependency are rendered."""
         next_app = self._framework(web) == "next"
-        app = web / "apps/web"
+        app = _folder(web, "web")
         assert (app / "next.config.ts").is_file() is next_app
         assert (app / "src/app/page.tsx").is_file() is next_app
         assert (app / "astro.config.mjs").is_file() is not next_app
@@ -1194,7 +1241,7 @@ class TestWebBlock:
     def test_typescript_is_strict(self, web: Path) -> None:
         """tsconfig turns on strict mode and the stricter index and optional checks."""
         options = json.loads(
-            (web / "apps/web/tsconfig.json").read_text(encoding="utf-8")
+            (_folder(web, "web") / "tsconfig.json").read_text(encoding="utf-8")
         )["compilerOptions"]
         assert options["strict"] is True
         assert options["noUncheckedIndexedAccess"] is True
@@ -1205,13 +1252,13 @@ class TestWebBlock:
         """size-limit measures the folder the framework builds into; git ignores it."""
         out = "out" if self._framework(web) == "next" else "dist"
         package = json.loads(
-            (web / "apps/web/package.json").read_text(encoding="utf-8")
+            (_folder(web, "web") / "package.json").read_text(encoding="utf-8")
         )
         assert package["size-limit"][0]["path"] == f"{out}/**/*.js"
         blocks = tomllib.loads(
             (web / ".config/blocks.toml").read_text(encoding="utf-8")
         )
-        assert f"/apps/web/{out}/" in blocks["web"]["ignore"]
+        assert f"/{_prefix(web, 'web')}{out}/" in blocks["web"]["ignore"]
 
     @pytest.mark.regression
     def test_pages_deploys_the_app_and_scores_previews(self, web: Path) -> None:
@@ -1229,7 +1276,7 @@ class TestWebBlock:
             assert "web:preview" in text
             assert "lhci autorun" in text
             config = json.loads(
-                (web / "apps/web/lighthouserc.json").read_text(encoding="utf-8")
+                (_folder(web, "web") / "lighthouserc.json").read_text(encoding="utf-8")
             )
             # Reports stay in the run's artifacts, never on a public server.
             assert config["ci"]["upload"]["target"] == "filesystem"
@@ -1507,9 +1554,13 @@ class TestDesktopBlock:
                 encoding="utf-8"
             )
         )
-        web = (desktop / "apps/web/package.json").read_text(encoding="utf-8")
+        app = _folder(desktop, "web")
+        web = (app / "package.json").read_text(encoding="utf-8")
         out = "out" if '"next"' in web else "dist"
-        assert config["build"]["frontendDist"] == f"../../web/{out}"
+        src_tauri = desktop / "apps/desktop/src-tauri"
+        assert (src_tauri / config["build"]["frontendDist"]).resolve() == (
+            app / out
+        ).resolve()
         assert config["build"]["beforeBuildCommand"] == "mise run web:build"
         assert re.fullmatch(r"io\.github\.[a-z0-9-]+\.[a-z0-9-]+", config["identifier"])
         for icon in config["bundle"]["icon"]:
@@ -1524,7 +1575,7 @@ class TestDesktopBlock:
         assert "workspace" in crate
         assert crate["package"]["publish"] is False
         root = tomllib.loads((desktop / "Cargo.toml").read_text(encoding="utf-8"))
-        assert root["workspace"]["members"] == ["crates/*"]
+        assert "apps/desktop/src-tauri" not in root["workspace"].get("members", [])
         stamp = (desktop / ".mise/tasks/release/stamp").read_text(encoding="utf-8")
         assert "apps/desktop/src-tauri" in stamp
 

@@ -5,9 +5,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
 # The command line: a thin layer over the core crate. Published to crates.io as
-# {{ slug }} (`cargo install {{ slug }}`) and as dist archives on each GitHub release.
+# {{ cli_crate }} (`cargo install {{ cli_crate }}`) and as dist archives on each GitHub release.
 [package]
-name = "{{ slug }}"
+name = "{{ cli_crate }}"
 description = {{ ("Command line for " ~ project_name) | toml_value }}
 readme = "README.md"
 keywords = []
@@ -25,7 +25,7 @@ path = "src/main.rs"
 
 [dependencies]
 # >>> template:demo
-{{ slug }}-core.workspace = true
+{{ core_crate }}.workspace = true
 # <<< template:demo
 anyhow.workspace = true
 clap.workspace = true

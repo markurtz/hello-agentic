@@ -91,13 +91,14 @@ usage = 'flag "--check" help="Fail if a derived file is out of date instead of w
 run = """
 set -e
 mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
 mise run --quiet repo:gen ${usage_check:+--check}
 """
 
 # ------------------------------------------------------------------ core
 [tasks."core:setup"]
 description = "Install core tools and git hooks"
-run = ["mise install --quiet", "mise run --quiet core:hooks"]
+run = ["mise install --quiet", "mise run --quiet core:hooks", "mise run --quiet agents:links"]
 
 [tasks."core:hooks"]
 description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"

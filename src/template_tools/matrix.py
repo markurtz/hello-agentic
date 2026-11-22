@@ -35,6 +35,7 @@ from template_tools.render import example_answers
 
 __all__ = [
     "FACTORS",
+    "PRIMARIES",
     "PROVIDER_SETS",
     "REGISTRY_SETS",
     "STACKS",
@@ -55,7 +56,7 @@ FACTORS: Annotated[
     "size": ("python", "general", "polyglot"),
     "docs": (True, False),
     "oci": (True, False),
-    "stack": ("none", "crates", "wasm-astro", "all"),
+    "stack": ("none", "crates", "wasm-astro", "all", "rust-first", "web-first"),
     "registries": ("none", "pypi", "ghcr", "both", "every"),
     "pypi_repository": ("pypi", "testpypi"),
     "python_versions": ("all", "newest", "edges"),
@@ -89,7 +90,14 @@ STACKS: Annotated[
         ],
         "next",
     ),
+    # Rooted on the core crate or on the web app (PRIMARIES); no Python.
+    "rust-first": (["rust", "cli", "wasm", "web", "desktop"], "next"),
+    "web-first": (["web", "rust", "wasm"], "astro"),
 }
+PRIMARIES: Annotated[
+    dict[str, str],
+    "The primary answer of the stacks that are not rooted on the Python package.",
+] = {"rust-first": "rust", "web-first": "web"}
 REGISTRY_SETS: Annotated[
     dict[str, list[str]],
     "The registries answer for each value of the registries factor.",
@@ -121,7 +129,8 @@ def _blocks_of(row: Mapping[str, Any]) -> set[str]:
     blocks = set(STACKS[row["stack"]][0])
     blocks |= {"docs"} if row["docs"] else set()
     blocks |= {"oci"} if row["oci"] else set()
-    blocks |= {"python"} if row["size"] != "general" else set()
+    python = row["size"] != "general" and row["stack"] not in PRIMARIES
+    blocks |= {"python"} if python else set()
     return blocks
 
 
@@ -156,6 +165,8 @@ _RULES: Annotated[
     "stack": lambda row: (
         (row["stack"] == "none" or row["size"] == "polyglot")
         and (row["oci"] or "api" not in STACKS[row["stack"]][0])
+        # The oci block packages the Python package, so it needs the Python root.
+        and not (row["oci"] and row["stack"] in PRIMARIES)
     ),
     "registries": lambda row: (
         all(_NEEDS[registry] in _blocks_of(row) for registry in registries_for(row))
@@ -165,7 +176,7 @@ _RULES: Annotated[
         row["pypi_repository"] == "pypi" or "pypi" in registries_for(row)
     ),
     "python_versions": lambda row: (
-        row["python_versions"] == "all" or row["size"] != "general"
+        row["python_versions"] == "all" or "python" in _blocks_of(row)
     ),
     "fuzzing": lambda row: not row["fuzzing"] or row["size"] != "general",
     "pages": lambda row: row["pages"] or row["docs"],
@@ -252,9 +263,10 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     """
     if not is_legal(factors):
         raise ValueError(f"illegal matrix row: {dict(factors)}")
-    python = factors["size"] != "general"
+    python = "python" in _blocks_of(factors)
     answers = example_answers(factors["size"])
     for key in (
+        "python_versions",
         "pypi_repository",
         "web_framework",
         "crates_dry_run",
@@ -295,6 +307,8 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
         answers["crates_dry_run"] = True
     if "npm" in answers["registries"]:
         answers["npm_dry_run"] = True
+    if factors["stack"] in PRIMARIES:
+        answers["primary"] = PRIMARIES[factors["stack"]]
     if framework:
         answers["web_framework"] = framework
     if python:

@@ -101,7 +101,7 @@ BLOCK_FILES: Annotated[
     dict[str, tuple[str, ...]],
     "Files agents:gen writes only while a block is on, so turning the block off removes them.",
 ] = {
-    "docs": ("docs/agents/index.md",),
+    "docs": ("docs/agents/index.md", "docs/agents/cloud.md", "docs/agents/scheduled.md"),
 }
 KEEP_DEFAULTS: Annotated[
     dict[str, str],
@@ -253,6 +253,8 @@ def build(src: Sources) -> dict[str, str | Link]:
         files[".gemini/settings.json"] = _json(gemini)
     if "docs" in src.blocks:
         files["docs/agents/index.md"] = agents_page(src, providers)
+        files["docs/agents/cloud.md"] = cloud_page(src)
+        files["docs/agents/scheduled.md"] = scheduled_page(src)
         files["docs/reference/packages.md"] = packages_page(src)
     return files
 
@@ -283,6 +285,7 @@ def agents_md(src: Sources) -> str:
         "",
         "`mise run setup` installs every pinned tool and the git hooks. It never prompts, works in a bare container and finishes in a few minutes.",
         "In a cloud sandbox without mise, run `curl https://mise.run | sh` first.",
+        *_system_line(src),
         "",
         "## Before You Finish",
         "",
@@ -633,20 +636,122 @@ def agents_page(src: Sources, providers: set[str]) -> str:
         "| :---- | :-------- |",
     ]
     lines += [f"| `{name}` | {_cell(description)} |" for name, description in src.skills]
+    lines += [
+        "",
+        "## Cloud Sessions",
+        "",
+        "Chat-started cloud agents (Claude Code on the web, Codex cloud, Cursor background agents, Jules) work on this repository once their environment runs the setup line; [Cloud Agents](cloud.md) gives it, with the network hosts to allow. [Scheduled Jobs](scheduled.md) has examples of recurring agent work.",
+    ]
     lines += ["", "## Protected Paths", "", "Agents never change these without a maintainer:", ""]
     lines += [f"- `{path}`" for path in agents.get("protected", {}).get("paths", [])]
     return "\n".join(lines) + "\n"
 
 
 
+def cloud_page(src: Sources) -> str:
+    """
+    Render docs/agents/cloud.md: what a cloud agent environment needs.
+
+    :param src: The parsed sources.
+    :returns: Markdown text.
+    """
+    name = src.agents["project"]["name"]
+    hosts = list(dict.fromkeys(host for info in src.blocks.values() for host in info.get("hosts", [])))
+    system = list(dict.fromkeys(pkg for info in src.blocks.values() for pkg in info.get("system", [])))
+    lines = [
+        _md_header(name).rstrip("\n"),
+        "",
+        "# Cloud Agents",
+        "",
+        f"Cloud agent sessions keep their settings outside the repository, so set these once per agent. {name} then works on the first run.",
+        "",
+        "## Setup Line",
+        "",
+        "```bash",
+        "curl https://mise.run | sh && ~/.local/bin/mise trust && ~/.local/bin/mise run setup",
+        "```",
+        "",
+        "`mise run setup` never prompts and needs no Docker; container tests skip with a note.",
+    ]
+    if system:
+        lines += ["", f"Images without a C toolchain or these libraries also need `apt-get install -y {' '.join(system)}` first."]
+    lines += [
+        "",
+        "## Network",
+        "",
+        "Allow these hosts, or the setup and the checks cannot download their tools and packages:",
+        "",
+        *[f"- `{host}`" for host in hosts],
+        "",
+        "## Secrets",
+        "",
+        "None. The entries in `SECRETS.md` are for CI jobs and releases; a session that writes code and runs `mise run check` needs no keys.",
+        "",
+        "## Per Agent",
+        "",
+        "| Agent | Where the setup line goes |",
+        "| :---- | :------------------------ |",
+        "| Claude Code on the web | The environment's setup script |",
+        "| Codex cloud | The environment's setup script |",
+        "| Cursor background agents | Nothing: `.cursor/environment.json` runs `mise run setup` |",
+        "| Jules | The repository's initial setup commands |",
+        "| GitHub Copilot coding agent | Not used: work reaches CI agents through the `/agent` command and labels instead |",
+    ]
+    return "\n".join(lines) + "\n"
+
+
+def scheduled_page(src: Sources) -> str:
+    """
+    Render docs/agents/scheduled.md: the scheduled agent jobs and more examples.
+
+    :param src: The parsed sources.
+    :returns: Markdown text.
+    """
+    intake = src.agents.get("intake", {})
+    state = {True: "on", False: "off"}
+    lines = [
+        _md_header(src.agents["project"]["name"]).rstrip("\n"),
+        "",
+        "# Scheduled Jobs",
+        "",
+        "Two scheduled agent jobs come with the repository, both off until turned on in `.config/agents.toml` under `[intake]`:",
+        "",
+        "| Job | Key | Status | Does |",
+        "| :-- | :-- | :----- | :--- |",
+        f"| Triage | `triage` | {state[bool(intake.get('triage'))]} | Daily: labels new issues and asks for missing information; never closes or assigns |",
+        f"| Health report | `health_report` | {state[bool(intake.get('health_report'))]} | Weekly: one issue summarizing failing schedules, stale pull requests, dependency lag, docs drift and agent runs per job |",
+        "",
+        "## More Examples",
+        "",
+        "Each is a new `.github/workflows/agent-<name>.md` with a schedule, compiled with `mise run agents:compile`. Keep them read-only with a single safe output, like the jobs above.",
+        "",
+        "| Idea | Schedule | Safe output |",
+        "| :--- | :------- | :---------- |",
+        "| Summarize the week's merged pull requests for the changelog's next release notes | Weekly | One discussion or issue comment |",
+        "| Find docs pages that mention removed tasks, settings or flags | Weekly | One issue listing them |",
+        "| Look for flaky tests in the last week's CI runs | Weekly | One issue per test, labelled `flaky` |",
+        "| Check that examples in the README still run | Nightly | One issue when one fails |",
+        "",
+        "Scheduled jobs count toward the daily run cap in `[limits]`.",
+    ]
+    return "\n".join(lines) + "\n"
+
+
 def ci_agents_installed() -> bool:
     """
     Report whether the repo has CI agent workflows yet.
 
-    :returns: True when ``agents-verify.yml`` or an ``agent-*.md`` workflow exists.
+    :returns: True when an ``agent-*.md`` workflow exists.
     """
-    workflows = ROOT / ".github/workflows"
-    return (workflows / "agents-verify.yml").is_file() or any(workflows.glob("agent-*.md"))
+    return any((ROOT / ".github/workflows").glob("agent-*.md"))
+
+def _system_line(src: Sources) -> list[str]:
+    """The Debian and Ubuntu packages a bare container needs, from each block's ``system`` list."""
+    packages = list(dict.fromkeys(name for info in src.blocks.values() for name in info.get("system", [])))
+    if not packages:
+        return []
+    return [f"A bare Debian or Ubuntu container also needs `apt-get install -y {' '.join(packages)}` first."]
+
 
 def _standard_verbs(src: Sources) -> set[str]:
     return {task["name"] for task in src.tasks if ":" not in task["name"]} - {"check", "check:fast", "gen"}
@@ -736,8 +841,22 @@ def _matches(path: Path, content: str | Link) -> bool:
             return Path(os.readlink(path)).as_posix() == content.target
         # Without symlink support (Windows without Developer Mode, or core.symlinks
         # off) git checks a link out as a file holding its target.
+        if path.is_dir():
+            # agents:links replaced such a file with a copy of the target (setup).
+            return _same_tree(path, path.parent / content.target)
         return path.is_file() and path.read_text(encoding="utf-8").strip() == content.target
     return path.is_file() and not path.is_symlink() and path.read_text(encoding="utf-8") == content
+
+
+def _same_tree(copy: Path, source: Path) -> bool:
+    """Whether a copied folder holds the same files, with the same text, as its source."""
+    if not source.is_dir():
+        return False
+
+    def tree(root: Path) -> dict[str, bytes]:
+        return {item.relative_to(root).as_posix(): item.read_bytes() for item in root.rglob("*") if item.is_file()}
+
+    return tree(copy) == tree(source)
 
 
 def _write(path: Path, content: str | Link) -> None:

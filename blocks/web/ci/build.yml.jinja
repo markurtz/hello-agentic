@@ -3,6 +3,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
+{%- set web = block_folders['web'] %}
+{%- set web_out = (web ~ '/' ~ ('out' if (web_framework | default('next')) == 'next' else 'dist')) | relpath %}
   web-build:
     name: web / build
     if: {{ ci.when("web", "wasm", "contract", "api") }}
@@ -26,7 +28,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       # The static site within its size budget, then Playwright and axe on it.
       - run: mise run web:build
       - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --dir apps/web exec playwright install --with-deps chromium
+        run: pnpm --dir {{ web }} exec playwright install --with-deps chromium
       - run: mise run web:test-e2e
 {%- if 'docs' in enabled_blocks and pages %}
       # Same-repo PRs get a preview at /pr-<n>/app/ (previews.yml): build it again
@@ -38,12 +40,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           HEAD_SHA: {{ ci.gh("github.event.pull_request.head.sha") }}
         run: |
           mise run web:build
-          echo "$HEAD_SHA" > apps/web/{{ 'out' if (web_framework | default('next')) == 'next' else 'dist' }}/version.txt
+          echo "$HEAD_SHA" > {{ web_out }}/version.txt
       - uses: {{ ci.uses.upload_artifact }}
         if: github.event_name == 'pull_request'
         with:
           name: app
-          path: apps/web/{{ 'out' if (web_framework | default('next')) == 'next' else 'dist' }}/
+          path: {{ web_out }}/
           retention-days: 7
           if-no-files-found: error
 {%- endif %}
@@ -51,5 +53,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         if: failure()
         with:
           name: playwright-report
-          path: apps/web/playwright-report/
+          path: {{ ('playwright-report' if web == '.' else web ~ '/playwright-report') }}/
           retention-days: 7

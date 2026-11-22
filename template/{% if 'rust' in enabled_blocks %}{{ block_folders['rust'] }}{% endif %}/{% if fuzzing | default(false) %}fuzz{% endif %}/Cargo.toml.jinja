@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Fuzz targets for the core crate (cargo-fuzz, libFuzzer). `mise run rust:fuzz`
 # runs them on nightly; they sit outside the workspace, so stable builds skip them.
 [package]
-name = "{{ slug }}-core-fuzz"
+name = "{{ core_crate }}-fuzz"
 version = "0.0.0"
 edition = "2024"
 publish = false
@@ -18,7 +18,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4.13"
-{{ slug }}-core = { path = ".." }
+{{ core_crate }} = { path = ".." }
 
 # Its own workspace, so the root workspace does not take it in.
 [workspace]

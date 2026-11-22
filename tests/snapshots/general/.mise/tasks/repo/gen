@@ -381,10 +381,9 @@ def ci_agents_installed() -> bool:
     """
     Report whether the repo has CI agent workflows yet.
 
-    :returns: True when ``agents-verify.yml`` or an ``agent-*.md`` workflow exists.
+    :returns: True when an ``agent-*.md`` workflow exists.
     """
-    workflows = ROOT / ".github/workflows"
-    return (workflows / "agents-verify.yml").is_file() or any(workflows.glob("agent-*.md"))
+    return any((ROOT / ".github/workflows").glob("agent-*.md"))
 
 def _splice(text: str, section: list[str]) -> str:
     """Replace the lines between the BEGIN and END markers, keeping the marker lines."""

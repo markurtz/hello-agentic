@@ -1,0 +1,44 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed_html with context %}---
+{%- set core = block_folders['rust'] %}
+{%- set core_path = '' if core == '.' else core ~ '/' %}
+name: rust
+description: Conventions for the Cargo workspace{{ ', its bindings' if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list else '' }} and the MSRV. Use when you change Rust code or a Cargo.toml.
+paths: [{{ '"src/**", "tests/**", ' if core == '.' else '' }}"crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml"]
+---
+
+{{ managed_html() }}
+
+# Rust Workspace
+
+## Layout
+
+| Path | Holds |
+| :--- | :---- |
+| `{{ core_path or 'Cargo.toml, src/' }}` | The core crate ({{ core_crate }}): all the logic; the other crates only wrap it |
+{%- if 'cli' in enabled_blocks %}
+| `crates/cli/` | The command line ({{ cli_crate }}, binary `{{ slug }}`): clap, anyhow, tracing |
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
+| `crates/python-ext/` | The PyO3 binding, built by maturin; its `.pyi` stubs are generated (`mise run python-ext:stubs`) |
+{%- endif %}
+{%- if 'wasm' in enabled_blocks %}
+| `crates/wasm/` | The wasm-bindgen binding, also the npm package; wasm-bindgen is pinned exactly to the CLI in `.config/mise/conf.d/wasm.toml` |
+{%- endif %}
+| `Cargo.toml` (root) | The workspace: shared package fields, one version per dependency, lints |
+
+## Rules
+
+- Add a dependency once, in `[workspace.dependencies]`, and opt in from a crate with `name.workspace = true`.
+- The MSRV is `rust-version` in the root `Cargo.toml`; `mise run rust:compat` builds on it. Do not use a newer language or std feature without raising it in a change of its own.
+- clippy runs pedantic with warnings as errors, and `unsafe_code` is forbidden. Fix the lint; `#[allow]` needs a comment saying why.
+- Every public item has a doc comment; examples in doc comments run as tests.
+- A behavior change in the core belongs in the core with its tests, then in each wrapper's tests.
+- Versions stay `0.0.0` in the repo; `release:stamp` writes the tag's version at release time.
+
+## Verbs
+
+`mise run rust:test-unit`, `rust:test-int`, `rust:cov`, `rust:security` (cargo-deny), `rust:semver` (public API changes){{ ', rust:fuzz' if fuzzing | default(false) else '' }}{{ ', rust:bench' if benchmarks | default(false) else '' }}.

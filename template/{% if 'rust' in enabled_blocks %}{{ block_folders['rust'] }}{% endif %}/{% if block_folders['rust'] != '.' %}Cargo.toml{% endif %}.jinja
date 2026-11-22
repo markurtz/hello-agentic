@@ -1,0 +1,8 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{% from 'includes/rust.jinja' import core_package with context %}{{ spdx('#') }}
+
+# The core crate: the logic every other surface (CLI, Python binding, WASM) wraps.
+{{ core_package() }}

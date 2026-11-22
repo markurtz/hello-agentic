@@ -72,6 +72,28 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "registries": [],
         },
     ),
+    # A Rust-first repo: the core crate is the root package, the CLI crate takes
+    # <slug>-cli, and the web app and desktop shell sit under apps/.
+    "polyglot-rust": (
+        "polyglot",
+        {
+            "primary": "rust",
+            "blocks": ["docs", "rust", "cli", "wasm", "web", "desktop"],
+            "registries": ["crates", "npm"],
+        },
+    ),
+    # A web-first repo: the web app is the root package (and the pnpm workspace
+    # root), with the Rust crates under crates/; no fuzzing or benchmarks.
+    "polyglot-web": (
+        "polyglot",
+        {
+            "primary": "web",
+            "blocks": ["docs", "web", "rust", "wasm"],
+            "registries": ["npm"],
+            "fuzzing": False,
+            "benchmarks": False,
+        },
+    ),
     # An organization's repo with its own identity: a team maintainer, a one-word
     # author with an email, non-ASCII text, PyPI publishing and a quote in the name.
     "python-org": (

@@ -4,14 +4,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 {%- set next = (web_framework | default('next')) == 'next' %}
 {%- set out = 'out' if next else 'dist' %}
+{%- set web = block_folders['web'] %}
+{%- set web_out = (web ~ '/' ~ out) | relpath %}
 {%- set client = 'contract' in enabled_blocks %}
 {%- set saves = client and 'db' in enabled_blocks %}
 # ------------------------------------------------------------------ web
-# The {{ 'Next.js' if next else 'Astro' }} app in apps/web/, a static site. node:format and node:lint
-# cover its files; these tasks run in apps/web/ with the workspace's packages.
+# The {{ 'Next.js' if next else 'Astro' }} app in {{ 'the repo root' if web == '.' else web ~ '/' }}, a static site. node:format and
+# node:lint cover its files; these tasks run there with the workspace's packages.
 [tasks."web:serve"]
 description = "Run the app's dev server with live reload"
-dir = "apps/web"
+dir = "{{ web }}"
 run = "pnpm exec {{ 'next dev' if next else 'astro dev' }}"
 
 [tasks."web:types"]
@@ -20,7 +22,7 @@ description = "Type-check the app ({{ 'tsc, strict, after next typegen' if next 
 # The app imports the API client's compiled dist/.
 depends = ["contract:build"]
 {%- endif %}
-dir = "apps/web"
+dir = "{{ web }}"
 {%- if next %}
 run = """
 set -e
@@ -37,15 +39,15 @@ description = "Unit and component tests with Vitest and Testing Library (jsdom; 
 # The app imports the API client's compiled dist/.
 depends = ["contract:build"]
 {%- endif %}
-dir = "apps/web"
+dir = "{{ web }}"
 run = "pnpm exec vitest run"
 
 [tasks."web:build"]
-description = "Build the static site into apps/web/{{ out }}/ and check its size budget (size-limit)"
+description = "Build the static site into {{ web_out }}/ and check its size budget (size-limit)"
 {%- if client %}
 depends = ["contract:build"]
 {%- endif %}
-dir = "apps/web"
+dir = "{{ web }}"
 run = """
 set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
@@ -58,19 +60,23 @@ pnpm exec size-limit
 
 [tasks."web:test-e2e"]
 description = "Browser tests on the built site with Playwright, including axe accessibility scans{{ ', against a live API' if saves }}"
-dir = "apps/web"
+{%- if client %}
+# The client builds in this run; the nested build skips it (--skip-deps).
+depends = ["contract:build"]
+{%- endif %}
+dir = "{{ web }}"
 {%- if saves %}
 run = """
 set -e
 # Built against the API that Playwright starts (playwright.config.ts) on this port.
-WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet web:build
+WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet --skip-deps web:build
 pnpm exec playwright install chromium
 pnpm exec playwright test
 """
 {%- else %}
 run = """
 set -e
-if [ ! -f {{ out }}/index.html ]; then mise run --quiet web:build; fi
+if [ ! -f {{ out }}/index.html ]; then mise run --quiet --skip-deps web:build; fi
 pnpm exec playwright install chromium
 pnpm exec playwright test
 """
@@ -78,12 +84,12 @@ pnpm exec playwright test
 
 
 [tasks."web:docs"]
-description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+description = "Write the API reference of {{ ('src/lib' if web == '.' else web ~ '/src/lib') }}/ into docs/reference/web/ with TypeDoc"
 {%- if client %}
 # The app imports the API client's compiled dist/.
 depends = ["contract:build"]
 {%- endif %}
-dir = "apps/web"
+dir = "{{ web }}"
 run = "pnpm exec typedoc --logLevel Warn"
 {%- if 'docs' in enabled_blocks and pages | default(true) %}
 
@@ -97,7 +103,7 @@ source .mise/tasks/docs/_pages.sh
 WEB_BASE_PATH=/{{ repo_name }}/app mise run --quiet web:build
 pages_open
 rm -rf "$PAGES_DIR/app"
-cp -R apps/web/{{ out }} "$PAGES_DIR/app"
+cp -R {{ web_out }} "$PAGES_DIR/app"
 pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
 """
 

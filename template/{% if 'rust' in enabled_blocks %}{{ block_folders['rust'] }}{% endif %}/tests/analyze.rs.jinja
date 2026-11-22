@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 //! Integration tests: the crate's public API, as a dependent crate sees it.
 
-use {{ package_name }}_core::analyze;
+use {{ core_lib }}::analyze;
 
 #[test]
 fn analyzes_a_paragraph() {

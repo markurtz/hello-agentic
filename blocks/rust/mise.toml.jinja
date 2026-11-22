@@ -66,11 +66,11 @@ cargo llvm-cov report --summary-only | tee coverage/rust.txt
 
 [tasks."rust:fuzz"]
 description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
-dir = "crates/core"
+dir = "{{ block_folders['rust'] }}"
 run = """
 set -e
 if [ ! -d fuzz/fuzz_targets ]; then
-  echo "rust:fuzz: skipped, crates/core/fuzz has no targets"
+  echo "rust:fuzz: skipped, {{ (block_folders['rust'] ~ "/") if block_folders['rust'] != "." else "" }}fuzz has no targets"
   exit 0
 fi
 if ! command -v cargo-fuzz >/dev/null 2>&1; then

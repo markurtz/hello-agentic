@@ -9,6 +9,8 @@ requires = ["node"]
 # pnpm reads the root lockfile (pnpm-lock.yaml).
 ecosystems = []
 verbs = ["types", "test-unit", "test-e2e", "build", "docs"]
+# Playwright's browser downloads.
+hosts = ["cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
 paths = ["apps/web/**"]
 owners = "@{owner}"
 swap = {}
@@ -22,5 +24,33 @@ ignore = [
   "/apps/web/test-results/",
   "/apps/web/playwright-report/",
   "/apps/web/.lighthouseci/",
+  "/docs/reference/web/",
+]
+
+# When web is the primary, the app is the repo root (A3.4).
+[root]
+paths = [
+  "src/**",
+  "public/**",
+  "tests/**",
+  "e2e/**",
+  "package.json",
+  "tsconfig.json",
+  "next.config.ts",
+  "astro.config.mjs",
+  "vitest.config.ts",
+  "playwright.config.ts",
+  "lighthouserc.json",
+  "typedoc.json",
+]
+ignore = [
+  "/out/",
+  "/dist/",
+  "/.next/",
+  "/.astro/",
+  "/next-env.d.ts",
+  "/test-results/",
+  "/playwright-report/",
+  "/.lighthouseci/",
   "/docs/reference/web/",
 ]

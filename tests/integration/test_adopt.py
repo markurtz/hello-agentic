@@ -265,6 +265,41 @@ class TestInferPolyglot:
         assert answers["blocks"] == ["rust", "cli"]
 
 
+class TestAdoptRustRoot:
+    """A Rust-first repo adopts as a polyglot repo rooted on its crate."""
+
+    @pytest.mark.regression
+    def test_rust_root_plan(self, tmp_path: Path) -> None:
+        """The root crate stays the library; the binary is reviewed into crates/cli."""
+        repo = tmp_path / "rusty"
+        (repo / "src").mkdir(parents=True)
+        (repo / "Cargo.toml").write_text(
+            '[package]\nname = "rusty"\nversion = "0.1.0"\n'
+            '[dependencies]\nclap = "4"\npyo3 = "0.30"\n',
+            encoding="utf-8",
+        )
+        (repo / "src/lib.rs").write_text("//! rusty.\n", encoding="utf-8")
+        (repo / "src/main.rs").write_text("fn main() {}\n", encoding="utf-8")
+        _git(repo.parent, "init", "--quiet", "--initial-branch=main", str(repo))
+        _git(repo, "remote", "add", "origin", "git@github.com:someone/rusty.git")
+        _git(repo, "add", "--all")
+        _git(repo, "commit", "--quiet", "-m", "legacy")
+        answers, sources = infer_answers(repo)
+        assert answers["primary"] == "rust"
+        # The Python binding needs the python primary, so it is left off.
+        assert answers["blocks"] == ["rust", "cli"]
+        assert "python-ext left off" in sources["blocks"]
+        plan = plan_adoption(repo, vcs_ref="HEAD", scratch=tmp_path / "scratch")
+        assert plan.render is not None
+        assert ("review", "src/main.rs") in {
+            (move.action, move.path) for move in plan.moves
+        }
+        assert (plan.render / "src/lib.rs").is_file()
+        assert (plan.render / "crates/cli/Cargo.toml").is_file()
+        assert not (plan.render / "crates/core").exists()
+        assert "Cargo.toml" in plan.conflicts
+
+
 class TestPlanAdoption:
     """plan_adoption works everything out without touching the repo."""
 

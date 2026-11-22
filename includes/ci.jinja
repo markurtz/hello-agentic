@@ -133,7 +133,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {%- endif %}
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+          sudo apt-get install -y -q {{ block('desktop').system | join(' ') }}
 {%- endmacro -%}
 {#- The pnpm store, keyed on pnpm-lock.yaml: only main saves it. -#}
 {%- macro pnpm_cache() -%}

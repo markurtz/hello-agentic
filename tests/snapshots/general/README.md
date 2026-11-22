@@ -22,6 +22,9 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
   <a href="https://github.com/markurtz/template-apache2.0/actions/workflows/security.yml">
     <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/security.yml/badge.svg" alt="Security">
   </a>
+  <a href="https://github.com/markurtz/template-apache2.0/actions/workflows/agents-verify.yml">
+    <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
+  </a>
   <br/>
   <!-- Issues & License -->
   <a href="https://github.com/markurtz/template-apache2.0/issues?q=is%3Aissue+is%3Aopen">

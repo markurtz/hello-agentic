@@ -1,0 +1,38 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed_html with context %}---
+{%- set web = block_folders['web'] %}
+{%- set at = '' if web == '.' else web ~ '/' %}
+{%- set next = web_framework | default('next') == 'next' %}
+name: web
+description: Conventions for the {{ 'Next.js' if next else 'Astro' }} web app{{ ' at the repo root' if web == '.' else ' in ' ~ web ~ '/' }}. Use when you change the app, its components or its tests.
+paths: [{{ '"src/**", "tests/**", "e2e/**", "package.json"' if web == '.' else '"' ~ web ~ '/**"' }}]
+---
+
+{{ managed_html() }}
+
+# Web App
+
+## Layout
+
+| Path | Holds |
+| :--- | :---- |
+| `{{ at }}src/{{ 'app/' if next else 'pages/' }}` | Routes; the site is a static export, so no server code |
+| `{{ at }}src/components/` | Components, one per file |
+| `{{ at }}src/lib/` | Plain TypeScript modules; TypeDoc documents them in `docs/reference/web/` |
+| `{{ at }}tests/` | Vitest and Testing Library in jsdom; MSW fails any request a test did not expect |
+| `{{ at }}e2e/` | Playwright on the built site, with an axe scan per page |
+
+## Rules
+
+- Dependencies come from the catalog in `pnpm-workspace.yaml`: add the version there, then `"name": "catalog:"` in `package.json`. Packages must be at least 7 days old.
+- TypeScript is strict, with `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`. No `any`, no non-null assertions to silence an error.
+- Query elements by role and accessible name in tests; a new control needs an accessible name.
+- The JavaScript budget is `size-limit` in `package.json`; `mise run web:build` fails over it.
+- oxlint and oxfmt format and lint (`mise run format`, `mise run lint`); do not add ESLint or Prettier configs.
+
+## Verbs
+
+`mise run web:serve` (dev server), `web:types`, `web:test-unit`, `web:build`, `web:test-e2e`.
