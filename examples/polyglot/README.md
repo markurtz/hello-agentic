@@ -18,11 +18,13 @@ The polyglot showcase, published as [template-polyglot](https://github.com/marku
 - `notebooks/` holds marimo notebooks over the package, run headless in CI.
 - `apps/api/migrations/` holds the Alembic migrations for the API's SQLModel tables, checked against the models on SQLite and on Postgres, which compose runs beside the API.
 
+Like every render, it ships the agent layer: `AGENTS.md` and the provider files, the skills in `.agents/skills/` (one per code block), the weekly agent-ready check, and the CI agent jobs (gh-aw) for the default intake channels.
+
 | Answer | Value |
 | :-- | :-- |
 | size | polyglot |
 | primary | python |
-| blocks | core, docs, python, oci, rust, cli, python-ext, wasm, web |
+| blocks | core, docs, python, oci, rust, cli, python-ext, wasm, web, api, db, contract, notebooks, desktop |
 | web_framework | next |
 | registries | pypi (TestPyPI), crates (dry run), npm (dry run), ghcr |
 | pages | on |

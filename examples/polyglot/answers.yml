@@ -4,7 +4,7 @@
 # Answers for the polyglot showcase, published as markurtz/template-polyglot (A0.2).
 # Render: mise run render polyglot
 project_name: template-polyglot
-description: Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site
+description: Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site
 owner: markurtz
 author_name: Mark Kurtz
 year: 2026

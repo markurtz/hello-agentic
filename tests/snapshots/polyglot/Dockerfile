@@ -38,7 +38,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM dhi.io/python:3.15 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/markurtz/template-polyglot" \
-      org.opencontainers.image.description="Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site" \
+      org.opencontainers.image.description="Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site" \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv

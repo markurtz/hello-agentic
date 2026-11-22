@@ -7,7 +7,7 @@ cff-version: 1.2.0
 title: "template-polyglot"
 message: "If you use this software, please cite it as below."
 type: software
-abstract: "Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site"
+abstract: "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
 license: Apache-2.0
 authors:
   - given-names: "Mark"

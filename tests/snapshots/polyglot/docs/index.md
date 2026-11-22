@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # template-polyglot
 
-Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site.
+Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.
 
 [Get Started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/markurtz/template-polyglot){ .md-button }
@@ -19,7 +19,7 @@ Polyglot template with a Python root package, Rust crates, a WebAssembly package
 
 <!-- Describe what this project does and who it is for. The README's overview is a good start. -->
 
-`template-polyglot`: Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site.
+`template-polyglot`: Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.
 
 ## Where to Go Next
 

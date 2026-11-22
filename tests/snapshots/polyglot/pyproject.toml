@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 [project]
 name = "template-polyglot"
 dynamic = ["version"]
-description = "Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site"
+description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"

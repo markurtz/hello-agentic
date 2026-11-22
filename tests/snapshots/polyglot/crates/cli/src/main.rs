@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 // <<< template:demo
 use tracing_subscriber::EnvFilter;
 
-/// Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site
+/// Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site
 #[derive(Debug, Parser)]
 // The command name is the crate name, template-polyglot.
 #[command(version, about, arg_required_else_help = true)]

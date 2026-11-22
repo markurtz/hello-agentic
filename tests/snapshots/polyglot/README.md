@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 <h1 align="center">template-polyglot</h1>
 
 <p align="center">
-  <em>Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site</em>
+  <em>Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site</em>
 </p>
 
 <p align="center">
@@ -50,7 +50,7 @@ ______________________________________________________________________
 
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
-`template-polyglot`: Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web app and a Zensical docs site.
+`template-polyglot`: Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.
 
 ### Why Use template-polyglot?
 

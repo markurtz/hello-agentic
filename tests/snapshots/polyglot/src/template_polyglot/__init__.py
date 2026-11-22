@@ -4,8 +4,8 @@
 """
 The template-polyglot package.
 
-Polyglot template with a Python root package, Rust crates, a WebAssembly package, a web
-app and a Zensical docs site
+Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an
+API, notebooks, a desktop app and a Zensical docs site
 
 The package logs through the standard library: every module calls
 ``logging.getLogger(__name__)``, and only a ``NullHandler`` is attached here, so
