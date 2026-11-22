@@ -178,6 +178,52 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 {%- endif %}
+{%- if 'desktop' in enabled_blocks %}
+{%- set _ = built.append('desktop') %}
+
+  # The desktop app's installers, unsigned, one native runner per OS.
+  desktop:
+    name: release / desktop ({{ ci.gh("matrix.os") }})
+    needs: [verify]
+    runs-on: {{ ci.gh("matrix.os") }}
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2025]
+    steps:
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup() }}
+{{ ci.rust_setup(cache=false) }}
+{{ ci.webview_libs(only_linux=true) }}
+      - shell: bash
+        run: |
+          mise run node:setup
+          mise run release:stamp "$TAG"
+      - name: Build the installers
+        shell: bash
+        run: mise run desktop:build
+      - name: Collect the installers
+        shell: bash
+        run: |
+          mkdir -p desktop-dist
+          find apps/desktop/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} desktop-dist/ \;
+          ls desktop-dist
+      - name: Attest build provenance
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: desktop-dist/*
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: desktop-{{ ci.gh("matrix.os") }}
+          path: desktop-dist/
+          retention-days: 14
+          if-no-files-found: error
+{%- endif %}
 
   approve:
     name: release / approve

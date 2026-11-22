@@ -40,11 +40,12 @@ mise run --quiet oci:format ${usage_check:+--check} "$@"
 mise run --quiet python:format ${usage_check:+--check} "$@"
 mise run --quiet rust:format ${usage_check:+--check} "$@"
 mise run --quiet node:format ${usage_check:+--check} "$@"
+mise run --quiet desktop:format ${usage_check:+--check} "$@"
 """
 
 [tasks."lint"]
 description = "Static checks that do not need types"
-depends = ["core:lint", "oci:lint", "python:lint", "api:lint", "rust:lint", "node:lint", "db:lint", "python-ext:lint", "wasm:lint"]
+depends = ["core:lint", "oci:lint", "python:lint", "api:lint", "rust:lint", "node:lint", "db:lint", "desktop:lint", "notebooks:lint", "python-ext:lint", "wasm:lint"]
 
 [tasks."types"]
 description = "Type checking"
@@ -56,11 +57,11 @@ depends = ["core:security", "oci:security", "rust:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
-depends = ["python:test-unit", "api:test-unit", "rust:test-unit", "contract:test-unit", "python-ext:test-unit", "wasm:test-unit", "web:test-unit"]
+depends = ["python:test-unit", "api:test-unit", "rust:test-unit", "contract:test-unit", "web:test-unit", "desktop:test-unit", "python-ext:test-unit", "wasm:test-unit"]
 
 [tasks."test-int"]
 description = "Integration tests"
-depends = ["core:test-int", "python:test-int", "rust:test-int", "db:test-int", "docs:test-int", "wasm:test-int"]
+depends = ["core:test-int", "python:test-int", "rust:test-int", "db:test-int", "docs:test-int", "notebooks:test-int", "wasm:test-int"]
 
 [tasks."test-e2e"]
 description = "End-to-end tests against built artifacts"
@@ -76,7 +77,7 @@ depends = ["python:cov", "rust:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", "contract:build", "docs:build", "python-ext:build", "wasm:build", "web:build"]
+depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", "contract:build", "web:build", "desktop:build", "docs:build", "python-ext:build", "wasm:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
@@ -598,12 +599,10 @@ run = "pnpm exec vitest run"
 
 [tasks."contract:build"]
 description = "Generate the client and compile it into packages/client/dist/ (JavaScript and declarations)"
+# A dependency, not a nested mise run, so one run generates the client only once.
+depends = ["contract:gen"]
 dir = "packages/client"
-run = """
-set -e
-mise run --quiet contract:gen
-pnpm exec tsc --project tsconfig.build.json
-"""
+run = "pnpm exec tsc --project tsconfig.build.json"
 
 # ------------------------------------------------------------------ db
 # Alembic runs in apps/api (alembic.ini) against DATABASE_URL. The checks below use
@@ -674,6 +673,148 @@ uv run --all-packages --quiet alembic check
 uv run --all-packages --quiet alembic downgrade base
 """
 
+# ------------------------------------------------------------------ web
+# The Next.js app in apps/web/, a static site. node:format and node:lint
+# cover its files; these tasks run in apps/web/ with the workspace's packages.
+[tasks."web:serve"]
+description = "Run the app's dev server with live reload"
+dir = "apps/web"
+run = "pnpm exec next dev"
+
+[tasks."web:types"]
+description = "Type-check the app (tsc, strict, after next typegen)"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+pnpm exec next typegen
+pnpm exec tsc --noEmit
+"""
+
+[tasks."web:test-unit"]
+description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests)"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+dir = "apps/web"
+run = "pnpm exec vitest run"
+
+[tasks."web:build"]
+description = "Build the static site into apps/web/out/ and check its size budget (size-limit)"
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+# WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
+# WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
+pnpm exec next build
+pnpm exec size-limit
+"""
+
+[tasks."web:test-e2e"]
+description = "Browser tests on the built site with Playwright, including axe accessibility scans, against a live API"
+dir = "apps/web"
+run = """
+set -e
+# Built against the API that Playwright starts (playwright.config.ts) on this port.
+WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet web:build
+pnpm exec playwright install chromium
+pnpm exec playwright test
+"""
+
+
+[tasks."web:docs"]
+description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+dir = "apps/web"
+run = "pnpm exec typedoc --logLevel Warn"
+
+[tasks."web:deploy"]
+description = "Build the site for GitHub Pages and copy it to app/ on the gh-pages branch (--push publishes it)"
+usage = 'flag "--push" help="Push gh-pages to origin; without it the commit stays local"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+WEB_BASE_PATH=/template-polyglot/app mise run --quiet web:build
+pages_open
+rm -rf "$PAGES_DIR/app"
+cp -R apps/web/out "$PAGES_DIR/app"
+pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
+"""
+
+[tasks."web:preview"]
+description = "Publish a PR's built app at /pr-<number>/app/ on gh-pages (--push publishes it)"
+usage = '''
+arg "<number>" help="Pull request number"
+flag "--app <dir>" required=#true help="The app built for the preview (base path /<repo>/pr-<number>/app)"
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+'''
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/docs/_pages.sh
+case "$usage_number" in '' | *[!0-9]*) echo "web:preview: not a PR number: $usage_number" >&2; exit 2 ;; esac
+app=$(cd "$usage_app" && pwd)
+pages_open
+rm -rf "$PAGES_DIR/pr-$usage_number/app"
+mkdir -p "$PAGES_DIR/pr-$usage_number"
+cp -R "$app" "$PAGES_DIR/pr-$usage_number/app"
+pages_close "web: preview for #$usage_number" "${usage_push:-false}"
+"""
+
+# ------------------------------------------------------------------ desktop
+# Tauri around the web app's static build (apps/web/out). src-tauri is its own
+# Cargo workspace; its tasks pass --manifest-path, and --locked once Cargo.lock exists.
+[tasks."desktop:serve"]
+description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
+dir = "apps/desktop"
+run = "pnpm exec tauri dev"
+
+[tasks."desktop:format"]
+description = "Format the desktop crate with rustfmt (--check only reports)"
+usage = 'flag "--check" help="Report unformatted files instead of rewriting them"'
+run = 'cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}'
+
+[tasks."desktop:lint"]
+description = "Lint the desktop crate with clippy (pedantic, warnings fail)"
+# generate_context! embeds the web build, so it must exist first.
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/desktop/_cargo.sh
+cargo clippy "${cargo_args[@]}" --all-targets -- -D warnings
+"""
+
+[tasks."desktop:test-unit"]
+description = "Unit tests of the desktop crate (cargo test)"
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/desktop/_cargo.sh
+cargo test "${cargo_args[@]}"
+"""
+
+[tasks."desktop:web"]
+description = "Build the web app for the desktop window when apps/web/out is missing"
+hide = true
+run = "if [ ! -f apps/web/out/index.html ]; then mise run --quiet web:build; fi"
+
+[tasks."desktop:build"]
+description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"
+dir = "apps/desktop"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+# tauri build runs web:build first (beforeBuildCommand), with no base path.
+args=(--ci)
+if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
+pnpm exec tauri build "${args[@]}"
+"""
+
 # ------------------------------------------------------------------ docs
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
 # reference builds with the same locked versions everywhere.
@@ -729,6 +870,28 @@ if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/n
   uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
     ${usage_push:+--push} "${usage_default:-$usage_version}"
 fi
+"""
+
+# ------------------------------------------------------------------ notebooks
+# Each notebook in notebooks/ is a marimo app: a plain Python file, so ruff and
+# git diff read it like any module.
+[tasks."notebooks:serve"]
+description = "Open the notebooks in marimo's editor (marimo edit)"
+run = "uv run marimo edit notebooks"
+
+[tasks."notebooks:lint"]
+description = "Check every notebook's structure with marimo check (cycles, redefinitions, format)"
+run = "uv run marimo check --strict notebooks"
+
+[tasks."notebooks:test-int"]
+description = "Run every notebook top to bottom, headless; a cell that raises fails the task"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for notebook in notebooks/*.py; do
+  echo "-- notebooks: $notebook"
+  uv run --quiet python "$notebook"
+done
 """
 
 # ------------------------------------------------------------------ python-ext
@@ -847,95 +1010,4 @@ mise run --quiet wasm:pkg
 cp LICENSE NOTICE crates/wasm/
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
-"""
-
-# ------------------------------------------------------------------ web
-# The Next.js app in apps/web/, a static site. node:format and node:lint
-# cover its files; these tasks run in apps/web/ with the workspace's packages.
-[tasks."web:serve"]
-description = "Run the app's dev server with live reload"
-dir = "apps/web"
-run = "pnpm exec next dev"
-
-[tasks."web:types"]
-description = "Type-check the app (tsc, strict, after next typegen)"
-# The app imports the API client's compiled dist/.
-depends = ["contract:build"]
-dir = "apps/web"
-run = """
-set -e
-pnpm exec next typegen
-pnpm exec tsc --noEmit
-"""
-
-[tasks."web:test-unit"]
-description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests)"
-# The app imports the API client's compiled dist/.
-depends = ["contract:build"]
-dir = "apps/web"
-run = "pnpm exec vitest run"
-
-[tasks."web:build"]
-description = "Build the static site into apps/web/out/ and check its size budget (size-limit)"
-depends = ["contract:build"]
-dir = "apps/web"
-run = """
-set -e
-# WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
-# WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
-pnpm exec next build
-pnpm exec size-limit
-"""
-
-[tasks."web:test-e2e"]
-description = "Browser tests on the built site with Playwright, including axe accessibility scans, against a live API"
-dir = "apps/web"
-run = """
-set -e
-# Built against the API that Playwright starts (playwright.config.ts) on this port.
-WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet web:build
-pnpm exec playwright install chromium
-pnpm exec playwright test
-"""
-
-
-[tasks."web:docs"]
-description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
-# The app imports the API client's compiled dist/.
-depends = ["contract:build"]
-dir = "apps/web"
-run = "pnpm exec typedoc --logLevel Warn"
-
-[tasks."web:deploy"]
-description = "Build the site for GitHub Pages and copy it to app/ on the gh-pages branch (--push publishes it)"
-usage = 'flag "--push" help="Push gh-pages to origin; without it the commit stays local"'
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-source .mise/tasks/docs/_pages.sh
-WEB_BASE_PATH=/template-polyglot/app mise run --quiet web:build
-pages_open
-rm -rf "$PAGES_DIR/app"
-cp -R apps/web/out "$PAGES_DIR/app"
-pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
-"""
-
-[tasks."web:preview"]
-description = "Publish a PR's built app at /pr-<number>/app/ on gh-pages (--push publishes it)"
-usage = '''
-arg "<number>" help="Pull request number"
-flag "--app <dir>" required=#true help="The app built for the preview (base path /<repo>/pr-<number>/app)"
-flag "--push" help="Push gh-pages to origin; without it the commit stays local"
-'''
-run = """
-#!/usr/bin/env bash
-set -euo pipefail
-source .mise/tasks/docs/_pages.sh
-case "$usage_number" in '' | *[!0-9]*) echo "web:preview: not a PR number: $usage_number" >&2; exit 2 ;; esac
-app=$(cd "$usage_app" && pwd)
-pages_open
-rm -rf "$PAGES_DIR/pr-$usage_number/app"
-mkdir -p "$PAGES_DIR/pr-$usage_number"
-cp -R "$app" "$PAGES_DIR/pr-$usage_number/app"
-pages_close "web: preview for #$usage_number" "${usage_push:-false}"
 """

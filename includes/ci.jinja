@@ -109,7 +109,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {#- A Rust job's toolchain and build cache: rustup installs what
     rust-toolchain.toml names, and only main saves target/ and the cargo registry.
     Release jobs pass cache=false: a poisoned cache must never reach an artifact. -#}
-{%- macro rust_setup(key="", cache=true) -%}
+{%- macro rust_setup(key="", cache=true, workspaces="") -%}
 {{ '' }}      - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -119,8 +119,21 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {%- if key %}
           key: {{ key }}
 {%- endif %}
+{%- if workspaces %}
+          workspaces: {{ workspaces }}
+{%- endif %}
           save-if: ${{ '{{' }} github.ref == 'refs/heads/main' {{ '}}' }}
 {%- endif %}
+{%- endmacro -%}
+{#- The system webview and tray libraries Tauri links on Linux (the desktop block). -#}
+{%- macro webview_libs(only_linux=false) -%}
+{{ '' }}      - name: Install the webview libraries
+{%- if only_linux %}
+        if: runner.os == 'Linux'
+{%- endif %}
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
 {%- endmacro -%}
 {#- The pnpm store, keyed on pnpm-lock.yaml: only main saves it. -#}
 {%- macro pnpm_cache() -%}

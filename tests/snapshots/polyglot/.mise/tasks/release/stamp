@@ -26,6 +26,18 @@ mv Cargo.toml.stamp Cargo.toml
 # Refresh only the workspace's own entries in Cargo.lock.
 cargo update --workspace --quiet
 printf '%s\n' "-- release: Cargo workspace at $version"
+# The desktop app's own Cargo workspace (apps/desktop/src-tauri); Tauri names the
+# installers after this version.
+desktop=apps/desktop/src-tauri
+awk -v version="$version" '
+	!done && /^version = "/ { print "version = \"" version "\""; done = 1; next }
+	{ print }
+' "$desktop/Cargo.toml" >"$desktop/Cargo.toml.stamp"
+mv "$desktop/Cargo.toml.stamp" "$desktop/Cargo.toml"
+if [ -f "$desktop/Cargo.lock" ]; then
+	cargo update --manifest-path "$desktop/Cargo.toml" --workspace --quiet
+fi
+printf '%s\n' "-- release: $desktop at $version"
 # The npm package (crates/wasm); npm takes its version from package.json only.
 node -e '
 	const fs = require("node:fs");

@@ -32,9 +32,7 @@ run = "pnpm exec vitest run"
 
 [tasks."contract:build"]
 description = "Generate the client and compile it into packages/client/dist/ (JavaScript and declarations)"
+# A dependency, not a nested mise run, so one run generates the client only once.
+depends = ["contract:gen"]
 dir = "packages/client"
-run = """
-set -e
-mise run --quiet contract:gen
-pnpm exec tsc --project tsconfig.build.json
-"""
+run = "pnpm exec tsc --project tsconfig.build.json"

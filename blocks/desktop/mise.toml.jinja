@@ -1,0 +1,55 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+{%- set out = 'out' if (web_framework | default('next')) == 'next' else 'dist' %}
+# ------------------------------------------------------------------ desktop
+# Tauri around the web app's static build (apps/web/{{ out }}). src-tauri is its own
+# Cargo workspace; its tasks pass --manifest-path, and --locked once Cargo.lock exists.
+[tasks."desktop:serve"]
+description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
+dir = "apps/desktop"
+run = "pnpm exec tauri dev"
+
+[tasks."desktop:format"]
+description = "Format the desktop crate with rustfmt (--check only reports)"
+usage = 'flag "--check" help="Report unformatted files instead of rewriting them"'
+run = 'cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}'
+
+[tasks."desktop:lint"]
+description = "Lint the desktop crate with clippy (pedantic, warnings fail)"
+# generate_context! embeds the web build, so it must exist first.
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/desktop/_cargo.sh
+cargo clippy "${cargo_args[@]}" --all-targets -- -D warnings
+"""
+
+[tasks."desktop:test-unit"]
+description = "Unit tests of the desktop crate (cargo test)"
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .mise/tasks/desktop/_cargo.sh
+cargo test "${cargo_args[@]}"
+"""
+
+[tasks."desktop:web"]
+description = "Build the web app for the desktop window when apps/web/{{ out }} is missing"
+hide = true
+run = "if [ ! -f apps/web/{{ out }}/index.html ]; then mise run --quiet web:build; fi"
+
+[tasks."desktop:build"]
+description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"
+dir = "apps/desktop"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+# tauri build runs web:build first (beforeBuildCommand), with no base path.
+args=(--ci)
+if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
+pnpm exec tauri build "${args[@]}"
+"""

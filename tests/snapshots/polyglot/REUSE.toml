@@ -15,7 +15,7 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot"
 
 [[annotations]]
-# Lockfiles, generated files and marker files.
+# Lockfiles, generated files, marker files and the desktop app icons.
 path = [
   "NOTICE",
   "**/*.lock",
@@ -24,17 +24,18 @@ path = [
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
+  "apps/desktop/src-tauri/icons/**",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-# Tool caches and generated build output (bytecode, test and type-check caches,
-# the generated API client). All are gitignored, but on a fresh checkout the tests
-# and type checks write them while `mise run check` runs reuse in parallel, after
-# reuse has read the ignore list.
-path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/.hypothesis/**", "**/*.tsbuildinfo", "packages/client/src/generated/**", "packages/client/dist/**"]
+# Tool caches and generated output (bytecode, test and type-check caches, Next.js
+# route types, the generated API client). All are gitignored, but on a fresh
+# checkout the tests and type checks write them while `mise run check` runs reuse
+# in parallel, after reuse has read the ignore list.
+path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/.hypothesis/**", "**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts", "packages/client/src/generated/**", "packages/client/dist/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
 SPDX-License-Identifier = "Apache-2.0"

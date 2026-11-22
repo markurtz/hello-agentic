@@ -178,9 +178,18 @@ def dependabot(name: str, blocks: dict[str, Any]) -> str:
     """
     entries: list[tuple[str, str]] = []
     for info in blocks.values():
-        for ecosystem in info.get("ecosystems", []):
-            # Workspace ecosystems keep one lockfile at the root for every member.
-            folder = "/" if ecosystem in ROOT_ECOSYSTEMS else _repo_dir(info.get("folder", "."))
+        for entry in info.get("ecosystems", []):
+            # ecosystem@sub is a lockfile of its own in a subfolder of the block, such
+            # as a Cargo workspace apart from the root one.
+            ecosystem, _, sub = entry.partition("@")
+            base = info.get("folder", ".")
+            if sub:
+                folder = _repo_dir(f"{base}/{sub}")
+            elif ecosystem in ROOT_ECOSYSTEMS:
+                # Workspace ecosystems keep one lockfile at the root for every member.
+                folder = "/"
+            else:
+                folder = _repo_dir(base)
             if (ecosystem, folder) not in entries:
                 entries.append((ecosystem, folder))
     lines = [*_hash_header(name), "version: 2"]

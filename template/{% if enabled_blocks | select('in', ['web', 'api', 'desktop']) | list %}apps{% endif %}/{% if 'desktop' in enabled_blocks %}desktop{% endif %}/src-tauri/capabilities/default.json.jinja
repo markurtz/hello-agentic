@@ -1,0 +1,12 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set config = {
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the main window may do: Tauri's core defaults only.",
+  "windows": ["main"],
+  "permissions": ["core:default"],
+} -%}
+{{ config | json_doc }}

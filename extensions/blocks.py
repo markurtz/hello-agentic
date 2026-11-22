@@ -86,7 +86,7 @@ SIZE_CHOICES: Annotated[
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
 ] = {
     "general": ("docs", "oci"),
-    "python": ("docs", "python", "oci"),
+    "python": ("docs", "python", "oci", "notebooks"),
     "polyglot": (
         "docs",
         "python",
@@ -99,6 +99,8 @@ SIZE_CHOICES: Annotated[
         "api",
         "db",
         "contract",
+        "notebooks",
+        "desktop",
     ),
 }
 SIZE_REQUIRED: Annotated[
@@ -127,6 +129,8 @@ SIZE_DEFAULTS: Annotated[
         "api",
         "db",
         "contract",
+        "notebooks",
+        "desktop",
     ),
 }
 AGENT_WORKFLOWS: Annotated[

@@ -8,6 +8,7 @@ packages:
   - crates/wasm
   - apps/web
   - packages/client
+  - apps/desktop
 
 catalog:
   # Lint and format, run by node:lint and node:format.
@@ -43,6 +44,8 @@ catalog:
   msw: 3.0.5
   # The API client (packages/client), generated from apps/api/openapi.json.
   "@hey-api/openapi-ts": 0.99.0
+  # The desktop app (apps/desktop); its tauri crates are pinned in its Cargo.lock.
+  "@tauri-apps/cli": 2.12.4
 
 # Supply chain: never install a version younger than 7 days (Dependabot's cooldown
 # too), and run no dependency's install scripts unless it is listed in allowBuilds.

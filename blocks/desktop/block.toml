@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "desktop"
+description = "Desktop app in apps/desktop: Tauri 2 around the web app's static build, with unsigned installers for Linux, macOS and Windows on each release"
+kind = "app"
+folder = "apps/desktop"
+# The window loads the web block's static build; the shell is a Rust crate.
+requires = ["web", "rust"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["web"]
+# src-tauri is its own Cargo workspace with its own lockfile, so the rust jobs never
+# need the system webview libraries.
+ecosystems = ["cargo@src-tauri"]
+verbs = ["format", "lint", "test-unit", "build"]
+paths = ["apps/desktop/**", ".mise/tasks/desktop/**"]
+owners = "@{owner}"
+swap = {}
+ignore = ["/apps/desktop/src-tauri/target/", "/apps/desktop/src-tauri/gen/"]

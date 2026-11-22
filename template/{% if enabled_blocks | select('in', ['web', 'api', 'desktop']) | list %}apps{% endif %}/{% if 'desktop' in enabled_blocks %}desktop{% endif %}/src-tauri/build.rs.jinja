@@ -1,0 +1,11 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+
+//! Tauri's build step: reads tauri.conf.json and the capabilities.
+
+fn main() {
+    tauri_build::build();
+}

@@ -75,7 +75,18 @@ STACKS: Annotated[
     "wasm-astro": (["rust", "wasm", "web"], "astro"),
     # Every block; the api needs the oci block for its image.
     "all": (
-        ["rust", "cli", "python-ext", "wasm", "web", "api", "db", "contract"],
+        [
+            "rust",
+            "cli",
+            "python-ext",
+            "wasm",
+            "web",
+            "api",
+            "db",
+            "contract",
+            "notebooks",
+            "desktop",
+        ],
         "next",
     ),
 }

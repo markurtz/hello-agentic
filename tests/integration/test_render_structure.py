@@ -1458,6 +1458,94 @@ class TestContractBlock:
         )
 
 
+class TestNotebooksBlock:
+    """The notebooks block's marimo apps, dependency group and lint rules."""
+
+    @pytest.fixture
+    def notebooks(self, rendered: Path) -> Path:
+        """The render, or a skip when the notebooks block is off."""
+        if not (rendered / "notebooks").is_dir():
+            pytest.skip("notebooks block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_notebooks_are_marimo_apps(self, notebooks: Path) -> None:
+        """Every notebook is a marimo app that runs as a script."""
+        files = sorted((notebooks / "notebooks").glob("*.py"))
+        assert [path.name for path in files][:1] == ["explore.py"]
+        for path in files:
+            text = path.read_text(encoding="utf-8")
+            assert "app = marimo.App(" in text, path.name
+            assert text.rstrip().endswith("app.run()"), path.name
+
+    @pytest.mark.sanity
+    def test_dependency_group(self, notebooks: Path) -> None:
+        """marimo and altair come from a notebooks group that dev includes."""
+        groups = tomllib.loads(
+            (notebooks / "pyproject.toml").read_text(encoding="utf-8")
+        )["dependency-groups"]
+        names = {dep.split(">")[0] for dep in groups["notebooks"]}
+        assert names == {"marimo", "altair"}
+        assert {"include-group": "notebooks"} in groups["dev"]
+
+
+class TestDesktopBlock:
+    """The desktop block's Tauri app, its own Cargo workspace and release job."""
+
+    @pytest.fixture
+    def desktop(self, rendered: Path) -> Path:
+        """The render, or a skip when the desktop block is off."""
+        if not (rendered / "apps/desktop").is_dir():
+            pytest.skip("desktop block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_tauri_config(self, desktop: Path) -> None:
+        """The window loads the web build, and every bundle icon exists."""
+        config = json.loads(
+            (desktop / "apps/desktop/src-tauri/tauri.conf.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        web = (desktop / "apps/web/package.json").read_text(encoding="utf-8")
+        out = "out" if '"next"' in web else "dist"
+        assert config["build"]["frontendDist"] == f"../../web/{out}"
+        assert config["build"]["beforeBuildCommand"] == "mise run web:build"
+        assert re.fullmatch(r"io\.github\.[a-z0-9-]+\.[a-z0-9-]+", config["identifier"])
+        for icon in config["bundle"]["icon"]:
+            assert (desktop / "apps/desktop/src-tauri" / icon).is_file(), icon
+
+    @pytest.mark.sanity
+    def test_own_cargo_workspace(self, desktop: Path) -> None:
+        """src-tauri is a workspace of its own, apart from the root crates."""
+        crate = tomllib.loads(
+            (desktop / "apps/desktop/src-tauri/Cargo.toml").read_text(encoding="utf-8")
+        )
+        assert "workspace" in crate
+        assert crate["package"]["publish"] is False
+        root = tomllib.loads((desktop / "Cargo.toml").read_text(encoding="utf-8"))
+        assert root["workspace"]["members"] == ["crates/*"]
+        stamp = (desktop / ".mise/tasks/release/stamp").read_text(encoding="utf-8")
+        assert "apps/desktop/src-tauri" in stamp
+
+    @pytest.mark.sanity
+    def test_ci_and_release_jobs(self, desktop: Path) -> None:
+        """PRs build a .deb; releases build every OS's installers and attach them."""
+        jobs = yaml.safe_load(
+            (desktop / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert "desktop-build" in jobs
+        release = yaml.safe_load(
+            (desktop / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert release["desktop"]["strategy"]["matrix"]["os"] == [
+            "ubuntu-24.04",
+            "macos-15",
+            "windows-2025",
+        ]
+        assert "desktop" in release["approve"]["needs"]
+
+
 class TestDbBlock:
     """The db block's migrations, compose service, strip step and CI jobs."""
 

@@ -25,10 +25,13 @@ blocks:
 - api
 - db
 - contract
+- notebooks
+- desktop
 crates_dry_run: true
 db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, a WebAssembly
     package, a web app and a Zensical docs site
+desktop_signing: true
 fuzzing: true
 github_discussions: false
 license_holder: Mark Kurtz

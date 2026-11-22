@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+"""A starting notebook: the package and its version (mise run notebooks:serve)."""
+
+import marimo
+
+__generated_with = "0.25.2"
+app = marimo.App(width="medium")
+
+
+@app.cell
+def _():
+    import marimo as mo
+
+    import {{ package_name }}
+
+    return mo, {{ package_name }}
+
+
+@app.cell
+def _(mo, {{ package_name }}):
+    version = {{ package_name }}.__version__
+    mo.md(f"# {{ package_name }}\n\nVersion {version}.")
+    return
+
+
+if __name__ == "__main__":
+    app.run()

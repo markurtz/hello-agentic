@@ -53,10 +53,12 @@ jobs:
             node
             contract
             db
+            web
+            desktop
             docs
+            notebooks
             python-ext
             wasm
-            web
             deps
             deps-dev
             ci

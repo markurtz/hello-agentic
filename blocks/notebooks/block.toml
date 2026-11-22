@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+name = "notebooks"
+description = "marimo notebooks in notebooks/ over the root package: plain Python files, linted by marimo check and run headless as integration tests"
+kind = "lib"
+folder = "notebooks"
+# Notebooks import the root package from the uv environment.
+requires = ["python"]
+# The blocks whose code this one imports or packages (the package graph in AGENTS.md).
+uses = ["python"]
+# marimo and altair are locked in uv.lock (the notebooks group).
+ecosystems = []
+verbs = ["lint", "test-int"]
+paths = ["notebooks/**"]
+owners = "@{owner}"
+swap = {}
+# marimo's per-notebook caches and exports, never committed.
+ignore = ["/notebooks/__marimo__/"]

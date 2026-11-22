@@ -15,7 +15,7 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/minimal-example"
 
 [[annotations]]
-# Lockfiles, generated files and marker files.
+# Lockfiles, generated files, marker files.
 path = [
   "NOTICE",
   "**/*.lock",

@@ -1,0 +1,25 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+#}
+# ------------------------------------------------------------------ notebooks
+# Each notebook in notebooks/ is a marimo app: a plain Python file, so ruff and
+# git diff read it like any module.
+[tasks."notebooks:serve"]
+description = "Open the notebooks in marimo's editor (marimo edit)"
+run = "uv run marimo edit notebooks"
+
+[tasks."notebooks:lint"]
+description = "Check every notebook's structure with marimo check (cycles, redefinitions, format)"
+run = "uv run marimo check --strict notebooks"
+
+[tasks."notebooks:test-int"]
+description = "Run every notebook top to bottom, headless; a cell that raises fails the task"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+for notebook in notebooks/*.py; do
+  echo "-- notebooks: $notebook"
+  uv run --quiet python "$notebook"
+done
+"""

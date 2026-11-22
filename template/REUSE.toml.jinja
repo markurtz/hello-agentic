@@ -17,7 +17,7 @@ SPDX-PackageSupplier = {{ author_name | toml_value }}
 SPDX-PackageDownloadLocation = "https://github.com/{{ owner }}/{{ repo_name }}"
 
 [[annotations]]
-# Lockfiles, generated files and marker files.
+# Lockfiles, generated files, marker files{{ ' and the desktop app icons' if 'desktop' in enabled_blocks else '' }}.
 path = [
   "NOTICE",
   "**/*.lock",
@@ -26,18 +26,21 @@ path = [
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
+{%- if 'desktop' in enabled_blocks %}
+  "apps/desktop/src-tauri/icons/**",
+{%- endif %}
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
-{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo"] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
+{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts"] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
 {%- if caches %}
 
 [[annotations]]
-# Tool caches and generated build output (bytecode, test and type-check caches,
-# the generated API client). All are gitignored, but on a fresh checkout the tests
-# and type checks write them while `mise run check` runs reuse in parallel, after
-# reuse has read the ignore list.
+# Tool caches and generated output (bytecode, test and type-check caches, Next.js
+# route types, the generated API client). All are gitignored, but on a fresh
+# checkout the tests and type checks write them while `mise run check` runs reuse
+# in parallel, after reuse has read the ignore list.
 path = {{ caches | toml_value }}
 precedence = "override"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}

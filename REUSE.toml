@@ -13,7 +13,8 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/template"
 
 [[annotations]]
-# Lockfiles, marker files, generated stubs, the license texts and rendered snapshots.
+# Lockfiles, marker files, generated stubs, the license texts, the template's app
+# icons and rendered snapshots.
 path = [
   "uv.lock",
   "NOTICE",
@@ -22,6 +23,7 @@ path = [
   "tests/snapshots/**",
   "template/LICENSE",
   "template/LICENSES/**",
+  "template/**/icons/**",
 ]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
