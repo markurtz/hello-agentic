@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import importlib.machinery
 import importlib.util
+import io
+import json
 import os
+import subprocess
 import sys
 import tomllib
 from collections.abc import Iterator
@@ -61,6 +64,7 @@ def scripts(rendered: Path) -> Iterator[dict[str, ModuleType]]:
                 else {}
             ),
             "hook": _load(rendered / ".agents/hooks/format-edited.py"),
+            "stop": _load(rendered / ".agents/hooks/check-before-stop.py"),
         }
     finally:
         os.chdir(previous)
@@ -313,3 +317,115 @@ class TestFormatHook:
         finally:
             os.chdir(previous)
         assert found == ["README.md"]
+
+    @pytest.mark.sanity
+    def test_antigravity_edit_path(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Antigravity's edit events name the file in toolCall.args.TargetFile."""
+        previous = Path.cwd()
+        os.chdir(rendered)
+        try:
+            event = {"toolCall": {"args": {"TargetFile": "README.md"}}}
+            found = scripts["hook"].edited_paths(event, [])
+        finally:
+            os.chdir(previous)
+        assert found == ["README.md"]
+
+
+class TestStopHook:
+    """The check-before-stop hook answers each provider in its own format."""
+
+    @pytest.fixture
+    def failing(
+        self,
+        scripts: dict[str, ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+        tmp_path: Path,
+    ) -> ModuleType:
+        """The hook with check:fast failing and its counter in a scratch git folder."""
+        stop = scripts["stop"]
+        (tmp_path / ".git").mkdir()
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(stop, "COUNTER", tmp_path / ".git/count")
+        result = subprocess.CompletedProcess([], 1, stdout="lint failed\n", stderr="")
+        monkeypatch.setattr(stop.subprocess, "run", lambda *_, **__: result)
+        monkeypatch.setattr(stop.sys, "stdin", io.StringIO("{}"))
+        return stop
+
+    @pytest.mark.smoke
+    def test_claude_blocks_with_exit_2(
+        self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Claude gets exit 2 and the output on stderr."""
+        assert failing.main([]) == failing.BLOCK
+        assert "lint failed" in capsys.readouterr().err
+
+    @pytest.mark.sanity
+    def test_claude_loop_guard(
+        self, failing: ModuleType, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A Claude event with stop_hook_active lets the agent stop."""
+        monkeypatch.setattr(
+            failing.sys, "stdin", io.StringIO('{"stop_hook_active": true}')
+        )
+        assert failing.main([]) == 0
+
+    @pytest.mark.sanity
+    def test_cursor_followup(
+        self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Cursor gets a followup_message on stdout."""
+        assert failing.main(["--cursor"]) == 0
+        assert "lint failed" in json.loads(capsys.readouterr().out)["followup_message"]
+
+    @pytest.mark.regression
+    def test_antigravity_continue_then_stop(
+        self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
+    ) -> None:
+        """Antigravity is sent back MAX_RETRIES times, then allowed to stop."""
+        for _ in range(failing.MAX_RETRIES):
+            assert failing.main(["--antigravity"]) == 0
+            assert json.loads(capsys.readouterr().out)["decision"] == "continue"
+        assert failing.main(["--antigravity"]) == 0
+        assert capsys.readouterr().out == ""
+        assert not failing.COUNTER.exists()
+
+
+class TestAntigravityFiles:
+    """agents:gen writes Antigravity's hooks and MCP servers in its own shape."""
+
+    @pytest.mark.sanity
+    def test_hooks_by_name_then_event(self, scripts: dict[str, ModuleType]) -> None:
+        """Each hook is keyed by name, then event, and runs the shared scripts."""
+        config = scripts["agents"].antigravity_hook_config(
+            {"setup_on_start": True, "format_on_edit": True, "check_before_stop": True}
+        )
+        assert set(config) == {"setup-on-start", "format-on-edit", "check-before-stop"}
+        edit = config["format-on-edit"]["PostToolUse"][0]
+        assert "replace_file_content" in edit["matcher"]
+        stop = config["check-before-stop"]["Stop"][0]["hooks"][0]["command"]
+        assert stop.endswith("check-before-stop.py --antigravity")
+        assert scripts["agents"].antigravity_hook_config({}) == {}
+
+    @pytest.mark.regression
+    def test_remote_servers_use_server_url(
+        self, scripts: dict[str, ModuleType]
+    ) -> None:
+        """A remote server's url becomes serverUrl; local servers pass through."""
+        servers = {
+            "docs": {"url": "https://example.com/mcp"},
+            "local": {"command": "x"},
+        }
+        assert scripts["agents"].antigravity_servers(servers) == {
+            "docs": {"serverUrl": "https://example.com/mcp"},
+            "local": {"command": "x"},
+        }
+
+    @pytest.mark.regression
+    def test_codex_tables_are_toml(self, scripts: dict[str, ModuleType]) -> None:
+        """Codex MCP servers with table values parse as TOML."""
+        text = scripts["agents"].codex_config(
+            "x", {"s": {"command": "c", "env": {"A": "1"}, "args": ["-v"]}}
+        )
+        assert tomllib.loads(text)["mcp_servers"]["s"]["env"] == {"A": "1"}

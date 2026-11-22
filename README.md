@@ -49,7 +49,7 @@ ______________________________________________________________________
 
 - **One command vocabulary:** `mise run setup`, `format`, `lint`, `types`, `test-unit`, `check` and the other standard verbs work the same in every repo and every block.
 - **Blocks, not forks:** turn on core, docs, python, rust, web, oci and more; each block adds its files, tools, verbs, CI jobs and owners, and nothing renders for a block that is off.
-- **Agent-ready by default:** `AGENTS.md` is generated from the mise tasks and checked in CI; provider files for Claude, Codex, Copilot, Cursor and Gemini come from one `.config/agents.toml`.
+- **Agent-ready by default:** `AGENTS.md` is generated from the mise tasks and checked in CI; provider files for Antigravity, Claude, Codex, Copilot, Cursor and Gemini come from one `.config/agents.toml`.
 - **Secure pipelines:** `permissions: {}` and SHA-pinned actions everywhere, OIDC publishing, attestations and SBOMs, and a single required `ci-ok` check.
 - **Updates that land:** vendored files carry a managed header, migrations move files for you, and `copier update` arrives as a reviewable PR.
 

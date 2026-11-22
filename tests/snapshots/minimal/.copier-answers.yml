@@ -19,6 +19,7 @@ license_holder: Mark Kurtz
 owner: markurtz
 project_name: minimal-example
 providers:
+- antigravity
 - claude
 - codex
 - copilot

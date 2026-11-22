@@ -21,6 +21,7 @@ owner: markurtz
 pages: true
 project_name: template-apache2.0
 providers:
+- antigravity
 - claude
 - codex
 - copilot

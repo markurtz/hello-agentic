@@ -254,12 +254,13 @@ providers:
   help: Agent providers to generate files for
   multiselect: true
   choices:
+    Antigravity (local only): antigravity
     Claude: claude
     Codex: codex
     Copilot: copilot
     Cursor: cursor
     Gemini (local only): gemini
-  default: '["claude", "codex", "copilot", "cursor", "gemini"]'
+  default: '["antigravity", "claude", "codex", "copilot", "cursor", "gemini"]'
 
 agent_engine:
   type: str

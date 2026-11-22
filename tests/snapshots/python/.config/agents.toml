@@ -15,6 +15,7 @@ repo = "https://github.com/markurtz/template-python"
 docs = "https://markurtz.github.io/template-python"
 
 [providers]
+antigravity = true
 claude = true
 codex = true
 copilot = true

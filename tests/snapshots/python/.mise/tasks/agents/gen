@@ -20,8 +20,8 @@ kept between ``<!-- agents:keep:<id> -->`` markers. Writes:
 - ``AGENTS.md`` at the root, and one per package folder (blocks of kind lib,
   app or crate outside the root).
 - Provider files for each enabled provider in ``[providers]``: CLAUDE.md and
-  ``.claude/``, ``.codex/config.toml``, ``.cursor/``, GEMINI.md and
-  ``.gemini/``, MCP configs when ``[mcp.servers]`` lists any, and a skills
+  ``.claude/``, ``.codex/config.toml``, ``.cursor/``, ``.gemini/`` and the
+  Antigravity files in ``.agents/``, MCP configs when ``[mcp.servers]`` lists any, and a skills
   folder link for providers that do not read ``.agents/skills/`` natively.
   Files of a disabled provider are removed.
 - ``docs/agents/index.md`` when the docs block is on.
@@ -70,6 +70,7 @@ NATIVE_SKILLS: Annotated[
     "Per provider: None when it reads .agents/skills/ natively, else where it looks "
     "(gets a directory link). Checked against each provider's docs at every template release.",
 ] = {
+    "antigravity": None,
     "claude": ".claude/skills",
     "codex": None,
     "copilot": None,
@@ -86,6 +87,7 @@ PROVIDER_FILES: Annotated[
     dict[str, tuple[str, ...]],
     "Every file agents:gen may write per provider, so a disabled provider's files are removed.",
 ] = {
+    "antigravity": (".agents/hooks.json", ".agents/mcp_config.json"),
     "claude": ("CLAUDE.md", ".claude/settings.json", ".claude/skills", ".mcp.json"),
     "codex": (".codex/config.toml",),
     "copilot": (".github/skills", ".vscode/mcp.json"),
@@ -225,10 +227,20 @@ def build(src: Sources) -> dict[str, str | Link]:
             files[".cursor/hooks.json"] = _json(cursor_hooks)
         if servers:
             files[".cursor/mcp.json"] = _json({"mcpServers": servers})
-    if "gemini" in providers:
-        files["GEMINI.md"] = _md_header(name) + "@./AGENTS.md\n"
+    if "antigravity" in providers:
+        # Antigravity reads AGENTS.md and .agents/skills/ itself; hooks and MCP live in .agents/.
+        antigravity_hooks = antigravity_hook_config(hooks)
+        if antigravity_hooks:
+            files[".agents/hooks.json"] = _json(antigravity_hooks)
         if servers:
-            files[".gemini/settings.json"] = _json({"mcpServers": servers})
+            files[".agents/mcp_config.json"] = _json({"mcpServers": antigravity_servers(servers)})
+    if "gemini" in providers:
+        # Gemini CLI loads AGENTS.md by name, so no GEMINI.md: Antigravity reads GEMINI.md
+        # too and would load AGENTS.md twice through an import.
+        gemini: dict[str, Any] = {"context": {"fileName": ["AGENTS.md"]}}
+        if servers:
+            gemini["mcpServers"] = servers
+        files[".gemini/settings.json"] = _json(gemini)
     if "docs" in src.blocks:
         files["docs/agents/index.md"] = agents_page(src, providers)
     return files
@@ -397,6 +409,46 @@ def cursor_hook_config(hooks: dict[str, Any]) -> dict[str, Any]:
     return {"version": 1, "hooks": events}
 
 
+def antigravity_hook_config(hooks: dict[str, Any]) -> dict[str, Any]:
+    """
+    Build .agents/hooks.json for Antigravity from the ``[hooks]`` table.
+
+    Antigravity keys hooks by name, then by event. It has no workspace
+    permissions file (permissions live in each user's settings), so the
+    allowlist is not rendered for it.
+
+    :param hooks: The ``[hooks]`` table.
+    :returns: The hooks object; empty when nothing is on.
+    """
+    config: dict[str, Any] = {}
+    if hooks.get("setup_on_start"):
+        config["setup-on-start"] = {"SessionStart": [{"matcher": "", "hooks": [{"type": "command", "command": "mise run --quiet setup"}]}]}
+    if hooks.get("format_on_edit"):
+        config["format-on-edit"] = {
+            "PostToolUse": [
+                {
+                    "matcher": "write_to_file|replace_file_content|multi_replace_file_content",
+                    "hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/format-edited.py"}],
+                }
+            ]
+        }
+    if hooks.get("check_before_stop"):
+        config["check-before-stop"] = {
+            "Stop": [{"matcher": "", "hooks": [{"type": "command", "command": "mise exec -- python .agents/hooks/check-before-stop.py --antigravity"}]}]
+        }
+    return config
+
+
+def antigravity_servers(servers: dict[str, Any]) -> dict[str, Any]:
+    """
+    Rename each remote server's ``url`` to ``serverUrl``, the key Antigravity reads.
+
+    :param servers: The ``[mcp.servers]`` table.
+    :returns: The servers in Antigravity's form.
+    """
+    return {name: {("serverUrl" if key == "url" else key): value for key, value in spec.items()} for name, spec in servers.items()}
+
+
 def cursor_permissions(protected: list[str]) -> dict[str, Any]:
     """
     Build .cursor/cli.json: deny protected-path writes.
@@ -476,7 +528,7 @@ def agents_page(src: Sources, providers: set[str]) -> str:
     ]
     for provider in NATIVE_SKILLS:
         on = "yes" if provider in providers else "no"
-        instructions = {"claude": "`CLAUDE.md` imports `AGENTS.md`", "gemini": "`GEMINI.md` imports `AGENTS.md`"}.get(provider, "reads `AGENTS.md`")
+        instructions = {"claude": "`CLAUDE.md` imports `AGENTS.md`", "gemini": "`.gemini/settings.json` loads `AGENTS.md`"}.get(provider, "reads `AGENTS.md`")
         skills = f"`{NATIVE_SKILLS[provider]}` links to `.agents/skills/`" if NATIVE_SKILLS[provider] else "reads `.agents/skills/`"
         lines.append(f"| {provider} | {on} | {instructions} | {skills} |")
     installed = ci_agents_installed()

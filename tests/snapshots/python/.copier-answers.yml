@@ -25,6 +25,7 @@ package_name: template_python
 pages: true
 project_name: template-python
 providers:
+- antigravity
 - claude
 - codex
 - copilot

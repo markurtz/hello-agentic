@@ -15,6 +15,7 @@ repo = "https://github.com/markurtz/minimal-example"
 docs = "https://github.com/markurtz/minimal-example#readme"
 
 [providers]
+antigravity = true
 claude = true
 codex = true
 copilot = true

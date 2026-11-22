@@ -9,7 +9,7 @@ Agent hook: format the file an agent just edited (format_on_edit).
 
 Providers call this after a file edit with a JSON event on stdin. The edited
 path is read from the first key that holds one (Claude: ``tool_input.file_path``;
-Cursor: ``file_path``), or from the command-line arguments, and passed to
+Antigravity: ``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the command-line arguments, and passed to
 ``mise run format``, which runs only the formatter for that file's type.
 
 The hook never blocks the agent: formatting problems are reported on stderr
@@ -29,7 +29,13 @@ __all__ = ["PATH_KEYS", "edited_paths", "main"]
 PATH_KEYS: Annotated[
     tuple[tuple[str, ...], ...],
     "Where each provider's hook event keeps the edited file's path.",
-] = (("tool_input", "file_path"), ("tool_input", "path"), ("file_path",), ("path",))
+] = (
+    ("tool_input", "file_path"),
+    ("tool_input", "path"),
+    ("toolCall", "args", "TargetFile"),
+    ("file_path",),
+    ("path",),
+)
 
 
 def main(argv: list[str]) -> int:

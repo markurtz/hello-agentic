@@ -97,8 +97,9 @@ class TestDerivedFiles:
     PROVIDER_FILES = (
         "AGENTS.md",
         "CLAUDE.md",
-        "GEMINI.md",
         ".claude/settings.json",
+        ".gemini/settings.json",
+        ".agents/hooks.json",
         ".codex/config.toml",
         ".cursor/environment.json",
     )

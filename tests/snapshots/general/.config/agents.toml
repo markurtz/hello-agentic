@@ -15,6 +15,7 @@ repo = "https://github.com/markurtz/template-apache2.0"
 docs = "https://markurtz.github.io/template-apache2.0"
 
 [providers]
+antigravity = true
 claude = true
 codex = true
 copilot = true

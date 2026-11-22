@@ -18,7 +18,7 @@ repo = {{ links.repo | tojson }}
 docs = {{ links.docs | tojson }}
 
 [providers]
-{%- for provider in ['claude', 'codex', 'copilot', 'cursor', 'gemini'] %}
+{%- for provider in ['antigravity', 'claude', 'codex', 'copilot', 'cursor', 'gemini'] %}
 {{ provider }} = {{ (provider in providers) | toml_value }}
 {%- endfor %}
 
