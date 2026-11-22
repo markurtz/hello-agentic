@@ -102,10 +102,15 @@ class TestBlockErrors:
         assert blocks.block_errors([], "general") == ""
 
     @pytest.mark.sanity
-    @pytest.mark.parametrize("size", ["polyglot"])
-    def test_unimplemented_size(self, size: str) -> None:
-        """Sizes from later phases are refused with a clear message."""
-        assert "not available yet" in blocks.block_errors(["docs"], size)
+    def test_unknown_size(self) -> None:
+        """A size that does not exist is refused with a clear message."""
+        assert "not available yet" in blocks.block_errors(["docs"], "huge")
+
+    @pytest.mark.sanity
+    def test_polyglot_needs_its_root_package(self) -> None:
+        """A Python-first polyglot repo cannot drop the python block."""
+        assert blocks.block_errors(["docs", "python"], "polyglot") == ""
+        assert "needs the python block" in blocks.block_errors(["docs"], "polyglot")
 
 
 class TestBlockFolder:
@@ -178,7 +183,14 @@ class TestSizeError:
         """Implemented sizes pass; later ones are refused by name."""
         assert blocks.size_error("general") == ""
         assert blocks.size_error("python") == ""
-        assert "not available yet" in blocks.size_error("polyglot")
+        assert blocks.size_error("polyglot") == ""
+        assert "not available yet" in blocks.size_error("huge")
+
+    @pytest.mark.sanity
+    def test_primaries(self) -> None:
+        """Only a Python-first root renders until build step 5."""
+        assert blocks.primary_error("python") == ""
+        assert "not available yet" in blocks.primary_error("rust")
 
 
 class TestSizeRequired:

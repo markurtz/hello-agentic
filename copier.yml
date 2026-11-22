@@ -143,19 +143,23 @@ size:
   choices:
     general: general
     python: python
-    polyglot (later release):
-      value: polyglot
-      validator: "{{ size_error('polyglot') }}"
+    polyglot: polyglot
   validator: "{{ size_error(size) }}"
   default: python
 
 primary:
   type: str
   help: Block at the repo root
+  # Rust-first and web-first roots arrive in a later release (P.2 step 5).
   choices:
     python: python
-    rust: rust
-    web: web
+    rust (later release):
+      value: rust
+      validator: "{{ primary_error('rust') }}"
+    web (later release):
+      value: web
+      validator: "{{ primary_error('web') }}"
+  validator: "{{ primary_error(primary) }}"
   default: python
   when: "{{ size == 'polyglot' }}"
 

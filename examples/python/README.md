@@ -10,7 +10,8 @@ The python showcase, published as [template-python](https://github.com/markurtz/
 | Answer | Value |
 | :-- | :-- |
 | size | python |
-| blocks | core, docs, python |
+| blocks | core, docs, python, oci |
+| registries | pypi (TestPyPI), ghcr |
 | pages | on |
 
 ```bash

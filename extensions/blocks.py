@@ -39,6 +39,7 @@ __all__ = [
     "AGENT_WORKFLOWS",
     "ALWAYS_ON",
     "BLOCKS_DIR",
+    "IMPLEMENTED_PRIMARIES",
     "IMPLEMENTED_SIZES",
     "KINDS",
     "ROOT_VERBS",
@@ -54,6 +55,7 @@ __all__ = [
     "editor_config",
     "load_blocks",
     "order_blocks",
+    "primary_error",
     "size_error",
     "verb_blocks",
 ]
@@ -72,8 +74,13 @@ KINDS: Annotated[
 ] = frozenset({"app", "core", "crate", "lib", "root", "site"})
 IMPLEMENTED_SIZES: Annotated[
     tuple[str, ...],
-    "Sizes this release can render; polyglot arrives in phase 3.",
-] = ("general", "python")
+    "Sizes this release can render.",
+] = ("general", "python", "polyglot")
+IMPLEMENTED_PRIMARIES: Annotated[
+    tuple[str, ...],
+    "Blocks this release can put at the root of a polyglot repo; rust and web "
+    "arrive with build step 5 (P.2).",
+] = ("python",)
 SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
@@ -84,9 +91,11 @@ SIZE_CHOICES: Annotated[
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
-    "Blocks a size cannot drop (A3.10): the python size is defined by its package.",
+    "Blocks a size cannot drop (A3.10): the python size is defined by its "
+    "package, and a Python-first polyglot repo by its root package.",
 ] = {
     "python": ("python",),
+    "polyglot": ("python",),
 }
 SIZE_DEFAULTS: Annotated[
     dict[str, tuple[str, ...]],
@@ -129,7 +138,8 @@ class BlocksExtension(Extension):
     Add the block helpers as Jinja globals and filters.
 
     Globals: ``block(name)``, ``paths(name)``, ``all_blocks()``,
-    ``block_errors(selected, size)``, ``size_error(size)``, ``editor_config(selected)``,
+    ``block_errors(selected, size)``, ``size_error(size)``, ``primary_error(primary)``,
+    ``editor_config(selected)``,
     ``size_choices(size)``, ``size_defaults(size)``, ``root_verbs`` and
     ``agent_workflows`` (whether CI agent workflows ship).
     Filters: ``enabled_blocks`` and ``verb_blocks(verb)``.
@@ -152,6 +162,7 @@ class BlocksExtension(Extension):
             root_verbs=ROOT_VERBS,
             size_choices=lambda size: list(SIZE_CHOICES.get(size, ())),
             size_error=size_error,
+            primary_error=primary_error,
             size_defaults=lambda size: list(SIZE_DEFAULTS.get(size, ())),
         )
         environment.filters.update(enabled_blocks=order_blocks, verb_blocks=verb_blocks)
@@ -220,6 +231,21 @@ def size_error(size: str) -> str:
         return ""
     return f"size {size!r} is not available yet; this release supports: " + ", ".join(
         IMPLEMENTED_SIZES
+    )
+
+
+def primary_error(primary: str) -> str:
+    """
+    Validate the ``primary`` answer, as a copier validator message.
+
+    :param primary: The ``primary`` answer.
+    :returns: An empty string for an implemented primary, otherwise why it is refused.
+    """
+    if primary in IMPLEMENTED_PRIMARIES:
+        return ""
+    return (
+        f"a {primary}-first root is not available yet; this release supports: "
+        + ", ".join(IMPLEMENTED_PRIMARIES)
     )
 
 

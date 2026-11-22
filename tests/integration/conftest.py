@@ -37,6 +37,8 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "package_name": "wordy",
         },
     ),
+    # The polyglot size with only its Python root, before other languages are added.
+    "polyglot-python": ("python", {"size": "polyglot", "primary": "python"}),
     # An organization's repo with its own identity: a team maintainer, a one-word
     # author with an email, non-ASCII text, PyPI publishing and a quote in the name.
     "python-org": (
