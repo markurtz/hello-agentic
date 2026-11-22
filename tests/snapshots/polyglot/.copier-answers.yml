@@ -24,6 +24,7 @@ blocks:
 - web
 - api
 - db
+- contract
 crates_dry_run: true
 db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, a WebAssembly

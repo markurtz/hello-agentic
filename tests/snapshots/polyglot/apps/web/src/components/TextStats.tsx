@@ -4,15 +4,72 @@
 // template:demo-file: `mise run template:strip` removes this file.
 "use client";
 
-import { useId, useState } from "react";
+import { type Client, createAnalysis, readAnalysis } from "@markurtz/template-polyglot-client";
+import { useEffect, useId, useState } from "react";
 
+import { apiClient } from "../lib/api";
 import { analyze } from "../lib/stats";
 
-/** A textarea whose words, characters, lines and most common words update as you type. */
-export function TextStats({ initial = "" }: { initial?: string }) {
+/** The client for the API the site was built with, shared by every render. */
+const defaultClient = apiClient();
+
+/** The `?analysis=<id>` in the page's address, or `undefined`. */
+function savedId(): number | undefined {
+  const id = Number(new URLSearchParams(window.location.search).get("analysis"));
+  return Number.isInteger(id) && id > 0 ? id : undefined;
+}
+
+/**
+ * A textarea whose words, characters, lines and most common words update as you type.
+ * With an API, Save stores the analysis and puts its id in the address, which reloads it.
+ */
+export function TextStats({
+  initial = "",
+  client = defaultClient,
+}: {
+  initial?: string;
+  client?: Client | undefined;
+}) {
   const [text, setText] = useState(initial);
+  const [status, setStatus] = useState("");
   const id = useId();
   const stats = analyze(text, 5);
+
+  useEffect(() => {
+    const analysis = savedId();
+    if (!client || analysis === undefined) return;
+    const load = async () => {
+      try {
+        const { data } = await readAnalysis({ client, path: { analysis_id: analysis } });
+        if (data) {
+          setText(data.text);
+          setStatus(`Loaded analysis ${data.id}`);
+        } else {
+          setStatus(`No saved analysis ${analysis}`);
+        }
+      } catch {
+        setStatus("The API is unreachable");
+      }
+    };
+    void load();
+  }, [client]);
+
+  const save = async () => {
+    if (!client) return;
+    try {
+      const { data } = await createAnalysis({ client, body: { text, top: 5 } });
+      if (!data) {
+        setStatus("Saving failed");
+        return;
+      }
+      const url = new URL(window.location.href);
+      url.searchParams.set("analysis", String(data.id));
+      window.history.replaceState(null, "", url);
+      setStatus(`Saved as analysis ${data.id}`);
+    } catch {
+      setStatus("The API is unreachable");
+    }
+  };
   return (
     <section aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>Text statistics</h2>
@@ -23,6 +80,16 @@ export function TextStats({ initial = "" }: { initial?: string }) {
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
+      {client && (
+        <p>
+          <button type="button" onClick={() => void save()}>
+            Save
+          </button>
+        </p>
+      )}
+      <p>
+        <output>{status}</output>
+      </p>
       <dl>
         <dt>Words</dt>
         <dd data-testid="words">{stats.words}</dd>

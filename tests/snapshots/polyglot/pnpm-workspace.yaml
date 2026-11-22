@@ -7,6 +7,7 @@
 packages:
   - crates/wasm
   - apps/web
+  - packages/client
 
 catalog:
   # Lint and format, run by node:lint and node:format.
@@ -23,15 +24,12 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@types/node": 26.6.6
-  # TypeScript 6, the last JavaScript-API line, which TypeDoc and astro check need.
-  typescript: 6.0.3
   "@vitejs/plugin-react": 6.3.0
   jsdom: 31.0.1
   "@testing-library/react": 16.3.3
   "@testing-library/dom": 10.4.2
   "@testing-library/jest-dom": 7.0.1
   "@testing-library/user-event": 14.6.10
-  msw: 3.0.5
   "@playwright/test": 1.65.1
   "@axe-core/playwright": 4.14.0
   size-limit: 14.3.0
@@ -39,6 +37,12 @@ catalog:
   "@lhci/cli": 0.16.1
   typedoc: 0.28.20
   typedoc-plugin-markdown: 4.14.1
+  # TypeScript 6, the last JavaScript-API line, which TypeDoc and astro check need.
+  typescript: 6.0.3
+  # Mocks every request in unit tests.
+  msw: 3.0.5
+  # The API client (packages/client), generated from apps/api/openapi.json.
+  "@hey-api/openapi-ts": 0.99.0
 
 # Supply chain: never install a version younger than 7 days (Dependabot's cooldown
 # too), and run no dependency's install scripts unless it is listed in allowBuilds.

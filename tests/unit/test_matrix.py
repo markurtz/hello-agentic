@@ -43,6 +43,7 @@ class TestIsLegal:
             {"stack": "crates"},
             {"size": "polyglot", "registries": "every"},
             {"size": "polyglot", "stack": "crates", "oci": False, "registries": "ghcr"},
+            {"size": "polyglot", "stack": "all", "oci": False, "registries": "none"},
             {"docs": False, "pages": False},
         ],
     )
@@ -109,9 +110,10 @@ class TestFullCases:
             tuple(case.factors[name] for name in shaping)
             for case in matrix.full_cases()
         ]
-        assert len(seen) == len(set(seen)) == 78
+        assert len(seen) == len(set(seen)) == 72
         assert ("general", False, False, "none", "none") in seen
         assert ("polyglot", True, True, "all", "every") in seen
+        assert ("polyglot", True, False, "all", "none") not in seen
 
 
 class TestCaseAnswers:

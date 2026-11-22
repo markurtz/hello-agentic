@@ -14,6 +14,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "categories": {"correctness": "error", "suspicious": "error", "perf": "error"},
   "env": {"browser": true, "node": true, "es2024": true},
   "rules": rules,
-  "ignorePatterns": ["**/pkg/**", "**/dist/**", "**/out/**", "**/.next/**", "**/.astro/**", "**/node_modules/**"],
+  "ignorePatterns": ["**/pkg/**", "**/dist/**", "**/out/**", "**/.next/**", "**/.astro/**", "packages/client/src/generated/**", "**/node_modules/**"],
 } -%}
 {{ config | json_doc }}

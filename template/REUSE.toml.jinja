@@ -30,13 +30,14 @@ path = [
 precedence = "aggregate"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
-{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo"] if 'web' in enabled_blocks else []) %}
+{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo"] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
 {%- if caches %}
 
 [[annotations]]
-# Tool caches (bytecode, test and type-check caches). All are gitignored, but on a
-# fresh checkout the tests and type checks write them while `mise run check` runs
-# reuse in parallel, after reuse has read the ignore list.
+# Tool caches and generated build output (bytecode, test and type-check caches,
+# the generated API client). All are gitignored, but on a fresh checkout the tests
+# and type checks write them while `mise run check` runs reuse in parallel, after
+# reuse has read the ignore list.
 path = {{ caches | toml_value }}
 precedence = "override"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}

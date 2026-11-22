@@ -11,11 +11,14 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 
 from __future__ import annotations
 
+import os
 from datetime import datetime  # template:demo
 from typing import Annotated
 
 import fastapi  # template:demo
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 from sqlmodel import Session  # template:demo
 
@@ -23,7 +26,7 @@ from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
 from template_polyglot_api.db import Analysis, get_session  # template:demo
 
-__all__ = ["API_VERSION", "Health", "app", "create_app"]
+__all__ = ["API_VERSION", "Health", "app", "cors_origins", "create_app"]
 
 API_VERSION: Annotated[
     str,
@@ -86,6 +89,26 @@ SessionDep = Annotated[Session, fastapi.Depends(get_session)]
 # <<< template:demo
 
 
+def cors_origins() -> list[str]:
+    """
+    Read the browser origins allowed to call the API from ``API_CORS_ORIGINS``.
+
+    :returns: The comma-separated origins, or none when the variable is unset.
+    """
+    raw = os.environ.get("API_CORS_ORIGINS", "")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+def _operation_id(route: APIRoute) -> str:
+    """
+    Name each operation after its route function, for readable generated clients.
+
+    :param route: The route being added to the schema.
+    :returns: The route function's name, such as ``health``.
+    """
+    return route.name
+
+
 def create_app() -> FastAPI:
     """
     Build the API application.
@@ -96,7 +119,15 @@ def create_app() -> FastAPI:
         title="template-polyglot API",
         version=API_VERSION,
         description="HTTP API of template-polyglot.",
+        generate_unique_id_function=_operation_id,
     )
+    if origins := cors_origins():
+        api.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type"],
+        )
 
     @api.get("/health", tags=["service"])
     def health() -> Health:

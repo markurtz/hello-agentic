@@ -73,7 +73,11 @@ STACKS: Annotated[
     "none": ([], None),
     "crates": (["rust", "cli", "python-ext"], None),
     "wasm-astro": (["rust", "wasm", "web"], "astro"),
-    "all": (["rust", "cli", "python-ext", "wasm", "web"], "next"),
+    # Every block; the api needs the oci block for its image.
+    "all": (
+        ["rust", "cli", "python-ext", "wasm", "web", "api", "db", "contract"],
+        "next",
+    ),
 }
 REGISTRY_SETS: Annotated[
     dict[str, list[str]],
@@ -138,7 +142,10 @@ _RULES: Annotated[
     "Legality rule per factor, over a full row of factor values. A rule only "
     "reads its own factor and the factors before it in FACTORS.",
 ] = {
-    "stack": lambda row: row["stack"] == "none" or row["size"] == "polyglot",
+    "stack": lambda row: (
+        (row["stack"] == "none" or row["size"] == "polyglot")
+        and (row["oci"] or "api" not in STACKS[row["stack"]][0])
+    ),
     "registries": lambda row: (
         all(_NEEDS[registry] in _blocks_of(row) for registry in registries_for(row))
         and (row["registries"] != "every" or bool({"rust", "wasm"} & _blocks_of(row)))

@@ -9,12 +9,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 description = "Write a migration for the model changes since the last one (alembic revision --autogenerate)"
 usage = 'arg "<message>" help="What the migration does, such as add the tags table"'
 dir = "apps/api"
-run = 'uv run alembic revision --autogenerate -m "$usage_message"'
+run = 'uv run --all-packages alembic revision --autogenerate -m "$usage_message"'
 
 [tasks."db:upgrade"]
 description = "Apply every migration to DATABASE_URL (alembic upgrade head)"
 dir = "apps/api"
-run = "uv run alembic upgrade head"
+run = "uv run --all-packages alembic upgrade head"
 
 [tasks."db:lint"]
 description = "Fail when the models and the migrations differ (alembic check, on a throwaway SQLite database)"
@@ -24,8 +24,8 @@ set -e
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export DATABASE_URL="sqlite:///$scratch/check.db"
-uv run --quiet alembic upgrade head
-uv run --quiet alembic check
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
 """
 
 [tasks."db:test-int"]
@@ -36,9 +36,9 @@ set -e
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export DATABASE_URL="sqlite:///$scratch/roundtrip.db"
-uv run --quiet alembic upgrade head
-uv run --quiet alembic downgrade base
-uv run --quiet alembic upgrade head
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic downgrade base
+uv run --all-packages --quiet alembic upgrade head
 """
 
 [tasks."db:test-e2e"]
@@ -61,12 +61,12 @@ trap 'docker stop "$container" >/dev/null' EXIT
 port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
 export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
 for _ in $(seq 1 30); do
-  if uv run --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
+  if uv run --all-packages --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
     break
   fi
   sleep 1
 done
-uv run --quiet alembic upgrade head
-uv run --quiet alembic check
-uv run --quiet alembic downgrade base
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
+uv run --all-packages --quiet alembic downgrade base
 """

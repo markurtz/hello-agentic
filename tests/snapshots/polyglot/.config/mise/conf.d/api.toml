@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
-# web block pins: none here. The app's tools are devDependencies in the pnpm
-# catalog (pnpm-workspace.yaml), so Dependabot bumps them; Node and pnpm are
-# pinned in node.toml.
+# api block pins: none here. FastAPI and uvicorn are locked in uv.lock, and the
+# image builds with the oci block's tools.
 [tools]

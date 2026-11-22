@@ -98,6 +98,7 @@ SIZE_CHOICES: Annotated[
         "web",
         "api",
         "db",
+        "contract",
     ),
 }
 SIZE_REQUIRED: Annotated[
@@ -125,6 +126,7 @@ SIZE_DEFAULTS: Annotated[
         "web",
         "api",
         "db",
+        "contract",
     ),
 }
 AGENT_WORKFLOWS: Annotated[

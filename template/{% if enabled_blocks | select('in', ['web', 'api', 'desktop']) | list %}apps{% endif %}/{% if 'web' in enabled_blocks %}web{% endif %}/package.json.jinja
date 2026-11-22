@@ -29,6 +29,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 }) -%}
 {%- set deps = {"next": "catalog:"} if next else {"@astrojs/react": "catalog:", "astro": "catalog:"} -%}
 {%- set _ = deps.update({"react": "catalog:", "react-dom": "catalog:"}) -%}
+{%- if 'contract' in enabled_blocks %}{% set _ = deps.update({(npm_scope | default('@' ~ owner)) ~ "/" ~ slug ~ "-client": "workspace:*"}) %}{% endif -%}
 {%- set manifest = {
   "name": slug ~ "-web",
   "version": "0.0.0",

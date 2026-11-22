@@ -21,4 +21,15 @@ test("the text statistics update as you type", async ({ page }) => {
   await expect(page.getByTestId("words")).toHaveText("5");
   await expect(page.getByRole("list", { name: "Most common words" })).toContainText("the: 2");
 });
+
+test("an analysis saved through the API comes back on reload", async ({ page }) => {
+  await page.goto("./");
+  await page.getByLabel("Text to analyze").fill("one fish two fish");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText(/^Saved as analysis \d+$/);
+  await expect(page).toHaveURL(/\?analysis=\d+$/);
+  await page.reload();
+  await expect(page.getByLabel("Text to analyze")).toHaveValue("one fish two fish");
+  await expect(page.getByTestId("words")).toHaveText("4");
+});
 // <<< template:demo

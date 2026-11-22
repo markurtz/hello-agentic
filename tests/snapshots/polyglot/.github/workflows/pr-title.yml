@@ -50,10 +50,11 @@ jobs:
             api
             rust
             cli
+            node
+            contract
             db
             docs
             python-ext
-            node
             wasm
             web
             deps

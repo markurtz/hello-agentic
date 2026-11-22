@@ -6,6 +6,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 // A static export in out/: no server at runtime. WEB_BASE_PATH is the folder it is
 // served from (web:deploy sets /{{ repo_name }}/app for GitHub Pages).
+{%- if 'contract' in enabled_blocks %}
+// WEB_API_URL, the API the site calls, is fixed at build time; unset, it has none.
+{%- endif %}
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
@@ -14,6 +17,9 @@ const config: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+{%- if 'contract' in enabled_blocks %}
+  env: { WEB_API_URL: process.env.WEB_API_URL ?? "" },
+{%- endif %}
 };
 
 export default config;

@@ -6,6 +6,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 // A static site in dist/. WEB_BASE_PATH is the folder it is served from
 // (web:deploy sets /{{ repo_name }}/app for GitHub Pages).
+{%- if 'contract' in enabled_blocks %}
+// WEB_API_URL, the API the site calls, is fixed at build time; unset, it has none.
+{%- endif %}
 import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 
@@ -14,4 +17,9 @@ export default defineConfig({
   output: "static",
   trailingSlash: "always",
   integrations: [react()],
+{%- if 'contract' in enabled_blocks %}
+  vite: {
+    define: { "process.env.WEB_API_URL": JSON.stringify(process.env.WEB_API_URL ?? "") },
+  },
+{%- endif %}
 });

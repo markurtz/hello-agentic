@@ -36,10 +36,11 @@ jobs:
       api: ${{ steps.filter.outputs.api }}
       rust: ${{ steps.filter.outputs.rust }}
       cli: ${{ steps.filter.outputs.cli }}
+      node: ${{ steps.filter.outputs.node }}
+      contract: ${{ steps.filter.outputs.contract }}
       db: ${{ steps.filter.outputs.db }}
       docs: ${{ steps.filter.outputs.docs }}
       python-ext: ${{ steps.filter.outputs.python-ext }}
-      node: ${{ steps.filter.outputs.node }}
       wasm: ${{ steps.filter.outputs.wasm }}
       web: ${{ steps.filter.outputs.web }}
     steps:
@@ -183,6 +184,81 @@ jobs:
       - run: mise run rust:format --check
       - run: mise run rust:lint
 
+  node-quality:
+    name: node / quality
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: node pnpm
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      - run: mise run node:format --check
+      - run: mise run node:lint
+
+  contract-types:
+    name: contract / types
+    # The client follows the API's schema, so an API change rechecks it.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    needs: ["changes"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: node pnpm
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      # Generates the client from apps/api/openapi.json, then type-checks it.
+      - run: mise run contract:types
+
   db-quality:
     name: db / quality
     # The migrations follow the API's tables, so an API change rechecks them.
@@ -234,43 +310,6 @@ jobs:
       # The committed .pyi stubs must match the Rust code.
       - run: mise run python-ext:lint
 
-  node-quality:
-    name: node / quality
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' }}
-    needs: ["changes"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: node pnpm
-      - name: Find the pnpm store
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run node:setup
-      - run: mise run node:format --check
-      - run: mise run node:lint
-
   wasm-quality:
     name: wasm / quality
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
@@ -297,7 +336,7 @@ jobs:
 
   web-quality:
     name: web / types
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -334,7 +373,7 @@ jobs:
   stage-quality:
     name: stage / quality
     if: always()
-    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "db-quality", "python-ext-quality", "node-quality", "wasm-quality", "web-quality"]
+    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "node-quality", "contract-types", "db-quality", "python-ext-quality", "wasm-quality", "web-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -559,6 +598,43 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
+  contract-test:
+    name: contract / test-unit
+    # The client follows the API's schema, so an API change rechecks it.
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        with:
+          tools: node pnpm
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      - run: mise run contract:test-unit
+
   db-test:
     name: db / test
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
@@ -719,7 +795,7 @@ jobs:
 
   web-test:
     name: web / test-unit
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -756,7 +832,7 @@ jobs:
   stage-functional:
     name: stage / functional
     if: always()
-    needs: ["changes", "stage-quality", "core-test-int", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "db-test", "docs-test-int", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
+    needs: ["changes", "stage-quality", "core-test-int", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "contract-test", "db-test", "docs-test-int", "python-ext-test", "wasm-test", "wasm-test-browser", "web-test"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -1143,7 +1219,7 @@ jobs:
 
   web-build:
     name: web / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-integrity"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -1179,6 +1255,15 @@ jobs:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
+      # Playwright also runs the API (uv) for the save and reload test.
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
       - run: mise run node:setup
       # The static site within its size budget, then Playwright and axe on it.
       - run: mise run web:build

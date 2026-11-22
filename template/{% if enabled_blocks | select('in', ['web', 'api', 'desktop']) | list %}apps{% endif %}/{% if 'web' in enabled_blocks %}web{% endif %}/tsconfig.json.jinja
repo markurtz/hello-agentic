@@ -22,6 +22,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "noEmit": true,
   "types": ["vitest/globals", "@testing-library/jest-dom/vitest"],
 } -%}
+{#- The API client's origin is read from process.env, which the build inlines. -#}
+{%- if 'contract' in enabled_blocks %}{% set _ = options.update({"types": options["types"] + ["node"]}) %}{% endif -%}
 {%- if next %}{% set _ = options.update({"allowJs": false, "incremental": true, "plugins": [{"name": "next"}]}) %}{% endif -%}
 {%- set config = {"compilerOptions": options} -%}
 {%- if next -%}

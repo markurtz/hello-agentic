@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   web-build:
     name: web / build
-    if: {{ ci.when("web", "wasm") }}
+    if: {{ ci.when("web", "wasm", "contract", "api") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -18,6 +18,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.rust_setup(key="wasm") }}
 {%- endif %}
 {{ ci.pnpm_cache() }}
+{%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
+      # Playwright also runs the API (uv) for the save and reload test.
+{{ ci.python_setup() }}
+{%- endif %}
       - run: mise run node:setup
       # The static site within its size budget, then Playwright and axe on it.
       - run: mise run web:build

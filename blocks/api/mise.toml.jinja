@@ -14,7 +14,7 @@ usage = 'flag "--check" help="Fail if the committed schema differs instead of wr
 run = """
 set -e
 schema=apps/api/openapi.json
-fresh=$(uv run --quiet python -m {{ api_pkg }}.openapi)
+fresh=$(uv run --all-packages --quiet python -m {{ api_pkg }}.openapi)
 if [ -n "${usage_check:-}" ]; then
   if [ "$fresh" != "$(cat "$schema" 2>/dev/null)" ]; then
     echo "api:openapi: $schema is out of date; run mise run api:openapi" >&2
@@ -41,11 +41,11 @@ mise run --quiet api:openapi --check
 [tasks."api:test-unit"]
 description = "Tests of the API through its ASGI app (apps/api/tests)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest apps/api/tests "$@"'
+run = 'eval "set -- ${usage_args:-}"; uv run --all-packages pytest apps/api/tests "$@"'
 
 [tasks."api:serve"]
 description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
-run = "uv run uvicorn {{ api_pkg }}:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
+run = "uv run --all-packages uvicorn {{ api_pkg }}:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
@@ -96,5 +96,5 @@ done
 curl --silent --fail --show-error "http://127.0.0.1:$port/health"
 echo
 served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
-uv run --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+uv run --all-packages --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
 """

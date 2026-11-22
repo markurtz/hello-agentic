@@ -1,0 +1,27 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+/**
+ * Typed client for the template-polyglot API.
+ *
+ * Every operation in `apps/api/openapi.json` is a function here, named after the
+ * route's Python function: `health({ client })` calls `GET /health`. The code in
+ * `generated/` is written by `mise run contract:gen`; never edit it by hand.
+ *
+ * @packageDocumentation
+ */
+import { type Client, createClient } from "./generated/client";
+
+export type { Client } from "./generated/client";
+export * from "./generated/sdk.gen";
+export type * from "./generated/types.gen";
+
+/**
+ * A client for the API served at `baseUrl`.
+ *
+ * @param baseUrl - The API's origin, such as `http://127.0.0.1:8000`.
+ * @returns A client to pass to each operation as `{ client }`.
+ */
+export function createApiClient(baseUrl: string): Client {
+  return createClient({ baseUrl });
+}

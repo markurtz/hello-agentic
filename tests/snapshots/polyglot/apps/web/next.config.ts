@@ -3,6 +3,7 @@
 
 // A static export in out/: no server at runtime. WEB_BASE_PATH is the folder it is
 // served from (web:deploy sets /template-polyglot/app for GitHub Pages).
+// WEB_API_URL, the API the site calls, is fixed at build time; unset, it has none.
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
@@ -11,6 +12,7 @@ const config: NextConfig = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+  env: { WEB_API_URL: process.env.WEB_API_URL ?? "" },
 };
 
 export default config;

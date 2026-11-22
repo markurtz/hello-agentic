@@ -1,0 +1,5 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{{ {"extends": "./tsconfig.json", "compilerOptions": {"noEmit": false, "declaration": true, "sourceMap": true, "rootDir": "src", "outDir": "dist", "types": []}, "include": ["src"]} | json_doc }}

@@ -14,6 +14,7 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 
 from __future__ import annotations
 
+import os
 {% if 'db' in enabled_blocks -%}
 from datetime import datetime  # template:demo
 {% endif -%}
@@ -23,6 +24,8 @@ from typing import Annotated
 import fastapi  # template:demo
 {% endif -%}
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
 {% if 'db' in enabled_blocks -%}
 from sqlmodel import Session  # template:demo
@@ -32,7 +35,7 @@ from {{ package_name }}.stats import Stats, analyze  # template:demo
 {% if 'db' in enabled_blocks -%}
 from {{ package_name }}_api.db import Analysis, get_session  # template:demo
 {% endif %}
-__all__ = ["API_VERSION", "Health", "app", "create_app"]
+__all__ = ["API_VERSION", "Health", "app", "cors_origins", "create_app"]
 
 API_VERSION: Annotated[
     str,
@@ -97,6 +100,26 @@ SessionDep = Annotated[Session, fastapi.Depends(get_session)]
 # <<< template:demo
 
 
+def cors_origins() -> list[str]:
+    """
+    Read the browser origins allowed to call the API from ``API_CORS_ORIGINS``.
+
+    :returns: The comma-separated origins, or none when the variable is unset.
+    """
+    raw = os.environ.get("API_CORS_ORIGINS", "")
+    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+
+
+def _operation_id(route: APIRoute) -> str:
+    """
+    Name each operation after its route function, for readable generated clients.
+
+    :param route: The route being added to the schema.
+    :returns: The route function's name, such as ``health``.
+    """
+    return route.name
+
+
 def create_app() -> FastAPI:
     """
     Build the API application.
@@ -107,7 +130,15 @@ def create_app() -> FastAPI:
         title={{ (project_name ~ " API") | py_str(8, 6) }},
         version=API_VERSION,
         description={{ ("HTTP API of " ~ project_name ~ ".") | py_str(8, 12) }},
+        generate_unique_id_function=_operation_id,
     )
+    if origins := cors_origins():
+        api.add_middleware(
+            CORSMiddleware,
+            allow_origins=origins,
+            allow_methods=["GET", "POST"],
+            allow_headers=["content-type"],
+        )
 
     @api.get("/health", tags=["service"])
     def health() -> Health:

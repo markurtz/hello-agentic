@@ -59,7 +59,7 @@ Before you start coding, please refer to our [Development Guide](DEVELOPING.md) 
 ### 4. Committing Your Changes
 
 - Write clear, concise commit messages using [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat(core): add config loader`, `fix(docs): correct install command`).
-- Pull requests are squash merged, so the **PR title** becomes the commit on `main`. It must be a Conventional Commit with a known scope: one per block (core, oci, python, api, rust, cli, db, docs, python-ext, node, wasm, web), plus `deps`, `ci`, `docs` and `release`. The title drives the next version number and the changelog entry.
+- Pull requests are squash merged, so the **PR title** becomes the commit on `main`. It must be a Conventional Commit with a known scope: one per block (core, oci, python, api, rust, cli, node, contract, db, docs, python-ext, wasm, web), plus `deps`, `ci`, `docs` and `release`. The title drives the next version number and the changelog entry.
 - Sign off every commit (see [Developer Certificate of Origin](#developer-certificate-of-origin)).
 
 ### 5. Submitting a Pull Request

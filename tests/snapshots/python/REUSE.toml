@@ -30,9 +30,10 @@ SPDX-FileCopyrightText = "Copyright contributors to the template-python project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
-# Tool caches (bytecode, test and type-check caches). All are gitignored, but on a
-# fresh checkout the tests and type checks write them while `mise run check` runs
-# reuse in parallel, after reuse has read the ignore list.
+# Tool caches and generated build output (bytecode, test and type-check caches,
+# the generated API client). All are gitignored, but on a fresh checkout the tests
+# and type checks write them while `mise run check` runs reuse in parallel, after
+# reuse has read the ignore list.
 path = ["**/__pycache__/**", "**/.pytest_cache/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright contributors to the template-python project"

@@ -14,9 +14,9 @@ The polyglot size puts more than one language in one repo. The primary language 
 | `.` | The primary package: `pyproject.toml` and `src/` for a Python root | python |
 | `crates/` | A virtual Cargo workspace: `core`, `cli`, `python-ext`, `wasm` | rust, cli, python-ext, wasm |
 | `apps/` | Deployable apps: `apps/web`, `apps/api` with its migrations | web, api, db |
-| `packages/` | Shared libraries that are not the primary package | later blocks |
+| `packages/` | Shared libraries that are not the primary package: `packages/client` | contract |
 
-The rust block's `crates/core` holds the logic, and the other crates only wrap it. The python-ext binding is a uv workspace member, and the root package imports it when the binding is installed, falling back to pure Python when it is not. The wasm crate is also the npm package. The api app is a second uv workspace member with its own image, and the db block adds its tables, Alembic migrations and a Postgres compose service. The web app is a pnpm workspace member and reads its versions from the catalog in `pnpm-workspace.yaml`. The `node` block holds that workspace, oxlint and oxfmt. It turns on by itself when wasm or web is on and is never offered.
+The rust block's `crates/core` holds the logic, and the other crates only wrap it. The python-ext binding is a uv workspace member, and the root package imports it when the binding is installed, falling back to pure Python when it is not. The wasm crate is also the npm package. The api app is a second uv workspace member with its own image, and the db block adds its tables, Alembic migrations and a Postgres compose service. The contract block generates a typed TypeScript client from the API's `openapi.json` into `packages/client`, which the web app uses to save analyses. The web app is a pnpm workspace member and reads its versions from the catalog in `pnpm-workspace.yaml`. The `node` block holds that workspace, oxlint and oxfmt. It turns on by itself when wasm or web is on and is never offered.
 
 `mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `docs/reference/packages.md`.
 

@@ -36,6 +36,7 @@
     "**/out/**",
     "**/.next/**",
     "**/.astro/**",
+    "packages/client/src/generated/**",
     "**/node_modules/**"
   ]
 }

@@ -1037,7 +1037,7 @@ class TestNodeWorkspace:
 
     @pytest.mark.sanity
     def test_every_dependency_comes_from_the_catalog(self, node: Path) -> None:
-        """Packages name `catalog:` only, and the catalog holds exact versions."""
+        """Packages name `catalog:` or a workspace member, and versions are exact."""
         workspace = yaml.safe_load(
             (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
         )
@@ -1045,10 +1045,17 @@ class TestNodeWorkspace:
         manifests = [node / "package.json"] + [
             node / folder / "package.json" for folder in workspace["packages"]
         ]
+        members = {
+            json.loads(manifest.read_text(encoding="utf-8"))["name"]
+            for manifest in manifests[1:]
+        }
         for manifest in manifests:
             data = json.loads(manifest.read_text(encoding="utf-8"))
             for field in ("dependencies", "devDependencies"):
                 for name, spec in data.get(field, {}).items():
+                    if name in members:
+                        assert spec == "workspace:*", f"{manifest}: {name}"
+                        continue
                     assert spec == "catalog:", f"{manifest}: {name}"
                     assert name in catalog
         assert all(re.fullmatch(r"\d+\.\d+\.\d+", str(v)) for v in catalog.values())
@@ -1372,6 +1379,83 @@ class TestApiBlock:
         dockerfile = (api / "Dockerfile").read_text(encoding="utf-8")
         assert "uv sync --frozen --no-install-project" in dockerfile
         assert "target=apps/api/pyproject.toml" in dockerfile
+
+
+class TestContractBlock:
+    """The contract block's generated client package and the web app's save path."""
+
+    @pytest.fixture
+    def contract(self, rendered: Path) -> Path:
+        """The render, or a skip when the contract block is off."""
+        if not (rendered / "packages/client").is_dir():
+            pytest.skip("contract block is off for this example")
+        return rendered
+
+    @pytest.mark.smoke
+    def test_client_package(self, contract: Path) -> None:
+        """A private workspace member generated from the API's committed schema."""
+        manifest = json.loads(
+            (contract / "packages/client/package.json").read_text(encoding="utf-8")
+        )
+        assert manifest["name"].endswith("-client")
+        assert manifest["private"] is True
+        assert manifest["exports"]["."]["default"] == "./dist/index.js"
+        config = (contract / "packages/client/openapi-ts.config.ts").read_text(
+            encoding="utf-8"
+        )
+        assert '"../../apps/api/openapi.json"' in config
+        workspace = yaml.safe_load(
+            (contract / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+        )
+        assert "packages/client" in workspace["packages"]
+
+    @pytest.mark.sanity
+    def test_generated_code_is_never_committed(self, contract: Path) -> None:
+        """src/generated and dist are ignored, covered by REUSE and skipped by oxc."""
+        blocks = tomllib.loads(
+            (contract / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        ignore = blocks["contract"]["ignore"]
+        assert ignore == ["/packages/client/src/generated/", "/packages/client/dist/"]
+        reuse = tomllib.loads((contract / "REUSE.toml").read_text(encoding="utf-8"))
+        paths = {path for note in reuse["annotations"] for path in note["path"]}
+        assert "packages/client/src/generated/**" in paths
+        oxfmt = json.loads(
+            (contract / ".config/oxfmtrc.json").read_text(encoding="utf-8")
+        )
+        assert "packages/client/src/generated/**" in oxfmt["ignorePatterns"]
+
+    @pytest.mark.sanity
+    def test_web_saves_through_the_client(self, contract: Path) -> None:
+        """With web and db, the app uses the client and Playwright runs the API."""
+        if (
+            not (contract / "apps/web").is_dir()
+            or not (contract / "apps/api/migrations").is_dir()
+        ):
+            pytest.skip("the save path needs the web and db blocks")
+        client = json.loads(
+            (contract / "packages/client/package.json").read_text(encoding="utf-8")
+        )["name"]
+        web = json.loads(
+            (contract / "apps/web/package.json").read_text(encoding="utf-8")
+        )
+        assert web["dependencies"][client] == "workspace:*"
+        playwright = (contract / "apps/web/playwright.config.ts").read_text(
+            encoding="utf-8"
+        )
+        assert "alembic upgrade head" in playwright
+        assert "API_CORS_ORIGINS" in playwright
+        mise = tomllib.loads((contract / "mise.toml").read_text(encoding="utf-8"))
+        assert mise["tasks"]["web:types"]["depends"] == ["contract:build"]
+        assert "WEB_API_URL=" in mise["tasks"]["web:test-e2e"]["run"]
+
+    @pytest.mark.regression
+    def test_operations_are_named_after_their_functions(self, contract: Path) -> None:
+        """The API names operations by route function, so the client reads health()."""
+        source = next((contract / "apps/api/src").glob("*_api/__init__.py"))
+        assert "generate_unique_id_function=_operation_id" in source.read_text(
+            encoding="utf-8"
+        )
 
 
 class TestDbBlock:

@@ -23,7 +23,7 @@ _.file = ".env"
 
 [tasks."setup"]
 description = "Install tools, dependencies and git hooks. Never prompts"
-depends = ["core:setup", "python:setup", "api:setup", "rust:setup", "node:setup"]
+depends = ["core:setup", "python:setup", "api:setup", "rust:setup", "node:setup", "contract:setup"]
 
 [tasks."format"]
 description = "Rewrite files (--check only reports)"
@@ -44,11 +44,11 @@ mise run --quiet node:format ${usage_check:+--check} "$@"
 
 [tasks."lint"]
 description = "Static checks that do not need types"
-depends = ["core:lint", "oci:lint", "python:lint", "api:lint", "rust:lint", "db:lint", "python-ext:lint", "node:lint", "wasm:lint"]
+depends = ["core:lint", "oci:lint", "python:lint", "api:lint", "rust:lint", "node:lint", "db:lint", "python-ext:lint", "wasm:lint"]
 
 [tasks."types"]
 description = "Type checking"
-depends = ["python:types", "web:types"]
+depends = ["python:types", "contract:types", "web:types"]
 
 [tasks."security"]
 description = "Secret, dependency, config and license scans"
@@ -56,7 +56,7 @@ depends = ["core:security", "oci:security", "rust:security"]
 
 [tasks."test-unit"]
 description = "Unit tests"
-depends = ["python:test-unit", "api:test-unit", "rust:test-unit", "python-ext:test-unit", "wasm:test-unit", "web:test-unit"]
+depends = ["python:test-unit", "api:test-unit", "rust:test-unit", "contract:test-unit", "python-ext:test-unit", "wasm:test-unit", "web:test-unit"]
 
 [tasks."test-int"]
 description = "Integration tests"
@@ -76,7 +76,7 @@ depends = ["python:cov", "rust:cov"]
 
 [tasks."build"]
 description = "Build artifacts and run package checks"
-depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", "docs:build", "python-ext:build", "wasm:build", "web:build"]
+depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", "contract:build", "docs:build", "python-ext:build", "wasm:build", "web:build"]
 
 [tasks."docs"]
 description = "Build API reference for each block"
@@ -317,7 +317,7 @@ usage = 'flag "--check" help="Fail if the committed schema differs instead of wr
 run = """
 set -e
 schema=apps/api/openapi.json
-fresh=$(uv run --quiet python -m template_polyglot_api.openapi)
+fresh=$(uv run --all-packages --quiet python -m template_polyglot_api.openapi)
 if [ -n "${usage_check:-}" ]; then
   if [ "$fresh" != "$(cat "$schema" 2>/dev/null)" ]; then
     echo "api:openapi: $schema is out of date; run mise run api:openapi" >&2
@@ -344,11 +344,11 @@ mise run --quiet api:openapi --check
 [tasks."api:test-unit"]
 description = "Tests of the API through its ASGI app (apps/api/tests)"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest apps/api/tests "$@"'
+run = 'eval "set -- ${usage_args:-}"; uv run --all-packages pytest apps/api/tests "$@"'
 
 [tasks."api:serve"]
 description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
-run = "uv run uvicorn template_polyglot_api:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
+run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host 127.0.0.1 --port ${API_PORT:-8000}"
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
@@ -399,7 +399,7 @@ done
 curl --silent --fail --show-error "http://127.0.0.1:$port/health"
 echo
 served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
-uv run --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+uv run --all-packages --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
 """
 
 # ------------------------------------------------------------------ rust
@@ -553,6 +553,58 @@ host=$(rustc -vV | sed -n 's/^host: //p')
 dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
 """
 
+# ------------------------------------------------------------------ node
+# One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
+# node:format and node:lint (.mise/tasks/node/) cover all their files.
+[tasks."node:setup"]
+description = "Install the workspace's npm packages from pnpm-lock.yaml"
+run = """
+set -e
+# A fresh render has no lockfile yet: the first install writes it.
+if [ -f pnpm-lock.yaml ]; then
+  pnpm install --frozen-lockfile --silent
+else
+  pnpm install --silent
+fi
+"""
+
+# ------------------------------------------------------------------ contract
+# Hey API writes packages/client/src/generated/ from the committed, drift-checked
+# apps/api/openapi.json on every setup and build, so the client cannot fall behind
+# the schema and is never committed. Apps import the compiled dist/, so their
+# stricter TypeScript settings never check the generated code.
+[tasks."contract:gen"]
+description = "Write the client in packages/client/src/generated/ from apps/api/openapi.json"
+dir = "packages/client"
+run = "pnpm exec openapi-ts --file openapi-ts.config.ts --silent --no-log-file"
+
+[tasks."contract:setup"]
+description = "Generate and compile the client for the apps that import it"
+# The schema comes from api:setup on a fresh clone.
+depends = ["node:setup", "api:setup"]
+run = "mise run --quiet contract:build"
+
+[tasks."contract:types"]
+description = "Type-check the client and its tests (tsc, strict)"
+depends = ["contract:gen"]
+dir = "packages/client"
+run = "pnpm exec tsc --noEmit"
+
+[tasks."contract:test-unit"]
+description = "Unit tests of the client with Vitest, answered by MSW"
+depends = ["contract:gen"]
+dir = "packages/client"
+run = "pnpm exec vitest run"
+
+[tasks."contract:build"]
+description = "Generate the client and compile it into packages/client/dist/ (JavaScript and declarations)"
+dir = "packages/client"
+run = """
+set -e
+mise run --quiet contract:gen
+pnpm exec tsc --project tsconfig.build.json
+"""
+
 # ------------------------------------------------------------------ db
 # Alembic runs in apps/api (alembic.ini) against DATABASE_URL. The checks below use
 # a throwaway SQLite file, or a throwaway Postgres container for db:test-e2e.
@@ -560,12 +612,12 @@ dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
 description = "Write a migration for the model changes since the last one (alembic revision --autogenerate)"
 usage = 'arg "<message>" help="What the migration does, such as add the tags table"'
 dir = "apps/api"
-run = 'uv run alembic revision --autogenerate -m "$usage_message"'
+run = 'uv run --all-packages alembic revision --autogenerate -m "$usage_message"'
 
 [tasks."db:upgrade"]
 description = "Apply every migration to DATABASE_URL (alembic upgrade head)"
 dir = "apps/api"
-run = "uv run alembic upgrade head"
+run = "uv run --all-packages alembic upgrade head"
 
 [tasks."db:lint"]
 description = "Fail when the models and the migrations differ (alembic check, on a throwaway SQLite database)"
@@ -575,8 +627,8 @@ set -e
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export DATABASE_URL="sqlite:///$scratch/check.db"
-uv run --quiet alembic upgrade head
-uv run --quiet alembic check
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
 """
 
 [tasks."db:test-int"]
@@ -587,9 +639,9 @@ set -e
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 export DATABASE_URL="sqlite:///$scratch/roundtrip.db"
-uv run --quiet alembic upgrade head
-uv run --quiet alembic downgrade base
-uv run --quiet alembic upgrade head
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic downgrade base
+uv run --all-packages --quiet alembic upgrade head
 """
 
 [tasks."db:test-e2e"]
@@ -612,14 +664,14 @@ trap 'docker stop "$container" >/dev/null' EXIT
 port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
 export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
 for _ in $(seq 1 30); do
-  if uv run --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
+  if uv run --all-packages --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
     break
   fi
   sleep 1
 done
-uv run --quiet alembic upgrade head
-uv run --quiet alembic check
-uv run --quiet alembic downgrade base
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
+uv run --all-packages --quiet alembic downgrade base
 """
 
 # ------------------------------------------------------------------ docs
@@ -726,21 +778,6 @@ uv run --quiet --isolated --no-project --with dist/template_polyglot_core-*.whl 
   python -c "import template_polyglot_core as core; print(core.analyze('a b a', 1))"
 """
 
-# ------------------------------------------------------------------ node
-# One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
-# node:format and node:lint (.mise/tasks/node/) cover all their files.
-[tasks."node:setup"]
-description = "Install the workspace's npm packages from pnpm-lock.yaml"
-run = """
-set -e
-# A fresh render has no lockfile yet: the first install writes it.
-if [ -f pnpm-lock.yaml ]; then
-  pnpm install --frozen-lockfile --silent
-else
-  pnpm install --silent
-fi
-"""
-
 # ------------------------------------------------------------------ wasm
 # The binding builds natively with the rest of the workspace (rust:*); these tasks
 # cover the wasm32 build, its tests in Node and a browser, and the npm package.
@@ -822,6 +859,8 @@ run = "pnpm exec next dev"
 
 [tasks."web:types"]
 description = "Type-check the app (tsc, strict, after next typegen)"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
 dir = "apps/web"
 run = """
 set -e
@@ -831,25 +870,30 @@ pnpm exec tsc --noEmit
 
 [tasks."web:test-unit"]
 description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests)"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
 dir = "apps/web"
 run = "pnpm exec vitest run"
 
 [tasks."web:build"]
 description = "Build the static site into apps/web/out/ and check its size budget (size-limit)"
+depends = ["contract:build"]
 dir = "apps/web"
 run = """
 set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
+# WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
 pnpm exec next build
 pnpm exec size-limit
 """
 
 [tasks."web:test-e2e"]
-description = "Browser tests on the built site with Playwright, including axe accessibility scans"
+description = "Browser tests on the built site with Playwright, including axe accessibility scans, against a live API"
 dir = "apps/web"
 run = """
 set -e
-if [ ! -f out/index.html ]; then mise run --quiet web:build; fi
+# Built against the API that Playwright starts (playwright.config.ts) on this port.
+WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet web:build
 pnpm exec playwright install chromium
 pnpm exec playwright test
 """
@@ -857,6 +901,8 @@ pnpm exec playwright test
 
 [tasks."web:docs"]
 description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
 dir = "apps/web"
 run = "pnpm exec typedoc --logLevel Warn"
 

@@ -14,12 +14,15 @@ packages:
 {%- if 'web' in enabled_blocks %}
   - apps/web
 {%- endif %}
+{%- if 'contract' in enabled_blocks %}
+  - packages/client
+{%- endif %}
 
 catalog:
   # Lint and format, run by node:lint and node:format.
   oxfmt: 0.78.0
   oxlint: 1.93.0
-{%- if 'wasm' in enabled_blocks or 'web' in enabled_blocks %}
+{%- if enabled_blocks | select('in', ['wasm', 'web', 'contract']) | list %}
   # Tests: Vitest (browser mode in Playwright's Chromium for the wasm package).
   vitest: 5.1.0
   playwright: 1.65.1
@@ -41,15 +44,12 @@ catalog:
   "@types/react": 19.3.0
   "@types/react-dom": 19.3.0
   "@types/node": 26.6.6
-  # TypeScript 6, the last JavaScript-API line, which TypeDoc and astro check need.
-  typescript: 6.0.3
   "@vitejs/plugin-react": 6.3.0
   jsdom: 31.0.1
   "@testing-library/react": 16.3.3
   "@testing-library/dom": 10.4.2
   "@testing-library/jest-dom": 7.0.1
   "@testing-library/user-event": 14.6.10
-  msw: 3.0.5
   "@playwright/test": 1.65.1
   "@axe-core/playwright": 4.14.0
   size-limit: 14.3.0
@@ -57,6 +57,16 @@ catalog:
   "@lhci/cli": 0.16.1
   typedoc: 0.28.20
   typedoc-plugin-markdown: 4.14.1
+{%- endif %}
+{%- if 'web' in enabled_blocks or 'contract' in enabled_blocks %}
+  # TypeScript 6, the last JavaScript-API line, which TypeDoc and astro check need.
+  typescript: 6.0.3
+  # Mocks every request in unit tests.
+  msw: 3.0.5
+{%- endif %}
+{%- if 'contract' in enabled_blocks %}
+  # The API client (packages/client), generated from apps/api/openapi.json.
+  "@hey-api/openapi-ts": 0.99.0
 {%- endif %}
 
 # Supply chain: never install a version younger than 7 days (Dependabot's cooldown
