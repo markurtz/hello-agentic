@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-11-22
+
 ### Added
 
 - Guides: GitHub Setup and Releasing (settings, the bots app, secrets, trusted publishing, the release flow), Coding Agents (provider files, hooks, the CI agent jobs) and Troubleshooting. The installation page lists the prerequisites and installs mise before uv and copier; the quick start points to the GitHub setup; Polyglot Repos has a table for choosing the primary.
