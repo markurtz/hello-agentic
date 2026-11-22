@@ -75,7 +75,7 @@ flags=(--sbom=true --provenance=mode=max)
 # The classic image store (docker driver, no containerd snapshotter) holds neither
 # attestations nor multi-platform images: build without them there; CI adds both.
 driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
-if [ "$driver" = "docker" ] && ! docker info --format '{{ '{{' }}json .DriverStatus{{ '}}' }}' 2>/dev/null | grep -q snapshotter; then
+if [ "$driver" = "docker" ] && ! docker info 2>/dev/null | grep -q snapshotter; then
   echo "-- oci: no SBOM or provenance locally (the classic image store cannot hold them)"
   flags=()
 fi

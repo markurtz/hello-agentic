@@ -9,8 +9,8 @@ services:
   api:
     restart: unless-stopped
     pull_policy: always
-  migrate:
-    pull_policy: always
   app:
     restart: "no"
+    pull_policy: always
+  migrate:
     pull_policy: always

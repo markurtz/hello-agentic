@@ -12,12 +12,11 @@ services:
   api:
     restart: unless-stopped
     pull_policy: always
-{%- if 'db' in enabled_blocks %}
-  migrate:
-    pull_policy: always
-{%- endif %}
-
 {%- endif %}
   app:
     restart: "no"
     pull_policy: always
+{%- if 'api' in enabled_blocks and 'db' in enabled_blocks %}
+  migrate:
+    pull_policy: always
+{%- endif %}

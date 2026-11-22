@@ -23,25 +23,6 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp
-
-  # Applies the migrations once the database is up, then exits; the API waits for it.
-  migrate:
-    image: ghcr.io/markurtz/template-polyglot-api:${IMAGE_TAG:-dev}
-    entrypoint:
-      - template-polyglot-api-migrate
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:-local-only}@db:5432/template_polyglot
-    restart: 'no'
-    cap_drop:
-      - ALL
-    read_only: true
-    security_opt:
-      - no-new-privileges:true
-    tmpfs:
-      - /tmp
   app:
     image: ghcr.io/markurtz/template-polyglot:${IMAGE_TAG:-dev}
     cap_drop:
@@ -84,6 +65,25 @@ services:
     tmpfs:
       - /tmp
       - /var/run/postgresql
+
+  # Applies the migrations once the database is up, then exits; the API waits for it.
+  migrate:
+    image: ghcr.io/markurtz/template-polyglot-api:${IMAGE_TAG:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:-local-only}@db:5432/template_polyglot
+    entrypoint:
+      - template-polyglot-api-migrate
+    restart: 'no'
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
 
 volumes:
   db-data:

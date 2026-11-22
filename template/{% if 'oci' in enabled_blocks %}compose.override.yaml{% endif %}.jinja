@@ -14,13 +14,12 @@ services:
   api:
     image: {{ repo_name | lower }}-api:local
     pull_policy: never
-{%- if 'db' in enabled_blocks %}
-  migrate:
-    image: {{ repo_name | lower }}-api:local
-    pull_policy: never
-{%- endif %}
-
 {%- endif %}
   app:
     image: {{ repo_name | lower }}:local
     pull_policy: never
+{%- if 'api' in enabled_blocks and 'db' in enabled_blocks %}
+  migrate:
+    image: {{ repo_name | lower }}-api:local
+    pull_policy: never
+{%- endif %}

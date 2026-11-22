@@ -1423,6 +1423,19 @@ class TestShellPortability:
         ]
         assert not offenders, "\n".join(offenders)
 
+    @pytest.mark.regression
+    def test_inline_tasks_render_in_tera(self, rendered: Path) -> None:
+        """mise renders inline scripts with Tera: only its own variables use braces."""
+        offenders = [
+            f"{name}: {match}"
+            for name, script in self._inline_tasks(rendered).items()
+            for match in re.findall(r"\{[{%]-?\s*([^}%]*)", script)
+            if not re.match(
+                r"(vars|env|config_root|cwd|arg|option|flag|usage)\b", match
+            )
+        ]
+        assert not offenders, "\n".join(offenders)
+
 
 class TestApiBlock:
     """The api block's workspace member, image, compose service and CI jobs."""

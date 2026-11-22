@@ -28,28 +28,6 @@ services:
       - no-new-privileges:true
     tmpfs:
       - /tmp
-{%- if 'db' in enabled_blocks %}
-
-  # Applies the migrations once the database is up, then exits; the API waits for it.
-  migrate:
-    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
-    entrypoint:
-      - {{ slug }}-api-migrate
-    depends_on:
-      db:
-        condition: service_healthy
-    environment:
-      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:-local-only}@db:5432/{{ package_name }}
-    restart: 'no'
-    cap_drop:
-      - ALL
-    read_only: true
-    security_opt:
-      - no-new-privileges:true
-    tmpfs:
-      - /tmp
-{%- endif %}
-
 {%- endif %}
   app:
     image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:${IMAGE_TAG:-dev}
@@ -94,6 +72,25 @@ services:
     tmpfs:
       - /tmp
       - /var/run/postgresql
+
+  # Applies the migrations once the database is up, then exits; the API waits for it.
+  migrate:
+    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:${IMAGE_TAG:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:-local-only}@db:5432/{{ package_name }}
+    entrypoint:
+      - {{ slug }}-api-migrate
+    restart: 'no'
+    cap_drop:
+      - ALL
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp
 
 volumes:
   db-data:

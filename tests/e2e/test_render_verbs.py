@@ -267,7 +267,9 @@ class TestGitHooks:
         self, project: Path, tmp_path: Path, mise: str
     ) -> None:
         """gitleaks alone stops a commit that stages a GitHub token."""
-        repo, _ = _scratch_copy(project, tmp_path, mise)
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        hooks = run("core:hooks")
+        assert hooks.returncode == 0, _output(hooks)
         git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
         subprocess.run(
             [*git, "commit", "--quiet", "--no-verify", "-m", "chore: render"],

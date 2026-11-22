@@ -59,7 +59,8 @@ class AnalyzeRequest(BaseModel):
 
     # Bounded, so one request cannot hold a worker on an unbounded body.
     text: Annotated[
-        str, Field(max_length=1_000_000, description="The text to analyze (at most 1 MB).")
+        str,
+        Field(max_length=1_000_000, description="The text to analyze (at most 1 MB)."),
     ]
     top: Annotated[
         int, Field(ge=0, le=1000, description="How many top words to return.")
