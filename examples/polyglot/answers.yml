@@ -13,6 +13,8 @@ size: polyglot
 primary: python
 blocks: [docs, python, oci, rust, cli, python-ext, wasm, web]
 web_framework: next
+benchmarks: true
+fuzzing: true
 pages: true
 github_discussions: false
 # Showcases publish to TestPyPI and dry-run crates.io and npm, so the real names stay free (A2.8).

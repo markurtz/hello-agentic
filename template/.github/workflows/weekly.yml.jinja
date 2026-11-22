@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Weekly: each swap tool through its verb, the full link check without
-# the cache (docs block), the fuzz targets (rust block), and settings drift.
+# the cache (docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
@@ -73,7 +73,7 @@ jobs:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- endif %}
 
-{%- if 'rust' in enabled_blocks %}
+{%- if 'rust' in enabled_blocks and fuzzing | default(false) %}
 
   fuzz:
     name: rust / fuzz
@@ -116,4 +116,4 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + (["fuzz"] if 'rust' in enabled_blocks else []) + ["settings-drift"]) }}
+{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}

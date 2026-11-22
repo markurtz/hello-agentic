@@ -414,6 +414,7 @@ jobs:
         os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
+      HYPOTHESIS_PROFILE: ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

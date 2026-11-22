@@ -92,6 +92,8 @@ test = [
   "respx>=0.23",
   # Code samples in README.md and docs/ (test-docs)
   "sybil>=10.1,<11",
+  # Property tests; the ci and dev profiles live in tests/conftest.py
+  "hypothesis>=6.170,<7",
 ]
 lint = [
   "ruff>=0.17,<1",

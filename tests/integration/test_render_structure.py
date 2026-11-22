@@ -820,8 +820,34 @@ class TestRustBlock:
         assert (rust / ".config/mise/conf.d/rust.toml").is_file()
 
     @pytest.mark.sanity
+    def test_benchmarks_follow_the_answer(self, rust: Path) -> None:
+        """With benchmarks on, the core crate has a criterion bench and rust:bench."""
+        answers = yaml.safe_load(
+            (rust / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        core = tomllib.loads(
+            (rust / "crates/core/Cargo.toml").read_text(encoding="utf-8")
+        )
+        mise = tomllib.loads((rust / "mise.toml").read_text(encoding="utf-8"))
+        on = bool(answers.get("benchmarks"))
+        assert (rust / "crates/core/benches/analyze.rs").is_file() is on
+        assert ("rust:bench" in mise["tasks"]) is on
+        if on:
+            assert core["bench"] == [{"name": "analyze", "harness": False}]
+            assert core["dev-dependencies"]["criterion"] == {"workspace": True}
+
+    @pytest.mark.sanity
     def test_fuzz_target_sits_outside_the_workspace(self, rust: Path) -> None:
-        """The core crate's fuzz crate is its own workspace, run weekly on nightly."""
+        """With fuzzing on, the fuzz crate is its own workspace and runs weekly."""
+        answers = yaml.safe_load(
+            (rust / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        lib = (rust / "crates/core/src/lib.rs").read_text(encoding="utf-8")
+        if not answers.get("fuzzing"):
+            assert not (rust / "crates/core/fuzz").exists()
+            assert "proptest" not in lib
+            return
+        assert "proptest!" in lib
         fuzz = tomllib.loads(
             (rust / "crates/core/fuzz/Cargo.toml").read_text(encoding="utf-8")
         )

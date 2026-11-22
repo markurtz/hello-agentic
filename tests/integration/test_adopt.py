@@ -170,6 +170,101 @@ class TestInferAnswers:
         assert answers["registries"] == ["pypi"]
 
 
+POLYGLOT_FILES = {
+    "Cargo.toml": """\
+[workspace]
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+""",
+    "crates/core/Cargo.toml": """\
+[package]
+name = "legacy-lib-core"
+version.workspace = true
+
+[dev-dependencies]
+criterion = "0.8"
+proptest = "1"
+""",
+    "crates/cli/Cargo.toml": """\
+[package]
+name = "legacy-lib"
+version.workspace = true
+
+[dependencies]
+clap = "4"
+""",
+    "crates/cli/src/main.rs": "fn main() {}\n",
+    "crates/py/Cargo.toml": """\
+[package]
+name = "legacy-lib-py"
+version.workspace = true
+
+[dependencies]
+pyo3 = "0.30"
+""",
+    "apps/web/package.json": '{"name": "web", "dependencies": {"next": "16.0.0"}}\n',
+    ".github/workflows/crates.yml": """\
+name: crates
+on: push
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: cargo publish --workspace
+""",
+}
+
+
+class TestInferPolyglot:
+    """infer_answers finds the Rust crates and the web app of a Python-root repo."""
+
+    @pytest.mark.sanity
+    def test_python_root_with_crates_and_web(self, legacy: Path) -> None:
+        """Cargo and pnpm files turn on the polyglot size and their blocks."""
+        for relative, text in POLYGLOT_FILES.items():
+            path = legacy / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+        answers, sources = infer_answers(legacy)
+        assert answers["size"] == "polyglot"
+        assert answers["primary"] == "python"
+        assert answers["blocks"] == [
+            "docs",
+            "python",
+            "oci",
+            "rust",
+            "cli",
+            "python-ext",
+            "web",
+        ]
+        assert answers["web_framework"] == "next"
+        assert answers["benchmarks"] is True
+        assert answers["fuzzing"] is True
+        assert answers["registries"] == ["pypi", "crates", "ghcr"]
+        assert answers["project_name"] == "legacy-lib"
+        assert "Cargo.toml" in sources["size"]
+
+    @pytest.mark.regression
+    def test_cargo_identity_without_pyproject(self, tmp_path: Path) -> None:
+        """A Rust-only repo takes its name and author from Cargo.toml."""
+        repo = tmp_path / "rusty"
+        (repo / "src").mkdir(parents=True)
+        (repo / "Cargo.toml").write_text(
+            '[package]\nname = "rusty"\ndescription = "A crate"\n'
+            'authors = ["Pat Example <pat@example.com>"]\n',
+            encoding="utf-8",
+        )
+        (repo / "src/main.rs").write_text("fn main() {}\n", encoding="utf-8")
+        answers, _ = infer_answers(repo)
+        assert answers["project_name"] == "rusty"
+        assert answers["description"] == "A crate"
+        assert answers["author_email"] == "pat@example.com"
+        assert answers["primary"] == "rust"
+        assert answers["blocks"] == ["rust", "cli"]
+
+
 class TestPlanAdoption:
     """plan_adoption works everything out without touching the repo."""
 

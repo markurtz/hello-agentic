@@ -21,7 +21,14 @@ name = "template_polyglot_core"
 [dependencies]
 
 [dev-dependencies]
+criterion.workspace = true
 proptest.workspace = true
+
+# >>> template:demo
+[[bench]]
+name = "analyze"
+harness = false
+# <<< template:demo
 
 [lints]
 workspace = true

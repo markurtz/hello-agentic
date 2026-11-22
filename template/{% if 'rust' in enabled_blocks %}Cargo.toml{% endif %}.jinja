@@ -38,7 +38,14 @@ authors = [{{ (author_name ~ (" <" ~ author_email ~ ">" if author_email else "")
 {{ slug }}-core = { path = "crates/core", version = "0.0.0" }
 # <<< template:demo
 {%- endif %}
+{%- if fuzzing | default(false) %}
+# Property tests in the core crate (fuzzing answer).
 proptest = "1.12"
+{%- endif %}
+{%- if benchmarks | default(false) %}
+# Benchmarks in crates/core/benches (benchmarks answer).
+criterion = "0.8.2"
+{%- endif %}
 {%- if 'cli' in enabled_blocks %}
 # The command line (crates/cli).
 anyhow = "1.0.104"

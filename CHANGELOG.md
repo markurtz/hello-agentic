@@ -21,6 +21,11 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - npm release job: trusted publishing with provenance of the tarball `release:build` packed, pre-releases on the `next` dist-tag, or a dry run with the new `npm_dry_run` question. `release:stamp` also writes the npm package's version. `repo:apply` creates the `crates` and `npm` environments.
 - web block: a static web app in `apps/web/`, Next.js (static export) or Astro by the `web_framework` answer, in strict TypeScript 6. Verbs: types (tsc after `next typegen`, or `astro check`), test-unit (Vitest and Testing Library in jsdom, with an MSW server that fails any unhandled request), build (with a size-limit budget), test-e2e (Playwright with axe on the built site) and docs (TypeDoc markdown in `docs/reference/web/`). With Pages, main deploys the app to `/app/`, and same-repo PRs get `/pr-<n>/app/` scored by Lighthouse CI (reports kept as artifacts). oxlint adds its react, jsx-a11y and nextjs plugins.
 - `json_doc` Jinja filter: JSON laid out the way oxfmt writes it, keys in order.
+- Rust fuzzing and benchmarks: with `fuzzing`, the core crate gets proptest property tests and a cargo-fuzz target in `crates/core/fuzz/` (its own workspace), run by `rust:fuzz` on nightly and by a weekly CI job that keeps crashing inputs. With `benchmarks`, it gets criterion benchmarks and `rust:bench`. The polyglot example turns both on.
+- Package graph: blocks declare `uses` in `block.toml`, and `agents:gen` draws a Mermaid graph of the code blocks in `AGENTS.md` and a new `docs/reference/packages.md`.
+- Render matrix: a `stack` factor (crates, wasm-astro, all) and an `every` registries value put the polyglot blocks in the pairwise (28 cases) and full (78 cases) sets.
+- `template:adopt` reads Cargo workspaces (clap, PyO3 and wasm-bindgen crates, criterion and proptest) and Next.js or Astro apps, finds `cargo publish` and `npm publish` steps, and takes names and authors from `Cargo.toml` when there is no `pyproject.toml`.
+- Guide: Polyglot Repos (layout, toolchains, the demo on each surface, releases and matrix coverage).
 - Release flow for Rust: `release:stamp` writes the tag's version into the Cargo workspace before builds and publishes (until gitversioned stamps Cargo), a wheel matrix and a CLI matrix in `release.yml`, a crates.io job (trusted publishing, or a dry run with `crates_dry_run`), and cargo-about in the third-party notices. `rust:build` runs `cargo publish --dry-run`.
 - Change filters follow the package graph: a block's jobs also run when a block it requires changes.
 - `py_str` Jinja filter: a Python string literal wrapped to ruff's line length.
@@ -38,6 +43,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Package folders' AGENTS.md link the root AGENTS.md relatively, so lychee resolves them.
 - copier stages a fresh render (`git add --all`), so generated files in gitignored folders are ignored before the first commit too.
 - `template:strip` refreshes Cargo.lock and the binding's stubs and runs the formatters after cutting the demo.
+- `template:strip` keeps one test in each crate and app (the core crate's `VERSION`, the CLI's `--version`, the web app's `src/lib/site.ts`).
+- REUSE annotates `.pytest_cache/` like `__pycache__/`, which pytest can write while reuse runs.
 - The rust quality job installs the pinned cargo-machete.
 - Dependabot reads cargo and npm workspaces at the root.
 - `BOTS_APP_CLIENT_ID` is a repository variable, not a `bots` environment one, because a job-level `if:` cannot see environment variables. The scheduled bot jobs were always skipped before.

@@ -62,6 +62,7 @@ mkdir -p coverage
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
 """
+{%- if fuzzing | default(false) %}
 
 [tasks."rust:fuzz"]
 description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
@@ -83,6 +84,19 @@ for target in $(cargo +nightly fuzz list); do
   cargo +nightly fuzz run --target "$host" "$target" -- -max_total_time="${FUZZ_SECONDS:-60}"
 done
 """
+{%- endif %}
+{%- if benchmarks | default(false) %}
+
+[tasks."rust:bench"]
+description = "Run the criterion benchmarks (crates/*/benches); reports go to target/criterion/"
+run = """
+if ! ls crates/*/benches/*.rs >/dev/null 2>&1; then
+  echo "rust:bench: skipped, no crate has benchmarks"
+  exit 0
+fi
+cargo bench --workspace --locked --bench '*'
+"""
+{%- endif %}
 
 [tasks."rust:security"]
 description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"

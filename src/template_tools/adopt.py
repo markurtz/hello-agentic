@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import difflib
 import importlib.machinery
+import json
 import re
 import shutil
 import subprocess
@@ -59,6 +60,7 @@ __all__ = [
     "CANONICAL_SOURCE",
     "CONTAINER_FILES",
     "LEGACY_PATHS",
+    "POLYGLOT_BLOCKS",
     "TARGET_BLOCKS",
     "AdoptionPlan",
     "Move",
@@ -73,6 +75,10 @@ CANONICAL_SOURCE: Annotated[
     "The copier source recorded in an adopted repo's answers file, whatever "
     "source rendered it, so copier update works for every collaborator and in CI.",
 ] = "gh:markurtz/template"
+POLYGLOT_BLOCKS: Annotated[
+    tuple[str, ...],
+    "The polyglot blocks adoption can find, in copier's block order.",
+] = ("rust", "cli", "python-ext", "wasm", "web")
 LEGACY_PATHS: Annotated[
     dict[str, tuple[str, str | None, str]],
     "Paths older repos use, as (action, target, reason). Actions: move (to "
@@ -310,18 +316,26 @@ class _Answers:
 def _infer_identity(repo: Path, found: _Answers) -> None:
     """Names, authors, owner and year, from pyproject, the remote and LICENSE."""
     project = _pyproject(repo).get("project", {})
+    if not project.get("name"):
+        project, origin = _cargo_package(repo), "Cargo.toml"
+    else:
+        origin = "pyproject.toml"
     if project.get("name"):
-        found.put("project_name", project["name"], "pyproject.toml [project] name")
+        found.put("project_name", project["name"], f"{origin} name")
     else:
         found.put("project_name", repo.name, "folder name")
     if project.get("description"):
-        found.put("description", project["description"], "pyproject.toml description")
+        found.put("description", project["description"], f"{origin} description")
     author = (project.get("authors") or [{}])[0]
+    if isinstance(author, str):
+        # Cargo writes authors as "Name <email>".
+        match = re.fullmatch(r"\s*(.*?)\s*(?:<([^>]+)>)?\s*", author)
+        author = {"name": match[1], "email": match[2]} if match else {}
     if author.get("name"):
-        found.put("author_name", author["name"], "pyproject.toml authors")
-        found.put("license_holder", author["name"], "pyproject.toml authors")
+        found.put("author_name", author["name"], f"{origin} authors")
+        found.put("license_holder", author["name"], f"{origin} authors")
     if author.get("email"):
-        found.put("author_email", author["email"], "pyproject.toml authors")
+        found.put("author_email", author["email"], f"{origin} authors")
     if remote := _github_remote(repo):
         found.put("owner", remote[0], "git remote origin")
         found.put("repo_name", remote[1], "git remote origin")
@@ -332,11 +346,20 @@ def _infer_identity(repo: Path, found: _Answers) -> None:
 def _infer_shape(repo: Path, found: _Answers) -> None:
     """Size, package, blocks and Python options, from the files present."""
     python = (repo / "pyproject.toml").is_file()
-    found.put(
-        "size",
-        "python" if python else "general",
-        "pyproject.toml present" if python else "no pyproject.toml",
-    )
+    stack = _polyglot_blocks(repo)
+    if stack:
+        size, why = "polyglot", "Cargo.toml or a web app's package.json present"
+    elif python:
+        size, why = "python", "pyproject.toml present"
+    else:
+        size, why = "general", "no pyproject.toml, Cargo.toml or web app"
+    found.put("size", size, why)
+    if stack:
+        found.put(
+            "primary",
+            "python" if python else "rust" if "rust" in stack else "web",
+            "the language at the repo root",
+        )
     if python and (package := _package(repo)):
         prefix = "src/" if (repo / "src").is_dir() else ""
         found.put("package_name", package, f"{prefix}{package}/__init__.py")
@@ -350,7 +373,22 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         )
         if present
     ]
-    found.put("blocks", blocks, "files present (docs site, pyproject, Dockerfile)")
+    found.put(
+        "blocks",
+        blocks + [name for name in POLYGLOT_BLOCKS if name in stack],
+        "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json)",
+    )
+    if "web" in stack:
+        found.put(
+            "web_framework",
+            stack["web"],
+            f"{stack['web']} in the web app's package.json",
+        )
+    cargo = _cargo_text(repo)
+    if "rust" in stack and "criterion" in cargo:
+        found.put("benchmarks", True, "criterion in a Cargo.toml")
+    if "rust" in stack and ("proptest" in cargo or "cargo-fuzz" in cargo):
+        found.put("fuzzing", True, "proptest or cargo-fuzz in a Cargo.toml")
     if not python:
         return
     project = _pyproject(repo).get("project", {})
@@ -365,6 +403,63 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         found.put("fuzzing", True, "hypothesis in pyproject.toml")
 
 
+def _polyglot_blocks(repo: Path) -> dict[str, str]:
+    """
+    Find the Rust and web blocks a repo already has.
+
+    :param repo: The repo root.
+    :returns: Block name to evidence; for ``web``, the framework (next or astro).
+    """
+    found: dict[str, str] = {}
+    cargo = _cargo_text(repo)
+    if cargo:
+        found["rust"] = "Cargo.toml"
+        if "clap" in cargo or any(_cargo_files(repo, "src/main.rs")):
+            found["cli"] = "a binary crate"
+        if "pyo3" in cargo:
+            found["python-ext"] = "pyo3"
+        if "wasm-bindgen" in cargo:
+            found["wasm"] = "wasm-bindgen"
+    for manifest in [repo / "package.json", *sorted(repo.glob("apps/*/package.json"))]:
+        if not manifest.is_file():
+            continue
+        try:
+            package = json.loads(manifest.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            continue
+        dependencies = {
+            **package.get("dependencies", {}),
+            **package.get("devDependencies", {}),
+        }
+        for framework in ("next", "astro"):
+            if framework in dependencies:
+                found["web"] = framework
+                break
+        if "web" in found:
+            break
+    return found
+
+
+def _cargo_files(repo: Path, name: str) -> list[Path]:
+    """Find the files called ``name`` in the root crate and the crates/ folder."""
+    return [
+        path
+        for path in [repo / name, *sorted(repo.glob(f"crates/*/{name}"))]
+        if path.is_file()
+    ]
+
+
+def _cargo_text(repo: Path) -> str:
+    """Every Cargo.toml of the workspace (root, crates/*, fuzz/), joined."""
+    paths = _cargo_files(repo, "Cargo.toml")
+    paths += sorted(repo.glob("fuzz/Cargo.toml")) + sorted(
+        repo.glob("crates/*/fuzz/Cargo.toml")
+    )
+    return "\n".join(
+        path.read_text(encoding="utf-8", errors="replace") for path in paths
+    )
+
+
 def _infer_releases(repo: Path, found: _Answers) -> None:
     """Registries, the PyPI index and Pages, from the workflows."""
     workflows = _workflow_text(repo)
@@ -374,6 +469,14 @@ def _infer_releases(repo: Path, found: _Answers) -> None:
         name
         for name, present in (
             ("pypi", "python" in blocks and re.search(publish, workflows)),
+            (
+                "crates",
+                "rust" in blocks and re.search(r"cargo (?:\+\S+ )?publish", workflows),
+            ),
+            (
+                "npm",
+                "wasm" in blocks and re.search(r"(?:npm|pnpm|yarn) publish", workflows),
+            ),
             # ghcr.io/pypa/ is the PyPI publish action's own image, not a push.
             ("ghcr", "oci" in blocks and re.search(r"ghcr\.io/(?!pypa/)", workflows)),
         )
@@ -681,6 +784,27 @@ def _pyproject(repo: Path) -> dict[str, Any]:
         return tomllib.loads(path.read_text(encoding="utf-8"))
     except tomllib.TOMLDecodeError:
         return {}
+
+
+def _cargo_package(repo: Path) -> dict[str, Any]:
+    """Read the root crate's [package], over the workspace's [workspace.package]."""
+    path = repo / "Cargo.toml"
+    if not path.is_file():
+        return {}
+    try:
+        cargo = tomllib.loads(path.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        return {}
+    # `key.workspace = true` entries defer to [workspace.package].
+    own = {
+        key: value
+        for key, value in cargo.get("package", {}).items()
+        if not isinstance(value, dict)
+    }
+    package = {**cargo.get("workspace", {}).get("package", {}), **own}
+    if "name" not in package:
+        package["name"] = repo.name
+    return package
 
 
 def _github_remote(repo: Path) -> tuple[str, str] | None:

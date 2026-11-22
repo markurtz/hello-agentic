@@ -63,7 +63,7 @@ class TestMatrix:
         result = runner.invoke(cli.app, ["matrix", "full"])
         assert result.exit_code == 0, result.output
         assert "full-01" in result.output
-        assert "18 full cases" in result.output
+        assert "78 full cases" in result.output
 
     @pytest.mark.sanity
     def test_unknown_kind(self, runner: CliRunner) -> None:

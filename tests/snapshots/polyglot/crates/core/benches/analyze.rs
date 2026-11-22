@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// template:demo-file: `mise run template:strip` removes this file.
+
+//! Benchmarks of `analyze` on a short and a long text (`mise run rust:bench`).
+
+use std::hint::black_box;
+
+use criterion::{Criterion, criterion_group, criterion_main};
+
+fn analyze(c: &mut Criterion) {
+    let short = "It was the best of times, it was the worst of times.";
+    let long = short.repeat(1_000);
+    c.bench_function("analyze short", |b| {
+        b.iter(|| template_polyglot_core::analyze(black_box(short), 10));
+    });
+    c.bench_function("analyze long", |b| {
+        b.iter(|| template_polyglot_core::analyze(black_box(&long), 10));
+    });
+}
+
+criterion_group!(benches, analyze);
+criterion_main!(benches);

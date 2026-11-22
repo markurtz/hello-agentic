@@ -39,13 +39,16 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
     ),
     # The polyglot size with only its Python root, before other languages are added.
     "polyglot-python": ("python", {"size": "polyglot", "primary": "python"}),
-    # The rust block alone (no CLI or binding), publishing to crates.io for real.
+    # The rust block alone (no CLI or binding, no fuzzing or benchmarks),
+    # publishing to crates.io for real.
     "polyglot-crates": (
         "polyglot",
         {
             "blocks": ["docs", "python", "rust"],
             "registries": ["pypi", "crates"],
             "crates_dry_run": False,
+            "fuzzing": False,
+            "benchmarks": False,
         },
     ),
     # The wasm binding without the docs, CLI or Python binding, publishing to npm

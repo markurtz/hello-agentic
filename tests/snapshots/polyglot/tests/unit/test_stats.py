@@ -7,6 +7,8 @@
 from __future__ import annotations
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 from pydantic import ValidationError
 
 from template_polyglot.stats import Stats, analyze
@@ -43,6 +45,15 @@ class TestAnalyze:
         """A negative top is an error, not an empty list."""
         with pytest.raises(ValueError, match="top must be zero or more"):
             analyze("x", top=-1)
+
+    @pytest.mark.regression
+    @given(st.text())
+    def test_properties(self, text: str) -> None:
+        """For any text the counts are consistent with each other."""
+        stats = analyze(text, top=5)
+        assert stats.chars == len(text)
+        assert sum(count for _, count in stats.top_words) <= stats.words
+        assert len(stats.top_words) <= 5
 
 
 class TestStats:

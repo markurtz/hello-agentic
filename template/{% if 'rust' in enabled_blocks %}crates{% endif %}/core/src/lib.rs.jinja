@@ -99,7 +99,9 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 mod tests {
     use super::*;
     // >>> template:demo
+{%- if fuzzing | default(false) %}
     use proptest::prelude::*;
+{%- endif %}
 
     #[test]
     fn counts_words_chars_and_lines() {
@@ -138,6 +140,8 @@ mod tests {
         assert_eq!(count_lines("a\n\n"), 2);
     }
 
+{%- if fuzzing | default(false) %}
+
     proptest! {
         #[test]
         fn word_counts_add_up(text in ".{0,200}") {
@@ -147,6 +151,7 @@ mod tests {
             prop_assert_eq!(stats.chars, text.chars().count());
         }
     }
+{%- endif %}
     // <<< template:demo
 
     #[test]

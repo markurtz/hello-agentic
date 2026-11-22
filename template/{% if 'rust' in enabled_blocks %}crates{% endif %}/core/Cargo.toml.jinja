@@ -23,8 +23,24 @@ name = "{{ package_name }}_core"
 
 [dependencies]
 
+{%- if fuzzing | default(false) or benchmarks | default(false) %}
+
 [dev-dependencies]
+{%- if benchmarks | default(false) %}
+criterion.workspace = true
+{%- endif %}
+{%- if fuzzing | default(false) %}
 proptest.workspace = true
+{%- endif %}
+{%- endif %}
+{%- if benchmarks | default(false) %}
+
+# >>> template:demo
+[[bench]]
+name = "analyze"
+harness = false
+# <<< template:demo
+{%- endif %}
 
 [lints]
 workspace = true

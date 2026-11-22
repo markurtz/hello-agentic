@@ -37,6 +37,7 @@ __all__ = [
     "FACTORS",
     "PROVIDER_SETS",
     "REGISTRY_SETS",
+    "STACKS",
     "MatrixCase",
     "case_answers",
     "full_cases",
@@ -44,16 +45,18 @@ __all__ = [
     "legal_rows",
     "matrix_cases",
     "pairwise_cases",
+    "registries_for",
 ]
 
 FACTORS: Annotated[
     dict[str, tuple[Any, ...]],
     "Matrix factors and their values. The first value of each factor is its default.",
 ] = {
-    "size": ("python", "general"),
+    "size": ("python", "general", "polyglot"),
     "docs": (True, False),
     "oci": (True, False),
-    "registries": ("none", "pypi", "ghcr", "both"),
+    "stack": ("none", "crates", "wasm-astro", "all"),
+    "registries": ("none", "pypi", "ghcr", "both", "every"),
     "pypi_repository": ("pypi", "testpypi"),
     "python_versions": ("all", "newest", "edges"),
     "fuzzing": (False, True),
@@ -61,6 +64,16 @@ FACTORS: Annotated[
     "github_discussions": (False, True),
     "providers": ("all", "claude", "copilot-gemini", "antigravity-codex"),
     "agent_review": ("on-request", "always", "never"),
+}
+STACKS: Annotated[
+    dict[str, tuple[list[str], str | None]],
+    "The polyglot blocks and the web_framework answer for each value of the "
+    "stack factor. The Python root is always on in the polyglot size.",
+] = {
+    "none": ([], None),
+    "crates": (["rust", "cli", "python-ext"], None),
+    "wasm-astro": (["rust", "wasm", "web"], "astro"),
+    "all": (["rust", "cli", "python-ext", "wasm", "web"], "next"),
 }
 REGISTRY_SETS: Annotated[
     dict[str, list[str]],
@@ -70,6 +83,8 @@ REGISTRY_SETS: Annotated[
     "pypi": ["pypi"],
     "ghcr": ["ghcr"],
     "both": ["pypi", "ghcr"],
+    # Every registry the row's blocks can publish to (registries_for).
+    "every": ["pypi", "crates", "npm", "ghcr"],
 }
 PROVIDER_SETS: Annotated[
     dict[str, tuple[list[str], str]],
@@ -84,21 +99,57 @@ PROVIDER_SETS: Annotated[
     "copilot-gemini": (["copilot", "gemini"], "copilot"),
     "antigravity-codex": (["antigravity", "codex"], "codex"),
 }
+
+
+def _blocks_of(row: Mapping[str, Any]) -> set[str]:
+    """Return the blocks a row turns on, before the internal ones."""
+    blocks = set(STACKS[row["stack"]][0])
+    blocks |= {"docs"} if row["docs"] else set()
+    blocks |= {"oci"} if row["oci"] else set()
+    blocks |= {"python"} if row["size"] != "general" else set()
+    return blocks
+
+
+_NEEDS: Annotated[
+    dict[str, str],
+    "The block each registry publishes from.",
+] = {"pypi": "python", "ghcr": "oci", "crates": "rust", "npm": "wasm"}
+
+
+def registries_for(row: Mapping[str, Any]) -> list[str]:
+    """
+    Return the registries answer for a row.
+
+    ``every`` keeps only the registries the row's blocks publish to; the other
+    values are taken as they are, and the rules reject a missing block.
+
+    :param row: A row with at least the size, docs, oci, stack and registries factors.
+    :returns: The registries, in the question's order.
+    """
+    registries = REGISTRY_SETS[row["registries"]]
+    if row["registries"] == "every":
+        blocks = _blocks_of(row)
+        return [registry for registry in registries if _NEEDS[registry] in blocks]
+    return registries
+
+
 _RULES: Annotated[
     dict[str, Callable[[Mapping[str, Any]], bool]],
-    "Legality rule per factor, over a full row of factor values.",
+    "Legality rule per factor, over a full row of factor values. A rule only "
+    "reads its own factor and the factors before it in FACTORS.",
 ] = {
+    "stack": lambda row: row["stack"] == "none" or row["size"] == "polyglot",
     "registries": lambda row: (
-        ("pypi" not in REGISTRY_SETS[row["registries"]] or row["size"] == "python")
-        and ("ghcr" not in REGISTRY_SETS[row["registries"]] or row["oci"])
+        all(_NEEDS[registry] in _blocks_of(row) for registry in registries_for(row))
+        and (row["registries"] != "every" or bool({"rust", "wasm"} & _blocks_of(row)))
     ),
     "pypi_repository": lambda row: (
-        row["pypi_repository"] == "pypi" or "pypi" in REGISTRY_SETS[row["registries"]]
+        row["pypi_repository"] == "pypi" or "pypi" in registries_for(row)
     ),
     "python_versions": lambda row: (
-        row["python_versions"] == "all" or row["size"] == "python"
+        row["python_versions"] == "all" or row["size"] != "general"
     ),
-    "fuzzing": lambda row: not row["fuzzing"] or row["size"] == "python",
+    "fuzzing": lambda row: not row["fuzzing"] or row["size"] != "general",
     "pages": lambda row: row["pages"] or row["docs"],
 }
 
@@ -142,14 +193,28 @@ def legal_rows() -> list[dict[str, Any]]:
     """
     Return every legal row of the full factor product, in a fixed order.
 
+    The rows are built factor by factor and a rule is checked as soon as its
+    factor has a value, so illegal branches are cut early.
+
     :returns: The rows, in ``itertools.product`` order over ``FACTORS``.
     """
     names = list(FACTORS)
-    rows = (
-        dict(zip(names, values, strict=True))
-        for values in itertools.product(*FACTORS.values())
-    )
-    return [row for row in rows if is_legal(row)]
+    rows: list[dict[str, Any]] = []
+
+    def extend(row: dict[str, Any], depth: int) -> None:
+        if depth == len(names):
+            rows.append(dict(row))
+            return
+        name = names[depth]
+        rule = _RULES.get(name)
+        for value in FACTORS[name]:
+            row[name] = value
+            if rule is None or rule(row):
+                extend(row, depth + 1)
+        del row[name]
+
+    extend({}, 0)
+    return rows
 
 
 def _pairs(row: Mapping[str, Any]) -> frozenset[tuple[str, Any, str, Any]]:
@@ -169,9 +234,19 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     """
     if not is_legal(factors):
         raise ValueError(f"illegal matrix row: {dict(factors)}")
-    python = factors["size"] == "python"
+    python = factors["size"] != "general"
     answers = example_answers(factors["size"])
-    answers.pop("pypi_repository", None)
+    for key in (
+        "pypi_repository",
+        "web_framework",
+        "crates_dry_run",
+        "npm_dry_run",
+        "benchmarks",
+        "fuzzing",
+        "node_lts",
+    ):
+        answers.pop(key, None)
+    stack, framework = STACKS[factors["stack"]]
     blocks = [
         name
         for name, on in (
@@ -180,7 +255,7 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
             ("oci", factors["oci"]),
         )
         if on
-    ]
+    ] + stack
     providers, engine = PROVIDER_SETS[factors["providers"]]
     versions = {
         "all": list(PYTHON_VERSIONS),
@@ -189,7 +264,7 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     }[factors["python_versions"]]
     answers |= {
         "blocks": blocks,
-        "registries": REGISTRY_SETS[factors["registries"]],
+        "registries": registries_for(factors),
         "github_discussions": factors["github_discussions"],
         "providers": providers,
         "agent_engine": engine,
@@ -197,8 +272,20 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     }
     if "pypi" in answers["registries"]:
         answers["pypi_repository"] = factors["pypi_repository"]
+    # Dry runs keep the matrix from needing registry environments.
+    if "crates" in answers["registries"]:
+        answers["crates_dry_run"] = True
+    if "npm" in answers["registries"]:
+        answers["npm_dry_run"] = True
+    if framework:
+        answers["web_framework"] = framework
     if python:
-        answers |= {"python_versions": versions, "fuzzing": factors["fuzzing"]}
+        answers["python_versions"] = versions
+    if python or "rust" in stack:
+        answers["fuzzing"] = factors["fuzzing"]
+    if "rust" in stack:
+        # Benchmarks ride on the fuzzing factor, so the matrix stays pairwise-small.
+        answers["benchmarks"] = factors["fuzzing"]
     if factors["docs"]:
         answers["pages"] = factors["pages"]
     else:
@@ -239,13 +326,13 @@ def pairwise_cases() -> list[MatrixCase]:
 
 def full_cases() -> list[MatrixCase]:
     """
-    Return every legal combination of size, blocks and registries.
+    Return every legal combination of size, blocks, stack and registries.
 
     Every other factor stays at its default, the first value in ``FACTORS``.
 
     :returns: The full cases, named ``full-01`` onwards.
     """
-    shaping = ("size", "docs", "oci", "registries")
+    shaping = ("size", "docs", "oci", "stack", "registries")
     defaults = {name: values[0] for name, values in FACTORS.items()}
     rows = []
     for values in itertools.product(*(FACTORS[name] for name in shaping)):

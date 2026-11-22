@@ -204,6 +204,16 @@ for target in $(cargo +nightly fuzz list); do
 done
 """
 
+[tasks."rust:bench"]
+description = "Run the criterion benchmarks (crates/*/benches); reports go to target/criterion/"
+run = """
+if ! ls crates/*/benches/*.rs >/dev/null 2>&1; then
+  echo "rust:bench: skipped, no crate has benchmarks"
+  exit 0
+fi
+cargo bench --workspace --locked --bench '*'
+"""
+
 [tasks."rust:security"]
 description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
 run = """

@@ -40,6 +40,9 @@ class TestIsLegal:
             {"registries": "none", "pypi_repository": "testpypi"},
             {"size": "general", "fuzzing": True},
             {"size": "general", "python_versions": "newest"},
+            {"stack": "crates"},
+            {"size": "polyglot", "registries": "every"},
+            {"size": "polyglot", "stack": "crates", "oci": False, "registries": "ghcr"},
             {"docs": False, "pages": False},
         ],
     )
@@ -100,14 +103,15 @@ class TestFullCases:
 
     @pytest.mark.sanity
     def test_every_block_selection(self) -> None:
-        """Every legal size, docs, oci and registries combination renders once."""
-        shaping = ("size", "docs", "oci", "registries")
+        """Each legal size, docs, oci, stack and registries combination renders once."""
+        shaping = ("size", "docs", "oci", "stack", "registries")
         seen = [
             tuple(case.factors[name] for name in shaping)
             for case in matrix.full_cases()
         ]
-        assert len(seen) == len(set(seen)) == 18
-        assert ("general", False, False, "none") in seen
+        assert len(seen) == len(set(seen)) == 78
+        assert ("general", False, False, "none", "none") in seen
+        assert ("polyglot", True, True, "all", "every") in seen
 
 
 class TestCaseAnswers:

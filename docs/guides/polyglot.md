@@ -1,0 +1,51 @@
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-->
+
+# Polyglot Repos
+
+The polyglot size puts more than one language in one repo. The primary language sits at the root, laid out as its own scaffolder makes it, and every other block takes a folder of its own.
+
+## Layout
+
+| Folder | Holds | Blocks |
+| :-- | :-- | :-- |
+| `.` | The primary package: `pyproject.toml` and `src/` for a Python root | python |
+| `crates/` | A virtual Cargo workspace: `core`, `cli`, `python-ext`, `wasm` | rust, cli, python-ext, wasm |
+| `apps/` | Deployable apps: `apps/web` | web |
+| `packages/` | Shared libraries that are not the primary package | later blocks |
+
+The rust block's `crates/core` holds the logic, and the other crates only wrap it. The python-ext binding is a uv workspace member, and the root package imports it when the binding is installed, falling back to pure Python when it is not. The wasm crate is also the npm package. The web app is a pnpm workspace member and reads its versions from the catalog in `pnpm-workspace.yaml`. The `node` block holds that workspace, oxlint and oxfmt. It turns on by itself when wasm or web is on and is never offered.
+
+`mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `docs/reference/packages.md`.
+
+## Toolchains
+
+| Language | Installed by | Pinned in |
+| :-- | :-- | :-- |
+| Rust | rustup, from `rust-toolchain.toml` (stable, with the wasm target when wasm is on) | `rust-toolchain.toml`; cargo subcommands in `.config/mise/conf.d/rust.toml` |
+| Node and pnpm | mise | `.config/mise/conf.d/node.toml`; packages in the pnpm catalog, each at least 7 days old |
+| wasm-pack, wasm-bindgen, binaryen | mise | `.config/mise/conf.d/wasm.toml`; the wasm-bindgen CLI must equal the crate's exact pin (`wasm:lint` checks) |
+
+## The demo on each surface
+
+The text-stats demo runs the same counting rule everywhere, so every surface gives the same numbers:
+
+| Surface | Where | Tests |
+| :-- | :-- | :-- |
+| Rust core | `crates/core/src/lib.rs` | unit, doctest, integration; property tests and a cargo-fuzz target with `fuzzing`; criterion benchmarks with `benchmarks` |
+| CLI | `crates/cli` (`<slug> stats`) | runs the built binary |
+| Python binding | `crates/python-ext` | pytest against the compiled module |
+| WebAssembly | `crates/wasm` (`analyze`) | wasm-bindgen-test in Node and headless Chrome, Vitest on the built package |
+| Web app | `apps/web` (a textarea) | Vitest and Testing Library, Playwright with axe |
+
+`mise run template:strip` removes the demo and leaves one test in each crate and app to grow from.
+
+## Releases
+
+One tag releases every package at the tag's version. `release:stamp` writes the version into `Cargo.toml` and the wasm `package.json` before the build, until gitversioned stamps them itself. The release workflow then publishes to each registry the answers name: PyPI (the root package and the binding wheels), crates.io (a dry run while `crates_dry_run` is on), npm (a dry run while `npm_dry_run` is on, with provenance) and GHCR. The CLI's archives and installers come from dist and are attached to the GitHub release.
+
+## Render matrix
+
+The matrix's `stack` factor adds the polyglot blocks to pairwise and full coverage: `crates` (rust, cli, python-ext), `wasm-astro` (rust, wasm and an Astro app) and `all` (every block with Next.js). The `every` registries value publishes to every registry the row's blocks can reach. Single-block polyglot renders, such as rust alone or Astro without docs, are integration variants in `tests/integration/conftest.py`.
