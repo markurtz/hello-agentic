@@ -505,12 +505,14 @@ def _workflow_jobs(text: str) -> list[tuple[str, list[str]]]:
             continue
         name = re.match(r"^    name:\s*(.+?)\s*$", line)
         if name:
-            # Matrix expressions read as "*": `python / test (*, *)`.
-            jobs[-1] = (re.sub(r"\$\{\{.*?\}\}", "*", name[1].strip("'\"")), jobs[-1][1])
+            # Matrix expressions read as "…": `python / test (…, …)`.
+            jobs[-1] = (re.sub(r"\$\{\{.*?\}\}", "…", name[1].strip("'\"")), jobs[-1][1])
             continue
-        for command in re.findall(r"mise run (?:--quiet )?([A-Za-z0-9:_-]+(?: --[a-z-]+)?)", line):
-            if command not in jobs[-1][1] and not command.endswith(":setup") and command != "setup":
-                jobs[-1][1].append(f"mise run {command}")
+        # Commands only: not a `mise run x` quoted in a message or an issue body.
+        for task, flag in re.findall(r"(?<![`\\])mise run (?:--quiet )?([A-Za-z0-9:_-]+)( --check)?", line):
+            command = f"mise run {task}{flag}"
+            if command not in jobs[-1][1] and not task.endswith(":setup") and task != "setup":
+                jobs[-1][1].append(command)
     return jobs
 
 

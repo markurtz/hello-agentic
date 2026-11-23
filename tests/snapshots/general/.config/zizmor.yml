@@ -19,6 +19,7 @@ rules:
   dangerous-triggers:
     ignore:
       - agent-bot-fix.lock.yml
+      - agent-changelog.lock.yml
       - agent-ci-fix.lock.yml
       - agent-issue.lock.yml
       - agent-pr.lock.yml
@@ -28,6 +29,7 @@ rules:
   adhoc-packages:
     ignore:
       - agent-bot-fix.lock.yml
+      - agent-changelog.lock.yml
       - agent-ci-fix.lock.yml
       - agent-health.lock.yml
       - agent-issue.lock.yml

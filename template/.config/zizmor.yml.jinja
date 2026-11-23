@@ -21,7 +21,7 @@ rules:
   # maintainer and write roles through; workflow_run jobs take only this repo's runs.
   dangerous-triggers:
     ignore:
-{%- for job in ['bot-fix', 'ci-fix', 'issue', 'pr', 'review'] %}
+{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'issue', 'pr', 'review'] %}
       - agent-{{ job }}.lock.yml
 {%- endfor %}
 {%- endif %}
@@ -30,7 +30,7 @@ rules:
   # compiled agent job; there is no lockfile to install it from.
   adhoc-packages:
     ignore:
-{%- for job in ['bot-fix', 'ci-fix', 'health', 'issue', 'pr', 'review', 'triage'] %}
+{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'health', 'issue', 'pr', 'review', 'triage'] %}
       - agent-{{ job }}.lock.yml
 {%- endfor %}
 {%- endif %}

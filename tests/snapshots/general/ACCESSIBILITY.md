@@ -10,8 +10,9 @@ This page states what template-apache2.0 commits to on accessibility, what we kn
 ## Our Commitment
 
 We want everyone to be able to use template-apache2.0 and take part in its community, including people who use assistive technology. We aim for [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA wherever it applies:
-- **Documentation site:** semantic headings, text alternatives for images and diagrams, keyboard navigation, light and dark color schemes with sufficient contrast, and no information carried by color alone.
+
 - **Repository and community:** issue forms with plain labels, Markdown that renders as accessible HTML on GitHub, and alt text on images in the README and docs.
+- **Documentation site:** semantic headings, text alternatives for images and diagrams, keyboard navigation, light and dark color schemes with sufficient contrast, and no information carried by color alone.
 
 template-apache2.0 has no graphical interface of its own, so most of this applies to the documentation and the command line.
 

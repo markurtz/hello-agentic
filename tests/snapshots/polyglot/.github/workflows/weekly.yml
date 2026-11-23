@@ -54,7 +54,6 @@ jobs:
           SWAP_TASK: ${{ matrix.task }}
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
-
   links:
     name: links / full check
     runs-on: ubuntu-24.04

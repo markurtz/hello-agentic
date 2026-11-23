@@ -10,11 +10,12 @@ This page states what template-polyglot commits to on accessibility, what we kno
 ## Our Commitment
 
 We want everyone to be able to use template-polyglot and take part in its community, including people who use assistive technology. We aim for [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA wherever it applies:
+
+- **Repository and community:** issue forms with plain labels, Markdown that renders as accessible HTML on GitHub, and alt text on images in the README and docs.
 - **Documentation site:** semantic headings, text alternatives for images and diagrams, keyboard navigation, light and dark color schemes with sufficient contrast, and no information carried by color alone.
 - **Web app:** keyboard access to every control, visible focus, labelled form fields, and landmarks and headings that screen readers can navigate.
 - **Desktop app:** the platform's accessibility APIs through the webview, keyboard access to every control, and respect for the system's text size, contrast and reduced-motion settings.
 - **Command line:** plain-text output that screen readers can read, `NO_COLOR` support, and no information carried by color or animation alone.
-- **Repository and community:** issue forms with plain labels, Markdown that renders as accessible HTML on GitHub, and alt text on images in the README and docs.
 
 ## Known Limitations
 

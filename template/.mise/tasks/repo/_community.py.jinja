@@ -263,9 +263,11 @@ def versions() -> str:
             "| Previous minor release, from 1.0 on | :white_check_mark: security fixes only |",
             "| Anything older | :x: |",
             "",
-            "Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous "
-            "minor release also gets security fixes until the next minor release after it "
-            "ships. Fixes land on `main` and ship as a patch release.",
+            (
+                "Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous "
+                "minor release also gets security fixes until the next minor release after it "
+                "ships. Fixes land on `main` and ship as a patch release."
+            ),
         )
     )
 
@@ -277,7 +279,7 @@ def reporting(community: Community) -> str:
     :param community: The community data.
     :returns: Markdown.
     """
-    advisories = f"{community.repo}/security/advisories/new" if community.repo else "the Security tab"
+    advisories = f"{community.repo}/security/advisories/new"
     lines = [
         (
             f"1. **GitHub private vulnerability reporting (preferred):** [open a private report]({advisories}). "
@@ -288,7 +290,7 @@ def reporting(community: Community) -> str:
     contact = str(community.security.get("contact", "")).strip()
     if contact:
         lines.append(
-            f"1. **Email:** if you cannot use GitHub, write to **{contact}** with \"Security\" in the subject."
+            f'1. **Email:** if you cannot use GitHub, write to **{contact}** with "Security" in the subject.'
         )
     return "\n".join(lines)
 
@@ -325,8 +327,14 @@ def owner(community: Community) -> str:
     :returns: Markdown.
     """
     reviewed = str(community.security.get("reviewed", "")).strip()
-    lead = f"[@{community.lead}](https://github.com/{community.lead})" if community.lead else "the lead maintainer"
-    line = f"This policy is owned by {lead}, the lead maintainer, and reviewed every year"
+    lead = (
+        f"[@{community.lead}](https://github.com/{community.lead})"
+        if community.lead
+        else "the lead maintainer"
+    )
+    line = (
+        f"This policy is owned by {lead}, the lead maintainer, and reviewed every year"
+    )
     if reviewed.isdigit():
         line += f": last reviewed in {reviewed}, next review due in {int(reviewed) + 1}"
     return line + ". A scheduled issue opens each January as a reminder."
@@ -342,12 +350,18 @@ def agents(community: Community) -> str:
     :param community: The community data.
     :returns: Markdown.
     """
-    providers = [PROVIDERS.get(key, key) for key, on in community.agents.get("providers", {}).items() if on]
+    providers = [
+        PROVIDERS.get(key, key)
+        for key, on in community.agents.get("providers", {}).items()
+        if on
+    ]
     intake = community.agents.get("intake", {})
     channels = [text for key, text in CI_CHANNELS.items() if intake.get(key)]
     engine = community.agents.get("engine", {}).get("default", "")
     lines = [
-        "Agent files are set up for: " + (", ".join(providers) if providers else "no provider") + ".",
+        "Agent files are set up for: "
+        + (", ".join(providers) if providers else "no provider")
+        + ".",
     ]
     if channels:
         lines += [
@@ -357,12 +371,21 @@ def agents(community: Community) -> str:
             *(f"- {text}" for text in channels),
         ]
     else:
-        lines += ["", "No CI agent jobs are turned on: agents only run locally, started by a person."]
+        lines += [
+            "",
+            "No CI agent jobs are turned on: agents only run locally, started by a person.",
+        ]
     review = intake.get("review", "never")
     if review == "always":
-        lines += ["", "An agent leaves review comments on every pull request; it never approves."]
+        lines += [
+            "",
+            "An agent leaves review comments on every pull request; it never approves.",
+        ]
     elif review == "on-request":
-        lines += ["", "An agent reviews a pull request when a maintainer comments `/review` or adds `agent:review`; it never approves."]
+        lines += [
+            "",
+            "An agent reviews a pull request when a maintainer comments `/review` or adds `agent:review`; it never approves.",
+        ]
     return "\n".join(lines)
 
 
@@ -384,10 +407,16 @@ def maintainers_table(community: Community) -> str:
         handle = entry["github"]
         url = _profile(handle)
         areas = entry.get("areas", [])
-        area_text = "all areas" if "all" in areas or not areas else ", ".join(f"`{area}`" for area in areas)
+        area_text = (
+            "all areas"
+            if "all" in areas or not areas
+            else ", ".join(f"`{area}`" for area in areas)
+        )
         access = ", ".join(entry.get("access", [])) or "none"
         role = "Lead" if index == 0 else "Maintainer"
-        rows.append(f"| {_cell(entry['name'])} | [@{handle}]({url}) | {role} | {area_text} | {access} |")
+        rows.append(
+            f"| {_cell(entry['name'])} | [@{handle}]({url}) | {role} | {area_text} | {access} |"
+        )
     legend = "; ".join(f"**{key}**: {text}" for key, text in ACCESS.items())
     return "\n".join([*rows, "", f"Access: {legend}."])
 
@@ -414,7 +443,7 @@ def emeritus_table(community: Community) -> str:
 
 
 def _profile(handle: str) -> str:
-    """The URL of a user's profile, or of an ``org/team`` team page."""
+    """Return the URL of a user's profile, or of an ``org/team`` team page."""
     if "/" in handle:
         org, team = handle.split("/", 1)
         return f"https://github.com/orgs/{org}/teams/{team}"
@@ -422,7 +451,7 @@ def _profile(handle: str) -> str:
 
 
 def _stale_days(path: Path) -> tuple[int, int]:
-    """Read the stale bot's ``days-before-stale`` and ``days-before-close``."""
+    """Return the stale bot's ``days-before-stale`` and ``days-before-close``."""
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     stale = re.search(r"days-before-stale:\s*(\d+)", text)
     close = re.search(r"days-before-close:\s*(\d+)", text)

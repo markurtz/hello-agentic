@@ -10,6 +10,7 @@ This page states what minimal-example commits to on accessibility, what we know 
 ## Our Commitment
 
 We want everyone to be able to use minimal-example and take part in its community, including people who use assistive technology. We aim for [WCAG 2.2](https://www.w3.org/TR/WCAG22/) level AA wherever it applies:
+
 - **Repository and community:** issue forms with plain labels, Markdown that renders as accessible HTML on GitHub, and alt text on images in the README and docs.
 
 minimal-example has no graphical interface of its own, so most of this applies to the documentation and the command line.
