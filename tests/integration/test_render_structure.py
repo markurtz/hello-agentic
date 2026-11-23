@@ -5,7 +5,6 @@
 
 from __future__ import annotations
 
-import ast
 import importlib.util
 import json
 import re
@@ -921,13 +920,13 @@ class TestRustBlock:
 
     @pytest.mark.regression
     def test_cargo_updates_run_at_the_root(self, rust: Path) -> None:
-        """repo:gen points Dependabot at the workspace's one Cargo.lock, at the root."""
+        """repo:gen turns on Renovate's cargo manager for the root workspace."""
         text = (rust / ".mise/tasks/repo/gen").read_text(encoding="utf-8")
-        match = re.search(
-            r"ROOT_ECOSYSTEMS: Annotated\[.*?frozenset\((\{.*?\})\)", text, re.S
+        assert '"cargo": "cargo"' in text
+        blocks = tomllib.loads(
+            (rust / ".config/blocks.toml").read_text(encoding="utf-8")
         )
-        assert match is not None
-        assert "cargo" in ast.literal_eval(match.group(1))
+        assert any(e.startswith("cargo") for e in blocks["rust"].get("ecosystems", []))
 
     @pytest.mark.sanity
     def test_ci_runs_every_rust_stage(self, rust: Path) -> None:
@@ -1394,10 +1393,7 @@ class TestSettings:
         assert settings["repo"] == f"{answers['owner']}/{answers['repo_name']}"
         for area in ("repository", "security", "actions", "environments", "rulesets"):
             assert settings[area], area
-        assert settings["rulesets"]["main"]["required_status_checks"] == [
-            "ci-ok",
-            "pr / title",
-        ]
+        assert settings["rulesets"]["main"]["required_status_checks"] == ["ci-ok"]
         assert settings["repository"]["allow_merge_commit"] is False
 
     @pytest.mark.regression
@@ -1746,8 +1742,8 @@ class TestDesktopBlock:
             (desktop / ".github/workflows/release.yml").read_text(encoding="utf-8")
         )["jobs"]
         assert release["desktop"]["strategy"]["matrix"]["os"] == [
-            "ubuntu-24.04",
-            "macos-15",
+            "ubuntu-26.04",
+            "macos-26",
             "windows-2025",
         ]
         assert "desktop" in release["approve"]["needs"]
