@@ -750,8 +750,10 @@ def contributing(project: Project) -> str:
     if "DEVELOPING.md" in project.files:
         guides += f" and [DEVELOPING.md]({project.blob('DEVELOPING.md')}) the tools"
     rules = [
-        "Sign off every commit (`git commit -s`) under the "
-        "[Developer Certificate of Origin](https://developercertificate.org)."
+        (
+            "Sign off every commit (`git commit -s`) under the "
+            "[Developer Certificate of Origin](https://developercertificate.org)."
+        )
     ]
     agents = []
     if "AGENTS.md" in project.files:
@@ -770,8 +772,10 @@ def contributing(project: Project) -> str:
         (
             "## Contributing",
             "",
-            f"Contributions are welcome: {guides}. Set up a checkout with "
-            "[mise](https://mise.jdx.dev), which installs every pinned tool:",
+            (
+                f"Contributions are welcome: {guides}. Set up a checkout with "
+                "[mise](https://mise.jdx.dev), which installs every pinned tool:"
+            ),
             "",
             "```bash",
             f"git clone {project.repo}.git",
