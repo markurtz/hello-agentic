@@ -86,6 +86,7 @@ test = [
   "pytest-mock>=3.15.1,<4",
   "pytest-xdist>=3.8,<4",
   "reuse>=6.3,<7",          # REUSE compliance of every render
+  "diff-cover>=11.0,<12",   # coverage of the changed lines (python:cov)
 ]
 lint = [
   "ruff>=0.17,<1",
@@ -129,6 +130,8 @@ exclude = [".renders", "tests/snapshots", "site"]
 line-length = 88
 indent-width = 4
 target-version = "py311"
+# The agent hooks run on any Python 3.11+, whatever the package supports.
+per-file-target-version = { ".agents/hooks/*.py" = "py311" }
 extend-exclude = [
   ".renders",        # throwaway renders
   "blocks",          # Jinja fragments, not Python
@@ -219,9 +222,36 @@ ignore = [
   "SLF001",  # tests may reach into private helpers
   "INP001",  # test folders are not packages
 ]
+# Files the template manages, whose long header line keeps E501 off: the agent
+# hooks and the docs build macros.
+# The README and community modules repo:gen loads: long Markdown sentences.
+".mise/tasks/repo/_*.py" = [
+  "INP001", # loaded by path from the tasks beside it, not a package
+  "E501",
+]
+# The examples runner the example, test-examples and examples:gen tasks load.
+".mise/tasks/examples/_*.py" = [
+  "INP001",  # loaded by path from the tasks beside it, not a package
+  "E501",
+  "T201",    # the tasks report on stdout
+  "S602",    # cli.md transcripts are shell commands from the repo itself
+  "S603",    # fixed tool commands, never user input
+  "S607",    # uv, cargo, pnpm and docker come from mise and PATH
+  "SIM112",  # mise passes usage flags as lowercase usage_* variables
+  "C901",    # one branch per surface
+  "PLR0911",
+  "PLR0912",
+]
+".agents/hooks/*.py" = [
+  "INP001", # hook scripts, not a package
+  "E501",
+  "S603",   # runs fixed formatter commands, never a shell
+  "S607",   # formatters are resolved from PATH (mise)
+]
 "docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
   "T201",   # build scripts may print progress
+  "E501",
 ]
 
 [tool.ruff.lint.pydocstyle]
@@ -249,7 +279,8 @@ python-version = "3.11"
 # ==============================================================================
 # pytest: Tests
 # ==============================================================================
-# Tiers live in folders (tests/unit, tests/integration, tests/e2e) and carry a
+# Tiers live in folders (tests/unit, tests/integration, tests/e2e, plus the
+# generator's tests/renders and tests/matrix) and carry a
 # tier marker; every test also carries one intent marker (smoke, sanity or
 # regression), matching the other repos of the standard.
 
@@ -266,7 +297,8 @@ filterwarnings = [
 markers = [
   "unit: fast, isolated tests of extensions and helpers",
   "integration: renders the template and checks the rendered tree",
-  "e2e: renders the template and runs the render's own mise verbs",
+  "e2e: tests the installed template-tools package (a built wheel in CI)",
+  "renders: renders the template and runs the render's own mise verbs",
   "matrix: renders each matrix case and runs its own setup and check",
   "smoke: quick tests of basic functionality",
   "sanity: detailed tests that major functions work correctly",

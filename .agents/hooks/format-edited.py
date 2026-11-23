@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+
+"""
+Agent hook: format the file an agent just edited (format_on_edit).
+
+Providers call this after a file edit with a JSON event on stdin. The edited
+path is read from the first key that holds one (Claude, Codex and Gemini:
+``tool_input.file_path``; Copilot: ``toolArgs``; Antigravity:
+``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the command-line arguments, and passed to
+``mise run format``, which runs only the formatter for that file's type.
+
+The hook never blocks the agent: formatting problems are reported on stderr
+and the exit code is always 0. With ``--antigravity`` it also prints the empty
+JSON reply (``{}``) Antigravity expects on stdout. Standard library only.
+"""
+
+from __future__ import annotations
+
+import contextlib
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+from typing import Annotated, Any
+
+__all__ = ["PATH_KEYS", "edited_paths", "main", "project_root"]
+
+PATH_KEYS: Annotated[
+    tuple[tuple[str, ...], ...],
+    "Where each provider's hook event keeps the edited file's path.",
+] = (
+    ("tool_input", "file_path"),
+    ("tool_input", "path"),
+    ("toolCall", "args", "TargetFile"),
+    ("file_path",),
+    ("path",),
+)
+
+
+def main(argv: list[str]) -> int:
+    """
+    Format the edited files named by the hook event or the arguments.
+
+    :param argv: Command-line arguments after the program name.
+    :returns: Always 0, so the agent keeps going.
+    """
+    event: Any = {}
+    if not sys.stdin.isatty():
+        try:
+            event = json.loads(sys.stdin.read() or "{}")
+        except json.JSONDecodeError:
+            event = {}
+    antigravity = "--antigravity" in argv
+    root = project_root(event)
+    paths = edited_paths(event, [arg for arg in argv if not arg.startswith("--")], root)
+    if paths:
+        result = subprocess.run(
+            ["mise", "run", "--quiet", "format", *paths],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if result.returncode:
+            sys.stderr.write(result.stdout + result.stderr)
+    if antigravity:
+        sys.stdout.write("{}\n")
+    return 0
+
+
+def project_root(event: Any) -> Path:
+    """
+    Find the repo the agent works in, whatever folder the hook was started from.
+
+    :param event: The decoded hook event.
+    :returns: The git top level of ``CLAUDE_PROJECT_DIR`` when set, else of the
+        event's ``cwd``, else of the current folder; that folder outside git.
+    """
+    start = Path.cwd()
+    for value in (
+        os.environ.get("CLAUDE_PROJECT_DIR"),
+        event.get("cwd") if isinstance(event, dict) else None,
+    ):
+        if isinstance(value, str) and value and Path(value).is_dir():
+            start = Path(value)
+            break
+    result = subprocess.run(
+        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    top = result.stdout.strip() if result.returncode == 0 else ""
+    return Path(top or start).resolve()
+
+
+def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[str]:
+    """
+    Collect the existing files an edit touched, relative to the repo root.
+
+    :param event: The decoded hook event.
+    :param argv: Paths given on the command line.
+    :param root: The repo root, the current folder by default.
+    :returns: Forward-slash paths that exist and lie inside the root.
+    """
+    candidates = list(argv)
+    # Copilot sends the tool's arguments as a JSON string.
+    args = event.get("toolArgs") if isinstance(event, dict) else None
+    if isinstance(args, str):
+        with contextlib.suppress(json.JSONDecodeError):
+            event = {**event, "tool_input": json.loads(args)}
+    for keys in PATH_KEYS:
+        value = event
+        for key in keys:
+            value = value.get(key) if isinstance(value, dict) else None
+        if isinstance(value, str):
+            candidates.append(value)
+    root = (root or Path.cwd()).resolve()
+    found: list[str] = []
+    for candidate in candidates:
+        path = (root / candidate).resolve()
+        if path.is_file() and path.is_relative_to(root):
+            relative = path.relative_to(root).as_posix()
+            if relative not in found:
+                found.append(relative)
+    return found
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -9,6 +9,17 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- Files marked `skip-checks` in `.gitattributes` are left alone by every format and lint verb (`core_files`), for vendored code or rendered fixtures.
+
+### Changed
+
+- The generator is now a python-size render of its own template (`.config/self.yml`). `mise run self` keeps every managed file equal to that render, demo lines stripped, with a short generator overlay: the workflows (`pr.yml`, `ci.yml`, `main.yml`, `release*.yml`, `security.yml`, agent workflows and the rest), `.github/` actions, issue forms and Renovate, the mise tasks, the agent setup, the tool configs and the policy files. Project-owned files (README, CHANGELOG, CONTRIBUTING, DEVELOPING, `pyproject.toml`, `zensical.toml`, docs, code and tests) are seeded once, and `mise run gen` keeps the derived files current as in any render. The hand-written `ci.yml`, `docs.yml`, `scorecard.yml`, Dependabot and prek configs are gone.
+- The generator's own tasks live in `.config/mise/conf.d/generator.toml`: `self`, `render`, `snapshots`, `defaults`, `matrix`, `test-matrix`, `template:adopt` and the new `test-renders`.
+- Generator tests: the render-and-run tier moved from `tests/e2e/` to `tests/renders/` (marker `renders`, task `test-renders`), and `tests/e2e/` now tests the installed `template-tools` command. `.github/workflows/generator.yml` runs the renders (one job per flavour, plus python on macOS) and the render matrix on `main`, weekly and on pull requests labelled `full`.
+- Generator docs follow the docs-site standard: the render's `zensical.toml`, nav, macros and community pages, with the question, block and verb references in `docs/.scripts/generator_macros.py`. The examples are listed in `examples/manifest.toml`, and each one's `cli.md` renders it.
+
 ## [0.5.0] - 2026-11-23
 
 ### Added

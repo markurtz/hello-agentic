@@ -5,51 +5,109 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Security Policy for markurtz/template
 
-The generator writes the workflows, hooks and release pipelines of every repo rendered from it, so a weakness here spreads to all of them. This page covers supported versions, how to report a vulnerability and what is in scope.
+This is markurtz/template's coordinated vulnerability disclosure policy: which versions get security fixes, how to report a vulnerability privately, what happens after you report, and how to verify a release.
 
 ## Supported Versions
 
-Security fixes land on `main` and ship in the next release. Rendered repos receive them through their weekly `copier update` pull request.
-
+<!-- >>> template:versions -->
 | Version | Supported |
-| :-- | :-- |
-| Latest release | :white_check_mark: |
-| Older releases | :x: |
+| :------ | :-------- |
+| Latest minor release (`X.Y.*`) | :white_check_mark: |
+| Previous minor release, from 1.0 on | :white_check_mark: security fixes only |
+| Anything older | :x: |
+
+Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. Fixes land on `main` and ship as a patch release.
+<!-- <<< template:versions -->
 
 ## Reporting a Vulnerability
 
 > [!IMPORTANT]
-> **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
+> **Do not report security vulnerabilities through public GitHub issues, discussions or pull requests.** A public report puts every user at risk before a fix exists.
 
-1. **GitHub Security Advisories (preferred):** use "Report a vulnerability" on the [Security tab](https://github.com/markurtz/template/security/advisories/new). The report stays private until a fix ships.
-1. **Private channel:** if you cannot use advisories, contact the maintainer through a contact on their [GitHub profile](https://github.com/markurtz) and ask for a private channel. Do not open an issue.
+<!-- >>> template:reporting -->
+1. **GitHub private vulnerability reporting (preferred):** [open a private report](https://github.com/markurtz/template/security/advisories/new). The form asks for the affected version and component, and whether you know of active exploitation. The report stays private until the advisory is published.
+<!-- <<< template:reporting -->
 
-### What to Include
+Please include:
 
-- The kind of issue (for example token exposure, script injection in a workflow, an unsafe trigger, path traversal in a task).
-- Whether it affects the generator itself, rendered repos, or both, and which size and blocks.
-- Steps to reproduce, ideally the copier answers and the command or workflow event.
-- A proof of concept, if you have one.
+- A summary of the vulnerability and the affected component.
+- The affected versions, and how you found which ones.
+- Steps to reproduce, with a proof of concept if you have one.
+- The impact: what an attacker gains, and under which configuration.
+- Whether you know of active exploitation, and whether you used an AI tool to find or write up the issue. Reports written with AI tools are welcome when a person has checked that the issue is real.
 
-## Triage and Resolution
+## What Happens Next
 
-1. **Acknowledgment:** a reply within a few business days.
-1. **Triage:** we confirm the issue and its severity, and may ask for details.
-1. **Fix:** the patch is developed in a private fork of the advisory, with a test that fails without it.
-1. **Disclosure:** the advisory is published with the release, with credit if you want it. Rendered repos get the fix through `copier update`.
+<!-- >>> template:timeline -->
+| Step | Target |
+| :--- | :----- |
+| Acknowledge the report | within 7 days |
+| Triage: confirm it, rate its severity (CVSS) and agree a plan with you | within 14 days |
+| Fix a critical or high severity issue | within 30 days of triage |
+| Fix a medium or low severity issue | within 90 days of triage, or the next release |
+| Publish the advisory | when the fix ships, or 90 days after the report, whichever is first |
+<!-- <<< template:timeline -->
 
-## How the Generator Stays Secure
-
-- **Rendered workflows:** `permissions: {}` at the top of every workflow, actions pinned to full commit SHAs, `pull_request` (never `pull_request_target`) for untrusted code, and `workflow_run` jobs that run only default-branch code and read PR facts from the API. Every render is checked with [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://docs.zizmor.sh/) by the end-to-end tests, which run each render's own `lint` and `security` verbs.
-- **Generator workflows:** the same rules, checked by `mise run lint` and `mise run security`.
-- **Secrets:** rendered repos scan with [gitleaks](https://github.com/gitleaks/gitleaks) as a git hook, on every pull request and nightly over the full history. The end-to-end tests prove the hook blocks a commit that contains a token.
-- **Dependencies:** pinned in `uv.lock` and `.config/mise/conf.d/`, and bumped by reviewable pull requests.
+1. **Advisory:** we work on the fix in a private GitHub Security Advisory and invite you to it.
+1. **CVE:** we request a CVE through GitHub, which is a CVE Numbering Authority, for any confirmed vulnerability in a released version.
+1. **Embargo:** we keep the details private until the advisory is published, and ask you to do the same. If the issue is being actively exploited, we may publish sooner.
+1. **Credit:** the advisory credits you, unless you ask us not to.
 
 ## Scope
 
-**In scope:** the generator's code, its templates and the files it renders with their default answers.
+**In scope:** the code in this repository, its released packages and images, and its default configuration and workflows.
 
-**Out of scope:** theoretical issues without a reproduction, vulnerabilities in third-party tools that are not reachable through a render (report those upstream), and issues that need an attacker to already control the machine, the repository or a maintainer account.
+**Out of scope:**
 
-> [!NOTE]
-> There is no bug bounty program.
+- Vulnerabilities in dependencies that are not exploitable through markurtz/template. Report those upstream; we update the dependency once a fix exists.
+- The example and demo code, and the documentation site, unless the issue affects users of the released packages.
+- Issues that need an attacker to already control the machine, the repository or a maintainer's account.
+- Reports from automated scanners without a demonstrated impact.
+
+## Safe Harbour
+
+We will not pursue legal action against anyone who, in good faith, researches and reports a vulnerability under this policy: who avoids privacy violations, data destruction and service disruption, tests only against their own installations, and gives us reasonable time to fix the issue before disclosing it. This covers markurtz/template itself; it cannot authorize testing of systems that belong to others, such as package registries or services that run markurtz/template. If in doubt, ask us first.
+
+## Verifying Releases
+
+Every release asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) and an SBOM, and the release lists a `SHA256SUMS` file covering every asset. To check a downloaded file:
+
+```bash
+gh attestation verify <file> --repo markurtz/template
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The [release verification guide](docs/guides/verifying-releases.md) covers packages from each registry and container images.
+
+## How This Repository Stays Secure
+
+Every change runs the same scans locally (`mise run security`) and in CI:
+
+- **Secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) on staged changes as a git hook, on every pull request, and over the full history nightly, plus GitHub secret scanning with push protection.
+- **Dependencies:** [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile, with ignores that need a reason and an expiry date (`.config/osv-scanner.toml`), and Renovate security updates from GitHub's and OSV's advisories, which skip the release-age wait.
+- **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, compose files and infrastructure as code, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
+- **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, harden-runner on every job, and release artifacts with SBOMs and build provenance attestations.
+- **Build integrity:** releases meet [SLSA Build Level 2](https://slsa.dev/spec/v1.1/levels#build-l2): they are built only on GitHub-hosted runners from a tag, and every artifact carries a signed provenance attestation. Level 3 (an isolated, reusable build workflow) comes later.
+- **Maintainer accounts:** every maintainer signs in to GitHub and to each registry the project publishes to (npm, PyPI, crates.io) with a passkey or a hardware security key. Nobody uses classic personal access tokens, and no personal token is ever stored in GitHub Actions: workflows use the workflow token, the bots app's short-lived tokens and trusted publishing.
+
+## Threat Model
+
+The project's security self-assessment: the threats a maintainer should keep in mind and what answers each one. Review it with this policy every year, and when the project adds a new way to run, publish or accept input.
+
+| Threat | What answers it |
+| :----- | :-------------- |
+| A malicious pull request runs code in CI to steal secrets or publish a release | Pull request workflows get no secrets and read-only tokens; secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
+| A compromised or typo-squatted dependency | Lockfiles for every ecosystem, OSV-Scanner on each change, a reviewed pull request for each update, and the dependency policy in `DEVELOPING.md` |
+| A compromised action or build tool | Actions pinned to full commit SHAs, tools pinned in mise, and builds that run only from tags on `main` |
+| A forged or altered release asset | Releases built in CI only, with build provenance attestations, SBOMs and `SHA256SUMS` |
+| A leaked credential in the history | gitleaks as a git hook, on every pull request and over the full history nightly, plus push protection; publishing uses trusted publishing with no stored token |
+| A compromised maintainer account | Two-factor authentication on every maintainer account, rulesets on `main` and `v*` tags, and the access list in `MAINTAINERS.md`, reviewed every year |
+| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, and agent workflows get read-only tokens with every write going through reviewed safe outputs (`AI_POLICY.md`) |
+
+## Policy Owner
+
+<!-- >>> template:owner -->
+This policy is owned by [@markurtz](https://github.com/markurtz), the lead maintainer, and reviewed every year: last reviewed in 2026, next review due in 2027. A scheduled issue opens each January as a reminder.
+<!-- <<< template:owner -->
+
+The maintainers and their access to release and secrets are listed in [MAINTAINERS.md](MAINTAINERS.md). There is no bug bounty.

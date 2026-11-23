@@ -1,0 +1,238 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Maintenance automation: cleanup when a PR closes and daily, stale issues and
+# PRs, and the yearly policy review and gh-pages reset. Dependency, tool and template
+# updates come from Renovate (renovate.yml).
+# Dispatch with a job name to run one job now.
+name: maintenance
+
+on:
+  schedule:
+    - cron: "0 5 * * *" # daily: cleanup, stale
+    - cron: "0 9 2 1 *" # yearly: policy review, gh-pages reset
+  pull_request:
+    types: [closed]
+  workflow_dispatch:
+    inputs:
+      job:
+        description: Job to run
+        type: choice
+        options: [cleanup, stale, policy-review, pages-reset]
+
+permissions: {}
+
+jobs:
+  cleanup-pr:
+    name: cleanup | closed pr
+    if: >-
+      github.event_name == 'pull_request'
+      && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - name: Evict the PR's caches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches?ref=refs/pull/$PR_NUMBER/merge" --paginate \
+            --jq '.actions_caches[].id' | while read -r id; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+          done
+      # The preview goes from the default branch, inside the pages environment, which
+      # this PR-ref run cannot enter: dispatch the cleanup job on the default branch.
+      - name: Remove the PR's docs preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: gh workflow run maintenance.yml -R "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f job=cleanup
+
+  cleanup-daily:
+    name: cleanup | daily
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'cleanup'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: pages
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - name: Evict caches of closed PRs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number')
+          gh api "repos/$GITHUB_REPOSITORY/actions/caches" --paginate --jq '.actions_caches[] | "\(.id) \(.ref)"' |
+            while read -r id ref; do
+              case "$ref" in
+                refs/pull/*/merge)
+                  number=${ref#refs/pull/}
+                  number=${number%/merge}
+                  if ! grep -qx "$number" <<<"$open"; then
+                    gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/caches/$id"
+                  fi
+                  ;;
+              esac
+            done
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Remove previews of closed PRs and any older than 30 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # docs:prune pushes gh-pages; the token reaches git only in this step.
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          open=$(gh pr list -R "$GITHUB_REPOSITORY" --state open --limit 500 --json number --jq '.[].number' | tr '\n' ' ')
+          # 0 is never a PR number; it keeps the list non-empty when no PR is open.
+          mise run docs:prune --days 30 --open "0 $open" --push
+
+  stale:
+    name: maintenance | stale
+    if: github.event.schedule == '0 5 * * *' || inputs.job == 'stale'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # W21: issues go stale after a year; only pull requests waiting on their
+      # author do. repo:gen copies these numbers into CONTRIBUTING.md.
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
+        with:
+          days-before-issue-stale: 365
+          days-before-issue-close: 14
+          days-before-pr-stale: 60
+          days-before-pr-close: 14
+          only-pr-labels: waiting-on-author
+          stale-issue-label: stale
+          stale-pr-label: stale
+          stale-issue-message: >-
+            This issue has had no activity for a year and is marked stale. It closes in
+            14 days unless someone comments, or a maintainer adds the `pinned` label.
+          stale-pr-message: >-
+            This pull request has waited on its author for 60 days and is marked stale. It
+            closes in 14 days unless someone pushes or comments, or a maintainer adds `pinned`.
+          exempt-issue-labels: pinned,type:security,confirmed,help wanted,good first issue,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent,health-report
+          exempt-pr-labels: pinned,type:security,confirmed,help wanted,good first issue,release:rc,release:skip,ci-failure,settings-drift,needs-human,agent:ready,agent:review,agent,health-report
+          exempt-all-assignees: true
+          exempt-all-milestones: true
+
+  # SECURITY.md promises a yearly review (OpenSSF Baseline, ENISA): one issue a
+  # year asks the maintainers to review the policies and bump the review year.
+  policy-review:
+    name: policy | yearly review
+    if: github.event.schedule == '0 9 2 1 *' || inputs.job == 'policy-review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - name: Open the review issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          year=$(date -u +%Y)
+          title="Yearly policy review $year"
+          if gh issue list -R "$GITHUB_REPOSITORY" --state all --search "in:title \"$title\"" --json number --jq '.[].number' | grep -q .; then
+            echo "already open: $title"
+            exit 0
+          fi
+          gh issue create -R "$GITHUB_REPOSITORY" --title "$title" --label pinned --body "$(cat <<EOF
+          Once a year, the maintainers review the project's policies so they stay true:
+
+          - [ ] SECURITY.md: contacts, the disclosure timeline, the supported versions and the scope
+          - [ ] GOVERNANCE.md: the model and the contributor ladder still match how the project works
+          - [ ] MAINTAINERS.md: everyone listed is active, and access to admin, release and secrets is still needed
+
+          Edit \`.config/community.toml\` (set \`[security] reviewed = $year\`), run \`mise run repo:gen\`, and close this issue with the pull request.
+          EOF
+          )"
+
+  # W29: previews and old versions pile up on gh-pages; once a year the branch
+  # restarts from one commit holding only what is published now, so clones and
+  # the Pages build stay small.
+  pages-reset:
+    name: pages | yearly reset
+    if: github.event.schedule == '0 9 2 1 *' || inputs.job == 'pages-reset'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pages
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: gh-pages
+      - name: Squash gh-pages into one commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan gh-pages-reset
+          git add -A
+          git commit -q -m "docs: reset gh-pages to the published site"
+          git push --force origin gh-pages-reset:gh-pages
+
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["cleanup-daily", "stale", "pages-reset"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

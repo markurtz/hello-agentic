@@ -1,0 +1,299 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Release: verify, build, one owner approval in the `release` environment, then
+# the package registries, a draft GitHub release with assets and attestations,
+# published at the end (works with immutable releases), and the versioned docs.
+# It runs on a pushed v* tag. To release a tag again, run this workflow by hand
+# and pick the tag (not a branch) under "Use workflow from".
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.ref_name }}
+
+jobs:
+  verify:
+    name: release | verify
+    # Environments only admit v* tags, so a run from a branch stops here.
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    cache-mode: none
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: none
+      - run: mise run release:verify --tagged "$TAG"
+
+  build:
+    name: release | build
+    needs: [verify]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    cache-mode: none
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: none
+      - run: mise run python:setup
+      - run: mise run release:build "$TAG"
+      - name: Name the SBOM
+        run: echo "SBOM=build/sbom/template-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Attest the SBOM for the source archive
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*-source.tar.gz
+          sbom-path: ${{ env.SBOM }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  approve:
+    name: release | approve
+    needs: ["build"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    cache-mode: none
+    environment: release
+    permissions: {}
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - run: echo "::notice::$TAG approved"
+
+  github-release:
+    name: release | github
+    needs: ["approve"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    cache-mode: none
+    permissions:
+      contents: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: none
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist/
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise run release:publish "$TAG"
+
+  # A separate job, so waiting for the gh-pages lock can never cancel the release.
+  docs-release:
+    name: release | docs
+    needs: [github-release]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    cache-mode: none
+    environment: pages
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: none
+
+      - name: Deploy the versioned docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The token reaches git only in this step, not at checkout.
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          version="${TAG#v}"
+          case "$version" in
+            *-*) echo "::notice::$TAG is a pre-release; /latest/ docs stay where they are" ;;
+            *) mise run docs:deploy "$(echo "$version" | cut -d. -f1,2)" latest --default latest --push ;;
+          esac
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["verify", "build", "approve", "github-release", "docs-release"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (github.ref_type != 'tag' && 'skipped' || 'success') }}

@@ -1,15 +1,68 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
-# Tool pins for the generator itself. Shared tools must match the pins renders
-# get (`mise run self --check`); bump them in blocks/*/tools.toml.jinja first.
-[tools]
-python = "3.13"
-uv = "0.13.9"
-prek = "0.5.11"
-rumdl = "0.3.5"
-taplo = "0.10.0"
-typos = "1.52.2"
-actionlint = "1.7.12"
-zizmor = "1.32.0"
-lychee = "0.24.2"
+# ==============================================================================
+# Generator-only tasks
+# ==============================================================================
+# The generator is a render of its own template (`mise run self`), so mise.toml,
+# .mise/tasks/ and the other conf.d files come from the render and every verb
+# (setup, format, lint, check, test-int, ...) works as in any python-size repo.
+# This file is project-owned: it adds the tasks only a generator needs. Tool
+# pins live in the rendered conf.d files; bump them in blocks/*/tools.toml.jinja.
+
+[env]
+# Skip registry name checks in renders made by tasks and tests.
+TEMPLATE_OFFLINE = "1"
+
+[tasks.self]
+description = "Keep the generator's managed files equal to its own render (--check: fail on drift)"
+usage = 'flag "--check" help="Fail on drift instead of writing"'
+run = """
+set -e
+uv run template-tools self ${usage_check:+--check}
+# The derived files follow the managed ones, as after `copier update`.
+if [ -z "${usage_check:-}" ]; then mise run --quiet gen; fi
+"""
+
+[tasks.snapshots]
+description = "Refresh tests/snapshots/ from the examples after changing rendered output"
+usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
+run = "uv run template-tools snapshots ${usage_examples:-}"
+
+[tasks.render]
+description = "Render an example into .renders/<example> from the working tree"
+usage = 'arg "<example>" default="general" help="Example under examples/"'
+run = "uv run template-tools render ${usage_example}"
+
+[tasks.defaults]
+description = "Render the owner's .github defaults repository from defaults/ into .renders/github-defaults"
+run = "uv run template-tools defaults"
+
+[tasks.matrix]
+description = "List the render matrix cases (pairwise or full) and what each changes"
+usage = 'arg "<kind>" default="pairwise" help="pairwise or full"'
+run = "uv run template-tools matrix ${usage_kind}"
+
+[tasks.test-renders]
+description = "Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -k python" var=#true'
+# loadgroup keeps each example on one worker, so its render is set up once.
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/renders --dist loadgroup "$@"'
+
+[tasks.test-matrix]
+description = "Render each matrix case and run its setup and check (MATRIX=pairwise, full or none)"
+usage = 'arg "[args]..." help="Extra pytest arguments" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/matrix "$@"'
+
+[tasks."template:adopt"]
+description = "Plan adopting an existing repo (draft answers and PR checklist); --apply does it on a branch"
+usage = """
+arg "<repo>" help="Path to the repo to adopt"
+flag "--apply" help="Make the changes on a new template/adopt branch"
+flag "--answers <file>" help="Reviewed answers file to use over the inferred ones"
+flag "--vcs-ref <ref>" help="Template version to adopt (default: the latest release tag)"
+flag "--source <source>" help="copier source to render from (default: this checkout)"
+"""
+run = '''uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) \
+  ${usage_answers:+--answers "$usage_answers"} ${usage_vcs_ref:+--vcs-ref "$usage_vcs_ref"} \
+  ${usage_source:+--source "$usage_source"}'''

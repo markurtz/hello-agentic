@@ -7,7 +7,8 @@
 # executable files, and this one is not.
 #
 #   core_files <pathspec>...   tracked and untracked (not ignored) files that
-#                              match, one per line. Honors:
+#                              match, one per line, leaving out files that
+#                              .gitattributes marks skip-checks. Honors:
 #                                usage_files    explicit files from the task args
 #                                CHANGED_ONLY=1 only files changed since CHANGED_BASE
 #                                CHANGED_BASE   merge-base ref (default origin/main)
@@ -38,6 +39,20 @@ __core_git() {
 }
 
 core_files() {
+	__core_candidates "$@" | __core_unskipped
+}
+
+# Drop the files .gitattributes marks `skip-checks` (rendered snapshots, vendored
+# code): formatters and linters never touch them.
+__core_unskipped() {
+	if git rev-parse --git-dir >/dev/null 2>&1; then
+		__core_git check-attr --stdin skip-checks | awk -F': skip-checks: ' '$2 != "set" && $2 != "true" { print $1 }'
+	else
+		cat
+	fi
+}
+
+__core_candidates() {
 	if [ -n "${usage_files:-}" ]; then
 		# Explicit files win; keep only the ones the pathspecs match. mise passes
 		# them shell-quoted in one string, so eval splits them back into words.

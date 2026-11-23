@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Interim release path: the owner enters a version, the job checks that
+# CHANGELOG.md has its section, and tags main with the bots app token, which starts
+# release.yml. Retired once release-pr.yml is on.
+name: release-manual
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, such as 1.2.0 or 1.2.0-rc.1 (CHANGELOG.md needs a matching section)
+        type: string
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: release-manual
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    name: release | tag
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    cache-mode: none
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          allowed-endpoints: >-
+            github.com:443
+            api.github.com:443
+            codeload.github.com:443
+            uploads.github.com:443
+            objects.githubusercontent.com:443
+            release-assets.githubusercontent.com:443
+            raw.githubusercontent.com:443
+            *.actions.githubusercontent.com:443
+            *.blob.core.windows.net:443
+            ghcr.io:443
+            pkg-containers.githubusercontent.com:443
+            mise.jdx.dev:443
+            mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            upload.pypi.org:443
+            fulcio.sigstore.dev:443
+            rekor.sigstore.dev:443
+            tuf-repo-cdn.sigstore.dev:443
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          cache: none
+      - name: Check the version and its changelog section
+        env:
+          VERSION: ${{ inputs.version }}
+        run: mise run release:verify "v${VERSION#v}"
+      - name: Mint a short-lived bots app token
+        id: bots
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Tag main
+        env:
+          GH_TOKEN: ${{ steps.bots.outputs.token }}
+          VERSION: ${{ inputs.version }}
+        run: |-
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v${VERSION#v}" -f sha="$GITHUB_SHA"
+          echo "::notice::Tagged v${VERSION#v} at $GITHUB_SHA; release.yml takes it from here"

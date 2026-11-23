@@ -1,0 +1,42 @@
+{
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "Write(.github/workflows/**)",
+      "Write(.github/actions/**)",
+      "Write(.github/settings.toml)",
+      "Write(.github/CODEOWNERS)",
+      "Write(.github/renovate.json5)",
+      "Write(.copier-answers.yml)",
+      "Write(.agents/hooks/**)",
+      "Write(.mise/tasks/**)",
+      "Write(.config/agents.toml)",
+      "Write(.config/mise/conf.d/**)",
+      "Write(.config/gitleaks.toml)",
+      "Write(.config/osv-scanner.toml)",
+      "Write(.config/trivy.yaml)",
+      "Write(.config/zizmor.yml)",
+      "Write(.config/agnix.toml)",
+      "Write(.pre-commit-config.yaml)",
+      "Write(.config/actionlint.yaml)",
+      "Write(mise.toml)",
+      "Write(SECRETS.md)",
+      "Write(SECURITY.md)",
+      "Write(AI_POLICY.md)",
+      "Write(GOVERNANCE.md)",
+      "Write(MAINTAINERS.md)",
+      "Write(CODE_OF_CONDUCT.md)",
+      "Write(.config/community.toml)",
+      "Write(.github/VULNERABILITY_REPORT.yml)",
+      "Write(LICENSE)",
+      "Write(NOTICE)",
+      "Write(REUSE.toml)",
+      "Write(LICENSES/**)",
+      "Write(mise.local.toml)",
+      "Write(.mise.toml)",
+      "Write(.config/mise.toml)",
+      "Write(.config/mise/**)",
+      "Write(.mise/**)"
+    ]
+  }
+}

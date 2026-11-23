@@ -215,7 +215,7 @@ def self_command(
     ] = False,
 ) -> None:
     """
-    Copy the shared tool configs from the generator's own render into this repo.
+    Keep the generator's managed files equal to its own render.
 
     :param check: Fail on drift instead of writing.
     :raises typer.Exit: With code 1 when --check finds drift.

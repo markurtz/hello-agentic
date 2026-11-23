@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [
+      {
+        "command": "mise run --quiet agents:hook session-start"
+      }
+    ],
+    "preToolUse": [
+      {
+        "command": "mise run --quiet agents:hook guard --cursor"
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "mise run --quiet agents:hook format-edited"
+      }
+    ]
+  }
+}

@@ -4,7 +4,7 @@
 # taplo: TOML formatter and schema linter (mise run format / lint).
 # Options: https://taplo.tamasfe.dev/configuration/formatter-options.html
 include = ["**/*.toml"]
-exclude = [".venv/**", "node_modules/**", "target/**", "site/**", "template/**", "blocks/**", "tests/snapshots/**", ".renders/**"]
+exclude = [".venv/**", "node_modules/**", "target/**", "site/**", "template/**", "blocks/**", "defaults/**", "tests/snapshots/**", ".renders/**"]
 
 [formatting]
 align_entries = false

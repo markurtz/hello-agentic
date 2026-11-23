@@ -1,176 +1,334 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-
-# ==============================================================================
-# mise: the generator's verbs
-# ==============================================================================
-# Same verb names as a rendered Python-size repo (A1.2). Tool pins live in
-# .config/mise/conf.d/ (A4.9); this file holds settings, env and tasks only.
-
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block).
+# `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
 min_version = "2026.11.0"
 
+# mise.lock pins every tool's exact version, URL and checksum for the platforms
+# contributors and CI use (W38). `mise install` keeps it current; Renovate's mise
+# manager refreshes it with each pin update. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
 [env]
-_.python.venv = { path = ".venv", create = true }
-# Skip registry name checks in renders made by tasks and tests.
-TEMPLATE_OFFLINE = "1"
-# Swap for ty: set to "mypy" (uncomment mypy in pyproject's lint group to lock it).
-PYTHON_TYPES = "ty"
+_.file = ".env"
+# Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
+# CORE_HOOKS = "pre-commit"
+# CORE_MARKDOWN = "mdformat"
+# PYTHON_TYPES = "mypy"      # python: mypy instead of ty
 
 
-# ==============================================================================
-# Setup
-# ==============================================================================
+# ------------------------------------------------------------------ root verbs
 
-[tasks.setup]
+[tasks."setup"]
 description = "Install tools, dependencies and git hooks. Never prompts"
-run = [
-  "mise install --quiet",
-  "uv sync --locked",
-  "prek install --config .config/prek.toml --overwrite",
-]
+depends = ["core:setup", "python:setup"]
 
-
-# ==============================================================================
-# Quality
-# ==============================================================================
-
-[tasks.format]
+[tasks."format"]
 description = "Rewrite files (--check only reports)"
-usage = 'flag "--check" help="Only report files that would change"'
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
 run = """
-if [ "${usage_check:-false}" = "true" ]; then
-  uv run ruff format --check .
-  uv run ruff check --select I .
-  rumdl fmt --check --config .config/rumdl.toml .
-  taplo fmt --check --config .config/taplo.toml
-else
-  uv run ruff format .
-  uv run ruff check --select I --fix .
-  rumdl fmt --config .config/rumdl.toml .
-  taplo fmt --config .config/taplo.toml
-fi
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet python:format ${usage_check:+--check} ${1+--} "$@"
 """
 
-[tasks.lint]
+[tasks."lint"]
 description = "Static checks that do not need types"
-run = [
-  "uv run ruff check .",
-  "rumdl check --config .config/rumdl.toml .",
-  "taplo lint --config .config/taplo.toml",
-  "typos --config .config/typos.toml",
-  "actionlint",
-  "uv run reuse lint --quiet",
-]
+depends = ["core:lint", "python:lint"]
 
-[tasks.types]
-description = "Type checking (ty; PYTHON_TYPES=mypy swaps it)"
-run = """
-if [ "$PYTHON_TYPES" = "mypy" ]; then uv run --with "mypy>=2.4,<3" mypy src extensions tests docs/.scripts; else uv run ty check; fi
-"""
+[tasks."types"]
+description = "Type checking"
+depends = ["python:types"]
 
-[tasks.security]
-description = "Security lint rules and the workflow audit"
-# --select drops the configured ignores, so the two subprocess rules are restated.
-run = [
-  "uv run ruff check --select S --ignore S603,S607 .",
-  "zizmor --offline --config .config/zizmor.yml .github",
-]
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security"]
 
+[tasks."test-unit"]
+description = "Unit tests"
+depends = ["python:test-unit"]
 
-# ==============================================================================
-# Tests
-# ==============================================================================
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int", "docs:test-int", "python:test-int"]
 
-[tasks.test-unit]
-description = "Unit tests for extensions and tooling"
-run = "uv run pytest tests/unit"
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["core:test-e2e", "python:test-e2e"]
 
-[tasks.test-int]
-description = "Render every example and check the rendered trees"
-run = "uv run pytest tests/integration"
+[tasks."test-docs"]
+description = "Code samples in the docs"
+depends = ["python:test-docs"]
 
-[tasks.test-e2e]
-description = "Render every example and run each render's own setup and check"
-# loadgroup keeps each example on one worker, so its render is set up once.
-run = "uv run pytest tests/e2e --dist loadgroup"
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+depends = ["python:cov"]
 
-[tasks.test-matrix]
-description = "Render each matrix case and run its setup and check (MATRIX=pairwise, full or none)"
-run = "uv run pytest tests/matrix"
+[tasks."build"]
+description = "Build artifacts and run package checks"
+depends = ["docs:build", "python:build"]
 
-[tasks.cov]
-description = "Unit and integration tests with branch coverage (Markdown and lcov)"
-run = [
-  "mkdir -p coverage",
-  "uv run pytest tests/unit tests/integration --cov --cov-report=term --cov-report=lcov:coverage/coverage.lcov --cov-report=markdown:coverage/coverage.md",
-]
+[tasks."docs"]
+description = "Build API reference for each block"
+depends = ["python:docs"]
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+run = "echo 'compat: skipped, no enabled block has this verb'"
 
 [tasks.check]
-description = "Format check, lint, types and unit tests"
-depends = ["format --check", "lint", "types", "test-unit"]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
 
+[tasks."check:fast"]
+description = "Format check, lint and types on changed files only"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
 
-# ==============================================================================
-# Docs
-# ==============================================================================
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Renovate, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet examples:gen ${usage_check:+--check}
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
 
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = [
+  "mise install --quiet",
+  "mise run --quiet hooks:install",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
+
+[tasks."core:hooks"]
+description = "Install git hooks (the hooks verb; same as hooks:install)"
+depends = ["hooks:install"]
+
+[tasks."hooks:install"]
+description = "Install the git pre-commit hook, which runs hooks:run on each commit"
+# W39: mise writes the hook, so it runs the repo's pinned tools from mise.toml.
+run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
+
+[tasks."hooks:run"]
+description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS=pre-commit swaps the runner)"
+run = """
+if [ "${CORE_HOOKS:-prek}" = "pre-commit" ]; then
+  uvx pre-commit run
+else
+  prek run --config .pre-commit-config.yaml
+fi
+"""
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
+# core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
+
+# ------------------------------------------------------------------ docs
+# Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
+# reference builds with the same locked versions everywhere.
 [tasks."docs:build"]
-description = "Build the generator's docs site into site/"
-run = "uv run zensical build --clean --strict"
-
-[tasks."docs:test-int"]
-description = "Check every link in the built docs site (LINKS_OFFLINE=1 checks local links only)"
-depends = ["docs:build"]
-run = '''
-offline=""
-if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
-# Pages serve the site under /template/, so root-relative links carry that prefix.
-lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
-  --remap "^file://$PWD/site/template/? file://$PWD/site/" 'site/**/*.html'
-'''
-
-[tasks.self]
-description = "Copy the shared tool configs from the generator's own render (--check: fail on drift)"
-usage = 'flag "--check" help="Fail on drift instead of writing"'
-run = "uv run template-tools self ${usage_check:+--check}"
+description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
+# docs:gen writes the generated pages (after every block's `docs` generator).
+depends = ["docs:gen"]
+# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
+# the repo rather than the site; CI fails when they drift from the build.
+run = ["uv run --quiet zensical build --clean --strict", "cp site/llms.txt site/llms-full.txt ."]
+sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
+outputs = { auto = true }
 
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"
-run = "uv run zensical serve"
+depends = ["docs:gen"]
+run = "uv run --quiet zensical serve"
 
+[tasks."docs:links"]
+description = "Check every local link and anchor in the built site (offline, so it never flakes)"
+depends = ["docs:build"]
+# Pages serve the site under /template/, so root-relative links carry that prefix.
+run = '''
+# rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
+lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
+  --exclude-path site/api --remap "^file://$PWD/site/template/? file://$PWD/site/" 'site/**/*.html'
+'''
 
-# ==============================================================================
-# Generator
-# ==============================================================================
-
-[tasks.snapshots]
-description = "Refresh tests/snapshots/ from the examples after changing rendered output"
-usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
-run = "uv run template-tools snapshots ${usage_examples:-}"
-
-[tasks.defaults]
-description = "Render the owner's .github defaults repository from defaults/ into .renders/github-defaults"
-run = "uv run template-tools defaults"
-
-[tasks.render]
-description = "Render an example into .renders/<example> from the working tree"
-usage = 'arg "<example>" default="general" help="Example under examples/"'
-run = "uv run template-tools render ${usage_example}"
-
-[tasks."template:adopt"]
-description = "Plan adopting an existing repo (draft answers and PR checklist); --apply does it on a branch"
-usage = """
-arg "<repo>" help="Path to the repo to adopt"
-flag "--apply" help="Make the changes on a new template/adopt branch"
-flag "--answers <file>" help="Reviewed answers file to use over the inferred ones"
-flag "--vcs-ref <ref>" help="Template version to adopt (default: the latest release tag)"
-flag "--source <source>" help="copier source to render from (default: this checkout)"
+[tasks."docs:links-external"]
+description = "Check the built site's external links (weekly; only 404 and 410 fail, results cached for 7 days)"
+depends = ["docs:build"]
+# GITHUB_TOKEN raises GitHub's rate limit. 403 and 429 mean "ask again later", not broken.
+run = """
+lychee --config .config/lychee.toml --cache --max-cache-age 7d --no-progress \\
+  --accept 100..=403,405..=409,411..=599 --exclude ^file:// --exclude-path site/api 'site/**/*.html'
 """
-run = '''uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) \
-  ${usage_answers:+--answers "$usage_answers"} ${usage_vcs_ref:+--vcs-ref "$usage_vcs_ref"} \
-  ${usage_source:+--source "$usage_source"}'''
 
-[tasks.matrix]
-description = "List the render matrix cases (pairwise or full) and what each changes"
-usage = 'arg "<kind>" default="pairwise" help="pairwise or full"'
-run = "uv run template-tools matrix ${usage_kind}"
+[tasks."docs:prose"]
+description = "Check the docs prose with Vale and the project vocabulary (warnings only for now)"
+run = "vale --config .config/vale.ini --no-exit docs/ README.md"
+
+[tasks."docs:test-int"]
+description = "Integration checks for the site: build it and check every local link and anchor"
+depends = ["docs:links"]
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit.
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
+# Start from origin's gh-pages when there is one, so mike adds to what is published.
+git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+mise run --quiet docs:gen
+# mike builds the site itself, so it gets the docs group exactly as locked.
+requirements=$(mktemp)
+trap 'rm -f "$requirements"' EXIT
+uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
+  --update-aliases "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
+    "${usage_default:-$usage_version}"
+fi
+# Only /latest/ and /dev/ publish llms.txt and the Markdown page copies, so agents
+# read the current docs; older versions keep only their HTML.
+old=$(git show gh-pages:versions.json | uv run --no-project --quiet python -c '
+import json, sys
+for entry in json.load(sys.stdin):
+    if entry["version"] != "dev" and "latest" not in entry.get("aliases", []):
+        print(entry["version"])
+')
+if [ -n "$old" ]; then
+  worktree=$(mktemp -d)
+  git worktree add --quiet "$worktree" gh-pages
+  for version in $old; do
+    git -C "$worktree" ls-files -z -- "$version" | grep -z -E '(^|/)(llms(-full)?\\.txt|[^/]*\\.md)$' |
+      xargs -0 -r git -C "$worktree" rm --quiet --
+  done
+  if ! git -C "$worktree" diff --cached --quiet; then
+    git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
+  fi
+  git worktree remove --force "$worktree"
+fi
+if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
+"""
+
+# ------------------------------------------------------------------ python
+# python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
+# pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
+# CI sets UV_PYTHON to run the same tasks on each matrix version.
+[tasks."python:setup"]
+description = "Install the Python environment from uv.lock (all extras and dependency groups)"
+run = "uv sync --locked --all-extras"
+
+[tasks."python:types"]
+description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
+run = """
+if [ "${PYTHON_TYPES:-ty}" = "mypy" ]; then
+  uv run --quiet --with mypy mypy
+else
+  uv run --quiet ty check
+fi
+"""
+
+[tasks."python:test-unit"]
+description = "Unit tests (tests/unit)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/unit "$@"'
+
+[tasks."python:test-int"]
+description = "Integration tests (tests/integration)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/integration "$@"'
+
+[tasks."python:test-e2e"]
+description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_args:-}"
+if [ -n "${PYTHON_WHEEL:-}" ]; then
+  # CI tests the wheel the build stage made: install it over the editable copy and
+  # keep uv from syncing the editable copy back before pytest runs. A missing or
+  # failed install stops here, so the editable copy is never tested in its place.
+  if [ ! -f "$PYTHON_WHEEL" ]; then
+    echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
+    exit 1
+  fi
+  uv sync --quiet --locked --all-extras
+  uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
+  uv run --no-sync pytest tests/e2e "$@"
+else
+  uv run pytest tests/e2e "$@"
+fi
+"""
+
+[tasks."python:test-docs"]
+description = "Run the Python code samples in the READMEs and docs/ with Sybil"
+run = """
+# Exit code 5 means no samples were found, which is not a failure.
+uv run pytest -p no:cacheprovider --no-header -n 0 README.md docs || [ $? -eq 5 ]
+"""
+
+[tasks."python:cov"]
+description = "Unit and integration tests with branch coverage into coverage/; COVERAGE_BASE=<ref> adds coverage of the lines changed since it"
+run = """
+set -e
+mkdir -p coverage
+rm -f coverage/python-diff.json coverage/python-diff.md
+uv run pytest tests/unit tests/integration --cov --cov-report=term \
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+  --cov-report=markdown:coverage/python.md
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
+  uv run diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
+fi
+# Plain numbers for the PR report, which trusts nothing else from a PR run.
+uv run python - <<'PY'
+import json, pathlib, subprocess, sys
+total = float(subprocess.run([sys.executable, "-m", "coverage", "report", "--format=total", "--precision=1", "--fail-under=0"], capture_output=True, text=True, check=True).stdout)
+diff = pathlib.Path("coverage/python-diff.json")
+changed = json.loads(diff.read_text(encoding="utf-8")) if diff.is_file() else {}
+summary = {"total": total, "diff": changed.get("total_percent_covered"), "diff_lines": changed.get("total_num_lines")}
+pathlib.Path("coverage/python.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
+"""
+
+[tasks."python:build"]
+description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
+run = """
+set -eu
+rm -f dist/template_tools-*.whl dist/template_tools-*.tar.gz
+uv build --quiet --out-dir dist
+twine check --strict dist/template_tools-*
+check-wheel-contents dist/template_tools-*.whl
+pydistcheck dist/template_tools-*.whl
+# hatchling always ships .gitignore in the sdist, so that one check is off for it.
+pydistcheck --ignore unexpected-files dist/template_tools-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/template_tools-*.whl template-tools --version
+"""

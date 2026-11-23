@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: v0.5.0-1-g7471168
+_src_path: /tmp/claude-0/wt6
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+bestpractices_id: ''
+blocks:
+- docs
+- python
+conduct_contact: ''
+description: The copier generator behind agentic-ready repos
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+fuzzing: false
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+owner: markurtz
+package_name: template_tools
+pages: true
+preferred_citation: {}
+project_name: markurtz/template
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries: []
+repo_name: template
+response_days: 7
+roadmap: false
+security_contact: ''
+size: python
+slug: template-tools
+year: 2026

@@ -39,6 +39,9 @@ publiccode.yml linguist-generated=true
 .github/workflows/*.lock.yml linguist-generated=true
 {%- endif %}
 
+# Files the format and lint verbs leave alone (vendored code, rendered fixtures):
+# mark them skip-checks, for example `third_party/** skip-checks`.
+
 # git archive (GitHub's source downloads) fills in the commit and tag here, so a
 # tarball still resolves its version.
 .git_archival.txt export-subst

@@ -3,74 +3,107 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -->
 
-# Contributing to markurtz/template
+# Contributing to template
 
-Thank you for considering a contribution. A change here lands in every repo rendered from the generator, so the bar is the one those repos hold themselves to: the same verbs, the same checks and the same review.
+This guide covers how to get a change into markurtz/template, the generator behind every repo of the standard: finding something to work on, talking to the maintainers, and the path a pull request takes to `main`. The tools and commands are in [DEVELOPING.md](DEVELOPING.md); what the project is and how to use it is in the [README](README.md).
 
-## Code of Conduct
+A change here lands in every repo rendered from the generator, so the bar is the one those repos hold themselves to: the same verbs, the same checks and the same review.
 
-By participating, you agree to uphold the [Code of Conduct](CODE_OF_CONDUCT.md).
+## What We Accept
 
-## Security Vulnerabilities
+Bug fixes, documentation, tests, reviews and features that fit the project's direction are all welcome. To keep review time for changes that help, we do not accept:
+
+- Large refactors, rewrites or new dependencies that were not agreed in an issue first.
+- Pull requests for issues labelled `good first issue` that were written by an AI tool: those issues are kept for people learning the codebase.
+- Changes you cannot explain without the tool that wrote them, or that cost more to review than they add (see [AI_POLICY.md](AI_POLICY.md)).
+- Formatting-only or typo-only changes across many files, unless an issue asked for them.
+- Security reports in public issues or pull requests: see below.
+
+## Code of Conduct and Security
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 > [!IMPORTANT]
-> **Please do not report security vulnerabilities through public GitHub issues.**
+> **Never report a security vulnerability in a public issue, discussion or pull request.** Follow the [Security Policy](SECURITY.md) to report it privately.
 
-Follow the [Security Policy](SECURITY.md) instead.
+## Ways to Contribute
 
-## How Can I Contribute?
+- **Report a bug** with the Bug Report form on the [issue tracker](https://github.com/markurtz/template/issues/new/choose).
+- **Suggest a feature** with the Feature Request form, describing the problem before the solution.
+- **Improve the docs:** fix what is wrong or unclear, or add an example.
+- **Review pull requests:** a second pair of eyes on an open pull request helps everyone.
+- **Answer questions** in [GitHub Issues](https://github.com/markurtz/template/issues).
+- **Write code:** fix a bug or build an agreed feature.
 
-- **Reporting bugs:** a render that fails, a question that misbehaves, a rendered file that is wrong, or a `copier update` that conflicts. See [SUPPORT.md](SUPPORT.md) for what to include.
-- **Proposing blocks or features:** open an issue first, naming the size the change belongs to (general, python or polyglot) and the block that would own it.
-- **Improving documentation:** the site under `docs/` and the rendered community files under `template/`.
-- **Writing code:** extensions, templates, the `template-tools` CLI and tests.
+## Find a Task
 
-## Contributing Code
+- Issues labelled [`good first issue`](https://github.com/markurtz/template/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are small and well described, for your first change.
+- Issues labelled [`help wanted`](https://github.com/markurtz/template/issues?q=is%3Aopen+label%3A%22help+wanted%22) are agreed and waiting for someone to pick them up.
+- Comment on the issue before you start, so two people do not do the same work. For anything over about 100 lines, wait for a maintainer to agree the approach.
+- Well-scoped work for an AI agent goes through the Agent Task issue form; see [AI_POLICY.md](AI_POLICY.md).
 
-### 1. Development Setup
+## Talk to Us
 
-Read the [Development Guide](DEVELOPING.md) for the tools, the verbs and how renders are tested. In short:
+Ask in [GitHub Issues](https://github.com/markurtz/template/issues) or on the issue you are working on. [SUPPORT.md](SUPPORT.md) lists every channel.
 
-```bash
-mise trust && mise run setup
-mise run check      # before every commit
-mise run test-int   # after any change under template/, blocks/, includes/ or extensions/
-```
+<!-- >>> template:response -->
+A maintainer gives every new issue and pull request a first response within **7 days**: an answer, a label or a question. If 7 days pass with no reply, comment again to bump it; nothing is lost by asking.
+<!-- <<< template:response -->
 
-### 2. Making Changes
+## Get Set Up
 
-1. **Fork and branch:** branch from `main` (for example `git checkout -b feat/web-block`).
-1. **Follow the standards:** the code, docs and test rules in [AGENTS.md](AGENTS.md) apply to people and agents alike.
-1. **Keep renders honest:** a change to rendered output shows up as a diff under `tests/snapshots/`. Run `mise run snapshots` and commit the refreshed files with your change, so reviewers see exactly what every rendered repo will receive.
-1. **Write tests:** unit tests for extensions and tooling, integration tests for rendered trees, and end-to-end tests when a rendered verb changes behavior.
-1. **Record the change:** add a line under `## [Unreleased]` in [CHANGELOG.md](CHANGELOG.md). Changes that rendered repos must act on, such as a moved file, also need a copier migration.
+Proposals for a new block or feature start as an issue that names the size the change belongs to (general, python or polyglot) and the block that would own it.
 
-### 3. Committing
-
-- Use [Conventional Commits](https://www.conventionalcommits.org/) with a scope naming the area: a block (`core`, `docs`), or `generator`, `extensions`, `tests`, `deps`, `ci` and `release`. For example `fix(core): quote empty arrays for bash 3.2`.
-- Pull requests are squash merged, so the PR title becomes the commit on `main`.
-- Sign off every commit (see [Developer Certificate of Origin](#developer-certificate-of-origin)).
-
-### 4. Submitting a Pull Request
-
-1. Open the PR against `main`, link the issue it closes, and say whether AI tools helped.
-1. The `ci-ok` check must pass. It covers the local gate, security lint, the docs build and the integration tier; `main` and the nightly run add the end-to-end tier on Linux and macOS.
-1. Address review feedback; the maintainer merges once checks pass.
-
-## Developer Certificate of Origin
-
-Every commit carries a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/): that you wrote the change or have the right to submit it under the project's license.
+Install [mise](https://mise.jdx.dev), then from a clone of the repository:
 
 ```bash
-git commit -s -m "feat(docs): add a versioned docs option"
+mise trust && mise install
+mise run setup
+mise run check
 ```
 
-To add a missing sign-off, run `git rebase --signoff main` and force-push your branch.
+`mise run setup` installs every pinned tool and the git hooks, and `mise run check` is the gate a pull request must pass. [DEVELOPING.md](DEVELOPING.md) covers the dev container, every verb and the tests.
 
-## Use of AI Tools
+## Make the Change
 
-AI-assisted contributions are welcome. A person is responsible for every change, AI use is disclosed in the PR and with an `Assisted-by:` commit trailer, and agent changes pass the same checks and review as any other. The rendered repos carry the full policy in their `AI_POLICY.md`.
+1. Fork the repository and create a branch from `main`, such as `feat/config-loader`.
+1. Make the change, following [AGENTS.md](AGENTS.md): its standards apply to people and agents alike.
+1. Add or update tests for every change in behavior, and update the docs that describe it: unit tests for extensions and tooling, integration tests for rendered trees, and render tests when a rendered verb changes behavior.
+1. Change the template, never the generator's own copy of a rendered file, then run `mise run self`.
+1. Keep renders honest: a change to rendered output shows up as a diff under `tests/snapshots/`. Run `mise run snapshots` and commit the refreshed files with your change, so reviewers see exactly what every rendered repo will receive.
+1. Run `mise run check`, and `mise run test-int` after any change under `template/`, `blocks/`, `includes/` or `extensions/`. The git hooks run the fast subset on each commit.
+1. Record the change under `## [Unreleased]` in `CHANGELOG.md`. Changes that rendered repos must act on, such as a moved file, also need a copier migration and a **Migrations** entry.
 
-## Licensing
+Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) with a known scope, such as `feat(core): add config loader` or `fix(docs): correct install command`. The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a Migrations note in the pull request description.
 
-Contributions are licensed under the [Apache 2.0 License](LICENSE). New files carry the two-line SPDX header used throughout the repository (or an entry in [REUSE.toml](REUSE.toml) when the format cannot hold comments); `mise run lint` checks this with [reuse](https://reuse.software).
+<!-- >>> template:scopes -->
+Known scopes: `core`, `docs`, `python`, `deps`, `ci`, `release`.
+<!-- <<< template:scopes -->
+
+Stacked pull requests are welcome but optional: split a large change into a chain of small pull requests, each based on the one before, with [`gh stack`](https://cli.github.com/manual/gh_stack) or by hand. CI runs on each one as usual, and they merge in order.
+
+## Sign Off Your Commits
+
+Every commit carries a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/) (DCO): that you wrote the change, or otherwise have the right to submit it under the project's license. A check in the pull request pipeline verifies it.
+
+```bash
+git commit -s -m "feat(core): add config loader"
+```
+
+To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits carry an `Assisted-by: <Tool>:<model-id>` trailer instead (see [AI_POLICY.md](AI_POLICY.md)).
+
+## The Pull Request Lifecycle
+
+Open the pull request against `main` and fill in the template: what changed and why, the issue it closes (`Closes #42`), and any use of AI.
+
+<!-- >>> template:lifecycle -->
+1. **Draft:** open the pull request as a draft while you work; CI runs on every push.
+1. **Checks:** mark it ready once `ci-ok` passes; it includes the title check.
+1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.
+1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.
+1. **Stale:** an issue with no activity for 365 days is marked `stale` and closes 14 days later unless someone comments; confirmed bugs, security reports, `help wanted` and `good first issue` never go stale. A pull request labelled `waiting-on-author` is marked stale after 60 days without activity and closes 14 days later; other pull requests never go stale. A maintainer can add `pinned` to keep either open.
+<!-- <<< template:lifecycle -->
+
+## License of Contributions
+
+Contributions are accepted under the project's [Apache 2.0 License](LICENSE), the same license the project is distributed under (inbound equals outbound). New files carry the two-line SPDX header used throughout the repository, or an entry in [REUSE.toml](REUSE.toml) when the format cannot hold comments; `mise run lint` checks this with [reuse](https://reuse.software).

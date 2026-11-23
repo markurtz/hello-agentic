@@ -1,0 +1,65 @@
+# markurtz/template
+
+> One copier generator for agentic-ready repos: general, Python and polyglot.
+
+Docs for markurtz/template, the copier generator behind agentic-ready repos.
+
+## Use with AI
+
+- [Use with AI](<https://markurtz.github.io/template/use-with-ai/index.md>)
+
+## Getting started
+
+- [Adopting an Existing Repo](<https://markurtz.github.io/template/getting-started/adopting/index.md>)
+- [Getting Started](<https://markurtz.github.io/template/getting-started/index.md>)
+- [Installation](<https://markurtz.github.io/template/getting-started/installation/index.md>)
+- [Quick Start](<https://markurtz.github.io/template/getting-started/quickstart/index.md>)
+
+## Guides
+
+- [Adding a Block](<https://markurtz.github.io/template/guides/adding-a-block/index.md>)
+- [Coding Agents](<https://markurtz.github.io/template/guides/agents/index.md>)
+- [How Blocks Compose](<https://markurtz.github.io/template/guides/blocks/index.md>)
+- [GitHub Setup and Releasing](<https://markurtz.github.io/template/guides/github-setup/index.md>)
+- [Guides](<https://markurtz.github.io/template/guides/index.md>)
+- [Polyglot Repos](<https://markurtz.github.io/template/guides/polyglot/index.md>)
+- [Troubleshooting](<https://markurtz.github.io/template/guides/troubleshooting/index.md>)
+- [Updating Rendered Repos](<https://markurtz.github.io/template/guides/updates/index.md>)
+- [Verify a Release](<https://markurtz.github.io/template/guides/verifying-releases/index.md>)
+
+## Concepts
+
+- [Concepts](<https://markurtz.github.io/template/concepts/index.md>)
+
+## Reference
+
+- [Block Catalog](<https://markurtz.github.io/template/reference/blocks/index.md>)
+- [Command line](<https://markurtz.github.io/template/reference/cli/index.md>)
+- [Configuration](<https://markurtz.github.io/template/reference/configuration/index.md>)
+- [Reference](<https://markurtz.github.io/template/reference/index.md>)
+- [blocks](<https://markurtz.github.io/template/reference/python/extensions/blocks/index.md>)
+- [fmt](<https://markurtz.github.io/template/reference/python/extensions/fmt/index.md>)
+- [extensions](<https://markurtz.github.io/template/reference/python/extensions/index.md>)
+- [names](<https://markurtz.github.io/template/reference/python/extensions/names/index.md>)
+- [versions](<https://markurtz.github.io/template/reference/python/extensions/versions/index.md>)
+- [adopt](<https://markurtz.github.io/template/reference/python/template_tools/adopt/index.md>)
+- [codemods](<https://markurtz.github.io/template/reference/python/template_tools/codemods/index.md>)
+- [defaults](<https://markurtz.github.io/template/reference/python/template_tools/defaults/index.md>)
+- [template\_tools](<https://markurtz.github.io/template/reference/python/template_tools/index.md>)
+- [matrix](<https://markurtz.github.io/template/reference/python/template_tools/matrix/index.md>)
+- [migrations](<https://markurtz.github.io/template/reference/python/template_tools/migrations/index.md>)
+- [run](<https://markurtz.github.io/template/reference/python/template_tools/migrations/run/index.md>)
+- [steps](<https://markurtz.github.io/template/reference/python/template_tools/migrations/steps/index.md>)
+- [render](<https://markurtz.github.io/template/reference/python/template_tools/render/index.md>)
+- [selfhost](<https://markurtz.github.io/template/reference/python/template_tools/selfhost/index.md>)
+- [snapshots](<https://markurtz.github.io/template/reference/python/template_tools/snapshots/index.md>)
+- [Questions](<https://markurtz.github.io/template/reference/questions/index.md>)
+- [Verbs](<https://markurtz.github.io/template/reference/verbs/index.md>)
+
+## Examples
+
+- [General showcase](<https://markurtz.github.io/template/examples/general/index.md>)
+- [Examples](<https://markurtz.github.io/template/examples/index.md>)
+- [Smallest render](<https://markurtz.github.io/template/examples/minimal/index.md>)
+- [Polyglot showcase](<https://markurtz.github.io/template/examples/polyglot/index.md>)
+- [Python showcase](<https://markurtz.github.io/template/examples/python/index.md>)

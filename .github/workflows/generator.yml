@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Generator only (not rendered): the tiers a generator adds on top of the
+# python-size CI it gets from its own template. Each example is rendered and its
+# own verbs run (one job per flavour, so a job's disk holds one render's builds),
+# and the render matrix runs `setup` and `check` in every pairwise case (every
+# combination on the weekly run). Too slow for every pull request: it runs on
+# main, weekly, on demand, and on pull requests labelled `full`.
+name: generator
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "37 5 * * 0"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: generator-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  renders:
+    name: generator | renders (${{ matrix.flavour }}, ${{ matrix.os }})
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full')
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        flavour: [minimal, general, python, polyglot, lifecycle]
+        os: [ubuntu-latest]
+        include:
+          # macOS runs the rendered tasks on its /bin/bash 3.2.
+          - flavour: python
+            os: macos-latest
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run setup
+      - name: Render and run each example's verbs
+        env:
+          FLAVOUR: ${{ matrix.flavour }}
+        run: |
+          if [ "$RUNNER_OS" = "macOS" ]; then export PATH="/bin:/usr/bin:$PATH"; fi
+          bash --version | head -n 1
+          if [ "$FLAVOUR" = "lifecycle" ]; then
+            mise run test-renders -k lifecycle
+          else
+            mise run test-renders -k "$FLAVOUR and not lifecycle"
+          fi
+
+  matrix:
+    name: generator | matrix
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      MATRIX: ${{ github.event_name == 'schedule' && 'full' || 'pairwise' }}
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run setup
+      - run: mise run matrix "$MATRIX"
+      - run: mise run test-matrix

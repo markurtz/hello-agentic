@@ -35,6 +35,9 @@ publiccode.yml linguist-generated=true
 # Compiled agent workflows (agents:compile); gh-aw writes this line itself when missing.
 .github/workflows/*.lock.yml linguist-generated=true
 
+# Files the format and lint verbs leave alone (vendored code, rendered fixtures):
+# mark them skip-checks, for example `third_party/** skip-checks`.
+
 # git archive (GitHub's source downloads) fills in the commit and tag here, so a
 # tarball still resolves its version.
 .git_archival.txt export-subst
@@ -56,5 +59,10 @@ docs/** linguist-documentation=true
 
 # Generator only: rendered snapshots collapse in reviews, and the
 # templates read as Jinja.
-tests/snapshots/** linguist-generated=true
+tests/snapshots/** linguist-generated=true skip-checks
 *.jinja linguist-language=Jinja
+# Jinja sources are not this repo's code: the verbs leave them alone.
+template/** skip-checks
+blocks/** skip-checks
+defaults/** skip-checks
+includes/** skip-checks

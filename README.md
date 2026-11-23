@@ -20,11 +20,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     <img src="https://img.shields.io/badge/Built%20with-copier-blue" alt="Built with copier">
   </a>
   <br/>
-  <a href="https://github.com/markurtz/template/actions/workflows/ci.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/ci.yml/badge.svg" alt="CI">
+  <a href="https://github.com/markurtz/template/actions/workflows/main.yml">
+    <img src="https://github.com/markurtz/template/actions/workflows/main.yml/badge.svg" alt="CI">
   </a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template">
     <img src="https://api.scorecard.dev/projects/github.com/markurtz/template/badge" alt="OpenSSF Scorecard">
+  </a>
+  <a href="https://github.com/markurtz/template/actions/workflows/agents-verify.yml">
+    <img src="https://github.com/markurtz/template/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
   </a>
   <br/>
   <a href="https://github.com/markurtz/template/blob/main/LICENSE">
@@ -131,20 +134,20 @@ cd template
 mise trust && mise run setup
 ```
 
-Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/CODE_OF_CONDUCT.md).
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md); AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/CODE_OF_CONDUCT.md).
 <!-- <<< template:contributing -->
 
 <!-- >>> template:support -->
 ## Support & Security
 
 - Questions and help: [SUPPORT.md](https://github.com/markurtz/template/blob/main/SUPPORT.md).
-- Report a vulnerability as [SECURITY.md](https://github.com/markurtz/template/blob/main/SECURITY.md) describes, never in a public issue.
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template/blob/main/SECURITY.md) has the policy.
 <!-- <<< template:support -->
 
 <!-- >>> template:license -->
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software).
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
 <!-- <<< template:license -->
 
 <!-- >>> template:citation -->

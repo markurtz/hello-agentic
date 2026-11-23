@@ -15,3 +15,78 @@ REUSE.toml covers files that cannot hold comments.
 
 Repos rendered from this template are the work of their own authors and carry
 their own copyright notices; this NOTICE does not apply to them.
+
+Third-party components
+======================
+
+This project depends on the third-party components below, listed from its
+lockfiles by `mise run repo:gen`. Each keeps its own license and copyright;
+every release lists the exact versions and license texts in
+THIRD_PARTY_LICENSES.txt.
+
+Python (uv.lock):
+  annotated-doc
+  annotated-types
+  attrs
+  boolean-py
+  chardet
+  click
+  colorama
+  copier
+  copier-template-extensions
+  coverage
+  diff-cover
+  dunamai
+  execnet
+  funcy
+  ghp-import
+  griffelib
+  iniconfig
+  jinja2
+  jinja2-ansible-filters
+  license-expression
+  markdown
+  markdown-it-py
+  markupsafe
+  mdurl
+  mergedeep
+  mkdocs
+  mkdocs-autorefs
+  mkdocs-get-deps
+  mkdocstrings
+  mkdocstrings-python
+  packaging
+  pathspec
+  platformdirs
+  pluggy
+  plumbum
+  prompt-toolkit
+  pydantic
+  pydantic-core
+  pygments
+  pymdown-extensions
+  pytest
+  pytest-cov
+  pytest-mock
+  pytest-xdist
+  python-dateutil
+  python-debian
+  python-magic
+  pyyaml
+  pyyaml-env-tag
+  questionary
+  reuse
+  rich
+  ruff
+  shellingham
+  tomli
+  tomlkit
+  ty
+  typer
+  typing-extensions
+  typing-inspection
+  tzdata
+  watchdog
+  wcwidth
+  zensical
+  zensical-ui

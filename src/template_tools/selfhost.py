@@ -2,19 +2,20 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Self-hosting: the generator takes its own tool configs from its templates.
+Self-hosting: the generator is a render of its own template.
 
-The generator is a Python repo too, so the configs every render gets (editor
-settings, git attributes, spell check, Markdown, TOML, link check and workflow
-audit) come from rendering the template with the answers in
-``.config/self.yml``. Each file is copied as rendered, with a short overlay for
-the generator's own folders (``template/``, ``blocks/``, snapshots and renders,
-which hold Jinja and rendered output, not this repo's code). The tool pins in
-``.config/mise/conf.d/generator.toml`` must match the rendered pins for every
-tool both use.
+The generator is a python-size repo with the docs block, so it holds every
+file such a render gets: workflows, actions, agent setup, tool configs, mise
+tasks and community files. ``mise run self`` renders the template with the
+answers in ``.config/self.yml`` and keeps each managed file equal to the
+render, demo lines stripped (as ``mise run template:strip`` does), with a short
+overlay where the generator differs (its Jinja sources, snapshots and renders
+are not this repo's code).
 
-The README's managed regions follow the same standard as a render's: the
-render's ``_readme.py`` rebuilds them from ``.config/readme.toml``.
+Files a render owns after its first copy (the project's own words, code,
+tests, docs and settings, listed in :data:`PROJECT_OWNED`) are only written
+when missing. ``mise run gen`` then keeps the derived files (AGENTS.md,
+CODEOWNERS, Renovate, the README's managed regions) current, as in any render.
 
 ``mise run self`` rewrites the files; ``mise run self --check`` and the
 integration tier fail when they drift.
@@ -30,25 +31,32 @@ Example:
 
 from __future__ import annotations
 
+import fnmatch
+import importlib.machinery
+import importlib.util
 import re
 import tempfile
-import tomllib
 import warnings
 from dataclasses import dataclass, field
 from pathlib import Path
+from types import ModuleType
 from typing import Annotated, Any
 
 import yaml
 from copier import run_copy
 
-from template_tools.render import ROOT_DIR, readme_module, readme_text
+from template_tools.render import ROOT_DIR
 
 __all__ = [
+    "ALWAYS_MANAGED",
     "GENERATOR_FOLDERS",
+    "PROJECT_OWNED",
     "SELF_ANSWERS",
     "SELF_HOSTED",
+    "UNSEEDED",
     "Overlay",
-    "pin_drift",
+    "Seed",
+    "managed",
     "render_self",
     "self_files",
     "self_host",
@@ -60,7 +68,52 @@ SELF_ANSWERS: Annotated[Path, "The answers that describe the generator."] = (
 GENERATOR_FOLDERS: Annotated[
     tuple[str, ...],
     "Jinja sources and rendered output, which the generator's own checks skip.",
-] = ("template/**", "blocks/**", "tests/snapshots/**", ".renders/**")
+] = ("template/**", "blocks/**", "defaults/**", "tests/snapshots/**", ".renders/**")
+PROJECT_OWNED: Annotated[
+    tuple[str, ...],
+    "Rendered files the generator writes itself once they exist (globs).",
+] = (
+    # The project's own words, code, tests and docs.
+    "README.md",
+    "CHANGELOG.md",
+    "CITATION.cff",
+    "CONTRIBUTING.md",
+    "DEVELOPING.md",
+    "pyproject.toml",
+    "uv.lock",
+    "zensical.toml",
+    "conftest.py",
+    "src/**",
+    "tests/**",
+    "docs/**",
+    "examples/**",
+    # Settings a render edits after its first copy.
+    ".copier-answers.yml",
+    ".config/agents.toml",
+    ".config/community.toml",
+    ".config/readme.toml",
+    ".config/mise/conf.d/generator.toml",
+    ".config/vale/styles/config/vocabularies/Project/accept.txt",
+    ".github/settings.toml",
+    ".git-blame-ignore-revs",
+    # Written by `mise run gen`, which checks them.
+    "NOTICE",
+)
+ALWAYS_MANAGED: Annotated[
+    tuple[str, ...],
+    "Paths inside PROJECT_OWNED globs that still follow the render.",
+] = ("docs/.scripts/macros.py", "docs/.scripts/griffe_code_blocks.py")
+UNSEEDED: Annotated[
+    tuple[str, ...],
+    "Project-owned globs never seeded: the render's demo package, tests and examples.",
+] = ("src/**", "tests/**", "examples/**", "conftest.py")
+REGION: Annotated[
+    re.Pattern[str],
+    "A region ``mise run gen`` writes: a ``>>> name`` line to its ``<<< name`` line.",
+] = re.compile(
+    r"^[^\n]*>>> (?P<name>[\w:-]+)[^\n]*\n.*?^[^\n]*<<< (?P=name)[^\n]*(?:\n|\Z)",
+    re.MULTILINE | re.DOTALL,
+)
 MANAGED_LINE: Annotated[
     re.Pattern[str],
     "The managed-file notice a render carries, replaced in self-hosted copies.",
@@ -73,24 +126,105 @@ class Overlay:
     The generator's changes to one rendered file.
 
     :param extend: Array keys (``key = [...]``) and the items to add to each.
+    :param replace: Exact text pairs, each of which must occur in the render.
     :param append: Text added at the end of the file.
     """
 
     extend: dict[str, tuple[str, ...]] = field(default_factory=dict)
+    replace: tuple[tuple[str, str], ...] = ()
     append: str = ""
+
+
+@dataclass(frozen=True)
+class Seed:
+    """
+    A project-owned file's first version, written only when it is missing.
+
+    :param content: The rendered text (demo lines stripped) or bytes.
+    """
+
+    content: str | bytes
 
 
 SELF_HOSTED: Annotated[
     dict[str, Overlay],
-    "Files the generator copies from its own render, with its overlay for each.",
+    "Managed files the generator changes, with its overlay for each.",
 ] = {
-    ".editorconfig": Overlay(),
+    ".env.example": Overlay(
+        # The generator's package has no settings class, so no package keys.
+        replace=(
+            (
+                (
+                    "# --- markurtz/template settings"
+                    " (src/template_tools/settings.py)\n"
+                    "# Log level for the package's loggers:"
+                    " debug, info, warning or error.\n"
+                    "# TEMPLATE_TOOLS_LOG_LEVEL=warning\n"
+                    "# 1 also sends log records to OpenTelemetry"
+                    " (needs the opentelemetry extra).\n"
+                    "# TEMPLATE_TOOLS_OPENTELEMETRY=0\n"
+                ),
+                (
+                    "# --- Generator\n"
+                    "# 1 skips the registry name checks in renders"
+                    " (set in generator.toml).\n"
+                    "# TEMPLATE_OFFLINE=1\n"
+                ),
+            ),
+        )
+    ),
+    ".pre-commit-config.yaml": Overlay(
+        replace=(
+            (
+                "fail_fast: false\n",
+                (
+                    "fail_fast: false\n"
+                    "# Generator only: Jinja sources and snapshots keep their bytes.\n"
+                    "exclude: ^(template|blocks|includes|defaults|tests/snapshots)/\n"
+                ),
+            ),
+        )
+    ),
+    "mise.toml": Overlay(
+        # One config: prek would otherwise run every snapshot's hooks too.
+        replace=(("  prek run\n", "  prek run --config .pre-commit-config.yaml\n"),)
+    ),
+    ".gitignore": Overlay(
+        append=(
+            "\n# Generator only: renders made by `mise run render` and the tests.\n"
+            "/.renders/\n"
+            "# The template's own .env.example source, which `.env.*` above ignores.\n"
+            "!.env.example.jinja\n"
+        )
+    ),
+    "REUSE.toml": Overlay(
+        append=(
+            "\n# Generator only: the template's license texts and app icons, and the\n"
+            "# rendered snapshots, which hold their own headers or none.\n"
+            "[[annotations]]\n"
+            "path = [\n"
+            '  "tests/snapshots/**",\n'
+            '  "template/LICENSE",\n'
+            '  "template/LICENSES/**",\n'
+            '  "template/**/icons/**",\n'
+            "]\n"
+            'precedence = "aggregate"\n'
+            "SPDX-FileCopyrightText ="
+            ' "Copyright contributors to the markurtz/template project"\n'
+            'SPDX-License-Identifier = "Apache-2.0"\n'
+        )
+    ),
     ".gitattributes": Overlay(
         append=(
             "\n# Generator only: rendered snapshots collapse in reviews, and the\n"
             "# templates read as Jinja.\n"
-            "tests/snapshots/** linguist-generated=true\n"
+            "tests/snapshots/** linguist-generated=true skip-checks\n"
             "*.jinja linguist-language=Jinja\n"
+            "# Jinja sources are not this repo's code: the verbs leave them alone.\n"
+            "template/** skip-checks\n"
+            "blocks/** skip-checks\n"
+            "defaults/** skip-checks\n"
+            "includes/** skip-checks\n"
         )
     ),
     ".config/typos.toml": Overlay(
@@ -105,8 +239,6 @@ SELF_HOSTED: Annotated[
         ),
     ),
     ".config/taplo.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
-    ".config/lychee.toml": Overlay(),
-    ".config/zizmor.yml": Overlay(),
 }
 
 
@@ -139,93 +271,212 @@ def _copy(source: Path, destination: Path, answers: dict[str, Any]) -> None:
     )
 
 
-def self_files(render: Path) -> dict[str, str]:
+def self_files(render: Path) -> dict[str, str | bytes | Seed]:
     """
-    Build the self-hosted files from a render.
+    Build the generator's managed files from a render.
 
     :param render: A render from ``render_self``.
-    :returns: Each self-hosted path and the text the generator should hold.
-    :raises ValueError: If an overlay names an array the rendered file lacks.
+    :returns: Each rendered path (demo files left out) and the text (bytes
+        for a binary file) the generator should hold, or a :class:`Seed` for a
+        project-owned file.
+    :raises ValueError: If an overlay does not apply to its rendered file.
     """
-    files: dict[str, str] = {}
-    for path, overlay in SELF_HOSTED.items():
-        text = (render / path).read_text(encoding="utf-8")
-        text = text.replace(
-            "contributors to the template project",
-            "contributors to the markurtz/template project",
-        )
-        text = MANAGED_LINE.sub(
-            lambda match: (
-                f"{match.group(1)} Rendered from markurtz/template's own blocks by"
-                " `mise run self`: change the template, then rerun."
-            ),
-            text,
-        )
-        for key, items in overlay.extend.items():
-            text = _extend(text, key, items, path)
-        if overlay.append:
-            text = text.rstrip("\n") + "\n" + overlay.append
-        files[path] = text
+    strip = _strip_module(render)
+    files: dict[str, str | bytes | Seed] = {}
+    for source in sorted(render.rglob("*")):
+        path = source.relative_to(render).as_posix()
+        parts = source.relative_to(render).parts
+        if (
+            ".git" in parts
+            or "__pycache__" in parts
+            or not (source.is_file() or source.is_symlink())
+        ):
+            continue
+        if source.is_symlink():
+            files[path] = f"symlink:{source.readlink().as_posix()}"
+            continue
+        try:
+            text = source.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            # Images and other binary files are copied as they are.
+            data = source.read_bytes()
+            files[path] = data if managed(path) else Seed(data)
+            continue
+        if strip is not None and strip.demo_file(text):
+            continue
+        if strip is not None:
+            text = strip.strip_text(text, path)
+        if managed(path):
+            files[path] = _overlay(path, text)
+        elif not any(fnmatch.fnmatchcase(path, glob) for glob in UNSEEDED):
+            files[path] = Seed(_overlay(path, text))
     return files
 
 
-def pin_drift(render: Path, root: Path = ROOT_DIR) -> list[str]:
+def managed(path: str) -> bool:
     """
-    Compare the generator's tool pins with the render's.
+    Tell whether the render owns a file the generator holds.
 
-    :param render: A render from ``render_self``.
-    :param root: The generator root.
-    :returns: One line per tool pinned at a different version.
+    :param path: A forward-slash path relative to the root.
+    :returns: False for a path that matches :data:`PROJECT_OWNED`, unless
+        :data:`ALWAYS_MANAGED` names it.
     """
-    rendered: dict[str, Any] = {}
-    for path in sorted((render / ".config/mise/conf.d").glob("*.toml")):
-        rendered.update(
-            tomllib.loads(path.read_text(encoding="utf-8")).get("tools", {})
-        )
-    ours = tomllib.loads(
-        (root / ".config/mise/conf.d/generator.toml").read_text(encoding="utf-8")
-    ).get("tools", {})
-    return [
-        f"generator.toml pins {tool} = {_version(ours[tool])!r}, renders get"
-        f" {_version(rendered[tool])!r}"
-        for tool in sorted(ours.keys() & rendered.keys())
-        if _version(ours[tool]) != _version(rendered[tool])
-    ]
+    if path in ALWAYS_MANAGED:
+        return True
+    return not any(fnmatch.fnmatchcase(path, glob) for glob in PROJECT_OWNED)
 
 
 def self_host(*, check: bool = False, root: Path = ROOT_DIR) -> list[str]:
     """
-    Write the self-hosted files, or report the ones that drifted.
+    Write the managed files, or report the ones that drifted.
+
+    Project-owned files are written only when missing; managed files are
+    rewritten (or reported) whenever they differ from the render.
 
     :param check: Report drift instead of writing.
     :param root: The generator root to write into.
-    :returns: One line per written or drifted file and per drifted pin.
+    :returns: One line per written or drifted file.
     """
     with tempfile.TemporaryDirectory(prefix="template-self-") as scratch:
         render = render_self(Path(scratch) / "render")
         wanted = self_files(render)
-        lines = pin_drift(render, root)
-        # The README follows the standard renders get: the render's own module
-        # rebuilds its managed regions from .config/readme.toml.
-        module = readme_module(render)
-        if module is not None and (root / "README.md").is_file():
-            wanted["README.md"] = readme_text(module, root)
+        executable = {
+            path
+            for path in wanted
+            if not (render / path).is_symlink()
+            and (render / path).stat().st_mode & 0o111
+        }
+    lines: list[str] = []
     for path, text in wanted.items():
         target = root / path
-        current = target.read_text(encoding="utf-8") if target.is_file() else None
-        if current == text:
-            continue
-        if check:
-            lines.append(f"{path} differs from the render")
+        if isinstance(text, Seed):
+            line = _sync_seed(target, path, text.content, check=check)
+        elif isinstance(text, bytes):
+            line = _sync_bytes(target, path, text, check=check)
+        elif text.startswith("symlink:"):
+            line = _sync_link(target, path, text.removeprefix("symlink:"), check=check)
         else:
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(text, encoding="utf-8", newline="\n")
-            lines.append(f"wrote {path}")
+            line = _sync_text(target, path, text, path in executable, check=check)
+        if line:
+            lines.append(line)
     return lines
 
 
-def _version(spec: Any) -> str:
-    return str(spec.get("version") if isinstance(spec, dict) else spec)
+def _sync_seed(
+    target: Path, path: str, seed: str | bytes, *, check: bool
+) -> str | None:
+    """Write a project-owned file only when it is missing."""
+    if target.exists():
+        return None
+    if check:
+        return f"{path} is missing (the render has one)"
+    _write(target, seed)
+    return f"wrote {path}"
+
+
+def _sync_bytes(target: Path, path: str, data: bytes, *, check: bool) -> str | None:
+    """Keep a binary file equal to the render's."""
+    if target.is_file() and target.read_bytes() == data:
+        return None
+    if check:
+        return f"{path} differs from the render"
+    _write(target, data)
+    return f"wrote {path}"
+
+
+def _sync_link(target: Path, path: str, link: str, *, check: bool) -> str | None:
+    """Keep a symlink pointing where the render's does."""
+    if target.is_symlink() and target.readlink().as_posix() == link:
+        return None
+    if check:
+        return f"{path} should link to {link}"
+    if target.is_symlink() or target.exists():
+        target.unlink()
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.symlink_to(link)
+    return f"linked {path}"
+
+
+def _sync_text(
+    target: Path, path: str, text: str, executable: bool, *, check: bool
+) -> str | None:
+    """Keep a text file equal to the render's, outside the regions gen writes."""
+    current = target.read_text(encoding="utf-8") if target.is_file() else None
+    mode_ok = current is None or _executable(target) == executable
+    # Regions are `mise run gen`'s to write, and it checks them itself.
+    if current is not None and _blank(current) == _blank(text) and mode_ok:
+        return None
+    if check:
+        return f"{path} differs from the render"
+    _write(target, _splice(text, current or ""))
+    if executable:
+        target.chmod(target.stat().st_mode | 0o111)
+    return f"wrote {path}"
+
+
+def _executable(path: Path) -> bool:
+    """Tell whether any execute bit is set."""
+    return bool(path.stat().st_mode & 0o111)
+
+
+def _blank(text: str) -> str:
+    """Drop the generated regions and the blank lines around them, for comparison."""
+    text = REGION.sub("", text)
+    return re.sub(r"\n{3,}", "\n\n", text).strip("\n")
+
+
+def _splice(text: str, current: str) -> str:
+    """Keep the current file's generated regions in the rendered text."""
+    kept = {match["name"]: match[0] for match in REGION.finditer(current)}
+    return REGION.sub(lambda match: kept.get(match["name"], match[0]), text)
+
+
+def _write(target: Path, text: str | bytes) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if isinstance(text, bytes):
+        target.write_bytes(text)
+    else:
+        target.write_text(text, encoding="utf-8", newline="\n")
+
+
+def _overlay(path: str, text: str) -> str:
+    text = text.replace(
+        "contributors to the template project",
+        "contributors to the markurtz/template project",
+    )
+    text = MANAGED_LINE.sub(
+        lambda match: (
+            f"{match.group(1)} Rendered from markurtz/template's own blocks by"
+            " `mise run self`: change the template, then rerun."
+        ),
+        text,
+    )
+    overlay = SELF_HOSTED.get(path)
+    if overlay is None:
+        return text
+    for old, new in overlay.replace:
+        if old not in text:
+            raise ValueError(f"{path} has no {old!r} to replace")
+        text = text.replace(old, new)
+    for key, items in overlay.extend.items():
+        text = _extend(text, key, items, path)
+    if overlay.append:
+        text = text.rstrip("\n") + "\n" + overlay.append
+    return text
+
+
+def _strip_module(render: Path) -> ModuleType | None:
+    """Load the render's ``template:strip`` script, which knows the demo markers."""
+    script = render / ".mise/tasks/template/strip"
+    if not script.is_file():
+        return None
+    loader = importlib.machinery.SourceFileLoader("_template_strip", str(script))
+    spec = importlib.util.spec_from_loader("_template_strip", loader)
+    if spec is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    loader.exec_module(module)
+    return module
 
 
 def _extend(text: str, key: str, items: tuple[str, ...], path: str) -> str:

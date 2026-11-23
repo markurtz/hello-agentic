@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
 
 # ==============================================================================
 # REUSE: licensing for files that cannot carry an SPDX comment header
 # ==============================================================================
-# Spec: https://reuse.software/spec-3.3/. Check with `mise run lint` (reuse lint).
+# Spec: https://reuse.software/spec-3.3/. Checked by `mise run lint` (reuse lint).
 # Every other file carries its own two-line SPDX header.
+# REUSE-IgnoreStart
 
 version = 1
 SPDX-PackageName = "markurtz/template"
@@ -13,13 +15,46 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/template"
 
 [[annotations]]
-# Lockfiles, marker files, generated stubs, the license texts, the template's app
-# icons and rendered snapshots.
+# Lockfiles, generated files, marker files, the prose vocabulary.
 path = [
-  "uv.lock",
-  "NOTICE",
+  "**/NOTICE",
+  "**/*.lock",
   "**/py.typed",
   "**/*.pyi",
+  ".python-version",
+  ".git_archival.txt",
+  ".git-blame-ignore-revs",
+  "**/*.json",
+  "pnpm-lock.yaml",
+  # Example inputs: a header would change the words the examples count.
+  "examples/**/*.txt",
+  "llms.txt",
+  "llms-full.txt",
+  # Vale reads every line of a vocabulary as a term, so it has no room for a header.
+  ".config/vale/styles/config/vocabularies/**",
+  # gh-aw writes the compiled workflows and reads the sources' front matter as is.
+  ".github/workflows/agent-*.md",
+  ".github/workflows/agent-*.lock.yml",
+]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+# Tool caches and generated output (bytecode, test and type-check caches, Next.js
+# route types, the generated API client). All are gitignored, but on a fresh
+# checkout the tests and type checks write them while `mise run check` runs reuse
+# in parallel, after reuse has read the ignore list.
+path = ["**/__pycache__/**", "**/.pytest_cache/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-License-Identifier = "Apache-2.0"
+# REUSE-IgnoreEnd
+
+# Generator only: the template's license texts and app icons, and the
+# rendered snapshots, which hold their own headers or none.
+[[annotations]]
+path = [
   "tests/snapshots/**",
   "template/LICENSE",
   "template/LICENSES/**",

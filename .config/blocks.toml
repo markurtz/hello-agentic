@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Enabled blocks, resolved for this repo. Input to `mise run gen`.
+# Change blocks with `mise run template:blocks`, never by hand.
+
+[core]
+description = "Community and policy files, repo tooling, workflows and the derived-file tasks"
+kind = "core"
+folder = "."
+requires = []
+uses = []
+ecosystems = ["github-actions"]
+verbs = ["setup", "hooks", "format", "lint", "security", "test-int", "test-e2e"]
+paths = [".github/**", ".config/**", ".mise/tasks/core/**", ".mise/tasks/agents/**", ".mise/tasks/repo/**", ".mise/tasks/release/**", ".mise/tasks/template/**", ".mise/tasks/examples/**", "examples/manifest.toml", "examples/*.md", "mise.toml", "*.md"]
+owners = "@markurtz"
+ignore = []
+system = ["git", "curl", "ca-certificates"]
+hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "raw.githubusercontent.com", "mise.run", "mise.jdx.dev", "mise-versions.jdx.dev", "pypi.org", "files.pythonhosted.org"]
+
+[[core.secrets]]
+name = "BOTS_APP_CLIENT_ID"
+kind = "variable"
+environment = ""
+used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+optional = false
+
+[[core.secrets]]
+name = "BOTS_APP_PRIVATE_KEY"
+kind = "secret"
+environment = "bots"
+used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it stays in the bots environment)"
+how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
+optional = false
+
+[docs]
+description = "Zensical documentation site published to GitHub Pages"
+kind = "site"
+folder = "docs"
+requires = ["core"]
+uses = []
+ecosystems = []
+verbs = ["build", "serve", "deploy", "test-int"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
+owners = "@markurtz"
+ignore = ["/site/", "/.cache/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
+
+[python]
+description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
+kind = "lib"
+folder = "."
+requires = ["core"]
+uses = []
+ecosystems = ["uv"]
+verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build", "docs"]
+paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
+owners = "@markurtz"
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/cli.md"]

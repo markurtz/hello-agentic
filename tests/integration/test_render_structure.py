@@ -518,18 +518,6 @@ class TestDocsReference:
         assert "/docs/reference/cli.md" in blocks["python"]["ignore"]
         assert "docs" in blocks["python"]["verbs"]
 
-    @pytest.mark.regression
-    def test_generator_copy_matches(self, rendered: Path) -> None:
-        """The generator's own docs use the same extension as the template."""
-        source = rendered / "docs/.scripts/griffe_code_blocks.py"
-        if not source.is_file():
-            pytest.skip("needs the docs and python blocks")
-        copy = (
-            Path(__file__).resolve().parents[2] / "docs/.scripts/griffe_code_blocks.py"
-        )
-        body = source.read_text(encoding="utf-8").splitlines()[3:]
-        assert copy.read_text(encoding="utf-8").splitlines()[4:] == body
-
 
 class TestCodeBlocksExtension:
     """fence_code_blocks rewrites Sphinx code-block directives as fences."""

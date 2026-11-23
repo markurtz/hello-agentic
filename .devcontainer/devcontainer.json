@@ -1,0 +1,73 @@
+{
+  "containerEnv": {
+    "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}",
+    "MISE_YES": "1"
+  },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "editorconfig.editorconfig",
+        "hverlin.mise-vscode",
+        "tamasfe.even-better-toml",
+        "redhat.vscode-yaml",
+        "rvben.rumdl",
+        "timonwong.shellcheck",
+        "mkhl.shfmt",
+        "tekumara.typos-vscode",
+        "github.vscode-github-actions",
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "astral-sh.ty"
+      ],
+      "settings": {
+        "[markdown]": {
+          "editor.defaultFormatter": "rvben.rumdl"
+        },
+        "[python]": {
+          "editor.codeActionsOnSave": {
+            "source.fixAll": "explicit",
+            "source.organizeImports": "explicit"
+          },
+          "editor.defaultFormatter": "charliermarsh.ruff"
+        },
+        "[shellscript]": {
+          "editor.defaultFormatter": "mkhl.shfmt"
+        },
+        "[toml]": {
+          "editor.defaultFormatter": "tamasfe.even-better-toml"
+        },
+        "[yaml]": {
+          "editor.formatOnSave": false
+        },
+        "editor.formatOnSave": true,
+        "evenBetterToml.taplo.configFile.path": ".config/taplo.toml",
+        "files.eol": "\n",
+        "files.exclude": {
+          "**/.venv": true,
+          "**/__pycache__": true
+        },
+        "files.insertFinalNewline": true,
+        "files.trimFinalNewlines": true,
+        "files.trimTrailingWhitespace": true,
+        "python.defaultInterpreterPath": ".venv/bin/python",
+        "python.languageServer": "None",
+        "python.testing.pytestArgs": [
+          "tests"
+        ],
+        "python.testing.pytestEnabled": true,
+        "search.exclude": {
+          ".lycheecache": true,
+          "site": true
+        }
+      }
+    }
+  },
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
+  "name": "template-tools",
+  "postCreateCommand": "mise run setup",
+  "remoteUser": "vscode"
+}

@@ -1,12 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Sections below come from the enabled blocks. Add repo-specific patterns at the
+# end, below the generated section; `mise run repo:gen` only rewrites that section.
 
-# ==============================================================================
-# Generator
-# ==============================================================================
-
-# Throwaway renders made by `mise run render` and the tests
-/.renders/
 
 # ==============================================================================
 # Operating Systems
@@ -55,7 +52,7 @@ $RECYCLE.BIN/
 # ==============================================================================
 # IDEs, Editors and AI Assistants
 # ==============================================================================
-# Shared editor and agent settings are committed (A1.13, A5.2); only personal
+# Shared editor and agent settings are committed; only personal
 # and machine-local files are ignored here.
 
 # VS Code / Cursor / Windsurf (shared settings, extensions and MCP config are committed)
@@ -73,6 +70,7 @@ $RECYCLE.BIN/
 !.cursor/hooks.json
 !.cursor/mcp.json
 !.cursor/environment.json
+!.cursor/cli.json
 .windsurf/
 
 # JetBrains (IntelliJ, PyCharm, WebStorm, CLion, RustRover, GoLand, Fleet)
@@ -149,12 +147,11 @@ AGENTS.local.md
 # ==============================================================================
 # Environments and Secrets
 # ==============================================================================
-# `.env.example` lists every key and is committed (A1.13); real values never are.
+# `.env.example` lists every key and is committed; real values never are.
 
 .env
 .env.*
 !.env.example
-!.env.example.jinja
 .envrc.local
 *.local.toml
 *.pem
@@ -220,7 +217,7 @@ temp/
 # ==============================================================================
 # Languages and Package Managers
 # ==============================================================================
-# Lockfiles (uv.lock, Cargo.lock, pnpm-lock.yaml) are committed (A3.1).
+# Lockfiles (uv.lock, Cargo.lock, pnpm-lock.yaml) are committed.
 
 # Python
 __pycache__/
@@ -322,16 +319,29 @@ override.tf.json
 sbom*.json
 *.spdx.json
 *.cdx.json
-THIRD_PARTY_NOTICES.md.tmp
 
-# ==============================================================================
-# docs block
-# ==============================================================================
-# The built site and the agent-readable indexes are generated, never committed (A3.5).
 
+
+
+# >>> repo:gen >>>
+# docs
 /site/
 /.cache/
-/llms.txt
-/llms-full.txt
 /docs/.scripts/__pycache__/
-/src/template_tools/version.py
+/docs/api/
+/docs/examples/
+/docs/packages/
+/docs/reference/api.md
+/docs/reference/configuration.md
+/docs/reference/rust.md
+# python
+/src/*/version.py
+/coverage/
+/.hypothesis/
+/docs/reference/cli.md
+# <<< repo:gen <<<
+
+# Generator only: renders made by `mise run render` and the tests.
+/.renders/
+# The template's own .env.example source, which `.env.*` above ignores.
+!.env.example.jinja

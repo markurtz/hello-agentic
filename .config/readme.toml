@@ -4,17 +4,11 @@
 # ==============================================================================
 # README: the inputs of README.md's managed regions
 # ==============================================================================
-# The generator follows the README standard its renders get. `mise run self`
-# rewrites every region between `<!-- >>> template:NAME -->` and
-# `<!-- <<< template:NAME -->` in README.md from this file, pyproject.toml
-# (tagline) and CITATION.cff, using the render's own _readme.py; `self --check`
-# fails when one is stale. The sections outside the markers are written by hand.
-
-# A rendered repo takes these from .config/agents.toml.
-[project]
-name = "markurtz/template"
-repo = "https://github.com/markurtz/template"
-docs = "https://markurtz.github.io/template"
+# The generator follows the README standard its renders get: `mise run gen`
+# (repo:gen) rewrites every region between `<!-- >>> template:NAME -->` and
+# `<!-- <<< template:NAME -->` in README.md from this file, .config/agents.toml,
+# pyproject.toml (tagline) and CITATION.cff; `gen --check` fails when one is
+# stale. The sections outside the markers are written by hand.
 
 [readme]
 size = "general"
@@ -23,10 +17,10 @@ status = "Pre-1.0: questions, blocks and generated files may change between mino
 bestpractices_id = ""
 logo_light = ""
 logo_dark = ""
-# Nothing is published: repos are rendered from the git tags.
+# The README reads as a general-size repo: nothing is published, and repos are
+# rendered from the git tags.
 publish = []
 pypi_index = "pypi"
-ci_workflow = "ci.yml"
 
 [[readme.extra_badges]]
 row = "package"

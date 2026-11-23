@@ -1,0 +1,83 @@
+#!/usr/bin/env -S uv run --script --quiet
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+#MISE description="Check examples/manifest.toml against the folders and write the examples/README.md index (--check: fail on drift)"
+#USAGE flag "--check" help="Report problems and an out-of-date index and exit 1 instead of writing"
+# /// script
+# requires-python = ">=3.11"
+# dependencies = []
+# ///
+"""
+examples:gen: the manifest is the index (E1, E7).
+
+Checks that every folder under ``examples/`` has a manifest entry and every entry
+a folder, a README and an entry point per surface, then rewrites the region
+between ``<!-- >>> template:examples -->`` and ``<!-- <<< template:examples -->``
+in ``examples/README.md``: one table row per example, grouped by status.
+``mise run gen`` runs it; ``gen --check`` fails on drift. Standard library only.
+"""
+
+from __future__ import annotations
+
+import os
+import re
+import sys
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _examples  # noqa: E402
+
+README = Path.cwd() / "examples/README.md"
+REGION = re.compile(r"(<!-- >>> template:examples -->\n).*?(<!-- <<< template:examples -->)", re.DOTALL)
+
+
+def index(examples: list[_examples.Example]) -> str:
+    """Build the region body: a table of current examples, then legacy and deprecated ones."""
+    if not examples:
+        return "There are no examples yet. Add one with the add-example skill; [CONTRIBUTING.md](CONTRIBUTING.md) has the skeleton.\n"
+    lines: list[str] = []
+    for status in _examples.STATUSES:
+        chosen = [example for example in examples if example.status == status]
+        if not chosen:
+            continue
+        if status != "current":
+            lines += [f"### {status.title()}", "", f"Kept for older releases; do not copy from these ({status}).", ""]
+        lines += ["| Example | What it shows | Level | Surfaces | Needs |", "| :------ | :------------ | :---- | :------- | :---- |"]
+        for example in chosen:
+            needs = [*(f"`{s}` service" for s in example.services), *(f"`{key}`" for key in example.env)]
+            if example.network:
+                needs.append("network")
+            folder = example.path.removeprefix("examples/")
+            lines.append(
+                f"| [{example.title}]({folder}/) | {example.summary} | {example.level} | "
+                f"{', '.join(example.surfaces)} | {', '.join(needs) or '-'} |"
+            )
+        lines.append("")
+    return "\n".join(lines)
+
+
+def main() -> int:
+    """Check the manifest and write (or, with --check, compare) the index."""
+    check = os.environ.get("usage_check", "false") == "true" or "--check" in sys.argv[1:]
+    if not README.is_file():
+        return 0
+    examples = _examples.load()
+    found = _examples.problems(examples)
+    for line in found:
+        print(f"examples:gen: {line}", file=sys.stderr)
+    text = README.read_text(encoding="utf-8")
+    wanted = REGION.sub(lambda match: match.group(1) + index(examples) + match.group(2), text)
+    if check:
+        if wanted != text:
+            print("examples:gen: out of date: examples/README.md (run `mise run gen`)", file=sys.stderr)
+        return 1 if found or wanted != text else 0
+    if wanted != text:
+        README.write_text(wanted, encoding="utf-8", newline="\n")
+        print("examples:gen: wrote examples/README.md")
+    return 1 if found else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Copied from the template (docs/.scripts/griffe_code_blocks.py in a python render);
-# tests/integration/test_render_structure.py fails when the two drift apart.
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
 
 """
 A griffe extension that renders reStructuredText code blocks in docstrings.

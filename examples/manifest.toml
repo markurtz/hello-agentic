@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# The examples, one [example.<topic>] table per folder under examples/: the single
+# source of truth for the index (examples/README.md), the docs pages, AGENTS.md
+# and the runner (`mise run example <topic>`, `mise run test-examples`).
+# `mise run gen` checks every folder has an entry and every entry a folder.
+
+[defaults]
+status = "current" # current | legacy | deprecated (agents never copy from legacy or deprecated)
+level = "beginner" # beginner | intermediate | advanced
+timeout = 60       # seconds per surface
+services = []      # services in examples/compose.yaml, started first
+env = []           # keys from .env.example the example needs (unset: skipped)
+network = false    # true: runs weekly only, never in the end-to-end tier
+surfaces = ["cli"] # python | rust | ts | web | cli | notebook
+
+# Each example is one set of copier answers (answers.yml). Its cli.md renders
+# it from the working tree, the same render the tests check and snapshot.
+
+[example.general]
+title = "General showcase"
+summary = "Community and policy files, the full .github/, mise verbs and a Zensical docs site, with no language code."
+tags = ["showcase"]
+
+[example.minimal]
+title = "Smallest render"
+summary = "The core block alone, so nothing in core leans on another block."
+tags = ["guard"]
+
+[example.python]
+title = "Python showcase"
+summary = "A root package built with hatchling and gitversioned, uv groups, ruff, ty, pytest tiers, Sybil, coverage and the docs site."
+level = "intermediate"
+tags = ["showcase"]
+
+[example.polyglot]
+title = "Polyglot showcase"
+summary = "The python showcase plus Rust crates, a Python binding, WebAssembly, a Next.js app, a FastAPI service, notebooks and a desktop app."
+level = "advanced"
+timeout = 600
+tags = ["showcase"]

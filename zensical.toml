@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Started from the template's own zensical.toml (`mise run self` seeds it); the
+# nav and the generator's extra reference pages are this repo's own.
 
 # ==============================================================================
-# Site
+# Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
-
+# Options: https://zensical.org/docs/setup/basics/
 [project]
 site_name = "markurtz/template"
 site_url = "https://markurtz.github.io/template/"
@@ -15,9 +17,89 @@ repo_name = "markurtz/template"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
+copyright = "Copyright contributors to the markurtz/template project. Apache-2.0."
+# Macro sources and docs:gen helpers are not pages.
 exclude_docs = """
 .scripts/
 """
+
+# The order of the top tabs. Each section's first page is its index (navigation.indexes).
+# Generated pages (reference, packages, examples) come from `mise run docs:gen`.
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    "getting-started/index.md",
+    "getting-started/installation.md",
+    "getting-started/quickstart.md",
+    "getting-started/adopting.md",
+  ] },
+  { "Guides" = [
+    "guides/index.md",
+    "guides/blocks.md",
+    "guides/adding-a-block.md",
+    "guides/polyglot.md",
+    "guides/updates.md",
+    "guides/github-setup.md",
+    "guides/agents.md",
+    "guides/troubleshooting.md",
+    "guides/verifying-releases.md",
+  ] },
+  { "Concepts" = [
+    "concepts/index.md",
+  ] },
+  # One page per examples/manifest.toml entry, written by docs:gen.
+  { "Examples" = [
+    "examples/index.md",
+    "examples/general.md",
+    "examples/minimal.md",
+    "examples/python.md",
+    "examples/polyglot.md",
+  ] },
+  { "Reference" = [
+    "reference/index.md",
+    "reference/questions.md",
+    "reference/blocks.md",
+    "reference/verbs.md",
+    "reference/configuration.md",
+    "reference/cli.md",
+    # api-autonav fills the section whose title matches its nav_section_title.
+    { "Python API" = [] },
+  ] },
+  { "Use with AI" = "use-with-ai.md" },
+  { "Project" = [
+    "project/changelog.md",
+    "project/upgrade.md",
+    "project/versioning.md",
+    "project/security-baseline.md",
+  ] },
+  { "Community" = [
+    "community/index.md",
+    "community/contributing.md",
+    "community/developing.md",
+    "community/architecture.md",
+    "community/code-of-conduct.md",
+    "community/security.md",
+    "community/support.md",
+    "community/governance.md",
+    "community/maintainers.md",
+    "community/ai-policy.md",
+    "community/accessibility.md",
+    { "Working with agents" = [
+      "community/agents/index.md",
+      "community/agents/cloud.md",
+      "community/agents/scheduled.md",
+    ] },
+  ] },
+]
+
+# Versioned deploys: /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
+[project.extra.version]
+provider = "mike"
+default = "latest"
+alias = true
+
+[project.extra]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template" }]
 
 
 # ==============================================================================
@@ -27,13 +109,17 @@ exclude_docs = """
 [project.theme]
 variant = "modern"
 features = [
+  "content.action.copy",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
   "content.code.copy",
   "content.tabs.link",
   "navigation.footer",
   "navigation.indexes",
-  "navigation.sections",
-  "navigation.top",
-  "search.highlight",
+  "navigation.instant",
+  "navigation.tabs",
+  "search.suggest",
 ]
 
 [[project.theme.palette]]
@@ -50,11 +136,49 @@ toggle.name = "Switch to light mode"
 
 
 # ==============================================================================
-# Plugins (A1.9: mkdocstrings and macros; llms.txt is generated at build time)
+# Plugins
 # ==============================================================================
 
 [project.plugins.macros]
-module_name = "docs/.scripts/macros"
+# The render's macros plus the generator's reference pages (questions, blocks, verbs).
+module_name = "docs/.scripts/generator_macros"
+
+# "Last updated" on every page. Generated pages have no history and use the build date.
+[project.plugins.git-revision-date-localized]
+type = "date"
+fallback_to_build_date = true
+strict = false
+
+# Serve fonts and scripts from the site instead of third-party CDNs. The excluded
+# scripts are for theme features these docs do not use (code playgrounds, video, ads).
+[project.plugins.privacy]
+assets_exclude = [
+  "unpkg.com/pyodide@*",
+  "unpkg.com/ace-builds@*",
+  "cdn.plyr.io/*",
+  "player.vimeo.com/*",
+  "imasdk.googleapis.com/*",
+  "pagead2.googlesyndication.com/*",
+  "s0.2mdn.net/*",
+]
+
+# A preview card for each page when its link is shared.
+[project.plugins.social]
+
+# Old page path to new page path, so links keep working after a page moves.
+[project.plugins.redirects]
+redirect_maps = {}
+
+# The Python API reference: one page per public module under reference/python/,
+# built while the site builds. Docstrings use Sphinx fields (:param:, :returns:, :raises:).
+[project.plugins.api-autonav]
+modules = ["src/template_tools", "extensions"]
+api_root_uri = "reference/python"
+nav_section_title = "Python API"
+nav_item_prefix = ""
+exclude_private = true
+# Written at build time from the git tag, so it documents nothing.
+exclude = ["template_tools.version"]
 
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src", "."]
@@ -63,17 +187,28 @@ paths = ["src", "."]
 # Docstring examples are Sphinx code-block directives; this extension fences them.
 extensions = ["docs/.scripts/griffe_code_blocks.py:CodeBlocks"]
 docstring_style = "sphinx"
-show_root_heading = true
 show_source = false
+show_root_heading = false
+show_root_toc_entry = false
 members_order = "source"
 separate_signature = true
 show_signature_annotations = true
+signature_crossrefs = true
+merge_init_into_class = true
+filters = ["!^_"]
 
+# llms.txt and llms-full.txt for agents, plus a Markdown copy of every page.
+# They need site_url for absolute links, so they ship only with Pages; docs:deploy
+# keeps them on /latest/ and /dev/ only.
 [project.plugins.llmstxt]
 markdown_description = "Docs for markurtz/template, the copier generator behind agentic-ready repos."
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
+# Only pages in a section get a Markdown copy, so the agent guide leads.
+"Use with AI" = ["use-with-ai.md"]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Reference = ["reference/*.md"]
+Concepts = ["concepts/*.md"]
+Reference = ["reference/*.md", "reference/python/**/*.md"]
+Examples = ["examples/*.md"]

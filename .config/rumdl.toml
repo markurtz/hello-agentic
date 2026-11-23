@@ -5,7 +5,7 @@
 
 [global]
 # Generated or vendored Markdown is not checked.
-exclude = [".venv/**", "node_modules/**", "site/**", "CHANGELOG.md", "llms*.txt", "template/**", "blocks/**", "tests/snapshots/**", ".renders/**"]
+exclude = [".venv/**", "node_modules/**", "site/**", "CHANGELOG.md", "llms*.txt", "template/**", "blocks/**", "defaults/**", "tests/snapshots/**", ".renders/**"]
 # Long lines are fine: prose wraps in editors, tables and links do not wrap well.
 line-length = 0
 

@@ -1,57 +1,64 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
 
 """
-Macros for the generator's docs site, loaded by Zensical's macros extension.
+Macros for the docs site, loaded by Zensical's macros extension.
 
-Reference pages are built from the sources at build time instead of being
-committed: the question reference reads ``copier.yml``, the block catalog reads
-``blocks/*/block.toml`` and the verb reference reads the root verb registry.
-Nothing here writes files, so a docs build never leaves the tree dirty.
+Pages pull their content from the repository instead of copying it, so the
+site never drifts from the files it documents:
+
+- ``include_root(path)`` includes a root file such as ``CONTRIBUTING.md``,
+  rewriting its relative links for the site.
+- ``install_tabs()`` renders the README's install channels as content tabs, one
+  per published package manager, read the same way ``repo:gen`` reads them.
+ ``docs:gen`` imports ``rewrite_links`` and ``SITE_PAGES`` from here for
+the pages it writes, so both follow one link rule.
+
+Standard library only; nothing here writes files.
 """
 
 from __future__ import annotations
 
+import importlib
+import posixpath
 import re
 import sys
 from pathlib import Path
 from typing import Annotated, Any
 
-import yaml
-
-ROOT_DIR: Annotated[Path, "The generator repository root."] = (
-    Path(__file__).resolve().parents[2]
-)
-sys.path.insert(0, str(ROOT_DIR))
-
-from extensions.blocks import ROOT_VERBS, load_blocks  # noqa: E402 - needs the root on sys.path
-
 __all__ = [
+    "FENCE_PATTERN",
     "REPO_BLOB",
     "ROOT_DIR",
     "SITE_PAGES",
-    "block_catalog",
     "define_env",
     "include_root",
-    "question_reference",
-    "verb_reference",
+    "install_tabs",
+    "rewrite_links",
 ]
 
+ROOT_DIR: Annotated[Path, "The repository root."] = Path(__file__).resolve().parents[2]
 REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = (
     "https://github.com/markurtz/template/blob/main"
 )
 SITE_PAGES: Annotated[
     dict[str, str],
-    "Root files that have a page on the site, mapped to that page (relative to docs/).",
+    "Repository files that have a page on the site, mapped to that page (relative to docs/).",
 ] = {
-    "AGENTS.md": "community/agents.md",
+    "ACCESSIBILITY.md": "community/accessibility.md",
+    "ADOPTERS.md": "community/adopters.md",
+    "AI_POLICY.md": "community/ai-policy.md",
+    "CHANGELOG.md": "project/changelog.md",
     "CODE_OF_CONDUCT.md": "community/code-of-conduct.md",
     "CONTRIBUTING.md": "community/contributing.md",
     "DEVELOPING.md": "community/developing.md",
+    "GOVERNANCE.md": "community/governance.md",
+    "MAINTAINERS.md": "community/maintainers.md",
+    "ROADMAP.md": "project/roadmap.md",
     "SECURITY.md": "community/security.md",
     "SUPPORT.md": "community/support.md",
 }
-# The same patterns as the rendered docs block's macros.py.
 LINK_PATTERN: Annotated[
     re.Pattern[str],
     "A Markdown link or image target that is a relative path.",
@@ -60,6 +67,13 @@ COMMENT_PATTERN: Annotated[
     re.Pattern[str],
     "The SPDX header comment at the top of a Markdown file.",
 ] = re.compile(r"\A\s*<!--.*?-->\s*", re.DOTALL)
+TAB_NAMES: Annotated[dict[str, str], "Install channel to its tab title."] = {
+    "pypi": "PyPI",
+    "crates": "crates.io",
+    "npm": "npm",
+    "ghcr": "Container",
+    "desktop": "Desktop app",
+}
 FENCE_PATTERN: Annotated[
     re.Pattern[str],
     "A fenced code block, whose text include_root leaves alone.",
@@ -68,37 +82,93 @@ FENCE_PATTERN: Annotated[
 
 def define_env(env: Any) -> None:
     """
-    Register the docs macros with Zensical.
+    Register the macros with Zensical.
 
     :param env: The macros environment; each function becomes a Jinja global.
     """
     env.macro(include_root)
-    env.macro(question_reference)
-    env.macro(block_catalog)
-    env.macro(verb_reference)
+    env.macro(install_tabs)
 
 
 def include_root(file_path: str, page: str = "community/index.md") -> str:
     """
     Include a root file in a page, with its links rewritten for the site.
 
-    Links to root files that have a site page point at that page; other
-    relative links point at the file on GitHub. Links inside fenced code stay
-    as written, and the file's SPDX header comment is dropped.
+    The file's SPDX header comment is dropped, since the page carries its own.
 
     :param file_path: Path relative to the repository root.
     :param page: The including page, relative to docs/, used to build links.
     :returns: The file's Markdown, ready to embed.
     """
     text = COMMENT_PATTERN.sub("", (ROOT_DIR / file_path).read_text(encoding="utf-8"))
-    depth = page.count("/")
+    return rewrite_links(text, posixpath.dirname(file_path), page)
+
+
+def install_tabs() -> str:
+    """
+    Render the install channels as content tabs, ending with a "From source" tab.
+
+    The channels come from ``.mise/tasks/repo/_readme.py``, so the site and the
+    README's Installation section always list the same commands.
+
+    :returns: Markdown content tabs.
+    """
+    sys.path.insert(0, str(ROOT_DIR / ".mise/tasks/repo"))
+    try:
+        readme = importlib.import_module("_readme")
+        channels = readme._channels(readme.load(ROOT_DIR), ROOT_DIR)  # noqa: SLF001
+    finally:
+        sys.path.pop(0)
+    source = [
+        "Clone the repository and let mise install the pinned tools:",
+        "",
+        "```bash",
+        f"git clone {REPO_BLOB.rsplit('/blob/', 1)[0]}.git",
+        "mise trust && mise install",
+        "mise run setup",
+        "```",
+    ]
+    tabs: list[str] = []
+    for registry, label, commands in [*channels, ("source", "", [])]:
+        title = TAB_NAMES.get(registry, "From source")
+        body = (
+            source
+            if registry == "source"
+            else [label, *(["", "```bash", *commands, "```"] if commands else [])]
+        )
+        tabs += [
+            f'=== "{title}"',
+            "",
+            *(f"    {line}" if line else "" for line in body),
+            "",
+        ]
+    return "\n".join(tabs).rstrip("\n")
+
+
+def rewrite_links(text: str, folder: str, page: str) -> str:
+    """
+    Point the relative links of a repository file at the right place on the site.
+
+    A link to a file that has a site page (``SITE_PAGES``, or a page under
+    ``docs/``) points at that page; any other relative link points at the file
+    on GitHub. Fenced code blocks are left alone.
+
+    :param text: The file's Markdown.
+    :param folder: The file's folder, relative to the repository root.
+    :param page: The page the text lands on, relative to docs/.
+    :returns: The Markdown with its links rewritten.
+    """
+    up = "../" * page.count("/")
 
     def rewrite(match: re.Match[str]) -> str:
         opening, target, anchor, closing = match.groups()
         anchor = anchor or ""
-        if target in SITE_PAGES:
-            return f"{opening}{'../' * depth}{SITE_PAGES[target]}{anchor}{closing}"
-        return f"{opening}{REPO_BLOB}/{target}{anchor}{closing}"
+        path = posixpath.normpath(posixpath.join(folder, target))
+        if path in SITE_PAGES:
+            return f"{opening}{up}{SITE_PAGES[path]}{anchor}{closing}"
+        if path.startswith("docs/") and path.endswith(".md"):
+            return f"{opening}{up}{path.removeprefix('docs/')}{anchor}{closing}"
+        return f"{opening}{REPO_BLOB}/{path}{anchor}{closing}"
 
     parts: list[str] = []
     end = 0
@@ -107,113 +177,3 @@ def include_root(file_path: str, page: str = "community/index.md") -> str:
         end = fence.end()
     parts.append(LINK_PATTERN.sub(rewrite, text[end:]))
     return "".join(parts)
-
-
-def question_reference() -> str:
-    """
-    Render every copier question as Markdown tables grouped like ``copier.yml``.
-
-    :returns: Markdown with one row per question: name, type and choices,
-        default, shown when, help. Defaults and conditions written in Jinja
-        read as "computed", since they depend on other answers.
-    """
-    config = yaml.safe_load((ROOT_DIR / "copier.yml").read_text(encoding="utf-8"))
-    rows = [
-        "| Question | Type | Default | Shown when | Help |",
-        "| :-- | :-- | :-- | :-- | :-- |",
-    ]
-    for name, spec in config.items():
-        if name.startswith("_") or not isinstance(spec, dict):
-            continue
-        kind = spec.get("type", "str") + (" (multi)" if spec.get("multiselect") else "")
-        choices = spec.get("choices")
-        if isinstance(choices, dict):
-            choices = list(choices.values())
-        if isinstance(choices, list) and choices:
-            kind += ": " + ", ".join(_code(_choice(item)) for item in choices)
-        when = spec.get("when", "always")
-        when_text = "never (derived)" if when is False else _jinja(when)
-        help_text = " ".join(str(spec.get("help", "")).split()).replace("|", "\\|")
-        rows.append(
-            f"| `{name}` | {kind} | {_jinja(spec.get('default', ''))} | {when_text} | "
-            f"{help_text} |"
-        )
-    return "\n".join(rows)
-
-
-def block_catalog() -> str:
-    """
-    Render the block catalog from every block.toml.
-
-    :returns: Markdown with one section per block: description, folder,
-        requirements and verbs.
-    """
-    sections: list[str] = []
-    for name, info in sorted(load_blocks().items()):
-        verbs = ", ".join(f"`{name}:{verb}`" for verb in info["verbs"]) or "none"
-        requires = ", ".join(f"`{item}`" for item in info["requires"]) or "nothing"
-        ecosystems = ", ".join(info["ecosystems"]) or "none"
-        sections.append(
-            "\n".join(
-                [
-                    f"## {name}",
-                    "",
-                    info["description"],
-                    "",
-                    "| Field | Value |",
-                    "| :-- | :-- |",
-                    f"| Kind | `{info['kind']}` |",
-                    f"| Folder | `{info.get('folder', '.')}` |",
-                    f"| Requires | {requires} |",
-                    f"| Verbs | {verbs} |",
-                    f"| Dependabot ecosystems | {ecosystems} |",
-                ]
-            )
-        )
-    return "\n\n".join(sections)
-
-
-def verb_reference() -> str:
-    """
-    Render the standard root verbs and the blocks that implement each.
-
-    :returns: Markdown table of verbs, descriptions and owning blocks.
-    """
-    metadata = load_blocks()
-    rows = ["| Verb | Does | Implemented by |", "| :-- | :-- | :-- |"]
-    for verb, description in ROOT_VERBS.items():
-        owners = [
-            name for name, info in sorted(metadata.items()) if verb in info["verbs"]
-        ]
-        owner_text = (
-            ", ".join(f"`{name}`" for name in owners) or "no block yet (prints a skip)"
-        )
-        rows.append(f"| `mise run {verb}` | {description} | {owner_text} |")
-    return "\n".join(rows)
-
-
-def _choice(item: Any) -> Any:
-    return item.get("value", item) if isinstance(item, dict) else item
-
-
-def _jinja(value: Any) -> str:
-    """
-    Format a default or condition, naming Jinja expressions instead of showing them.
-
-    :param value: An answer default or ``when`` condition from copier.yml.
-    :returns: ``computed`` for Jinja, else the value as inline code.
-    """
-    if isinstance(value, str) and ("{{" in value or "{%" in value):
-        return "computed"
-    return _code(value)
-
-
-def _code(value: Any) -> str:
-    """
-    Format a value as inline code that is safe inside a Markdown table.
-
-    :param value: Any answer default or condition.
-    :returns: The value in backticks, with pipes escaped.
-    """
-    text = str(value).strip() or "(empty)"
-    return "`" + text.replace("|", "\\|").replace("\n", " ") + "`"

@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+#MISE description="Replace skills links that git checked out as plain files with local copies git ignores"
+#MISE hide=true
+#
+# Without symlink support (Windows without Developer Mode, or core.symlinks off)
+# git checks each folder link out as a file holding its target. core:setup runs
+# this to put a copy of the target there instead, kept out of git's view, and to
+# refresh that copy on later runs so skill edits reach it; agents:gen --check
+# accepts the copy. Turning on symlinks and checking out again
+# (`git checkout -- <link>`) brings the real link back.
+set -euo pipefail
+exclude=$(git rev-parse --git-path info/exclude)
+for link in .claude/skills .github/skills .gemini/skills; do
+	[ -L "$link" ] && continue
+	# The target: from git's index once the link is committed (so a copy made by an
+	# earlier run is refreshed), else from the plain file a fresh checkout wrote.
+	if [ "$(git ls-files -s -- "$link" | cut -d' ' -f1)" = "120000" ]; then
+		target=$(git cat-file -p ":$link" | tr -d '\r\n')
+	elif [ -f "$link" ]; then
+		target=$(tr -d '\r\n' <"$link")
+	else
+		continue
+	fi
+	source="$(dirname "$link")/$target"
+	if [ ! -d "$source" ]; then
+		echo "agents:links: $link points at $target, which is not a folder" >&2
+		exit 1
+	fi
+	git update-index --assume-unchanged "$link" 2>/dev/null || true
+	rm -rf "$link"
+	cp -R "$source" "$link"
+	mkdir -p "$(dirname "$exclude")"
+	grep -qxF "/$link/" "$exclude" 2>/dev/null || printf '/%s/\n' "$link" >>"$exclude"
+	printf '%s\n' "-- agents: copied $target into $link (this checkout has no symlinks)"
+done
