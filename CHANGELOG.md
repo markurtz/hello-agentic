@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-23
+
 ### Added
 
 - Files marked `skip-checks` in `.gitattributes` are left alone by every format and lint verb (`core_files`), for vendored code or rendered fixtures.
