@@ -1169,9 +1169,15 @@ fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+fresh="$scratch/template_polyglot_core/_native/__init__.pyi"
+# pyo3-stub-gen writes nothing for an empty module, and then leaves the
+# committed stub alone too, so there is nothing to compare.
+if [ ! -f "$fresh" ]; then
+  exit 0
+fi
 # --stdin-filename gives the fresh stub the committed one's ruff settings.
 uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
-  <"$scratch/template_polyglot_core/_native/__init__.pyi" >"$scratch/formatted.pyi"
+  <"$fresh" >"$scratch/formatted.pyi"
 if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
   exit 1
