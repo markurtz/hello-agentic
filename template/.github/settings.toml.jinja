@@ -51,7 +51,7 @@ private_vulnerability_reporting = true
 immutable_releases = true
 
 # ------------------------------------------------------------------ actions
-# Read-only default token, SHA-pinned actions from an allowlist (W11), and 14-day
+# Read-only default token, SHA-pinned actions from an allowlist, and 14-day
 # artifacts and logs. Bot PRs (Renovate) use the bots app token.
 [actions]
 enabled = true
@@ -65,7 +65,7 @@ github_owned_allowed = true
 verified_allowed = true
 patterns_allowed = {{ ci.allowed_actions | toml_value }}
 
-# W12: only the events the workflows use may start a run; manual runs are for
+# Only the events the workflows use may start a run; manual runs are for
 # admins, and discussion and pull_request_target events never run. repo:apply
 # prints these for Settings > Actions > Execution protections (no API yet):
 # evaluate first, then `--enforce`.
@@ -121,7 +121,7 @@ tags = ["v*"]
 {%- if 'npm' in registries | default([]) and 'wasm' in enabled_blocks and not npm_dry_run | default(false) %}
 
 # npm trusted publishing names this environment; only release tags may use it. No
-# reviewers: the job only stages, and the maintainer approves on npmjs.com (W7).
+# reviewers: the job only stages, and the maintainer approves on npmjs.com.
 [environments.npm]
 tags = ["v*"]
 {%- endif %}
@@ -157,8 +157,8 @@ branches = ["main"]
 {%- endif %}
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` is the one required check; it includes the title check (W31). Admins may
-# bypass, for emergencies only. Loose mode (W1): a PR need not be up to date with
+# `ci-ok` is the one required check; it includes the title check. Admins may
+# bypass, for emergencies only. Loose mode: a PR need not be up to date with
 # main, because main.yml reruns everything after each merge and files ci-failure.
 # The merge_group trigger stays for a later move to an organization's merge queue.
 [rulesets.main]

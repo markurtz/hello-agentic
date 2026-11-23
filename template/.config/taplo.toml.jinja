@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # taplo: TOML formatter and schema linter (mise run format / lint).
 # Options: https://taplo.tamasfe.dev/configuration/formatter-options.html
 include = ["**/*.toml"]
-exclude = [".venv/**", "node_modules/**", "target/**", "site/**"]
+exclude = [".venv/**", "node_modules/**", "target/**", "site/**", ".config/mise/locks/**", "**/*.lock"]
 
 [formatting]
 align_entries = false

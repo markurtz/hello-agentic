@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Every job's first step after checkout: installs the pinned tools with mise
-# and restores the uv cache. `cache` sets the trust level (W10): `write` on main
+# and restores the uv cache. `cache` sets the trust level: `write` on main
 # and the weekly run, `read` for pull requests, `none` for release and publish
 # jobs, so a poisoned cache can never reach an artifact. Empty picks write on main
 # and read anywhere else.

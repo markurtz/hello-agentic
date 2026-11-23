@@ -27,7 +27,7 @@ also lists the secrets and variables from SECRETS.md that are not set yet.
 - ``--check``: read the current settings and list each difference; exit 1 when
   anything differs. It also fails on registry tokens stored as secrets,
   self-hosted runners, workflow files the template does not generate and pinned
-  actions that run on node20 or older (W17, W18, W35). ``--issue`` files the list as the ``settings-drift`` issue
+  actions that run on node20 or older. ``--issue`` files the list as the ``settings-drift`` issue
   and closes it when nothing differs.
 
 Needs ``gh`` signed in (or ``GH_TOKEN``) with admin rights on the repo, except
@@ -336,6 +336,12 @@ def environment_call(base: str, name: str, env: dict[str, Any], gh: Gh) -> Call:
     found = {login: gh.reviewer(login) for login in env.get("reviewers", [])}
     reviewers = [item for item in found.values() if item]
     skipped = [login for login, item in found.items() if not item]
+    if found and not reviewers and not gh.offline:
+        # An environment with no reviewer deploys without approval: never apply that.
+        raise SystemExit(
+            f"repo:apply: no reviewer of {endpoint} resolves ({', '.join(skipped)}); name a user or an org/team "
+            "in settings.toml, or the environment would deploy without approval"
+        )
     rules = [("branch", item) for item in env.get("branches", [])] + [("tag", item) for item in env.get("tags", [])]
     payload: dict[str, Any] = {
         "wait_timer": 0,
@@ -442,9 +448,9 @@ def hygiene(gh: Gh, repo: str, settings: dict[str, Any]) -> list[str]:
     """
     List the supply-chain problems the weekly drift check reports.
 
-    - a registry token stored as a repository or environment secret (W17);
-    - a self-hosted runner, and a workflow file the template does not generate (W18);
-    - a pinned action that runs on node20 or older (W35).
+    - a registry token stored as a repository or environment secret;
+    - a self-hosted runner, and a workflow file the template does not generate;
+    - a pinned action that runs on node20 or older.
 
     :param gh: The API client.
     :param repo: ``owner/name``.

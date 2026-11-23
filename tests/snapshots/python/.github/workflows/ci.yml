@@ -311,8 +311,10 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
-      - run: mise run core:coverage-baseline python
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
+      # unless a maintainer added the coverage:skip label to the pull request.
+      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
+        run: mise run core:coverage-baseline python
 
   stage-functional:
     name: stage | functional

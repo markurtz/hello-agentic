@@ -54,7 +54,7 @@ claude = "link"
 {%- endfor %}
 review = {{ agent_review | toml_value }}
 
-# Limits for CI agent jobs (W5). gh-aw enforces them: AI credits per run and per
+# Limits for CI agent jobs. gh-aw enforces them: AI credits per run and per
 # workflow per day, turns and minutes per run.
 [limits]
 timeout_minutes = 15

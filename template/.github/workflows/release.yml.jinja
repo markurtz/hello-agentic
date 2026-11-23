@@ -299,6 +299,8 @@ jobs:
       - uses: {{ ci.uses.pypi_publish }}
         with:
           packages-dir: pypi/
+          # A rerun after another registry failed skips the files already uploaded.
+          skip-existing: true
 {%- if testpypi %}
           repository-url: https://test.pypi.org/legacy/
 {%- endif %}
@@ -357,7 +359,7 @@ jobs:
   # This repo only dry-runs npm (npm_dry_run), so the names stay free.
 {%- else %}
 
-  # Staged publishing (W7): npm trusts this workflow and the `npm` environment for
+  # Staged publishing: npm trusts this workflow and the `npm` environment for
   # `npm stage publish` only, so no token is stored and npm adds provenance itself.
   # The release is public once a maintainer approves it on npmjs.com with 2FA (or
   # `npm stage approve`), the one approval this job needs: the `npm` environment
@@ -445,6 +447,11 @@ jobs:
     cache-mode: none
     permissions:
       contents: write
+{%- if built | length > 1 %}
+      # The checksums and SBOMs written here are attested here too.
+      id-token: write
+      attestations: write
+{%- endif %}
     steps:
 {{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
@@ -469,6 +476,14 @@ jobs:
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
           done
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
+      # SHA256SUMS now covers every platform build, so `gh attestation verify`
+      # works on the file users check their downloads against.
+      - name: Attest the checksums and the platform SBOMs
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: |
+            dist/SHA256SUMS
+            dist/*.spdx.json
 {%- endif %}
       - name: Publish the GitHub release
         env:

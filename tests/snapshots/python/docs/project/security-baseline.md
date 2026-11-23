@@ -27,7 +27,7 @@ template-python aims for [OSPS Baseline](https://baseline.openssf.org/) Level 2.
 | Control | What meets it |
 | :------ | :------------ |
 | OSPS-BR-01.01 Untrusted metadata is sanitized | Workflows pass event data through environment variables, never into scripts; zizmor checks every workflow |
-| OSPS-BR-01.03 Untrusted code never reaches credentials | Pull request jobs get no secrets; secrets live in environments that only `main`, tags or an owner's approval reach |
+| OSPS-BR-01.03 Untrusted code never reaches credentials | Fork pull request jobs get no secrets; same-repo pull requests reach only the read-only `dhi` image pull credential; publishing and bot secrets live in environments that only `main`, tags or an owner's approval reach |
 | OSPS-BR-02.01 Unique version per release | Releases are `vX.Y.Z` tags, which the `release-tags` ruleset protects |
 | OSPS-BR-03.01 Official channels use encryption | Every project URL is HTTPS (GitHub, GitHub Pages and the package registries) |
 | OSPS-BR-03.02 Distribution channels resist tampering | Registries are reached over HTTPS, and every asset has a build provenance attestation |
@@ -72,7 +72,7 @@ template-python aims for [OSPS Baseline](https://baseline.openssf.org/) Level 2.
 | OSPS-QA-01.01 Public source at a static URL | <https://github.com/markurtz/template-python> |
 | OSPS-QA-01.02 Public change history | git history on `main`, linear and squash-merged |
 | OSPS-QA-02.01 Dependency list | The lockfiles, and the Third-party components section of NOTICE |
-| OSPS-QA-03.01 Checks pass before merge | `ci-ok` and `pr / title` are required by the `main` ruleset |
+| OSPS-QA-03.01 Checks pass before merge | The `main` ruleset requires `ci-ok`, which passes only when every stage job, `pr / title` included, passes |
 | OSPS-QA-04.01 List of codebases | This repository is the whole project |
 | OSPS-QA-05.01 No generated executables committed | Build output is gitignored; `check-added-large-files` and REUSE run on every commit |
 | OSPS-QA-05.02 No unreviewable binaries | Binary files are limited to images and icons with REUSE entries |

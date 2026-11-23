@@ -19,5 +19,4 @@ Every secret and variable the workflows read. Secrets live in an environment, ne
 Once, when the repository is set up, and again whenever a maintainer joins:
 
 - [ ] Every maintainer signs in to GitHub and each registry below with a passkey or a hardware security key (SECURITY.md).
-- [ ] PyPI: add the trusted publisher for the `pypi` environment, and delete any API tokens.
 - [ ] No registry token is stored here: `NPM_TOKEN`, `PYPI_*` and `CARGO_REGISTRY_TOKEN` secrets fail the weekly drift check (`mise run repo:apply --check`).

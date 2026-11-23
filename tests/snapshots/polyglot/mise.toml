@@ -5,9 +5,9 @@
 # `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
 min_version = "2026.11.0"
 
-# mise.lock pins every tool's exact version, URL and checksum for the platforms
-# contributors and CI use (W38). `mise install` keeps it current; Renovate's mise
-# manager refreshes it with each pin update. Commit it.
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
 [settings]
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
 
@@ -136,7 +136,7 @@ depends = ["hooks:install"]
 
 [tasks."hooks:install"]
 description = "Install the git pre-commit hook, which runs hooks:run on each commit"
-# W39: mise writes the hook, so it runs the repo's pinned tools from mise.toml.
+# Mise writes the hook, so it runs the repo's pinned tools from mise.toml.
 run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
 
 [tasks."hooks:run"]
@@ -206,6 +206,8 @@ if [ "${OCI_BUILD:-}" = "skip" ]; then
 fi
 if ! docker info >/dev/null 2>&1; then
   echo "-- oci: build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (no Docker daemon)"; fi
   exit 0
 fi
 # Without a dhi.io login the base images cannot be read: say so instead of failing.
@@ -214,6 +216,8 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   case "$probe" in
     *401*|*nauthorized*|*"authentication required"*)
       echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
       exit 0
       ;;
   esac
@@ -242,6 +246,8 @@ set -e
 image=${OCI_IMAGE:-template-polyglot:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: structure test skipped ($image is not built; run mise run oci:build)"; fi
   exit 0
 fi
 container-structure-test test --image "$image" --config .config/cst.yaml
@@ -258,6 +264,8 @@ if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
 fi
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: image scan skipped ($image is not built; run mise run oci:build)"; fi
   exit 0
 fi
 trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
@@ -425,6 +433,8 @@ if [ "${OCI_BUILD:-}" = "skip" ]; then
 fi
 if ! docker info >/dev/null 2>&1; then
   echo "-- api: image build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (no Docker daemon)"; fi
   exit 0
 fi
 base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' apps/api/Dockerfile)
@@ -432,6 +442,8 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   case "$probe" in
     *401*|*nauthorized*|*"authentication required"*)
       echo "-- api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
       exit 0
       ;;
   esac
@@ -460,6 +472,8 @@ set -e
 image=${API_IMAGE:-template-polyglot-api:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- api: e2e skipped ($image is not built; run mise run api:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
   exit 0
 fi
 container=$(docker run --detach --rm --read-only --cap-drop ALL --publish 127.0.0.1::8000 "$image")
@@ -764,6 +778,8 @@ set -e
 image=${DB_IMAGE:-dhi.io/postgres:19}
 if ! docker info >/dev/null 2>&1; then
   echo "-- db: e2e skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::db: e2e skipped (no Docker daemon)"; fi
   exit 0
 fi
 if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then
@@ -1140,19 +1156,23 @@ usage = 'flag "--check" help="Fail if the committed stubs differ instead of writ
 run = """
 set -e
 stubs=crates/python-ext/python/template_polyglot_core/_native/__init__.pyi
-if [ -n "${usage_check:-}" ]; then
-  # --check puts the committed stub back on every exit, so a failed or stopped
-  # run never leaves a changed file behind.
-  saved=$(mktemp)
-  cp "$stubs" "$saved"
-  trap 'cp "$saved" "$stubs"; rm -f "$saved"' EXIT
-fi
 # pyo3 builds against .venv's Python (PYO3_PYTHON), so make it before setup has.
 uv venv --quiet --allow-existing
-cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
-# ruff format owns the layout, so a fresh stub matches the committed one.
-uv run --quiet ruff format --quiet "$stubs"
-if [ -n "${usage_check:-}" ] && ! cmp -s "$saved" "$stubs"; then
+if [ -z "${usage_check:-}" ]; then
+  cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+  # ruff format owns the layout, so a fresh stub matches the committed one.
+  uv run --quiet ruff format --quiet "$stubs"
+  exit 0
+fi
+# --check generates into a scratch folder and never writes the committed stub,
+# which format, lint and types read at the same time under `mise run check`.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+# --stdin-filename gives the fresh stub the committed one's ruff settings.
+uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
+  <"$scratch/template_polyglot_core/_native/__init__.pyi" >"$scratch/formatted.pyi"
+if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
   exit 1
 fi

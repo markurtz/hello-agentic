@@ -28,6 +28,8 @@ import yaml
 from template_tools.defaults import render_defaults
 from template_tools.render import ROOT_DIR, render_example
 
+pytestmark = pytest.mark.integration
+
 
 def _answers(rendered: Path) -> dict[str, Any]:
     """The render's copier answers."""

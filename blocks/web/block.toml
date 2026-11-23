@@ -25,7 +25,7 @@ ignore = [
   "/apps/web/.lighthouseci/",
 ]
 
-# When web is the primary, the app is the repo root (A3.4).
+# When web is the primary, the app is the repo root.
 [root]
 paths = [
   "src/**",

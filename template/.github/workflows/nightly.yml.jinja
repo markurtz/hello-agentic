@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Nightly: the full stage set and a full-history secret scan, skipped when main
 # has not changed since the last successful nightly. Dispatch with force to run anyway.
-# The only nightly artifact is the GHCR `nightly` image tag (W8): PyPI and npm get
+# The only nightly artifact is the GHCR `nightly` image tag: PyPI and npm get
 # releases and release candidates only.
 name: nightly
 

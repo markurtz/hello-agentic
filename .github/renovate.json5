@@ -104,14 +104,14 @@
       "groupName": "toolchain"
     },
     {
-      "description": "Actions change protected .github/ files: a person merges (W14).",
+      "description": "Actions change protected .github/ files: a person merges.",
       "matchManagers": [
         "github-actions"
       ],
       "automerge": false
     },
     {
-      "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them (A28).",
+      "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them.",
       "matchPackageNames": [
         "github/gh-aw-actions{/,}**"
       ],

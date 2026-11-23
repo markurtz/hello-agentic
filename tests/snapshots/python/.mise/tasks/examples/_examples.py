@@ -4,9 +4,9 @@
 """
 The examples manifest and runner, shared by ``examples:gen``, ``example`` and ``test-examples``.
 
-``examples/manifest.toml`` is the single source of truth (E1): one
+``examples/manifest.toml`` is the single source of truth: one
 ``[example.<topic>]`` table per folder under ``examples/``, over the shared
-``[defaults]``. Every example is self-verifying (E2): its entry point asserts its
+``[defaults]``. Every example is self-verifying: its entry point asserts its
 own results and exits non-zero when they are wrong, so running it is the test.
 
 The runner knows one command per surface:
@@ -59,7 +59,7 @@ __all__ = [
 ]
 
 ROOT: Annotated[Path, "Repository root: mise runs file tasks from it."] = Path.cwd()
-STATUSES: Annotated[tuple[str, ...], "Allowed example statuses (E9)."] = (
+STATUSES: Annotated[tuple[str, ...], "Allowed example statuses."] = (
     "current",
     "legacy",
     "deprecated",

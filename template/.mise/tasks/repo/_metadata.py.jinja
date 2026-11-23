@@ -627,7 +627,12 @@ def _field(text: str, key: str) -> str:
 
 
 def _page(project: _readme.Project, path: str) -> str:
-    return f"{project.docs.rstrip('/')}/{path}"
+    # Pages serve each docs version in its own folder; without Pages the docs
+    # are the Markdown files on GitHub.
+    site = project.docs.rstrip("/")
+    if ".github.io/" in f"{site}/":
+        return f"{site}/latest/{path}"
+    return f"{site}/{path.rstrip('/')}.md"
 
 
 def _today() -> str:

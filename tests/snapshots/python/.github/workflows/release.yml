@@ -254,6 +254,8 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: pypi/
+          # A rerun after another registry failed skips the files already uploaded.
+          skip-existing: true
           repository-url: https://test.pypi.org/legacy/
 
   # X.Y.Z, X.Y, X and latest; a pre-release gets only its own tag.

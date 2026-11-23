@@ -159,12 +159,14 @@ class TestBlockWiring:
 
     @pytest.mark.regression
     def test_no_spec_references(self, rendered: Path) -> None:
-        """No rendered file cites the generator's internal spec (A1.4) or phases."""
-        pattern = re.compile(r"\bA[0-5]\.[0-9]+\b|\bphase [0-9]\b", re.IGNORECASE)
+        """No rendered file cites the generator's internal decision IDs or phases."""
+        pattern = re.compile(r"\b[ADEMRSW][0-9]{1,2}(?:\.[0-9]+)?\b|\b[Pp]hase [0-9]\b")
         leaks = [
             f"{path.relative_to(rendered).as_posix()}: {match.group()}"
             for path in rendered.rglob("*")
-            if path.is_file() and ".git" not in path.parts
+            if path.is_file()
+            and ".git" not in path.parts
+            and not path.name.endswith((".lock", ".lock.yml", "-lock.yaml"))
             for match in [
                 pattern.search(path.read_text(encoding="utf-8", errors="ignore"))
             ]

@@ -8,7 +8,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #USAGE flag "--check" help="Fail when a .lock.yml is missing or stale, and leave it as it was"
 #
 # GitHub runs only the compiled .lock.yml; both files are committed. gh-aw is a
-# pinned tool; without it this reports and exits 0, so `mise run gen` works anywhere.
+# pinned tool; without it this reports and exits 0, so `mise run gen` works anywhere,
+# but --check fails: a check that cannot run must not pass.
 set -euo pipefail
 shopt -s nullglob
 set -- .github/workflows/agent-*.md
@@ -16,6 +17,10 @@ if [ "$#" -eq 0 ]; then
 	exit 0
 fi
 if ! command -v gh-aw >/dev/null 2>&1; then
+	if [ "${usage_check:-false}" = "true" ]; then
+		echo "agents:compile --check: gh-aw is not installed (mise install installs the pinned one)" >&2
+		exit 1
+	fi
 	echo "-- agents: compile skipped, gh-aw is not installed (mise install installs the pinned one)"
 	exit 0
 fi

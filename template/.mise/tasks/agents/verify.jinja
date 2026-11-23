@@ -60,6 +60,11 @@ SKIP_VERBS: Annotated[
     "others, and test-e2e needs Docker and browsers a bare container lacks (CI's e2e "
     "jobs run it).",
 ] = frozenset({"setup", "check", "test-e2e"})
+STANDARD_VERBS: Annotated[
+    frozenset[str],
+    "The template's fan-out verbs and gen; a repo's own root tasks (long or "
+    "writing ones, such as the generator's render) are not run.",
+] = frozenset({% endraw %}{{ (root_verbs | list + ["gen"]) | tojson }}{% raw %})
 CHECK_FLAG: Annotated[
     frozenset[str],
     "Root verbs that rewrite files unless given --check.",
@@ -185,7 +190,7 @@ def check_verbs() -> list[str]:
         return ["AGENTS.md is missing; run mise run agents:gen"]
     for match in ROW.finditer(root.read_text(encoding="utf-8")):
         verb = match["task"]
-        if ":" in verb or verb in SKIP_VERBS or UNIMPLEMENTED in match["rest"]:
+        if ":" in verb or verb in SKIP_VERBS or verb not in STANDARD_VERBS or UNIMPLEMENTED in match["rest"]:
             continue
         command = ["mise", "run", verb, *(["--check"] if verb in CHECK_FLAG else [])]
         print(f"-- agents:verify: {' '.join(command)}", flush=True)

@@ -19,7 +19,7 @@ concurrency:
 engine: claude
 # The engine's API key lives in the agents environment (SECRETS.md).
 environment: agents
-# Strict mode (W16): gh-aw refuses write permissions, unpinned actions and
+# Strict mode: gh-aw refuses write permissions, unpinned actions and
 # wildcard network access, and agents-verify compiles with --strict.
 strict: true
 max-turns: 25
@@ -58,7 +58,7 @@ tools:
   github:
     toolsets: [default]
     # This repository only, and only content from people with write access or
-    # content they approved (W16): text from anyone else never reaches the agent.
+    # content they approved: text from anyone else never reaches the agent.
     allowed-repos: "${{ github.repository }}"
     min-integrity: approved
 steps:

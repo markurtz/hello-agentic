@@ -8,7 +8,7 @@
 fail-fast = true
 
 # CI runs with NEXTEST_PROFILE=ci: every test runs, a failing test gets two
-# retries (W36), and the results land in target/nextest/ci/junit.xml, from which
+# retries, and the results land in target/nextest/ci/junit.xml, from which
 # the job summary lists every test that passed only on a retry, so flaky tests
 # get fixed instead of hidden.
 [profile.ci]

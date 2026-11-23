@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #MISE description="Write .github/workflows/actions.lock: every action the workflows use, pinned to a verified commit (needs gh signed in)"
 #USAGE flag "--verify" help="Check the lockfile against the workflows and upstream instead of writing it"
 #
-# GitHub's workflow lockfile (W2): the runner refuses an action whose commit is not
+# GitHub's workflow lockfile: the runner refuses an action whose commit is not
 # in it once the repo's "Require lockfile" policy is on. Rerun after changing any
 # `uses:`. The local actions under .github/actions are not followed (their remote
 # actions stay SHA-pinned in the action files): `$/` references, which the tool

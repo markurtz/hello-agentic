@@ -26,7 +26,7 @@ concurrency:
 jobs:
   renders:
     name: generator | renders (${{ matrix.flavour }}, ${{ matrix.os }})
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:
@@ -64,7 +64,7 @@ jobs:
 
   matrix:
     name: generator | matrix
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'full')
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

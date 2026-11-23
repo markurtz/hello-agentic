@@ -28,11 +28,13 @@ jobs:
   renovate:
     name: renovate
     # Needs the bots app (SECRETS.md); until it exists the job is skipped. An issue
-    # edit runs it only for the Dependency Dashboard.
+    # edit runs it only for the Dependency Dashboard the bot opened: anyone can open
+    # an issue with that title, but only collaborators can edit the bot's issue.
     if: >-
       vars.BOTS_APP_CLIENT_ID != ''
-      && (github.event_name != 'issues' || github.event.issue.title == 'Dependency Dashboard')
-    runs-on: ubuntu-latest
+      && (github.event_name != 'issues'
+        || (github.event.issue.title == 'Dependency Dashboard' && github.event.issue.user.type == 'Bot'))
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     cache-mode: none
     environment: bots

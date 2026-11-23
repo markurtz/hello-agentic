@@ -11,7 +11,7 @@ Command line for {{ project_name }}.
 
 {{ pkg.badges('crates', cli_crate, published) }}
 
-The `{{ slug }}` command of {{ pkg.project_link() }}, a thin layer over the [{{ core_crate }}]({{ links.blob }}/{{ block_folders['rust'] }}/README.md) crate.
+The `{{ slug }}` command of {{ pkg.project_link() }}, a thin layer over the [{{ core_crate }}]({{ links.blob }}/{{ (block_folders['rust'] ~ '/README.md') | relpath }}) crate.
 
 ## Installation
 
@@ -22,7 +22,7 @@ cargo install {{ cli_crate }}
 Or a prebuilt binary: each [GitHub release]({{ links.repo }}/releases/latest) carries archives for Linux, macOS and Windows, plus shell and PowerShell installers:
 
 ```bash
-curl --proto '=https' --tlsv1.2 -LsSf {{ links.repo }}/releases/latest/download/{{ slug }}-installer.sh | sh
+curl --proto '=https' --tlsv1.2 -LsSf {{ links.repo }}/releases/latest/download/{{ cli_crate }}-installer.sh | sh
 ```
 
 <!-- >>> template:demo -->

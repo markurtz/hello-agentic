@@ -18,7 +18,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "@vitejs/plugin-react": "catalog:",
 } -%}
 {%- if not next %}{% set _ = dev.update({"@astrojs/check": "catalog:"}) %}{% endif -%}
-{#- At the root the app is also the pnpm workspace root (A3.4): it carries the
+{#- At the root the app is also the pnpm workspace root: it carries the
     workspace's own tools and engines, which the node block puts in a package.json
     of its own otherwise. -#}
 {%- set root = block_folders['web'] == '.' -%}

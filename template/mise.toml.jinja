@@ -7,9 +7,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
 min_version = "2026.11.0"
 
-# mise.lock pins every tool's exact version, URL and checksum for the platforms
-# contributors and CI use (W38). `mise install` keeps it current; Renovate's mise
-# manager refreshes it with each pin update. Commit it.
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
 [settings]
 lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
 

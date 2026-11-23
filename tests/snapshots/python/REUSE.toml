@@ -19,6 +19,8 @@ SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-python"
 path = [
   "**/NOTICE",
   "**/*.lock",
+  # mise lock's per-tool dependency locks for the pipx tools.
+  ".config/mise/locks/**",
   "**/py.typed",
   "**/*.pyi",
   ".python-version",

@@ -18,7 +18,7 @@ depends = ["hooks:install"]
 
 [tasks."hooks:install"]
 description = "Install the git pre-commit hook, which runs hooks:run on each commit"
-# W39: mise writes the hook, so it runs the repo's pinned tools from mise.toml.
+# Mise writes the hook, so it runs the repo's pinned tools from mise.toml.
 run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
 
 [tasks."hooks:run"]

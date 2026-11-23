@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# The Copilot cloud agent's environment (A1): GitHub runs this job's steps before
+# The Copilot cloud agent's environment: GitHub runs this job's steps before
 # the agent starts, so it works on a set-up repo. Only `mise run setup`, as in
 # AGENTS.md. agents:gen removes this file when the copilot provider is turned off.
 name: copilot-setup-steps

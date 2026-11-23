@@ -12,19 +12,23 @@ usage = 'flag "--check" help="Fail if the committed stubs differ instead of writ
 run = """
 set -e
 stubs=crates/python-ext/python/{{ package_name }}_core/_native/__init__.pyi
-if [ -n "${usage_check:-}" ]; then
-  # --check puts the committed stub back on every exit, so a failed or stopped
-  # run never leaves a changed file behind.
-  saved=$(mktemp)
-  cp "$stubs" "$saved"
-  trap 'cp "$saved" "$stubs"; rm -f "$saved"' EXIT
-fi
 # pyo3 builds against .venv's Python (PYO3_PYTHON), so make it before setup has.
 uv venv --quiet --allow-existing
-cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
-# ruff format owns the layout, so a fresh stub matches the committed one.
-uv run --quiet ruff format --quiet "$stubs"
-if [ -n "${usage_check:-}" ] && ! cmp -s "$saved" "$stubs"; then
+if [ -z "${usage_check:-}" ]; then
+  cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
+  # ruff format owns the layout, so a fresh stub matches the committed one.
+  uv run --quiet ruff format --quiet "$stubs"
+  exit 0
+fi
+# --check generates into a scratch folder and never writes the committed stub,
+# which format, lint and types read at the same time under `mise run check`.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
+# --stdin-filename gives the fresh stub the committed one's ruff settings.
+uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
+  <"$scratch/{{ package_name }}_core/_native/__init__.pyi" >"$scratch/formatted.pyi"
+if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
   exit 1
 fi

@@ -74,6 +74,14 @@ _tasks:
       else echo 'mise not found: run `mise run setup` to write pnpm-lock.yaml';
       fi
     when: "{{ _copier_operation == 'copy' and 'node' in (blocks | enabled_blocks) }}"
+  # .config/mise/mise.lock: each tool's URL and checksum for every platform in
+  # lockfile_platforms. Offline renders (TEMPLATE_OFFLINE) leave it to `mise lock`.
+  - command: >-
+      if [ "${TEMPLATE_OFFLINE:-}" = 1 ]; then :;
+      elif command -v mise >/dev/null 2>&1; then mise lock --quiet || echo 'mise lock failed: run `mise lock` and commit .config/mise/mise.lock';
+      else echo 'mise not found: run `mise lock` after installing mise';
+      fi
+    when: "{{ _copier_operation == 'copy' }}"
   # NOTICE lists the lockfiles' components, so regenerate once the lockfiles exist.
   - command: >-
       if command -v mise >/dev/null 2>&1; then mise run --quiet repo:gen; fi

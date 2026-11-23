@@ -29,6 +29,15 @@ await init(); // fetches and compiles index_bg.wasm once
 const stats = analyze("the cat and the hat", 1);
 console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
+
+In Node, which cannot fetch a file URL, pass the module's bytes to `init`:
+
+```ts
+import { readFile } from "node:fs/promises";
+import init, { analyze } from "@markurtz/template-polyglot";
+
+await init({ module_or_path: await readFile(new URL(import.meta.resolve("@markurtz/template-polyglot/index_bg.wasm"))) });
+```
 <!-- <<< template:demo -->
 
 ## Links

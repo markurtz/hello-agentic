@@ -70,6 +70,8 @@ if [ "${OCI_BUILD:-}" = "skip" ]; then
 fi
 if ! docker info >/dev/null 2>&1; then
   echo "-- api: image build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (no Docker daemon)"; fi
   exit 0
 fi
 base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' apps/api/Dockerfile)
@@ -77,6 +79,8 @@ if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/d
   case "$probe" in
     *401*|*nauthorized*|*"authentication required"*)
       echo "-- api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
       exit 0
       ;;
   esac
@@ -105,6 +109,8 @@ set -e
 image=${API_IMAGE:-{{ image }}}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- api: e2e skipped ($image is not built; run mise run api:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
   exit 0
 fi
 container=$(docker run --detach --rm --read-only --cap-drop ALL --publish 127.0.0.1::8000 "$image")

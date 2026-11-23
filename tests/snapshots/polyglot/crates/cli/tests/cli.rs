@@ -31,7 +31,8 @@ fn run(args: &[&str], stdin: &str) -> (bool, String, String) {
 fn prints_its_version() {
     let (ok, stdout, _) = run(&["--version"], "");
     assert!(ok);
-    let expected = format!("{} {}", env!("CARGO_PKG_NAME"), env!("CARGO_PKG_VERSION"));
+    // The command is named template-polyglot, whatever the crate is called.
+    let expected = format!("template-polyglot {}", env!("CARGO_PKG_VERSION"));
     assert_eq!(stdout.trim(), expected);
 }
 

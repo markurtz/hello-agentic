@@ -8,7 +8,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # The agent-ready check (README badge): in a bare Ubuntu container, follow
 # AGENTS.md's setup section, run every documented verb and check the agent files
 # are current (mise run agents:verify), and lint the agent files with agnix.
-# Weekly, and when a template update lands.
+# Weekly, and when a template update lands; pull requests that change agent
+# files run the agnix lint only.
 # The workflow name is the badge text.
 name: agent-ready
 
@@ -18,17 +19,34 @@ on:
   push:
     branches: [main]
     paths: [.copier-answers.yml]
+  pull_request:
+    paths:
+      - "**/AGENTS.md"
+      - CLAUDE.md
+      - GEMINI.md
+      - .mcp.json
+      - .agents/**
+      - .claude/**
+      - .codex/**
+      - .cursor/**
+      - .gemini/**
+      - .github/copilot-instructions.md
+      - .github/hooks/**
+      - .config/agents.toml
+      - .config/agnix.toml
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: agent-ready
+  group: agent-ready-{{ ci.gh("github.event.pull_request.number || 'main'") }}
   cancel-in-progress: false
 
 jobs:
   verify:
     name: agent-ready | verify
+    # The full bare-container run is weekly; pull requests get the lint below.
+    if: github.event_name != 'pull_request'
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 90
     # Nothing preinstalled: only what AGENTS.md tells a person to install.
@@ -69,7 +87,7 @@ jobs:
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 
-  # agnix (A21) lints every agent file (AGENTS.md, skills, hooks, MCP and provider
+  # agnix lints every agent file (AGENTS.md, skills, hooks, MCP and provider
   # settings) and posts its findings to code scanning.
   agnix:
     name: agent-ready | agnix
@@ -84,7 +102,9 @@ jobs:
 {{ ci.setup(tools="github:agent-sh/agnix") }}
       - name: Lint the agent files
         run: agnix --config .config/agnix.toml --format sarif . > agnix.sarif
-      - if: always() && hashFiles('agnix.sarif') != ''
+      # Code scanning takes results from the default branch; a pull request's
+      # findings fail this job instead (fork PRs cannot upload either).
+      - if: always() && github.event_name != 'pull_request' && hashFiles('agnix.sarif') != ''
         uses: {{ ci.uses.codeql_upload }}
         with:
           sarif_file: agnix.sarif

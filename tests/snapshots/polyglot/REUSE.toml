@@ -19,6 +19,8 @@ SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot"
 path = [
   "**/NOTICE",
   "**/*.lock",
+  # mise lock's per-tool dependency locks for the pipx tools.
+  ".config/mise/locks/**",
   "**/py.typed",
   "**/*.pyi",
   ".python-version",
@@ -46,7 +48,7 @@ SPDX-License-Identifier = "Apache-2.0"
 # route types, the generated API client). All are gitignored, but on a fresh
 # checkout the tests and type checks write them while `mise run check` runs reuse
 # in parallel, after reuse has read the ignore list.
-path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/.hypothesis/**", "**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts", "packages/client/src/generated/**", "packages/client/dist/**"]
+path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/.hypothesis/**", "**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts", "apps/web/.astro/**", "packages/client/src/generated/**", "packages/client/dist/**"]
 precedence = "override"
 SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
 SPDX-License-Identifier = "Apache-2.0"

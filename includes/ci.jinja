@@ -104,7 +104,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   + ["fulcio.sigstore.dev:443", "rekor.sigstore.dev:443", "tuf-repo-cdn.sigstore.dev:443"] -%}
 {#- Renovate also reads the dev container's base image from mcr.microsoft.com. -#}
 {%- set renovate_endpoints = registry_endpoints + ["docs.renovatebot.com:443", "api.osv.dev:443", "github-releases.renovatebot.com:443", "mcr.microsoft.com:443"] -%}
-{#- The first step of every job (W13): harden-runner records egress in audit mode,
+{#- The first step of every job: harden-runner records egress in audit mode,
     and blocks anything off the allowlist in release, publish and agent jobs. -#}
 {%- macro harden(block=false, endpoints=[]) -%}
 {{ '' }}      - uses: {{ uses.harden_runner }}
@@ -157,7 +157,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           ref: {{ ref }}
 {%- endif %}
 {%- endmacro -%}
-{#- The setup action. `cache` is its trust level (W10): ci.yml passes its own
+{#- The setup action. `cache` is its trust level: ci.yml passes its own
     `cache` input on, release and publish jobs pass "none", main and weekly
     leave it empty (write on main). -#}
 {%- macro setup(tools=none, cache="") -%}
@@ -183,7 +183,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
 {%- endmacro -%}
-{#- Lists in the job summary every test that passed only on a retry (W36), from
+{#- Lists in the job summary every test that passed only on a retry, from
     JUnit files: nextest marks them flakyFailure, pytest-rerunfailures rerun. -#}
 {%- macro flaky_summary(files) -%}
 {{ '' }}      - name: List flaky tests in the job summary

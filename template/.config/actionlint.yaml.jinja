@@ -10,7 +10,7 @@ self-hosted-runner:
     - ubuntu-26.04
     - ubuntu-26.04-arm
 paths:
-  # Job `cache-mode` (W10) is newer than actionlint: release, publish and
+  # Job `cache-mode` is newer than actionlint: release, publish and
   # Renovate jobs set `none`, so they can neither read nor write the Actions cache.
   .github/workflows/*.yml:
     ignore:

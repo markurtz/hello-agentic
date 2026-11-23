@@ -1,5 +1,5 @@
 ---
-# agent-changelog (D28): when release-pr.yml opens or updates the release pull
+# agent-changelog: when release-pr.yml opens or updates the release pull
 # request (branch release/next), or a maintainer adds `agent:changelog` to it, the
 # agent rewrites that release's CHANGELOG.md section from every entry in it and
 # pushes one commit for review. It never tags, publishes or merges: the release
@@ -29,7 +29,7 @@ concurrency:
 engine: claude
 # The engine's API key lives in the agents environment (SECRETS.md).
 environment: agents
-# Strict mode (W16): gh-aw refuses write permissions, unpinned actions and
+# Strict mode: gh-aw refuses write permissions, unpinned actions and
 # wildcard network access, and agents-verify compiles with --strict.
 strict: true
 max-turns: 25
@@ -55,7 +55,7 @@ tools:
   github:
     toolsets: [default]
     # This repository only, and only content from people with write access or
-    # content they approved (W16): text from anyone else never reaches the agent.
+    # content they approved: text from anyone else never reaches the agent.
     allowed-repos: "${{ github.repository }}"
     min-integrity: approved
 steps:

@@ -664,6 +664,8 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
         with:
           packages-dir: pypi/
+          # A rerun after another registry failed skips the files already uploaded.
+          skip-existing: true
           repository-url: https://test.pypi.org/legacy/
 
   # This repo only dry-runs crates.io (crates_dry_run), so the names stay free.
@@ -1061,6 +1063,9 @@ jobs:
     cache-mode: none
     permissions:
       contents: write
+      # The checksums and SBOMs written here are attested here too.
+      id-token: write
+      attestations: write
     steps:
       - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
         if: runner.os == 'Linux'
@@ -1145,6 +1150,14 @@ jobs:
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
           done
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
+      # SHA256SUMS now covers every platform build, so `gh attestation verify`
+      # works on the file users check their downloads against.
+      - name: Attest the checksums and the platform SBOMs
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/SHA256SUMS
+            dist/*.spdx.json
       - name: Publish the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}

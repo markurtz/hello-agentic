@@ -58,17 +58,26 @@ jobs:
             docs
             release
           requireScope: false
-      # The title passes now: re-run a failed `pr | title` of this commit's pr run,
-      # so ci-ok (the required check) picks up the fixed title.
-      - name: Re-run pr.yml's title check after an edit
-        if: github.event.action == 'edited'
+      # The title passes now: re-run a failed `pr | title` of this commit's pr run
+      # (GitHub re-runs its dependents, ci-ok among them), so the required check
+      # picks up the fixed title. Only title edits count, not description edits.
+      # A fork PR's token cannot re-run jobs, so its author is told to push again.
+      - name: Re-run pr.yml's title check after a title edit
+        if: github.event.action == 'edited' && github.event.changes.title != null
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
         # `|-`: yamlfmt drops the final newline of a block that ends the file.
         run: |-
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow pr.yml --commit "$HEAD_SHA" --limit 1 --json databaseId,conclusion \
             --jq '.[] | select(.conclusion == "failure") | .databaseId')
-          if [ -n "$run" ]; then
-            gh run rerun "$run" -R "$GITHUB_REPOSITORY" --failed
+          [ -n "$run" ] || exit 0
+          job=$(gh run view "$run" -R "$GITHUB_REPOSITORY" --json jobs \
+            --jq '.jobs[] | select(.name == "pr | title" and .conclusion == "failure") | .databaseId')
+          [ -n "$job" ] || exit 0
+          if [ "$FORK" = "true" ]; then
+            echo "::notice::The title passes now; push a commit (or ask a maintainer to re-run pr | title) so ci-ok updates"
+          else
+            gh run rerun --job "$job" -R "$GITHUB_REPOSITORY"
           fi

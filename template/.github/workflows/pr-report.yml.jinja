@@ -54,7 +54,7 @@ jobs:
         uses: {{ ci.uses.download_artifact }}
         with:
           pattern: coverage-*
-          # Outside the workspace (W44): the PR's files never land in main's checkout.
+          # Outside the workspace: the PR's files never land in main's checkout.
           path: {{ ci.gh("runner.temp") }}/pr-coverage
           run-id: {{ ci.gh("github.event.workflow_run.id") }}
           github-token: {{ ci.gh("github.token") }}

@@ -117,7 +117,7 @@ jobs:
       pull-requests: write
     steps:
 {{ ci.harden() }}
-      # W21: issues go stale after a year; only pull requests waiting on their
+      # Issues go stale after a year; only pull requests waiting on their
       # author do. repo:gen copies these numbers into CONTRIBUTING.md.
       - uses: {{ ci.uses.stale }}
         with:
@@ -172,7 +172,7 @@ jobs:
           EOF
           )"
 
-{% if 'docs' in enabled_blocks and pages %}  # W29: previews and old versions pile up on gh-pages; once a year the branch
+{% if 'docs' in enabled_blocks and pages %}  # Previews and old versions pile up on gh-pages; once a year the branch
   # restarts from one commit holding only what is published now, so clones and
   # the Pages build stay small.
   pages-reset:
@@ -201,4 +201,4 @@ jobs:
           git commit -q -m "docs: reset gh-pages to the published site"
           git push --force origin gh-pages-reset:gh-pages
 
-{% endif %}{{ ci.failure_notice(["cleanup-daily", "stale"] + (["pages-reset"] if 'docs' in enabled_blocks and pages else [])) }}
+{% endif %}{{ ci.failure_notice(["cleanup-daily", "stale", "policy-review"] + (["pages-reset"] if 'docs' in enabled_blocks and pages else [])) }}

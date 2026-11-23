@@ -48,7 +48,7 @@ private_vulnerability_reporting = true
 immutable_releases = true
 
 # ------------------------------------------------------------------ actions
-# Read-only default token, SHA-pinned actions from an allowlist (W11), and 14-day
+# Read-only default token, SHA-pinned actions from an allowlist, and 14-day
 # artifacts and logs. Bot PRs (Renovate) use the bots app token.
 [actions]
 enabled = true
@@ -62,7 +62,7 @@ github_owned_allowed = true
 verified_allowed = true
 patterns_allowed = ["amannn/action-semantic-pull-request@*", "docker/build-push-action@*", "docker/login-action@*", "docker/metadata-action@*", "docker/setup-buildx-action@*", "docker/setup-qemu-action@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "PyO3/maturin-action@*", "pypa/gh-action-pypi-publish@*", "re-actors/alls-green@*", "renovatebot/github-action@*", "rust-lang/crates-io-auth-action@*", "step-security/harden-runner@*", "Swatinem/rust-cache@*"]
 
-# W12: only the events the workflows use may start a run; manual runs are for
+# Only the events the workflows use may start a run; manual runs are for
 # admins, and discussion and pull_request_target events never run. repo:apply
 # prints these for Settings > Actions > Execution protections (no API yet):
 # evaluate first, then `--enforce`.
@@ -128,8 +128,8 @@ branches = ["main"]
 [environments.agents]
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` is the one required check; it includes the title check (W31). Admins may
-# bypass, for emergencies only. Loose mode (W1): a PR need not be up to date with
+# `ci-ok` is the one required check; it includes the title check. Admins may
+# bypass, for emergencies only. Loose mode: a PR need not be up to date with
 # main, because main.yml reruns everything after each merge and files ci-failure.
 # The merge_group trigger stays for a later move to an organization's merge queue.
 [rulesets.main]

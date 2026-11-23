@@ -647,10 +647,10 @@ def _cli(project: Project, package: Package, root: Path) -> tuple[str, list[str]
         .get("dist", {})
     )
     if "shell" in dist.get("installers", []):
-        binary = _binary(root / package.path / "Cargo.toml") or package.name
+        # dist names installers after the package, not the binary it installs.
         commands += [
             "# or a prebuilt binary (Linux and macOS; see the release for Windows):",
-            f"curl --proto '=https' --tlsv1.2 -LsSf {project.repo}/releases/latest/download/{binary}-installer.sh | sh",
+            f"curl --proto '=https' --tlsv1.2 -LsSf {project.repo}/releases/latest/download/{package.name}-installer.sh | sh",
         ]
     return ("The command line, from crates.io or as a prebuilt binary:", commands)
 
@@ -999,12 +999,6 @@ def _crate(manifest: Path, publish: tuple[str, ...]) -> tuple[str, str, str] | N
         and not (manifest.parent / "src/lib.rs").is_file()
     )
     return package["name"], "crates" if published else "", "cli" if binary else "rust"
-
-
-def _binary(manifest: Path) -> str:
-    """Name a crate's first binary target, or empty."""
-    targets = _toml(manifest).get("bin", [])
-    return targets[0].get("name", "") if targets else ""
 
 
 def _raw(project: Project, path: str) -> str:

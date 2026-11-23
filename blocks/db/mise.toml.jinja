@@ -49,6 +49,8 @@ set -e
 image=${DB_IMAGE:-dhi.io/postgres:19}
 if ! docker info >/dev/null 2>&1; then
   echo "-- db: e2e skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::db: e2e skipped (no Docker daemon)"; fi
   exit 0
 fi
 if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then

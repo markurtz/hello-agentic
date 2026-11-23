@@ -20,7 +20,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.pnpm_cache() }}
 {{ ci.webview_libs() }}
       - run: mise run node:setup
+      - run: mise run desktop:format --check
       - run: mise run desktop:lint
+      # src-tauri is its own Cargo workspace, which rust:security never scans.
+      - run: mise run desktop:security
       - run: mise run desktop:test-unit
       # A .deb only on PRs; releases build every format on each OS.
       - run: mise run desktop:build

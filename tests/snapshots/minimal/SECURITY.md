@@ -84,7 +84,7 @@ Every change runs the same scans locally (`mise run security`) and in CI:
 - **Secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) on staged changes as a git hook, on every pull request, and over the full history nightly, plus GitHub secret scanning with push protection.
 - **Dependencies:** [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile, with ignores that need a reason and an expiry date (`.config/osv-scanner.toml`), and Renovate security updates from GitHub's and OSV's advisories, which skip the release-age wait.
 - **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, compose files and infrastructure as code, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
-- **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, harden-runner on every job, and release artifacts with SBOMs and build provenance attestations.
+- **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, harden-runner on every job the template writes (gh-aw's own firewall guards the agent jobs), and release artifacts with SBOMs and build provenance attestations.
 - **Build integrity:** releases meet [SLSA Build Level 2](https://slsa.dev/spec/v1.1/levels#build-l2): they are built only on GitHub-hosted runners from a tag, and every artifact carries a signed provenance attestation. Level 3 (an isolated, reusable build workflow) comes later.
 - **Maintainer accounts:** every maintainer signs in to GitHub and to each registry the project publishes to (npm, PyPI, crates.io) with a passkey or a hardware security key. Nobody uses classic personal access tokens, and no personal token is ever stored in GitHub Actions: workflows use the workflow token, the bots app's short-lived tokens and trusted publishing.
 
@@ -94,7 +94,7 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 | Threat | What answers it |
 | :----- | :-------------- |
-| A malicious pull request runs code in CI to steal secrets or publish a release | Pull request workflows get no secrets and read-only tokens; secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
+| A malicious pull request runs code in CI to steal secrets or publish a release | Fork pull request workflows get no secrets and read-only tokens; publishing secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
 | A compromised or typo-squatted dependency | Lockfiles for every ecosystem, OSV-Scanner on each change, a reviewed pull request for each update, and the dependency policy in `DEVELOPING.md` |
 | A compromised action or build tool | Actions pinned to full commit SHAs, tools pinned in mise, and builds that run only from tags on `main` |
 | A forged or altered release asset | Releases built in CI only, with build provenance attestations, SBOMs and `SHA256SUMS` |

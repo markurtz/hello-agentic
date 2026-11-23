@@ -32,24 +32,24 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 | `mise run check` | Format check, lint, types, unit tests, and derived files up to date |
 | `mise run compat` | API and minimum-version compatibility *(no block implements it yet; exits 0)* |
 | `mise run cov` | Coverage reports (lcov and Markdown) |
-| `mise run defaults` | Render the owner's .github defaults repository from defaults/ into .renders/github-defaults *(no block implements it yet; exits 0)* |
+| `mise run defaults` | Render the owner's .github defaults repository from defaults/ into .renders/github-defaults |
 | `mise run docs` | Build API reference for each block |
-| `mise run example` | Run one example from examples/manifest.toml, starting its services first *(no block implements it yet; exits 0)* |
+| `mise run example` | Run one example from examples/manifest.toml, starting its services first |
 | `mise run format` | Rewrite files (--check only reports) |
 | `mise run gen` | Regenerate derived files (AGENTS.md, CODEOWNERS, Renovate, labels, ...) |
 | `mise run lint` | Static checks that do not need types |
-| `mise run matrix` | List the render matrix cases (pairwise or full) and what each changes *(no block implements it yet; exits 0)* |
-| `mise run render` | Render an example into .renders/<example> from the working tree *(no block implements it yet; exits 0)* |
+| `mise run matrix` | List the render matrix cases (pairwise or full) and what each changes |
+| `mise run render` | Render an example into .renders/<example> from the working tree |
 | `mise run security` | Secret, dependency, config and license scans |
-| `mise run self` | Keep the generator's managed files equal to its own render (--check: fail on drift) *(no block implements it yet; exits 0)* |
+| `mise run self` | Keep the generator's managed files equal to its own render (--check: fail on drift) |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts |
-| `mise run snapshots` | Refresh tests/snapshots/ from the examples after changing rendered output *(no block implements it yet; exits 0)* |
+| `mise run snapshots` | Refresh tests/snapshots/ from the examples after changing rendered output |
 | `mise run test-docs` | Code samples in the docs |
 | `mise run test-e2e` | End-to-end tests against built artifacts |
-| `mise run test-examples` | Run every example (end-to-end tier and weekly); --network adds the ones that need it *(no block implements it yet; exits 0)* |
+| `mise run test-examples` | Run every example (end-to-end tier and weekly); --network adds the ones that need it |
 | `mise run test-int` | Integration tests |
-| `mise run test-matrix` | Render each matrix case and run its setup and check (MATRIX=pairwise, full or none) *(no block implements it yet; exits 0)* |
-| `mise run test-renders` | Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle) *(no block implements it yet; exits 0)* |
+| `mise run test-matrix` | Render each matrix case and run its setup and check (MATRIX=pairwise, full or none) |
+| `mise run test-renders` | Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle) |
 | `mise run test-unit` | Unit tests |
 | `mise run types` | Type checking |
 

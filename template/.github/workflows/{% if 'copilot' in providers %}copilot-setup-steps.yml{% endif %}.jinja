@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# The Copilot cloud agent's environment (A1): GitHub runs this job's steps before
+# The Copilot cloud agent's environment: GitHub runs this job's steps before
 # the agent starts, so it works on a set-up repo. Only `mise run setup`, as in
 # AGENTS.md. agents:gen removes this file when the copilot provider is turned off.
 name: copilot-setup-steps

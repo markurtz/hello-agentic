@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
-# agent-changelog (D28): when release-pr.yml opens or updates the release pull
+# agent-changelog: when release-pr.yml opens or updates the release pull
 # request (branch release/next), or a maintainer adds `agent:changelog` to it, the
 # agent rewrites that release's CHANGELOG.md section from every entry in it and
 # pushes one commit for review. It never tags, publishes or merges: the release

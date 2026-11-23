@@ -28,7 +28,7 @@ fi
 # The source archive ends in -source, so it never collides with a Python sdist.
 archive="dist/$name-$version-source.tar.gz"
 git archive --format=tar.gz --prefix="$name-$version/" --output="$archive" "$tag"
-# SBOMs in SPDX 3.0 JSON (W24), one per asset: <asset>.spdx.json. The source
+# SBOMs in SPDX 3.0 JSON, one per asset: <asset>.spdx.json. The source
 # archive's describes exactly the released tree, not the local .venv, site/ or dist/.
 tree=$(mktemp -d)
 trap 'rm -rf "$tree"' EXIT

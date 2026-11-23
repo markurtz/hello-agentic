@@ -255,10 +255,10 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
     Render .github/renovate.json5: the managers the blocks use, weekly groups and release ages.
 
     The in-repo renovate.yml workflow runs it with the bots app token (no hosted
-    app). Groups follow W22: one weekly group per manager for minor and patch
+    app). Groups: one weekly group per manager for minor and patch
     updates (development dependencies apart, so they may auto-merge), a toolchain
     group for Actions, images and mise pins, and majors one per PR. GitHub Actions
-    never auto-merge (W14); Docker digests and development patch and minor updates do,
+    never auto-merge; Docker digests and development patch and minor updates do,
     once ``ci-ok`` passes. Security updates skip the schedule and the release age.
 
     :param name: The project name.
@@ -300,19 +300,22 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
     if toolchain:
         rules.append({"matchManagers": toolchain, "matchUpdateTypes": ["minor", "patch", "digest"], "groupName": "toolchain"})
     if any(m in managers for m in ("dockerfile", "docker-compose")):
+        images = [m for m in ("dockerfile", "docker-compose") if m in managers]
+        # Base images render as tags; Renovate's first run pins each to its digest.
+        rules.append({"description": "Pin every image to its digest.", "matchManagers": images, "pinDigests": True})
         rules.append(
             {
                 "description": "Image digests land on their own once ci-ok passes.",
-                "matchManagers": [m for m in ("dockerfile", "docker-compose") if m in managers],
+                "matchManagers": images,
                 "matchUpdateTypes": ["digest"],
                 "groupName": "image digests",
                 "automerge": True,
             }
         )
     rules += [
-        {"description": "Actions change protected .github/ files: a person merges (W14).", "matchManagers": ["github-actions"], "automerge": False},
+        {"description": "Actions change protected .github/ files: a person merges.", "matchManagers": ["github-actions"], "automerge": False},
         {
-            "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them (A28).",
+            "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them.",
             "matchPackageNames": ["github/gh-aw-actions{/,}**"],
             "enabled": False,
         },
@@ -324,6 +327,15 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
     ]
     if "copier" in managers:
         rules.append({"description": "Template updates run their tasks and may conflict: a person merges.", "matchManagers": ["copier"], "automerge": False, "ignoreScripts": False})
+    if "wasm" in blocks:
+        # Last, so it wins over the per-manager groups: wasm:lint fails while they differ.
+        rules.append(
+            {
+                "description": "The wasm-bindgen crate (Cargo.toml) and CLI (mise) must match: one pull request moves both.",
+                "matchDepNames": ["wasm-bindgen", "github:wasm-bindgen/wasm-bindgen"],
+                "groupName": "wasm-bindgen",
+            }
+        )
     config: dict[str, Any] = {
         "$schema": "https://docs.renovatebot.com/renovate-schema.json",
         "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver"],
@@ -474,11 +486,13 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
         "",
         "- [ ] Every maintainer signs in to GitHub and each registry below with a passkey or a hardware security key (SECURITY.md).",
     ]
-    if "wasm" in blocks or "web" in blocks:
+    # Only the registries releases publish to (readme.toml `publish`, dry runs left out).
+    publish = _toml(ROOT / ".config/readme.toml").get("readme", {}).get("publish", [])
+    if "npm" in publish:
         lines.append("- [ ] npm: set each package's publishing access to **Require two-factor authentication and disallow tokens**, add the trusted publisher with `--allow-stage-publish` only, and revoke any legacy or automation tokens.")
-    if "python" in blocks:
+    if "pypi" in publish:
         lines.append("- [ ] PyPI: add the trusted publisher for the `pypi` environment, and delete any API tokens.")
-    if "rust" in blocks:
+    if "crates" in publish:
         lines.append("- [ ] crates.io: turn on **Trusted Publishing only** for each crate, and revoke any API tokens.")
     lines += [
         "- [ ] No registry token is stored here: `NPM_TOKEN`, `PYPI_*` and `CARGO_REGISTRY_TOKEN` secrets fail the weekly drift check (`mise run repo:apply --check`).",

@@ -26,6 +26,8 @@ import yaml
 
 from extensions.blocks import example_surfaces
 
+pytestmark = pytest.mark.integration
+
 
 def _answers(rendered: Path) -> dict[str, Any]:
     """The render's copier answers."""

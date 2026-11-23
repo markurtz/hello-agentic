@@ -118,7 +118,7 @@ jobs:
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
-      # W21: issues go stale after a year; only pull requests waiting on their
+      # Issues go stale after a year; only pull requests waiting on their
       # author do. repo:gen copies these numbers into CONTRIBUTING.md.
       - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0
         with:
@@ -175,7 +175,7 @@ jobs:
           EOF
           )"
 
-  # W29: previews and old versions pile up on gh-pages; once a year the branch
+  # Previews and old versions pile up on gh-pages; once a year the branch
   # restarts from one commit holding only what is published now, so clones and
   # the Pages build stay small.
   pages-reset:
@@ -213,7 +213,7 @@ jobs:
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["cleanup-daily", "stale", "pages-reset"]
+    needs: ["cleanup-daily", "stale", "policy-review", "pages-reset"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.

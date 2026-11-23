@@ -22,9 +22,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout() }}
 {{ ci.ci_setup(tools="cargo-nextest") }}
 {{ ci.rust_setup() }}
-      - run: mise run rust:test-unit
+      # Both tiers write target/nextest/ci/junit.xml: keep the unit run's copy, so
+      # the flaky summary sees retries from both.
+      - shell: bash
+        run: |
+          mise run rust:test-unit
+          cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
       - run: mise run rust:test-int
-{{ ci.flaky_summary("target/nextest/ci/junit.xml") }}
+{{ ci.flaky_summary("target/nextest/ci/junit-unit.xml target/nextest/ci/junit.xml") }}
 
   rust-cov:
     name: coverage | rust
@@ -49,5 +54,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
-      - run: mise run core:coverage-baseline rust
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
+      # unless a maintainer added the coverage:skip label to the pull request.
+      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
+        run: mise run core:coverage-baseline rust

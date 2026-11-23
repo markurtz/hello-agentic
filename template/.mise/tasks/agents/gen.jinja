@@ -458,7 +458,7 @@ def agents_md(src: Sources) -> str:
         "| :------ | :---------- |",
     ]
     for task in root_tasks:
-        note = "" if task["name"] in implemented or task["name"] not in _standard_verbs(src) else " *(no block implements it yet; exits 0)*"
+        note = "" if task["name"] in implemented or task["name"] not in _standard_verbs() else " *(no block implements it yet; exits 0)*"
         lines.append(f"| `mise run {task['name']}` | {_cell(task.get('description', ''))}{note} |")
     lines += [
         "",
@@ -1325,8 +1325,10 @@ def copilot_instructions(src: Sources) -> str:
     )
 
 
-def _standard_verbs(src: Sources) -> set[str]:
-    return {task["name"] for task in src.tasks if ":" not in task["name"]} - {"check", "check:fast", "gen"}
+def _standard_verbs() -> set[str]:
+    # The fan-out verbs the template defines: a root task outside them (a repo's
+    # own task, such as the generator's render) is never a stub.
+    return set({% endraw %}{{ root_verbs | list | tojson }}{% raw %})
 
 
 def _md_header(name: str) -> str:
