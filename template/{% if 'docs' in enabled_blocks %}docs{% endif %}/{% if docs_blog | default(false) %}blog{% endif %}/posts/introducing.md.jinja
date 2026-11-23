@@ -1,0 +1,21 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Introducing {{ project_name }}"
+description: "The first release announcement of {{ project_name }}."
+date: {{ year }}-01-01
+---
+
+{{ spdx_html() }}
+
+# Introducing {{ project_name }}
+
+{{ project_name }}: {{ description }}.
+
+<!-- more -->
+
+<!-- Say what the first release does, who it is for, and how to try it. -->
+
+[Get started](../../getting-started/index.md) to try it, and follow the [changelog](../../project/changelog.md) for what comes next.

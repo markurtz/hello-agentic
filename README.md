@@ -114,6 +114,7 @@ copier copy --trust --defaults --data project_name="My Project" gh:markurtz/temp
 - [Getting started](https://markurtz.github.io/template/getting-started/): install it and run it for the first time.
 - [Guides](https://markurtz.github.io/template/guides/): how to use each part of markurtz/template.
 - [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
+- [Use with AI](https://markurtz.github.io/template/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template/llms.txt): the docs as one file for language models.
 - [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.

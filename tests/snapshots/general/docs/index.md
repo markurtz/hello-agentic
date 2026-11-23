@@ -1,6 +1,9 @@
 ---
+title: "template-apache2.0"
+description: "General-purpose, agentic-ready repo template under the Apache-2.0 license."
 hide:
   - navigation
+  - toc
 ---
 
 <!--
@@ -8,53 +11,71 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 -->
 
-# template-apache2.0
+<div class="hero" markdown>
 
-General-purpose, agentic-ready repo template under the Apache-2.0 license.
+![template-apache2.0](assets/logo-light.svg#only-light){ width="320" }
+![template-apache2.0](assets/logo-dark.svg#only-dark){ width="320" }
 
-[Get Started](getting-started/index.md){ .md-button .md-button--primary }
+**General-purpose, agentic-ready repo template under the Apache-2.0 license.**
+
+[Get started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/markurtz/template-apache2.0){ .md-button }
 
-## Overview
+</div>
 
-<!-- Describe what this project does and who it is for. The README's overview is a good start. -->
+## Install
 
-`template-apache2.0`: General-purpose, agentic-ready repo template under the Apache-2.0 license.
+{{ install_tabs() }}
 
-## Where to Go Next
+## Try It
+
+Every job is one mise verb, the same on a laptop, in the dev container and in CI:
+
+```bash
+mise run check      # format check, lint, types, unit tests, derived files
+mise run security   # secret, dependency, config and workflow scans
+mise run docs:serve # preview this site with live reload
+```
+
+## Features
+
+<!-- Replace these cards with what template-apache2.0 does for its users. -->
 
 <div class="grid cards" markdown>
 
-- **Getting Started**
+- **Agent-ready**
 
     ---
 
-    Install the project and run it for the first time.
+    Generated AGENTS.md, an llms.txt and a Markdown copy of every page.
 
-    [Get Started](getting-started/index.md)
+    [Use with AI](use-with-ai.md)
 
-- **Guides**
-
-    ---
-
-    Task-oriented guides for common jobs.
-
-    [Read the guides](guides/index.md)
-
-- **Reference**
+- **One command per job**
 
     ---
 
-    Settings, environment keys and other reference pages.
+    Pinned tools and `mise run` verbs, identical locally and in CI.
 
-    [Browse the reference](reference/index.md)
+    [Quickstart](getting-started/quickstart.md)
 
-- **Community**
+- **Verifiable releases**
 
     ---
 
-    Contributing, governance, security and the AI policy.
+    Signed build provenance and checksums for every release asset.
 
-    [Join in](community/index.md)
+    [Verify a release](guides/verifying-releases.md)
+
+</div>
+
+## Where Next
+
+<div class="grid cards" markdown>
+
+- [**Guides**](guides/index.md): how to do one task, start to finish.
+- [**Reference**](reference/index.md): settings, commands and APIs.
+- [**Use with AI**](use-with-ai.md): point a coding agent at these docs.
+- [**Contributing**](community/contributing.md): report a bug or send a change.
 
 </div>

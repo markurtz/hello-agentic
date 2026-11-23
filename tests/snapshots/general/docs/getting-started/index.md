@@ -1,3 +1,8 @@
+---
+title: "Getting Started"
+description: "What template-apache2.0 is, who it is for, and the path through these docs."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
@@ -5,7 +10,12 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
 # Getting Started
 
-Everything you need to go from zero to a working copy of template-apache2.0.
+template-apache2.0: General-purpose, agentic-ready repo template under the Apache-2.0 license.
 
-- [Installation](installation.md): get the code and the pinned tools.
-- [Quickstart](quickstart.md): run the standard checks and make your first change.
+<!-- Say who this is for and what problem it solves in two or three sentences. -->
+
+Follow these pages in order:
+
+1. [Quickstart](quickstart.md): get the code, run the checks and make your first change.
+
+Then pick a [guide](../guides/index.md) for the task in front of you, or read the [concepts](../concepts/index.md) behind it.

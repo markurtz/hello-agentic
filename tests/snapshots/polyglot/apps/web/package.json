@@ -34,7 +34,6 @@
     "msw": "catalog:",
     "size-limit": "catalog:",
     "typedoc": "catalog:",
-    "typedoc-plugin-markdown": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   },

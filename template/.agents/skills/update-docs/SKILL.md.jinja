@@ -15,21 +15,59 @@ description: Update the documentation site and its generated pages. Use when beh
 
 | Content | Source | Edit by hand? |
 | :------ | :----- | :------------ |
-| Guides, getting started, examples | `docs/**/*.md` | Yes |
+| Getting started, guides, concepts, project pages | `docs/**/*.md` | Yes |
+| The landing page | `docs/index.md` (install tabs come from the README's channels) | Yes |
 | Community pages | Root files such as `CONTRIBUTING.md`, included by macros | Edit the root file |
-| Configuration reference | `.env.example`, rendered at build time | Edit `.env.example` |
-| `AGENTS.md`, `docs/agents/` | `mise run agents:gen` | No, run the task |
+| `docs/reference/`, `docs/packages/`, `docs/examples/` | `mise run docs:gen`, from `.env.example`, the code, package READMEs and `examples/` | No, edit the source |
+{%- if 'python' in enabled_blocks %}
+| Python API (`reference/python/`) | Docstrings, through the api-autonav plugin at build time | Edit the docstrings |
+{%- endif %}
+| `AGENTS.md`, `docs/community/agents/` | `mise run agents:gen` | No, run the task |
 | `llms.txt`, `llms-full.txt` | The docs build | No, never committed |
+| The navigation | `nav` in `zensical.toml` | Yes: add every new page |
+
+## Page Templates
+
+Every page starts with frontmatter: a `title`, and a one-line `description` that feeds search, the social card and llms.txt. Then use the headings of its type:
+
+| Type | Where | Headings |
+| :--- | :---- | :------- |
+| Tutorial | `getting-started/` | What you'll build, Prerequisites, Steps (numbered H2s), Next steps |
+| How-to | `guides/` | Goal (one line), Before you start, Steps, Troubleshooting (optional), Related |
+| Concept | `concepts/` | Overview, How it works (a Mermaid diagram helps), Trade-offs, Related |
+| Reference (hand-written) | `reference/` | Summary, then tables or `::: identifier` blocks |
+| Example | `examples/<topic>/README.md` | What it shows, Run it (the mise command), Code, How it works; frontmatter adds `blocks` |
+| Upgrade | `project/upgrade.md` | One H2 per major version: Breaking changes, Deprecations, Steps |
+
+```markdown
+---
+title: Count the Words in a File
+description: Get the word, character and line counts of a file or URL.
+---
+
+# Count the Words in a File
+
+**Goal:** one sentence on what the reader gets done.
+
+## Before You Start
+
+## Steps
+
+## Related
+```
 
 ## Build and Check
 
 ```bash
-mise run docs:serve     # live preview
-mise run docs:build     # strict build: any warning fails
-mise run docs:test-int  # build, then check every link in the site
+mise run docs:serve     # docs:gen, then a live preview
+mise run docs:build     # docs:gen, then a strict build: broken links and anchors fail
+mise run docs:links     # build, then check every local link and anchor in the site
+mise run docs:prose     # Vale: spelling and repeated words (warnings only)
 ```
 
 ## Rules
 
 - Document a new setting in `.env.example` with a comment line above it.
-- Use relative links between pages; `rumdl` and the link check catch broken ones.
+- Use relative links between pages; the strict build and `docs:links` catch broken ones.
+- Add a word the spell check flags but is right to `.config/vale/styles/config/vocabularies/Project/accept.txt`.
+- When a page moves, add the old path to `redirect_maps` in `zensical.toml`, so links keep working.

@@ -366,16 +366,22 @@ class TestDocsBlock:
     PAGES = (
         "index.md",
         "getting-started/index.md",
-        "getting-started/installation.md",
         "getting-started/quickstart.md",
         "guides/index.md",
-        "examples/index.md",
+        "guides/verifying-releases.md",
+        "concepts/index.md",
         "reference/index.md",
-        "reference/configuration.md",
+        "use-with-ai.md",
+        "project/changelog.md",
+        "project/upgrade.md",
+        "project/versioning.md",
         "community/index.md",
+        "community/architecture.md",
         "community/contributing.md",
         "community/ai-policy.md",
-        ".gen/macros.py",
+        "assets/logo-light.svg",
+        "assets/logo-dark.svg",
+        ".scripts/macros.py",
     )
 
     @pytest.mark.smoke
@@ -400,8 +406,8 @@ class TestDocsBlock:
         """Every root file the macros map to a page has that page."""
         if not (rendered / "docs").is_dir():
             pytest.skip("docs block is off for this example")
-        macros = (rendered / "docs/.gen/macros.py").read_text(encoding="utf-8")
-        for page in re.findall(r'"(community/[a-z-]+\.md)"', macros):
+        macros = (rendered / "docs/.scripts/macros.py").read_text(encoding="utf-8")
+        for page in re.findall(r'"((?:community|project)/[a-z-]+\.md)"', macros):
             assert (rendered / "docs" / page).is_file(), page
 
 
@@ -496,19 +502,28 @@ class TestDocsReference:
         extension = handler["options"]["extensions"][0]
         assert (rendered / extension.split(":")[0]).is_file()
         assert (rendered / ".mise/tasks/python/docs").is_file()
-        python = tomllib.loads(
+        autonav = config["project"]["plugins"]["api-autonav"]
+        package = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )["package_name"]
+        assert autonav["modules"] == [f"src/{package}"]
+        assert autonav["api_root_uri"] == "reference/python"
+        assert autonav["exclude_private"] is True
+        blocks = tomllib.loads(
             (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
-        )["python"]
-        assert "/docs/reference/python/" in python["ignore"]
-        assert "docs" in python["verbs"]
+        )
+        assert "/docs/reference/cli.md" in blocks["python"]["ignore"]
+        assert "docs" in blocks["python"]["verbs"]
 
     @pytest.mark.regression
     def test_generator_copy_matches(self, rendered: Path) -> None:
         """The generator's own docs use the same extension as the template."""
-        source = rendered / "docs/.gen/griffe_code_blocks.py"
+        source = rendered / "docs/.scripts/griffe_code_blocks.py"
         if not source.is_file():
             pytest.skip("needs the docs and python blocks")
-        copy = Path(__file__).resolve().parents[2] / "docs/.gen/griffe_code_blocks.py"
+        copy = (
+            Path(__file__).resolve().parents[2] / "docs/.scripts/griffe_code_blocks.py"
+        )
         body = source.read_text(encoding="utf-8").splitlines()[3:]
         assert copy.read_text(encoding="utf-8").splitlines()[4:] == body
 
@@ -519,7 +534,9 @@ class TestCodeBlocksExtension:
     @pytest.fixture
     def fence(self) -> Any:
         """The generator's copy of the extension's conversion function."""
-        path = Path(__file__).resolve().parents[2] / "docs/.gen/griffe_code_blocks.py"
+        path = (
+            Path(__file__).resolve().parents[2] / "docs/.scripts/griffe_code_blocks.py"
+        )
         spec = importlib.util.spec_from_file_location("griffe_code_blocks", path)
         assert spec is not None
         assert spec.loader is not None

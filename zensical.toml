@@ -16,7 +16,7 @@ edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
 exclude_docs = """
-.gen/
+.scripts/
 """
 
 
@@ -54,14 +54,14 @@ toggle.name = "Switch to light mode"
 # ==============================================================================
 
 [project.plugins.macros]
-module_name = "docs/.gen/macros"
+module_name = "docs/.scripts/macros"
 
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src", "."]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 # Docstring examples are Sphinx code-block directives; this extension fences them.
-extensions = ["docs/.gen/griffe_code_blocks.py:CodeBlocks"]
+extensions = ["docs/.scripts/griffe_code_blocks.py:CodeBlocks"]
 docstring_style = "sphinx"
 show_root_heading = true
 show_source = false

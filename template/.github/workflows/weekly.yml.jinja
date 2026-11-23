@@ -3,8 +3,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Weekly: each swap tool through its verb, the full link check without
-# the cache (root Markdown, plus the built site with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
+# Weekly: each swap tool through its verb, the full link check (root
+# Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
@@ -72,7 +72,10 @@ jobs:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- if 'docs' in enabled_blocks %}
 {{ ci.docs_setup() }}
-      - run: mise run docs:test-int
+{{ ci.main_cache("link check cache", ".lycheecache", "lychee-site-" ~ ci.gh("github.run_id"), "lychee-site-") }}
+      # The built site's external links: results stay cached for 7 days, and only
+      # 404 and 410 fail. A failure opens or updates the ci-failure issue.
+      - run: mise run docs:links-external
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- endif %}

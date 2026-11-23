@@ -34,14 +34,15 @@ exclude = [
   "^https://(test\\.)?pypi\\.org/project/{{ slug | replace(".", "\\\\.") }}([/#?]|$)",
   "^https://img\\.shields\\.io/pypi/",
 {%- endif %}
-{%- if 'docs' in enabled_blocks and 'python' in enabled_blocks %}
-  # Reference pages python:docs generates at docs:build time (gitignored).
-  "/docs/reference/(cli\\.md|python/)",
+{%- if 'docs' in enabled_blocks %}
+  # Pages docs:gen, the block generators and api-autonav write at build time (gitignored).
+  "/docs/(api|examples|packages|reference/python)/",
+  "/docs/reference/(api|cli|configuration|rust)\\.md",
 {%- endif %}
-{%- if 'docs' in enabled_blocks and 'web' in enabled_blocks %}
-  # The web app's TypeDoc pages, written by web:docs at docs:build time (gitignored).
-  "/docs/reference/web/",
+{%- if 'rust' in enabled_blocks and 'crates' in registries | default([]) %}
+  # docs.rs builds a crate's docs only after its first release reaches crates.io.
+  "^https://docs\\.rs/",
 {%- endif %}
 ]
-# site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
+# site/ is checked on purpose by docs:links; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

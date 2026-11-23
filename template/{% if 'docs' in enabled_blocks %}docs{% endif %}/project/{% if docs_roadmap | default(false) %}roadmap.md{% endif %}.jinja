@@ -1,0 +1,20 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Roadmap"
+description: "What {{ project_name }} plans to work on next."
+---
+
+{{ spdx_html() }}
+
+# Roadmap
+
+<!-- List the next few things you plan to work on, with a link to the issue or milestone for each. Keep it short and honest; remove items when they ship. -->
+
+Plans change: the [issue tracker]({{ links.issues }}) and the [milestones]({{ links.repo }}/milestones) are the source of truth.
+
+## Next
+
+## Later

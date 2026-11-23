@@ -8,7 +8,7 @@
 # external ones, so it needs the network. CI runs it weekly (weekly.yml).
 # lychee reads .config/lychee.toml and caches results in .lycheecache, so
 # repeat runs only recheck new or failed links. The docs block checks the
-# built site the same way in docs:test-int.
+# built site's external links the same way in docs:links-external.
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_lib.sh
 source "$(dirname "$0")/_lib.sh"

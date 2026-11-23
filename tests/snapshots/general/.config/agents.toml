@@ -5,7 +5,7 @@
 # Agents: the single source for every agent file
 # ==============================================================================
 # `mise run agents:gen` writes AGENTS.md, the provider files (CLAUDE.md,
-# .claude/, .codex/, .cursor/, GEMINI.md) and docs/agents/ from this file.
+# .claude/, .codex/, .cursor/, GEMINI.md) and docs/community/agents/ from this file.
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
@@ -91,7 +91,11 @@ paths = [
 ]
 
 # MCP servers for every agent. None by default; none that need a secret.
-# [mcp.servers.docs]
+# GitMCP serves this repository's docs and code to agents, with no account:
+# [mcp.servers.gitmcp]
+# url = "https://gitmcp.io/markurtz/template-apache2.0"
+# A local server instead:
+# [mcp.servers.fetch]
 # command = "uvx"
 # args = ["mcp-server-fetch"]
 [mcp.servers]

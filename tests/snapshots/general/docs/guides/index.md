@@ -1,3 +1,8 @@
+---
+title: "Guides"
+description: "How-to guides for template-apache2.0, one task per page."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
@@ -5,6 +10,6 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
 # Guides
 
-Task-oriented guides for template-apache2.0. Add one Markdown file per task under `docs/guides/`; the navigation picks it up automatically.
+Each guide answers one "how do I ...?" question, start to finish. Add a page per task under `docs/guides/` and list it in the `nav` of `zensical.toml`.
 
-<!-- Each guide answers one "how do I ...?" question, start to finish. -->
+- [Verify a release](verifying-releases.md): check that a download was built by this repository's CI.

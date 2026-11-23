@@ -30,10 +30,11 @@ exclude = [
   # The package page and its badge 404 until the first release reaches PyPI.
   "^https://(test\\.)?pypi\\.org/project/template-polyglot([/#?]|$)",
   "^https://img\\.shields\\.io/pypi/",
-  # Reference pages python:docs generates at docs:build time (gitignored).
-  "/docs/reference/(cli\\.md|python/)",
-  # The web app's TypeDoc pages, written by web:docs at docs:build time (gitignored).
-  "/docs/reference/web/",
+  # Pages docs:gen, the block generators and api-autonav write at build time (gitignored).
+  "/docs/(api|examples|packages|reference/python)/",
+  "/docs/reference/(api|cli|configuration|rust)\\.md",
+  # docs.rs builds a crate's docs only after its first release reaches crates.io.
+  "^https://docs\\.rs/",
 ]
-# site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
+# site/ is checked on purpose by docs:links; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

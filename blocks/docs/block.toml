@@ -8,8 +8,22 @@ folder = "docs"
 requires = ["core"]
 ecosystems = []
 verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
+# The privacy plugin downloads the theme's fonts and scripts once, into .cache/.
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
 owners = "@{owner}"
-swap = { zensical = "mkdocs" }
+swap = {}
 # Generated files, never committed. repo:gen writes them into .gitignore.
-ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
+# docs:gen writes the docs/ paths before every build; .cache/ holds the privacy
+# plugin's downloads, the social cards and the link-check cache.
+ignore = [
+  "/site/",
+  "/.cache/",
+  "/docs/.scripts/__pycache__/",
+  "/docs/api/",
+  "/docs/examples/",
+  "/docs/packages/",
+  "/docs/reference/api.md",
+  "/docs/reference/configuration.md",
+  "/docs/reference/rust.md",
+]

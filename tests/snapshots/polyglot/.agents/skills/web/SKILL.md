@@ -18,7 +18,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 | :--- | :---- |
 | `apps/web/src/app/` | Routes; the site is a static export, so no server code |
 | `apps/web/src/components/` | Components, one per file |
-| `apps/web/src/lib/` | Plain TypeScript modules; TypeDoc documents them in `docs/reference/web/` |
+| `apps/web/src/lib/` | Plain TypeScript modules; TypeDoc documents them in `docs/api/ts/` (`mise run web:docs`) |
 | `apps/web/tests/` | Vitest and Testing Library in jsdom; MSW fails any request a test did not expect |
 | `apps/web/e2e/` | Playwright on the built site, with an axe scan per page |
 

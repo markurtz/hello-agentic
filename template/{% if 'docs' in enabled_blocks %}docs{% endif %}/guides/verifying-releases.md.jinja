@@ -2,7 +2,12 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Verify a Release"
+description: "Check that a downloaded {{ project_name }} release was built by this repository's CI."
+---
+
+{{ spdx_html() }}
 
 # Verifying Releases
 

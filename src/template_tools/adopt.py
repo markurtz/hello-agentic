@@ -94,7 +94,12 @@ LEGACY_PATHS: Annotated[
             " port or delete the rest"
         ),
     ),
-    "docs/scripts": ("move", "docs/.gen", "docs build helpers live in docs/.gen/"),
+    "docs/scripts": (
+        "move",
+        "docs/.scripts",
+        "docs build helpers live in docs/.scripts/",
+    ),
+    "docs/.gen": ("move", "docs/.scripts", "docs build helpers live in docs/.scripts/"),
     ".yamllint": ("replace", ".config/yamllint.yaml", "tool configs live in .config/"),
     ".yamllint.yaml": (
         "replace",
@@ -135,7 +140,7 @@ TARGET_BLOCKS: Annotated[
     "compose.yaml": "oci",
     ".config/cst.yaml": "oci",
     "zensical.toml": "docs",
-    "docs/.gen": "docs",
+    "docs/.scripts": "docs",
 }
 CONTAINER_FILES: Annotated[
     tuple[str, ...],

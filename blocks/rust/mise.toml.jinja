@@ -143,6 +143,19 @@ for manifest in Cargo.toml crates/*/Cargo.toml; do
 done
 """
 
+[tasks."rust:docs"]
+description = "Write the crates' rustdoc HTML into docs/api/rust/, which the docs site serves at /api/rust/"
+run = """
+set -e
+if [ ! -f zensical.toml ]; then
+  echo "-- rust: docs skipped, the docs block is off"
+  exit 0
+fi
+cargo doc --workspace --no-deps --locked --quiet
+rm -rf docs/api/rust && mkdir -p docs/api
+cp -R target/doc docs/api/rust
+"""
+
 [tasks."rust:compat"]
 description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
 run = """

@@ -134,13 +134,9 @@ class TestDerivedFiles:
         assert ("```mermaid" in agents_md) is bool(edges)
         for edge in edges:
             assert edge in agents_md
-        page = project / "docs/reference/packages.md"
-        if "docs" in blocks:
-            assert all(
-                f"`{name}`" in page.read_text(encoding="utf-8") for name in blocks
-            )
-        else:
-            assert not page.exists()
+        page = project / "docs/community/agents/index.md"
+        assert page.is_file() == ("docs" in blocks)
+        assert not (project / "docs/reference/packages.md").exists()
 
     @pytest.mark.regression
     def test_fresh_clone_is_current(
@@ -204,12 +200,19 @@ class TestDocsVerbs:
 
     @pytest.mark.sanity
     def test_build_and_links(self, project: Path, run: Runner) -> None:
-        """docs:test-int builds the site and checks every local link in it."""
+        """docs:test-int builds the site and checks its local links and anchors."""
         if not (project / "zensical.toml").is_file():
             pytest.skip("docs block is off for this example")
         result = run("docs:test-int")
         assert result.returncode == 0, _output(result)
         assert (project / "site/llms.txt").is_file()
+        # Each page has a Markdown copy next to it, and the nav has every section.
+        assert (project / "site/use-with-ai/index.md").is_file()
+        assert (project / "site/concepts/index.html").is_file()
+        if (project / "pyproject.toml").is_file():
+            assert any((project / "site/reference/python").rglob("index.html"))
+        prose = run("docs:prose")
+        assert prose.returncode == 0, _output(prose)
 
     @pytest.mark.regression
     def test_build_without_pages(

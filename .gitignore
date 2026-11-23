@@ -330,7 +330,8 @@ THIRD_PARTY_NOTICES.md.tmp
 # The built site and the agent-readable indexes are generated, never committed (A3.5).
 
 /site/
+/.cache/
 /llms.txt
 /llms-full.txt
-/docs/.gen/__pycache__/
+/docs/.scripts/__pycache__/
 /src/template_tools/version.py

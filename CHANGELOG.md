@@ -25,6 +25,13 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - `agent-changelog`: a maintainer adds `agent:changelog` to the release pull request, and an agent rewrites that release's changelog section (groups entries, clearer summaries, an accurate Migrations list) and pushes one commit for review; it never tags or publishes.
 - maintenance.yml opens a yearly policy review issue (SECURITY, GOVERNANCE, MAINTAINERS) each January.
 - Integration tests of the rendered GitHub files: every `mise run` names a task, scheduled jobs match a cron, environments exist in settings.toml, OIDC grants stay in the release and security workflows, issue forms use only accepted elements, and each community answer reaches its file.
+- The docs site structure. An explicit nav in a fixed order (Home, Getting started, Guides, Concepts, Packages, Examples, Reference, Deploy, Use with AI, Project, Community), rendered from the enabled blocks. New pages: concepts (with the demo's core model), a starter how-to guide from the demo, `use-with-ai.md` (llms.txt, copy as Markdown, a GitMCP line, the skills), `project/` (changelog, upgrade, versioning), `community/architecture.md` in every size and, with the api block, `deploy/`. The landing page has a hero with light and dark logos, install tabs read from the README's channels, a tested example, feature cards and a "Where next" row.
+- `docs:gen` writes every generated page before a build, all gitignored: the configuration reference (from `.env.example` and the settings class), the HTTP API reference (from `openapi.json`), the Rust reference, one page per package folder from its README (pictures become light and dark images, alerts become admonitions, links are rewritten, as README section G asks) and one page per example. `docs:build` and `docs:serve` depend on it.
+- The Python API reference comes from Zensical's api-autonav plugin, nested under Reference. `rust:docs` copies rustdoc to `/api/rust/` and `web:docs` writes TypeDoc HTML to `/api/ts/`; `reference/rust.md` and `reference/ts.md` link to them, and to docs.rs for published crates.
+- Docs quality gates: `docs:links` (local links and anchors, offline, every PR), `docs:links-external` (weekly, 7-day cache, only 404 and 410 fail) and `docs:prose` (Vale with a project vocabulary in `.config/vale/`, warnings only). Vale is pinned in mise.
+- Docs plugins and features: git-revision-date-localized (last updated), privacy, social cards, redirects (an empty map), copy-as-Markdown, top tabs, instant navigation and the rest of the decided feature set.
+- Opt-in docs answers, all off by default: `docs_blog` (blog and RSS with a starter post), `docs_roadmap`, `docs_errors_page` and `docs_analytics` with `docs_analytics_property` (Google Analytics, the only provider Zensical supports).
+- `docs:deploy` keeps llms.txt and the Markdown page copies on `/latest/` and `/dev/` only. AGENTS.md gets a Docs section with the published llms.txt links, `.config/agents.toml` a commented-out GitMCP server, and the update-docs skill the page templates (frontmatter and headings per page type).
 
 ### Changed
 
@@ -32,11 +39,13 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - `mise run lint` checks local links in every Markdown file with lychee; external links move to the weekly workflow (`core:test-int`), so the PR pipeline no longer has a `core / test-int` job.
 - CHANGELOG.md says it is generated, with Deprecated among its types and the release pull request as its "Unreleased" section. CITATION.cff notes that the release pull request stamps `version` and `date-released`.
 - AGENTS.md tells agents to add `Assisted-by:` and never `Signed-off-by:`. MAINTAINERS.md, CODE_OF_CONDUCT.md, `.config/community.toml` and the vulnerability form are protected paths.
+- The docs block drops the MkDocs fallback and the gen-files approach: generated pages come from `docs:gen` and api-autonav. `docs/.gen/` is now `docs/.scripts/`, the agent pages move from `docs/agents/` to `docs/community/agents/`, the changelog page to `docs/project/changelog.md`, and `docs/reference/packages.md` gives way to the generated `docs/packages/`. `docs:test-int` now runs `docs:links`; the CI job runs `docs:links` and `docs:prose`.
 
 ### Migrations
 
 - README.md: an update from 0.3.x rewrites its layout, so `copier update` leaves a conflict there. Take the new skeleton (the markers and section order), move your overview, benefits and comparisons into their sections, then run `mise run repo:gen` to fill the regions.
 - CONTRIBUTING.md, SECURITY.md, AI_POLICY.md, DEVELOPING.md, GOVERNANCE.md, MAINTAINERS.md, CHANGELOG.md and CODE_OF_CONDUCT.md are rewritten, so an update from 0.3.x may conflict in them. Take the new files, carry over any project-specific prose outside the managed regions, check `.config/community.toml` (maintainers, contacts, timelines), then run `mise run gen`.
+- Docs site: an update moves `docs/.gen/` to `docs/.scripts/` and removes the committed `docs/examples/index.md` and `docs/reference/configuration.md` (now generated). `mise run agents:gen` moves the agent pages and deletes `docs/reference/packages.md`; `python:docs` deletes the old `docs/reference/python/` pages. Add any hand-written pages of your own to the `nav` in `zensical.toml`, or they stay out of the navigation.
 
 ## [0.3.1] - 2026-11-22
 

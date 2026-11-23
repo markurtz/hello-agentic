@@ -677,8 +677,8 @@ jobs:
       - run: mise run web:test-unit
 
   docs-test-int:
-    name: docs / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
+    name: docs / links and prose
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -716,23 +716,24 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
-      - name: Restore the link check cache
+      - name: Restore the docs build cache
         if: github.ref != 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .lycheecache
-          key: lychee-docs-${{ github.run_id }}
-          restore-keys: lychee-docs-
-      - name: Restore and save the link check cache
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
+      - name: Restore and save the docs build cache
         if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .lycheecache
-          key: lychee-docs-${{ github.run_id }}
-          restore-keys: lychee-docs-
-      - run: mise run docs:test-int
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
+      # Local links and anchors only: docs:links-external checks the rest weekly.
+      - run: mise run docs:links
+      # Warnings only for now: Vale never fails the job.
+      - run: mise run docs:prose
 
   notebooks-test:
     name: notebooks / test-int
@@ -1268,7 +1269,7 @@ jobs:
 
   docs-build:
     name: docs / build
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
+    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
     needs: ["changes", "stage-integrity"]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -1306,6 +1307,20 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
+      - name: Restore the docs build cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
+      - name: Restore and save the docs build cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
       - run: mise run docs:build
       # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

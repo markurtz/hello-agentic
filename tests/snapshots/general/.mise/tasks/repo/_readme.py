@@ -715,6 +715,7 @@ def docs(project: Project) -> str:
             f"- [Getting started]({site}/getting-started/): install it and run it for the first time.",
             f"- [Guides]({site}/guides/): how to use each part of {project.name}.",
             f"- [Reference]({site}/reference/): every module, command and option.",
+            f"- [Use with AI]({site}/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.",
         ]
         if "examples" in project.files:
             lines.append(

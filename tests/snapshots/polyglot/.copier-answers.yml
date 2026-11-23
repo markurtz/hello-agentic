@@ -35,6 +35,10 @@ db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, WebAssembly,
     a web app, an API, notebooks, a desktop app and a Zensical docs site
 disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+docs_roadmap: false
 funding: ''
 fuzzing: true
 github_discussions: false

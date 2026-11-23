@@ -18,6 +18,8 @@ _jinja_extensions:
 _skip_if_exists:
   # Tool pins are written once; each repo's weekly `mise upgrade --bump` owns them (A4.9).
   - ".config/mise/conf.d/*.toml"
+  # The project's own words for the prose check; the template only seeds it.
+  - ".config/vale/styles/config/vocabularies/Project/accept.txt"
 _exclude:
   - "copier.yml"
   - "~*"
@@ -279,6 +281,38 @@ pages:
   help: Publish docs to GitHub Pages
   default: true
   when: "{{ 'docs' in blocks }}"
+
+docs_blog:
+  type: bool
+  help: Add a blog to the docs site (docs/blog/, with an RSS feed when published to Pages)
+  default: false
+  when: "{{ 'docs' in blocks }}"
+
+docs_roadmap:
+  type: bool
+  help: Add a roadmap page to the docs site (docs/project/roadmap.md)
+  default: false
+  when: "{{ 'docs' in blocks }}"
+
+docs_errors_page:
+  type: bool
+  help: Add an error reference page to the docs site (docs/reference/errors.md)
+  default: false
+  when: "{{ 'docs' in blocks }}"
+
+docs_analytics:
+  type: bool
+  help: Count page views on the docs site with Google Analytics (the only provider Zensical supports)
+  default: false
+  when: "{{ 'docs' in blocks }}"
+
+docs_analytics_property:
+  type: str
+  help: Google Analytics measurement ID for the docs site
+  placeholder: G-XXXXXXXXXX
+  default: ""
+  validator: "{% if not (docs_analytics_property | regex_search('^G-[A-Z0-9]+$')) %}must be a measurement ID such as G-ABC123{% endif %}"
+  when: "{{ 'docs' in blocks and docs_analytics }}"
 
 github_discussions:
   type: bool

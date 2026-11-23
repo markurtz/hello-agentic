@@ -21,7 +21,7 @@ paths: [{{ '"src/**", "tests/**", "e2e/**", "package.json"' if web == '.' else '
 | :--- | :---- |
 | `{{ at }}src/{{ 'app/' if next else 'pages/' }}` | Routes; the site is a static export, so no server code |
 | `{{ at }}src/components/` | Components, one per file |
-| `{{ at }}src/lib/` | Plain TypeScript modules; TypeDoc documents them in `docs/reference/web/` |
+| `{{ at }}src/lib/` | Plain TypeScript modules; TypeDoc documents them in `docs/api/ts/` (`mise run web:docs`) |
 | `{{ at }}tests/` | Vitest and Testing Library in jsdom; MSW fails any request a test did not expect |
 | `{{ at }}e2e/` | Playwright on the built site, with an axe scan per page |
 

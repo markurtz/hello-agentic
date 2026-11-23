@@ -281,7 +281,7 @@ ignore = [
   "E501",
   "RUF100", # the generator's own noqa line
 ]
-"docs/.gen/*.py" = [
+"docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
   "T201",   # build scripts may print progress
   "E501",

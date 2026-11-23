@@ -89,7 +89,7 @@ pnpm exec playwright test
 
 
 [tasks."web:docs"]
-description = "Write the API reference of {{ ('src/lib' if web == '.' else web ~ '/src/lib') }}/ into docs/reference/web/ with TypeDoc"
+description = "Write the TypeDoc HTML of {{ ('src/lib' if web == '.' else web ~ '/src/lib') }}/ into docs/api/ts/, which the docs site serves at /api/ts/"
 {%- if client %}
 # The app imports the API client's compiled dist/.
 depends = ["contract:build"]

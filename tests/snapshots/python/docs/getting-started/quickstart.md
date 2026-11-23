@@ -1,3 +1,8 @@
+---
+title: "Quickstart"
+description: "Use template-python for the first time, in five minutes."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-python project
@@ -5,13 +10,45 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
 # Quickstart
 
-Once [installed](installation.md), every job is a mise verb:
+## What You'll Build
 
-```bash
-mise run format     # rewrite files in place
-mise run check      # format check, lint, types, unit tests, derived files
-mise run security   # secret, dependency, config and workflow scans
-mise run docs:serve # preview this site with live reload
+A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
+
+## Prerequisites
+
+template-python [installed](installation.md), and Python 3.11 or newer.
+
+<!-- >>> template:demo -->
+## Analyze a Text
+
+`analyze` counts the words, characters and lines of a text and ranks its most common words:
+
+```python
+from template_python import analyze
+
+stats = analyze("one fish two fish red fish blue fish", top=2)
+assert stats.words == 8
+assert stats.top_words == [("fish", 4), ("blue", 1)]
 ```
 
-Run `mise tasks` to list every task. The [Development Guide](../community/developing.md) explains each verb, the test pathways and the git hooks.
+## Read the Counts
+
+The result is a frozen model, so you can pass it around or dump it as JSON:
+
+```python
+print(stats.model_dump_json())
+```
+
+## Use the Command Line
+
+The same feature is a command:
+
+```bash
+uv run template-python stats README.md --top 5
+```
+<!-- <<< template:demo -->
+
+## Next Steps
+
+- Pick a [guide](../guides/index.md) for your next task.
+- Run `mise tasks` to list every task; the [Development Guide](../community/developing.md) explains each verb, the test tiers and the git hooks.

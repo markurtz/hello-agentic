@@ -8,7 +8,7 @@ kind = "crate"
 folder = "crates/core"
 requires = ["core"]
 ecosystems = ["cargo"]
-verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat", "docs"]
 # rustup and crates.io.
 hosts = ["sh.rustup.rs", "static.rust-lang.org", "index.crates.io", "static.crates.io"]
 # A C toolchain and linker for cargo.

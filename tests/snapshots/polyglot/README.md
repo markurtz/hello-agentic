@@ -142,6 +142,7 @@ The desktop app: download the installer for your platform from the [latest relea
 - [Getting started](https://markurtz.github.io/template-polyglot/getting-started/): install it and run it for the first time.
 - [Guides](https://markurtz.github.io/template-polyglot/guides/): how to use each part of template-polyglot.
 - [Reference](https://markurtz.github.io/template-polyglot/reference/): every module, command and option.
+- [Use with AI](https://markurtz.github.io/template-polyglot/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [Examples](https://markurtz.github.io/template-polyglot/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template-polyglot/llms.txt): the docs as one file for language models.
 - [Changelog](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md): what changed in each release.

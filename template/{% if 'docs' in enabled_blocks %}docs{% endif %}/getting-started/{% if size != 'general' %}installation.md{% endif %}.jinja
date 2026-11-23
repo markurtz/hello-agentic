@@ -1,0 +1,29 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Installation"
+description: "Install {{ project_name }} from a package manager, or set up a working copy."
+---
+
+{{ spdx_html() }}
+
+# Installation
+
+## Install a Release
+
+{{ '{{' }} install_tabs() {{ '}}' }}
+
+## Set Up a Working Copy
+
+To change {{ project_name }} itself you need [Git](https://git-scm.com/) and [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. mise installs every other tool at the version pinned in `.config/mise/conf.d/`:
+
+```bash
+git clone {{ links.repo }}.git
+cd {{ repo_name }}
+mise trust && mise install
+mise run setup
+```
+
+`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container]({{ links.blob }}/.devcontainer/devcontainer.json). The [Development Guide](../community/developing.md) covers the rest.

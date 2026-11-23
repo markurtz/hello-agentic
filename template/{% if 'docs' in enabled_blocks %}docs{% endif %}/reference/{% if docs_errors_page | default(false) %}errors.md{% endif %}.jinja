@@ -1,0 +1,24 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Errors"
+description: "Every error {{ project_name }} reports, what it means and what to do."
+---
+
+{{ spdx_html() }}
+
+# Errors
+
+<!-- One H2 per error a user can see, titled with the message exactly as the code prints it. -->
+{%- if 'python' in enabled_blocks %}
+
+<!-- >>> template:demo -->
+## `top must be zero or more, got N`
+
+**Meaning:** `analyze` or `stats --top` got a negative number of common words to list.
+
+**What to do:** pass zero or a positive number.
+<!-- <<< template:demo -->
+{%- endif %}

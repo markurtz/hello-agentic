@@ -4,8 +4,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   docs-test-int:
-    name: docs / test-int
-    if: {{ ci.when("docs", "python", "python-ext", "web", "contract") }}
+    name: docs / links and prose
+    if: {{ ci.when("docs", "python", "python-ext", "rust", "api", "web", "contract") }}
     needs: {{ needs | tojson }}
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout() }}
 {{ ci.setup() }}
 {{ ci.docs_setup() }}
-{{ ci.main_cache("link check cache", ".lycheecache", "lychee-docs-" ~ ci.gh("github.run_id"), "lychee-docs-") }}
-      - run: mise run docs:test-int
-        env:
-          GITHUB_TOKEN: {{ ci.gh("github.token") }}
+      # Local links and anchors only: docs:links-external checks the rest weekly.
+      - run: mise run docs:links
+      # Warnings only for now: Vale never fails the job.
+      - run: mise run docs:prose

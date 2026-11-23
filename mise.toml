@@ -65,7 +65,7 @@ run = [
 [tasks.types]
 description = "Type checking (ty; PYTHON_TYPES=mypy swaps it)"
 run = """
-if [ "$PYTHON_TYPES" = "mypy" ]; then uv run --with "mypy>=2.4,<3" mypy src extensions tests docs/.gen; else uv run ty check; fi
+if [ "$PYTHON_TYPES" = "mypy" ]; then uv run --with "mypy>=2.4,<3" mypy src extensions tests docs/.scripts; else uv run ty check; fi
 """
 
 [tasks.security]

@@ -1,6 +1,9 @@
 ---
+title: "template-python"
+description: "Python package template with uv, ruff, ty, pytest and a Zensical docs site."
 hide:
   - navigation
+  - toc
 ---
 
 <!--
@@ -8,53 +11,75 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-python project
 -->
 
-# template-python
+<div class="hero" markdown>
 
-Python package template with uv, ruff, ty, pytest and a Zensical docs site.
+![template-python](assets/logo-light.svg#only-light){ width="320" }
+![template-python](assets/logo-dark.svg#only-dark){ width="320" }
 
-[Get Started](getting-started/index.md){ .md-button .md-button--primary }
+**Python package template with uv, ruff, ty, pytest and a Zensical docs site.**
+
+[Get started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/markurtz/template-python){ .md-button }
 
-## Overview
+</div>
 
-<!-- Describe what this project does and who it is for. The README's overview is a good start. -->
+## Install
 
-`template-python`: Python package template with uv, ruff, ty, pytest and a Zensical docs site.
+{{ install_tabs() }}
 
-## Where to Go Next
+<!-- >>> template:demo -->
+## Try It
+
+Count the words in a text (this sample runs as a test with `mise run test-docs`):
+
+```python
+from template_python import analyze
+
+stats = analyze("the cat and the hat", top=1)
+assert stats.words == 5
+assert stats.top_words == [("the", 2)]
+```
+<!-- <<< template:demo -->
+
+## Features
+
+<!-- Replace these cards with what template-python does for its users. -->
 
 <div class="grid cards" markdown>
 
-- **Getting Started**
+- **Agent-ready**
 
     ---
 
-    Install the project and run it for the first time.
+    Generated AGENTS.md, an llms.txt and a Markdown copy of every page.
 
-    [Get Started](getting-started/index.md)
+    [Use with AI](use-with-ai.md)
 
-- **Guides**
-
-    ---
-
-    Task-oriented guides for common jobs.
-
-    [Read the guides](guides/index.md)
-
-- **Reference**
+- **One command per job**
 
     ---
 
-    Settings, environment keys and other reference pages.
+    Pinned tools and `mise run` verbs, identical locally and in CI.
 
-    [Browse the reference](reference/index.md)
+    [Quickstart](getting-started/quickstart.md)
 
-- **Community**
+- **Verifiable releases**
 
     ---
 
-    Contributing, governance, security and the AI policy.
+    Signed build provenance and checksums for every release asset.
 
-    [Join in](community/index.md)
+    [Verify a release](guides/verifying-releases.md)
+
+</div>
+
+## Where Next
+
+<div class="grid cards" markdown>
+
+- [**Guides**](guides/index.md): how to do one task, start to finish.
+- [**Reference**](reference/index.md): settings, commands and APIs.
+- [**Use with AI**](use-with-ai.md): point a coding agent at these docs.
+- [**Contributing**](community/contributing.md): report a bug or send a change.
 
 </div>

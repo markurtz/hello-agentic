@@ -91,6 +91,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 - [Getting started](https://markurtz.github.io/template-apache2.0/getting-started/): install it and run it for the first time.
 - [Guides](https://markurtz.github.io/template-apache2.0/guides/): how to use each part of template-apache2.0.
 - [Reference](https://markurtz.github.io/template-apache2.0/reference/): every module, command and option.
+- [Use with AI](https://markurtz.github.io/template-apache2.0/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [llms.txt](https://markurtz.github.io/template-apache2.0/llms.txt): the docs as one file for language models.
 - [Changelog](https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->

@@ -1,3 +1,8 @@
+---
+title: "Verify a Release"
+description: "Check that a downloaded template-polyglot release was built by this repository's CI."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project

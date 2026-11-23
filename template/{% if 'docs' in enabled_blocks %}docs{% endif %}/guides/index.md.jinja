@@ -2,10 +2,18 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Guides"
+description: "How-to guides for {{ project_name }}, one task per page."
+---
+
+{{ spdx_html() }}
 
 # Guides
 
-Task-oriented guides for {{ project_name }}. Add one Markdown file per task under `docs/guides/`; the navigation picks it up automatically.
+Each guide answers one "how do I ...?" question, start to finish. Add a page per task under `docs/guides/` and list it in the `nav` of `zensical.toml`.
 
-<!-- Each guide answers one "how do I ...?" question, start to finish. -->
+- [Verify a release](verifying-releases.md): check that a download was built by this repository's CI.
+{%- if 'python' in enabled_blocks %}
+- [Count the words in a file](count-words.md): statistics for a file or a URL, from the command line or Python. <!-- template:demo -->
+{%- endif %}

@@ -89,7 +89,7 @@ ecosystems = ["uv"]
 verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build", "docs"]
 paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
 owners = "@markurtz"
-ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/python/", "/docs/reference/cli.md"]
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/cli.md"]
 
 [api]
 description = "FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image"
@@ -110,7 +110,7 @@ folder = "crates/core"
 requires = ["core"]
 uses = []
 ecosystems = ["cargo"]
-verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat"]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat", "docs"]
 paths = ["crates/core/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml", ".config/nextest.toml", ".config/about.toml", ".config/about.hbs", ".mise/tasks/rust/**"]
 owners = "@markurtz"
 ignore = ["/target/", "/crates/core/fuzz/target/", "/crates/core/fuzz/corpus/", "/crates/core/fuzz/artifacts/", "/crates/core/fuzz/coverage/", "/crates/core/fuzz/Cargo.lock"]
@@ -177,7 +177,7 @@ ecosystems = []
 verbs = ["types", "test-unit", "test-e2e", "build", "docs"]
 paths = ["apps/web/**"]
 owners = "@markurtz"
-ignore = ["/apps/web/out/", "/apps/web/.next/", "/apps/web/.astro/", "/apps/web/next-env.d.ts", "/apps/web/test-results/", "/apps/web/playwright-report/", "/apps/web/.lighthouseci/", "/docs/reference/web/"]
+ignore = ["/apps/web/out/", "/apps/web/.next/", "/apps/web/.astro/", "/apps/web/next-env.d.ts", "/apps/web/test-results/", "/apps/web/playwright-report/", "/apps/web/.lighthouseci/"]
 hosts = ["cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
 
 [desktop]
@@ -201,9 +201,10 @@ requires = ["core"]
 uses = []
 ecosystems = []
 verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 owners = "@markurtz"
-ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
+ignore = ["/site/", "/.cache/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
 
 [notebooks]
 description = "marimo notebooks in notebooks/ over the root package: plain Python files, linted by marimo check and run headless as integration tests"

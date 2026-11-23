@@ -40,7 +40,6 @@ ignore = [
   "/src/*/version.py",
   "/coverage/",
   "/.hypothesis/",
-  "/docs/reference/python/",
   "/docs/reference/cli.md",
 ]
 

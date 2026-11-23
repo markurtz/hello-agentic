@@ -15,7 +15,7 @@ SPDX-PackageSupplier = "Mark Kurtz"
 SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-apache2.0"
 
 [[annotations]]
-# Lockfiles, generated files, marker files.
+# Lockfiles, generated files, marker files, the prose vocabulary.
 path = [
   "**/NOTICE",
   "**/*.lock",
@@ -24,6 +24,8 @@ path = [
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
+  # Vale reads every line of a vocabulary as a term, so it has no room for a header.
+  ".config/vale/styles/config/vocabularies/**",
   # gh-aw writes the compiled workflows and reads the sources' front matter as is.
   ".github/workflows/agent-*.md",
   ".github/workflows/agent-*.lock.yml",

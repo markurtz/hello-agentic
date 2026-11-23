@@ -95,7 +95,7 @@ lint = [
 ]
 docs = [
   # Zensical ships native macros and llms.txt support; gen-files is not
-  # supported, so generated pages come from macros in docs/.gen/macros.py.
+  # supported, so generated pages come from macros in docs/.scripts/macros.py.
   "zensical>=0.1.3",
   "mkdocstrings-python>=2.0", # Python API reference pages
 ]
@@ -219,7 +219,7 @@ ignore = [
   "SLF001",  # tests may reach into private helpers
   "INP001",  # test folders are not packages
 ]
-"docs/.gen/*.py" = [
+"docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
   "T201",   # build scripts may print progress
 ]
@@ -239,7 +239,7 @@ max-complexity = 12
 # ==============================================================================
 
 [tool.ty.src]
-include = ["src", "extensions", "tests", "docs/.gen"]
+include = ["src", "extensions", "tests", "docs/.scripts"]
 exclude = ["tests/snapshots", ".renders"]
 
 [tool.ty.environment]

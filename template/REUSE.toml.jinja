@@ -17,7 +17,7 @@ SPDX-PackageSupplier = {{ author_name | toml_value }}
 SPDX-PackageDownloadLocation = "https://github.com/{{ owner }}/{{ repo_name }}"
 
 [[annotations]]
-# Lockfiles, generated files, marker files{{ ' and the desktop app icons' if 'desktop' in enabled_blocks else '' }}.
+# Lockfiles, generated files, marker files{{ ', the prose vocabulary' if 'docs' in enabled_blocks else '' }}{{ ' and the desktop app icons' if 'desktop' in enabled_blocks else '' }}.
 path = [
   "**/NOTICE",
   "**/*.lock",
@@ -26,6 +26,10 @@ path = [
   ".python-version",
   "**/*.json",
   "pnpm-lock.yaml",
+{%- if 'docs' in enabled_blocks %}
+  # Vale reads every line of a vocabulary as a term, so it has no room for a header.
+  ".config/vale/styles/config/vocabularies/**",
+{%- endif %}
 {%- if 'desktop' in enabled_blocks %}
   "apps/desktop/src-tauri/icons/**",
 {%- endif %}

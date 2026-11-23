@@ -3,4 +3,6 @@
 
 # Docs tool pins. Written once by the template; `mise upgrade --bump` owns them afterwards.
 [tools]
+# Prose linting for docs:prose, with the vocabulary in .config/vale/.
+vale = "3.28.1"
 "pipx:zensical" = "0.1.3"

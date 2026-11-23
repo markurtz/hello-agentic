@@ -44,6 +44,9 @@ network:
     - registry.npmjs.org
     - cdn.playwright.dev
     - playwright.download.prss.microsoft.com
+    - fonts.googleapis.com
+    - fonts.gstatic.com
+    - unpkg.com
 tools:
   bash: true
   edit:

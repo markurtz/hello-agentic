@@ -174,18 +174,25 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           key: pnpm-${{ '{{' }} runner.os {{ '}}' }}-${{ '{{' }} hashFiles('pnpm-lock.yaml') {{ '}}' }}
           restore-keys: pnpm-${{ '{{' }} runner.os {{ '}}' }}-
 {%- endmacro -%}
-{#- What `mise run docs` needs before docs:build, docs:deploy or docs:test-int:
+{#- What `mise run docs` needs before docs:build, docs:deploy or docs:links:
     web:docs runs TypeDoc over the app's node_modules, and uv builds the binding
     (python-ext) for the API reference. Deploy jobs pass cache=false. -#}
 {%- macro docs_setup(cache=true) -%}
 {%- if 'python-ext' in enabled_blocks %}
 {{- rust_setup(key="python-ext", cache=cache) }}
+{% elif 'rust' in enabled_blocks %}
+{#- rust:docs runs cargo doc for the Rust API pages. #}
+{{- rust_setup(key="docs", cache=cache) }}
 {% endif -%}
 {%- if 'web' in enabled_blocks %}
 {%- if cache %}
 {{ pnpm_cache() }}
 {%- endif %}
 {{ '' }}      - run: mise run node:setup
+{%- endif %}
+{%- if cache %}
+{#- The privacy plugin's downloaded fonts and scripts, and the social cards. #}
+{{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("github.run_id"), "zensical-") }}
 {%- endif %}
 {%- endmacro -%}
 {#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext).

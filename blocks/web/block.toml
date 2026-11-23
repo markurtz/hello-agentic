@@ -23,7 +23,6 @@ ignore = [
   "/apps/web/test-results/",
   "/apps/web/playwright-report/",
   "/apps/web/.lighthouseci/",
-  "/docs/reference/web/",
 ]
 
 # When web is the primary, the app is the repo root (A3.4).
@@ -51,5 +50,4 @@ ignore = [
   "/test-results/",
   "/playwright-report/",
   "/.lighthouseci/",
-  "/docs/reference/web/",
 ]

@@ -28,5 +28,5 @@ exclude = [
   "^https://api\\.reuse\\.software/",
   "^https://img\\.shields\\.io/github/",
 ]
-# site/ is checked on purpose by docs:test-int; Markdown runs pass explicit files.
+# site/ is checked on purpose by docs:links; Markdown runs pass explicit files.
 exclude_path = [".venv", "node_modules"]

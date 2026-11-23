@@ -1,0 +1,52 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+Vale reads every line as a term, so the rendered file has no header (REUSE.toml covers it).
+-#}
+{% for word in [project_name, slug, owner, package_name | default('')] | select | unique %}{{ word | regex_escape }}
+{% endfor %}(?i)agentic
+(?i)antigravity
+(?i)biome
+(?i)changelog('s)?
+(?i)claude
+CODEOWNERS
+(?i)codex
+(?i)copilot
+(?i)cursor
+DCO
+devcontainer
+Dependabot
+gh
+gitignored
+(?i)gemini
+GitMCP
+GHCR
+hadolint
+lychee
+mdformat
+Mermaid
+mise
+mkdocstrings
+mypy
+npm
+OpenSSF
+osv-scanner
+oxfmt
+pnpm
+prek
+PyPI
+recompiles?
+Renovate
+rustdoc
+rumdl
+Sybil
+trivy
+ty
+TypeDoc
+uv
+uvx
+Vale
+WCAG
+Zensical
+zizmor

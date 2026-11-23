@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate AGENTS.md, the agent provider files, docs/agents/ and DEVELOPING.md's tables (--check: fail on drift)"
+#MISE description="Generate AGENTS.md, the agent provider files, docs/community/agents/ and DEVELOPING.md's tables (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -24,7 +24,7 @@ kept between ``<!-- agents:keep:<id> -->`` markers. Writes:
   Antigravity files in ``.agents/``, MCP configs when ``[mcp.servers]`` lists any, and a skills
   folder link for providers that do not read ``.agents/skills/`` natively.
   Files of a disabled provider are removed.
-- ``docs/agents/index.md`` when the docs block is on.
+- ``docs/community/agents/`` (the Working with agents pages) when the docs block is on.
 - The regions of ``DEVELOPING.md`` (``<!-- >>> template:<name> -->``): the
   prerequisites, verb table, block layout and package graph, environment keys,
   the CI job-to-command map and the package notes, from the same data.
@@ -120,7 +120,16 @@ BLOCK_FILES: Annotated[
     dict[str, tuple[str, ...]],
     "Files agents:gen writes only while a block is on, so turning the block off removes them.",
 ] = {
-    "docs": ("docs/agents/index.md", "docs/agents/cloud.md", "docs/agents/scheduled.md", "docs/reference/packages.md"),
+    "docs": (
+        "docs/community/agents/index.md",
+        "docs/community/agents/cloud.md",
+        "docs/community/agents/scheduled.md",
+        # Written by template versions before 0.5.0; listed so agents:gen removes them.
+        "docs/agents/index.md",
+        "docs/agents/cloud.md",
+        "docs/agents/scheduled.md",
+        "docs/reference/packages.md",
+    ),
 }
 KEEP_DEFAULTS: Annotated[
     dict[str, str],
@@ -279,11 +288,31 @@ def build(src: Sources) -> dict[str, str | Link]:
         files["DEVELOPING.md"] = splice(developing.read_text(encoding="utf-8"), developing_regions(src))
     files.update(agent_workflow_limits(src))
     if "docs" in src.blocks:
-        files["docs/agents/index.md"] = agents_page(src, providers)
-        files["docs/agents/cloud.md"] = cloud_page(src)
-        files["docs/agents/scheduled.md"] = scheduled_page(src)
-        files["docs/reference/packages.md"] = packages_page(src)
+        files["docs/community/agents/index.md"] = agents_page(src, providers)
+        files["docs/community/agents/cloud.md"] = cloud_page(src)
+        files["docs/community/agents/scheduled.md"] = scheduled_page(src)
     return files
+
+
+def _docs_lines(src: Sources) -> list[str]:
+    """
+    Build the Docs section of AGENTS.md: where the docs live and how agents read them.
+
+    :param src: The parsed sources.
+    :returns: Markdown lines, empty without the docs block.
+    """
+    if "docs" not in src.blocks:
+        return []
+    lines = [
+        "",
+        "## Docs",
+        "",
+        "- The docs site is built from `docs/` with Zensical; `mise run docs:serve` previews it. Write pages with the update-docs skill.",
+    ]
+    site = str(src.agents["project"].get("docs", "")).rstrip("/")
+    if "github.io" in site:
+        lines.append(f"- The published docs, as Markdown for agents: <{site}/latest/llms.txt> (one line per page) and <{site}/latest/llms-full.txt> (everything).")
+    return lines
 
 
 def agents_md(src: Sources) -> str:
@@ -317,6 +346,7 @@ def agents_md(src: Sources) -> str:
         "## Before You Finish",
         "",
         "Run `mise run check` and make sure it passes before you commit, push or open a pull request. It runs the format check, lint, types, unit tests and checks that generated files are current.",
+        *_docs_lines(src),
         "",
         "## Verbs",
         "",
@@ -389,30 +419,6 @@ def package_graph(src: Sources) -> list[str]:
     lines += [f'    {ids[name]}["{name}<br/>{info.get("folder", ".")}"]' for name, info in code.items()]
     lines += [f"    {ids[name]} --> {ids[used]}" for name, used in edges]
     return [*lines, "```"]
-
-
-def packages_page(src: Sources) -> str:
-    """
-    Render docs/reference/packages.md: every block, and the package graph.
-
-    :param src: The parsed sources.
-    :returns: Markdown text.
-    """
-    lines = [
-        _md_header(src.agents["project"]["name"]).rstrip("\n"),
-        "",
-        "# Packages",
-        "",
-        "The blocks this repository is built from. Each one owns its folder and its `mise run <block>:<verb>` tasks.",
-        "",
-        "| Block | Folder | What it is |",
-        "| :---- | :----- | :--------- |",
-    ]
-    lines += [f"| `{name}` | `{info.get('folder', '.')}` | {_cell(info.get('description', ''))} |" for name, info in src.blocks.items()]
-    graph = package_graph(src)
-    if graph:
-        lines += ["", "## Graph", "", "An arrow points from a package to the one it imports or packages.", "", *graph]
-    return "\n".join([*lines, ""])
 
 
 def developing_regions(src: Sources) -> dict[str, str]:
@@ -703,7 +709,7 @@ def toml_value(value: Any) -> str:
 
 def agents_page(src: Sources, providers: set[str]) -> str:
     """
-    Render docs/agents/index.md, the "Working with agents" page.
+    Render docs/community/agents/index.md, the "Working with agents" page.
 
     :param src: The parsed sources.
     :param providers: The enabled providers.
@@ -717,7 +723,7 @@ def agents_page(src: Sources, providers: set[str]) -> str:
         "",
         "# Working with Agents",
         "",
-        f"{agents['project']['name']} is set up for AI coding agents as well as people. Every agent reads the root `AGENTS.md`, generated from the repository's own tasks, and follows the [AI Policy](../community/ai-policy.md).",
+        f"{agents['project']['name']} is set up for AI coding agents as well as people. Every agent reads the root `AGENTS.md`, generated from the repository's own tasks, and follows the [AI Policy](../ai-policy.md).",
         "",
         "## Providers",
         "",
@@ -804,7 +810,7 @@ def agent_workflow_limits(src: Sources) -> dict[str, str]:
 
 def cloud_page(src: Sources) -> str:
     """
-    Render docs/agents/cloud.md: what a cloud agent environment needs.
+    Render docs/community/agents/cloud.md: what a cloud agent environment needs.
 
     :param src: The parsed sources.
     :returns: Markdown text.
@@ -856,7 +862,7 @@ def cloud_page(src: Sources) -> str:
 
 def scheduled_page(src: Sources) -> str:
     """
-    Render docs/agents/scheduled.md: the scheduled agent jobs and more examples.
+    Render docs/community/agents/scheduled.md: the scheduled agent jobs and more examples.
 
     :param src: The parsed sources.
     :returns: Markdown text.

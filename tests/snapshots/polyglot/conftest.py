@@ -20,5 +20,12 @@ from sybil.parsers.markdown import PythonCodeBlockParser, SkipParser
 pytest_collect_file = Sybil(
     parsers=[PythonCodeBlockParser(), SkipParser()],
     patterns=["README.md", "docs/**/*.md"],
-    excludes=["docs/agents/**"],
+    # Generated pages (docs:gen, agents:gen) are not hand-written samples.
+    excludes=[
+        "docs/api/**",
+        "docs/community/agents/**",
+        "docs/examples/**",
+        "docs/packages/**",
+        "docs/reference/**",
+    ],
 ).pytest()

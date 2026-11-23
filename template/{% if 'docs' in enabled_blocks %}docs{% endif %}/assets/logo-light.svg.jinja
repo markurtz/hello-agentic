@@ -1,0 +1,13 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set label = project_name | e %}
+{%- set width = 40 + 22 * (project_name | length) %}
+<svg xmlns="http://www.w3.org/2000/svg" width="{{ width }}" height="64" viewBox="0 0 {{ width }} 64" role="img" aria-label="{{ label }}">
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <!-- SPDX-FileCopyrightText: Copyright contributors to the {{ label }} project -->
+  <!-- A placeholder wordmark for the light color scheme: replace it with your logo. -->
+  <title>{{ label }}</title>
+  <text x="20" y="44" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" fill="#1f2328">{{ label }}</text>
+</svg>

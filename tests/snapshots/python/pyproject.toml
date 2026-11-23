@@ -245,7 +245,7 @@ ignore = [
   "S603",   # runs fixed formatter commands, never a shell
   "S607",   # formatters are resolved from PATH (mise)
 ]
-"docs/.gen/*.py" = [
+"docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
   "T201",   # build scripts may print progress
   "E501",

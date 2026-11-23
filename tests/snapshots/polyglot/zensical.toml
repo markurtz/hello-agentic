@@ -6,7 +6,6 @@
 # Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
-
 [project]
 site_name = "template-polyglot"
 site_url = "https://markurtz.github.io/template-polyglot/"
@@ -18,15 +17,88 @@ edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
 copyright = "Copyright contributors to the template-polyglot project. Apache-2.0."
-# Macro sources and helpers are not pages.
+# Macro sources and docs:gen helpers are not pages.
 exclude_docs = """
-.gen/
+.scripts/
 """
+
+# The order of the top tabs. Each section's first page is its index (navigation.indexes).
+# Generated pages (reference, packages, examples) come from `mise run docs:gen`.
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    "getting-started/index.md",
+    "getting-started/installation.md",
+    "getting-started/quickstart.md",
+  ] },
+  { "Guides" = [
+    "guides/index.md",
+    "guides/count-words.md",  # template:demo
+    "guides/verifying-releases.md",
+  ] },
+  { "Concepts" = [
+    "concepts/index.md",
+    "concepts/text-statistics.md",  # template:demo
+  ] },
+  { "Packages" = [
+    "packages/index.md",
+    "packages/api.md",
+    "packages/rust.md",
+    "packages/cli.md",
+    "packages/contract.md",
+    "packages/db.md",
+    "packages/web.md",
+    "packages/desktop.md",
+    "packages/notebooks.md",
+    "packages/python-ext.md",
+    "packages/wasm.md",
+  ] },
+  { "Examples" = [
+    "examples/index.md",
+    "examples/text-stats.md",  # template:demo
+  ] },
+  { "Reference" = [
+    "reference/index.md",
+    "reference/configuration.md",
+    "reference/cli.md",
+    # api-autonav fills the section whose title matches its nav_section_title.
+    { "Python API" = [] },
+    "reference/api.md",
+    "reference/rust.md",
+    "reference/ts.md",
+  ] },
+  { "Deploy" = ["deploy/index.md"] },
+  { "Use with AI" = "use-with-ai.md" },
+  { "Project" = [
+    "project/changelog.md",
+    "project/upgrade.md",
+    "project/versioning.md",
+  ] },
+  { "Community" = [
+    "community/index.md",
+    "community/contributing.md",
+    "community/developing.md",
+    "community/architecture.md",
+    "community/code-of-conduct.md",
+    "community/security.md",
+    "community/support.md",
+    "community/governance.md",
+    "community/maintainers.md",
+    "community/ai-policy.md",
+    "community/accessibility.md",
+    { "Working with agents" = [
+      "community/agents/index.md",
+      "community/agents/cloud.md",
+      "community/agents/scheduled.md",
+    ] },
+  ] },
+]
 
 # Versioned deploys: /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
 [project.extra.version]
 provider = "mike"
 default = "latest"
+alias = true
 
 [project.extra]
 social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-polyglot" }]
@@ -39,13 +111,17 @@ social = [{ icon = "fontawesome/brands/github", link = "https://github.com/marku
 [project.theme]
 variant = "modern"
 features = [
+  "content.action.copy",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
   "content.code.copy",
   "content.tabs.link",
   "navigation.footer",
   "navigation.indexes",
-  "navigation.sections",
-  "navigation.top",
-  "search.highlight",
+  "navigation.instant",
+  "navigation.tabs",
+  "search.suggest",
 ]
 
 [[project.theme.palette]]
@@ -62,20 +138,55 @@ toggle.name = "Switch to light mode"
 
 
 # ==============================================================================
-# Plugins: macros, plus llms.txt generated at build time (not committed)
+# Plugins
 # ==============================================================================
 
 [project.plugins.macros]
-module_name = "docs/.gen/macros"
+module_name = "docs/.scripts/macros"
 
-# The Python API reference (docs/reference/python/, written by python:docs).
-# Docstrings use Sphinx fields (:param:, :returns:, :raises:).
+# "Last updated" on every page. Generated pages have no history and use the build date.
+[project.plugins.git-revision-date-localized]
+type = "date"
+fallback_to_build_date = true
+strict = false
+
+# Serve fonts and scripts from the site instead of third-party CDNs. The excluded
+# scripts are for theme features these docs do not use (code playgrounds, video, ads).
+[project.plugins.privacy]
+assets_exclude = [
+  "unpkg.com/pyodide@*",
+  "unpkg.com/ace-builds@*",
+  "cdn.plyr.io/*",
+  "player.vimeo.com/*",
+  "imasdk.googleapis.com/*",
+  "pagead2.googlesyndication.com/*",
+  "s0.2mdn.net/*",
+]
+
+# A preview card for each page when its link is shared.
+[project.plugins.social]
+
+# Old page path to new page path, so links keep working after a page moves.
+[project.plugins.redirects]
+redirect_maps = {}
+
+# The Python API reference: one page per public module under reference/python/,
+# built while the site builds. Docstrings use Sphinx fields (:param:, :returns:, :raises:).
+[project.plugins.api-autonav]
+modules = ["src/template_polyglot"]
+api_root_uri = "reference/python"
+nav_section_title = "Python API"
+nav_item_prefix = ""
+exclude_private = true
+# Written at build time from the git tag, so it documents nothing.
+exclude = ["template_polyglot.version"]
+
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
 # Docstring examples are Sphinx code-block directives; this extension fences them.
-extensions = ["docs/.gen/griffe_code_blocks.py:CodeBlocks"]
+extensions = ["docs/.scripts/griffe_code_blocks.py:CodeBlocks"]
 docstring_style = "sphinx"
 show_source = false
 show_root_heading = false
@@ -87,7 +198,9 @@ signature_crossrefs = true
 merge_init_into_class = true
 filters = ["!^_"]
 
-# llms.txt needs site_url for absolute links, so it ships only with Pages.
+# llms.txt and llms-full.txt for agents, plus a Markdown copy of every page.
+# They need site_url for absolute links, so they ship only with Pages; docs:deploy
+# keeps them on /latest/ and /dev/ only.
 [project.plugins.llmstxt]
 markdown_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
 full_output = "llms-full.txt"
@@ -95,5 +208,6 @@ full_output = "llms-full.txt"
 [project.plugins.llmstxt.sections]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Reference = ["reference/*.md", "reference/python/*.md", "reference/web/*.md"]
-Community = ["community/*.md"]
+Concepts = ["concepts/*.md"]
+Reference = ["reference/*.md", "reference/python/**/*.md"]
+Packages = ["packages/*.md"]

@@ -42,9 +42,10 @@ requires = ["core"]
 uses = []
 ecosystems = []
 verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**"]
+paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 owners = "@markurtz"
-ignore = ["/site/", "/llms.txt", "/llms-full.txt", "/docs/.gen/__pycache__/"]
+ignore = ["/site/", "/.cache/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
 
 [oci]
 description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"
@@ -101,4 +102,4 @@ ecosystems = ["uv"]
 verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build", "docs"]
 paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
 owners = "@markurtz"
-ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/python/", "/docs/reference/cli.md"]
+ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/cli.md"]

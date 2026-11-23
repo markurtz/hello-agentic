@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# Weekly: each swap tool through its verb, the full link check without
-# the cache (root Markdown, plus the built site with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
+# Weekly: each swap tool through its verb, the full link check (root
+# Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
@@ -97,7 +97,37 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
-      - run: mise run docs:test-int
+      - name: Restore the docs build cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
+      - name: Restore and save the docs build cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ github.run_id }}
+          restore-keys: zensical-
+      - name: Restore the link check cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-site-${{ github.run_id }}
+          restore-keys: lychee-site-
+      - name: Restore and save the link check cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .lycheecache
+          key: lychee-site-${{ github.run_id }}
+          restore-keys: lychee-site-
+      # The built site's external links: results stay cached for 7 days, and only
+      # 404 and 410 fail. A failure opens or updates the ci-failure issue.
+      - run: mise run docs:links-external
         env:
           GITHUB_TOKEN: ${{ github.token }}
 

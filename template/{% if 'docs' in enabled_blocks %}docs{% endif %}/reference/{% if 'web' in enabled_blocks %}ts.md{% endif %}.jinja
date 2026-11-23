@@ -1,0 +1,14 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "TypeScript API"
+description: "The TypeDoc reference of the web app's library modules."
+---
+
+{{ spdx_html() }}
+
+# TypeScript API
+
+TypeDoc documents the modules in `{{ ('src/lib' if block_folders['web'] == '.' else block_folders['web'] ~ '/src/lib') }}/` from their TSDoc comments. `mise run web:docs` writes the HTML to `docs/api/ts/`, and the site serves it at [/api/ts/](../api/ts/index.html).

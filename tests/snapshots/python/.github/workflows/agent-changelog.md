@@ -32,6 +32,9 @@ network:
     - mise.run
     - mise.jdx.dev
     - mise-versions.jdx.dev
+    - fonts.googleapis.com
+    - fonts.gstatic.com
+    - unpkg.com
     - dhi.io
 tools:
   bash: true

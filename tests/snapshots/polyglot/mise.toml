@@ -82,7 +82,7 @@ depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", 
 
 [tasks."docs"]
 description = "Build API reference for each block"
-depends = ["python:docs", "web:docs"]
+depends = ["python:docs", "rust:docs", "web:docs"]
 
 [tasks."compat"]
 description = "API and minimum-version compatibility"
@@ -584,6 +584,19 @@ for manifest in Cargo.toml crates/*/Cargo.toml; do
 done
 """
 
+[tasks."rust:docs"]
+description = "Write the crates' rustdoc HTML into docs/api/rust/, which the docs site serves at /api/rust/"
+run = """
+set -e
+if [ ! -f zensical.toml ]; then
+  echo "-- rust: docs skipped, the docs block is off"
+  exit 0
+fi
+cargo doc --workspace --no-deps --locked --quiet
+rm -rf docs/api/rust && mkdir -p docs/api
+cp -R target/doc docs/api/rust
+"""
+
 [tasks."rust:compat"]
 description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
 run = """
@@ -808,7 +821,7 @@ pnpm exec playwright test
 
 
 [tasks."web:docs"]
-description = "Write the API reference of apps/web/src/lib/ into docs/reference/web/ with TypeDoc"
+description = "Write the TypeDoc HTML of apps/web/src/lib/ into docs/api/ts/, which the docs site serves at /api/ts/"
 # The app imports the API client's compiled dist/.
 depends = ["contract:build"]
 dir = "apps/web"
@@ -944,27 +957,44 @@ pnpm exec tauri build ${args[@]+"${args[@]}"}
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
 # reference builds with the same locked versions everywhere.
 [tasks."docs:build"]
-description = "Build the docs site into site/ (strict: warnings fail), with llms.txt"
-# `docs` runs every block's reference generator (python:docs) first.
-depends = ["docs"]
+description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
+# docs:gen writes the generated pages (after every block's `docs` generator).
+depends = ["docs:gen"]
 run = "uv run --quiet zensical build --clean --strict"
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
 
 [tasks."docs:serve"]
 description = "Serve the docs site locally with live reload"
+depends = ["docs:gen"]
 run = "uv run --quiet zensical serve"
 
-[tasks."docs:test-int"]
-description = "Check every link in the built site (LINKS_OFFLINE=1 checks local links only)"
+[tasks."docs:links"]
+description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-run = '''
-offline=""
-if [ "${LINKS_OFFLINE:-0}" = "1" ]; then offline="--offline"; fi
 # Pages serve the site under /template-polyglot/, so root-relative links carry that prefix.
-lychee --config .config/lychee.toml --cache --no-progress $offline --root-dir "$PWD/site" \
-  --remap "^file://$PWD/site/template\-polyglot/? file://$PWD/site/" 'site/**/*.html'
+run = '''
+# rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
+lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
+  --exclude-path site/api --remap "^file://$PWD/site/template\-polyglot/? file://$PWD/site/" 'site/**/*.html'
 '''
+
+[tasks."docs:links-external"]
+description = "Check the built site's external links (weekly; only 404 and 410 fail, results cached for 7 days)"
+depends = ["docs:build"]
+# GITHUB_TOKEN raises GitHub's rate limit. 403 and 429 mean "ask again later", not broken.
+run = """
+lychee --config .config/lychee.toml --cache --max-cache-age 7d --no-progress \\
+  --accept 100..=403,405..=409,411..=599 --exclude ^file:// --exclude-path site/api 'site/**/*.html'
+"""
+
+[tasks."docs:prose"]
+description = "Check the docs prose with Vale and the project vocabulary (warnings only for now)"
+run = "vale --config .config/vale.ini --no-exit docs/ README.md"
+
+[tasks."docs:test-int"]
+description = "Integration checks for the site: build it and check every local link and anchor"
+depends = ["docs:links"]
 
 [tasks."docs:deploy"]
 description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
@@ -982,19 +1012,40 @@ set -e
 eval "set -- ${usage_aliases:-}"
 # Start from origin's gh-pages when there is one, so mike adds to what is published.
 git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
-mise run --quiet docs
+mise run --quiet docs:gen
 # mike builds the site itself, so it gets the docs group exactly as locked.
 requirements=$(mktemp)
 trap 'rm -f "$requirements"' EXIT
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
 uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
-  --update-aliases ${usage_push:+--push} "${usage_version}" "$@"
+  --update-aliases "${usage_version}" "$@"
 # The site root redirects to the default version. Without one it is a 404, so the
 # first deploy sets it; a release moves it with --default latest.
 if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
   uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
-    ${usage_push:+--push} "${usage_default:-$usage_version}"
+    "${usage_default:-$usage_version}"
 fi
+# Only /latest/ and /dev/ publish llms.txt and the Markdown page copies, so agents
+# read the current docs; older versions keep only their HTML.
+old=$(git show gh-pages:versions.json | uv run --no-project --quiet python -c '
+import json, sys
+for entry in json.load(sys.stdin):
+    if entry["version"] != "dev" and "latest" not in entry.get("aliases", []):
+        print(entry["version"])
+')
+if [ -n "$old" ]; then
+  worktree=$(mktemp -d)
+  git worktree add --quiet "$worktree" gh-pages
+  for version in $old; do
+    git -C "$worktree" ls-files -z -- "$version" | grep -z -E '(^|/)(llms(-full)?\\.txt|[^/]*\\.md)$' |
+      xargs -0 -r git -C "$worktree" rm --quiet --
+  done
+  if ! git -C "$worktree" diff --cached --quiet; then
+    git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
+  fi
+  git worktree remove --force "$worktree"
+fi
+if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
 """
 
 # ------------------------------------------------------------------ notebooks

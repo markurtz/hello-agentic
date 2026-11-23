@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# Weekly: each swap tool through its verb, the full link check without
-# the cache (root Markdown, plus the built site with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
+# Weekly: each swap tool through its verb, the full link check (root
+# Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
