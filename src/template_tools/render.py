@@ -270,8 +270,9 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
 
     Runs the same steps as copier's post-render tasks (``git init``, ``mise
     trust``, ``uv lock`` for Python renders and ``mise run gen``), then ``mise
-    run setup`` and ``git add --all``, all with ``OFFLINE_ENV`` set. A desktop
-    render also gets its app's own ``Cargo.lock``, as copier's task writes it.
+    run setup``, ``mise run repo:gen`` and ``git add --all``, all with
+    ``OFFLINE_ENV`` set. A desktop render also gets its app's own
+    ``Cargo.lock``, as copier's task writes it.
 
     :param path: The render folder.
     :param mise: The mise executable.
@@ -293,6 +294,9 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
         [mise, "run", "--quiet", "gen"],
         [mise, "run", "--quiet", "setup"],
         *([desktop_lock] if desktop.is_file() else []),
+        # NOTICE lists the lockfiles, and setup writes pnpm-lock.yaml: regenerate
+        # last, as copier's final task does.
+        [mise, "run", "--quiet", "repo:gen"],
         [*git, "add", "--all"],
     ):
         subprocess.run(command, cwd=folder, env=env, check=True)

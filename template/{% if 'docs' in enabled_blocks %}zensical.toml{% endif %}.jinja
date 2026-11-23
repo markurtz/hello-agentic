@@ -270,6 +270,8 @@ markdown_description = {{ description | toml_value }}
 full_output = "llms-full.txt"
 
 [project.plugins.llmstxt.sections]
+# Only pages in a section get a Markdown copy, so the agent guide leads.
+"Use with AI" = ["use-with-ai.md"]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
 Concepts = ["concepts/*.md"]

@@ -11,10 +11,11 @@ const TEXT: &str = "The cat and the hat.\nThe end.";
 
 fn main() {
     let stats = {{ core_lib }}::analyze(TEXT, 2);
-    println!("{} words, {} characters, {} lines", stats.words, stats.chars, stats.lines);
+    let (words, chars, lines) = (stats.words, stats.chars, stats.lines);
+    println!("{words} words, {chars} characters, {lines} lines");
     for (word, count) in &stats.top_words {
         println!("{count:>3}  {word}");
     }
-    assert_eq!((stats.words, stats.chars, stats.lines), (7, 29, 2));
-    assert_eq!(stats.top_words, [("the".to_string(), 3), ("and".to_string(), 1)]);
+    assert_eq!((words, chars, lines), (7, 29, 2));
+    assert_eq!(stats.top_words, [("the".into(), 3), ("and".into(), 1)]);
 }
