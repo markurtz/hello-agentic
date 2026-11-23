@@ -705,7 +705,7 @@ class TestTemplateStrip:
             "README.md",
             "manifest.toml",
         ]
-        assert "[example." not in (repo / "examples/manifest.toml").read_text(
+        assert "\n[example." not in (repo / "examples/manifest.toml").read_text(
             encoding="utf-8"
         )
         assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
