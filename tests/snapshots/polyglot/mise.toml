@@ -22,6 +22,10 @@ _.file = ".env"
 
 # NODE_FORMAT = "prettier"   # node: Prettier instead of oxfmt (add prettier to the root devDependencies)
 
+# python-ext: pyo3 builds against the project's own Python (python:setup makes
+# .venv), never whichever python3 comes first on PATH.
+PYO3_PYTHON = "{{ config_root }}/.venv/{% if os() == 'windows' %}Scripts/python.exe{% else %}bin/python{% endif %}"
+
 # WASM_SIZE_BUDGET = "131072"  # wasm: the largest .wasm file wasm:build accepts, in bytes
 
 

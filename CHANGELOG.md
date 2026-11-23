@@ -20,6 +20,10 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Generator tests: the render-and-run tier moved from `tests/e2e/` to `tests/renders/` (marker `renders`, task `test-renders`), and `tests/e2e/` now tests the installed `template-tools` command. `.github/workflows/generator.yml` runs the renders (one job per flavour, plus python on macOS) and the render matrix on `main`, weekly and on pull requests labelled `full`.
 - Generator docs follow the docs-site standard: the render's `zensical.toml`, nav, macros and community pages, with the question, block and verb references in `docs/.scripts/generator_macros.py`. The examples are listed in `examples/manifest.toml`, and each one's `cli.md` renders it.
 
+### Fixed
+
+- python-ext: `PYO3_PYTHON` points pyo3 at the render's `.venv` Python, so Rust builds no longer use whichever `python3` comes first on PATH (failed when it was older than the abi3 floor).
+
 ## [0.5.0] - 2026-11-23
 
 ### Added

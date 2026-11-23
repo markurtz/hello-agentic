@@ -1020,6 +1020,12 @@ class TestPythonExtBlock:
         assert features == [f"abi3-py{floor.replace('.', '')}"]
 
     @pytest.mark.regression
+    def test_pyo3_builds_against_the_project_venv(self, ext: Path) -> None:
+        """PYO3_PYTHON names .venv's Python, not the first python3 on PATH."""
+        mise = tomllib.loads((ext / "mise.toml").read_text(encoding="utf-8"))
+        assert mise["env"]["PYO3_PYTHON"].startswith("{{ config_root }}/.venv/")
+
+    @pytest.mark.regression
     def test_stubs_are_committed(self, ext: Path) -> None:
         """The pyo3-stub-gen output ships with the render, so lint passes on day 0."""
         stubs = list(ext.glob("crates/python-ext/python/*_core/_native/__init__.pyi"))
