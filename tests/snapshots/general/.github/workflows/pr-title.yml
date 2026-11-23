@@ -65,7 +65,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
+        # `|-`: yamlfmt drops the final newline of a block that ends the file.
+        run: |-
           run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow pr.yml --commit "$HEAD_SHA" --limit 1 --json databaseId,conclusion \
             --jq '.[] | select(.conclusion == "failure") | .databaseId')
           if [ -n "$run" ]; then

@@ -18,7 +18,8 @@ if ! command -v gh-aw >/dev/null 2>&1; then
 	exit 0
 fi
 # Pin gh-aw's own actions to the commit of this compiler's release tag, so every
-# action in the .lock.yml files is a full SHA (zizmor and actionlint check them).
+# action in the .lock.yml files is a full SHA (core:lint runs zizmor and actionlint on them,
+# with .config/zizmor.yml; gh-aw's own --zizmor would skip that config).
 # The tag may be annotated or lightweight; offline, the SHA the lock files already
 # pin is reused (after a gh-aw bump, --check then reports them stale).
 version=$(gh-aw version | sed -n 's/.*version \(v[0-9][0-9.]*\).*/\1/p')
@@ -54,7 +55,7 @@ done
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cp -R .github "$scratch/"
-(cd "$scratch" && git init --quiet && gh-aw compile --strict --zizmor --action-mode action --action-tag "$sha" >/dev/null)
+(cd "$scratch" && git init --quiet && gh-aw compile --strict --action-mode action --action-tag "$sha" >/dev/null)
 for source in "$@"; do
 	lock="${source%.md}.lock.yml"
 	if ! cmp -s "$lock" "$scratch/$lock"; then
