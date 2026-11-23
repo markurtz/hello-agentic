@@ -643,7 +643,7 @@ def _spdx(name: str, comment: str) -> list[str]:
 def _read(path: Path) -> str | None:
     try:
         return path.read_text(encoding="utf-8")
-    except (FileNotFoundError, IsADirectoryError):
+    except OSError:  # missing, or a folder
         return None
 
 
