@@ -252,7 +252,7 @@ ignore = [
 "apps/api/migrations/**/*.py" = [
   "INP001", # Alembic loads the migrations as scripts, not a package
 ]
-"notebooks/**/*.py" = [
+"{notebooks/**/*.py,examples/**/notebook.py}" = [
   "INP001",  # each notebook is a standalone marimo app
   "ANN",     # cells are functions marimo calls; their arguments are other cells' names
   "D103",    # cells are named _ and carry no docstrings
@@ -268,6 +268,19 @@ ignore = [
 ".mise/tasks/repo/_*.py" = [
   "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
+]
+# The examples runner the example, test-examples and examples:gen tasks load.
+".mise/tasks/examples/_*.py" = [
+  "INP001",  # loaded by path from the tasks beside it, not a package
+  "E501",
+  "T201",    # the tasks report on stdout
+  "S602",    # cli.md transcripts are shell commands from the repo itself
+  "S603",    # fixed tool commands, never user input
+  "S607",    # uv, cargo, pnpm and docker come from mise and PATH
+  "SIM112",  # mise passes usage flags as lowercase usage_* variables
+  "C901",    # one branch per surface
+  "PLR0911",
+  "PLR0912",
 ]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
@@ -302,14 +315,13 @@ max-complexity = 12
 # ==============================================================================
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 [tool.ty.src]
-include = ["src", "tests", "conftest.py", "examples", "crates/python-ext/python", "crates/python-ext/tests", "apps/api/src", "apps/api/tests", "apps/api/migrations", "docs/.scripts"]
+include = ["src", "tests", "conftest.py", "crates/python-ext/python", "crates/python-ext/tests", "apps/api/src", "apps/api/tests", "apps/api/migrations", "docs/.scripts"]
 
 [tool.ty.environment]
 python-version = "3.11"
 
 [tool.mypy]
 python_version = "3.11"
-# mypy stops on a missing path, and template:strip removes examples/.
 files = ["src", "tests", "conftest.py", "crates/python-ext/python", "crates/python-ext/tests", "apps/api/src", "apps/api/tests", "apps/api/migrations", "docs/.scripts"]
 strict = true
 

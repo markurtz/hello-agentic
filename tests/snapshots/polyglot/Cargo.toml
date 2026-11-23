@@ -9,7 +9,12 @@
 
 [workspace]
 resolver = "3"
-members = ["crates/*"]
+members = [
+  "crates/*",
+  # The Rust legs of examples/ (examples/<topic>/rust), never published. Cargo
+  # fails on a pattern that matches nothing, so template:strip removes it.
+  "examples/*/rust", # template:demo
+]
 
 # Shared by every crate through `field.workspace = true`.
 [workspace.package]

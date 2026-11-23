@@ -30,6 +30,7 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 <!-- >>> template:links -->
 <p align="center">
   <a href="https://github.com/markurtz/minimal-example#readme">Documentation</a> |
+  <a href="https://github.com/markurtz/minimal-example/tree/main/examples">Examples</a> |
   <a href="https://github.com/markurtz/minimal-example/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/minimal-example/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/minimal-example/issues">Issues</a>
@@ -55,6 +56,7 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 ## Documentation
 
 - [Developing](https://github.com/markurtz/minimal-example/blob/main/DEVELOPING.md): the tools and every `mise run` task.
+- [Examples](https://github.com/markurtz/minimal-example/tree/main/examples): runnable examples, tested in CI.
 - [Changelog](https://github.com/markurtz/minimal-example/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

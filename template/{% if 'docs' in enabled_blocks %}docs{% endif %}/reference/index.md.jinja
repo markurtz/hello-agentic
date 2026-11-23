@@ -17,9 +17,7 @@ Reference pages are generated from the code and the configuration by `mise run d
 {%- if 'python' in enabled_blocks %}
 - [Command line](cli.md): the `{{ slug }}` command and its options.
 <!-- api-autonav writes the Python API pages at build time. -->
-<!-- rumdl-disable MD057 -->
 - [Python API](python/{{ package_name }}/index.md): every public module, from its docstrings.
-<!-- rumdl-enable MD057 -->
 {%- endif %}
 {%- if 'api' in enabled_blocks %}
 - [HTTP API](api.md): every endpoint, from the OpenAPI schema.

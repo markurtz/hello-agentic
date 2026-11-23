@@ -86,6 +86,10 @@ Tests are grouped in classes, one per unit under test, and every test is tagged 
 
 Running a suite without filters runs every pathway.
 
+### Examples
+
+`examples/manifest.toml` lists every example under `examples/`, with its surfaces, services and whether it needs the network. `mise run example <topic>` runs one (`--surface` picks a leg) and `mise run test-examples` runs them all; `mise run test-e2e` includes them, and CI runs them against the built wheel. Examples that need the network run in the weekly workflow (`mise run test-examples --network`). `examples/CONTRIBUTING.md` says what makes a good example, and `mise run gen` checks the manifest and rewrites the index in `examples/README.md`.
+
 ## Continuous Integration
 
 The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes. Each job runs these commands:

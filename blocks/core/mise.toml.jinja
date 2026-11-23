@@ -21,4 +21,7 @@ else
   prek install --config .config/pre-commit.yaml --overwrite
 fi
 """
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
 # core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.

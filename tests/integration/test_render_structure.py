@@ -878,7 +878,11 @@ class TestRustBlock:
             assert not (rust / "crates/core").exists()
         else:
             assert "package" not in workspace
-            assert workspace["workspace"]["members"] == ["crates/*"]
+            # examples/*/rust: the examples' Rust legs (demo-marked).
+            assert workspace["workspace"]["members"] in (
+                ["crates/*"],
+                ["crates/*", "examples/*/rust"],
+            )
             core = tomllib.loads((core_dir / "Cargo.toml").read_text(encoding="utf-8"))
             assert core["package"]["name"] == f"{answers['slug']}-core"
         assert core["package"]["version"] == {"workspace": True}
@@ -1144,6 +1148,14 @@ class TestRustRelease:
         assert "rust-cache" not in text
 
 
+def _expand(root: Path, patterns: list[str]) -> list[Path]:
+    """The pnpm workspace folders: plain paths, and globs such as examples/*/ts."""
+    folders: list[Path] = []
+    for pattern in patterns:
+        folders += sorted(root.glob(pattern)) if "*" in pattern else [root / pattern]
+    return folders
+
+
 class TestNodeWorkspace:
     """The internal node block: one pnpm workspace, catalog and lockfile."""
 
@@ -1161,8 +1173,8 @@ class TestNodeWorkspace:
             (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
         )
         assert workspace["packages"]
-        for folder in workspace["packages"]:
-            assert (node / folder / "package.json").is_file()
+        for folder in _expand(node, workspace["packages"]):
+            assert (folder / "package.json").is_file()
         root = json.loads((node / "package.json").read_text(encoding="utf-8"))
         assert root["private"] is True
 
@@ -1174,7 +1186,7 @@ class TestNodeWorkspace:
         )
         catalog = workspace["catalog"]
         manifests = [node / "package.json"] + [
-            node / folder / "package.json" for folder in workspace["packages"]
+            folder / "package.json" for folder in _expand(node, workspace["packages"])
         ]
         members = {
             json.loads(manifest.read_text(encoding="utf-8"))["name"]

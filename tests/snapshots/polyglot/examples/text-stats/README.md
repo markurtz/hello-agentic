@@ -4,17 +4,39 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 -->
 <!-- template:demo-file: `mise run template:strip` removes this file. -->
 
-# Text statistics
+# Text Statistics
 
-Counts the words, characters and lines of a file and lists its most common words,
-using the package's public API. The end-to-end tier runs this script, so it stays working.
+Count the words, characters and lines of a text and rank its most common words, the same way from every surface.
+
+| Level | Surfaces | Services | Env |
+| :---- | :------- | :------- | :-- |
+| beginner | python, rust, ts, web | - | - |
+
+## Run
 
 ```bash
-uv run python examples/text-stats/report.py README.md --top 5
+mise run example text-stats
+mise run example text-stats --surface python
+mise run example text-stats --surface rust
+mise run example text-stats --surface ts
+mise run example text-stats --surface web
 ```
 
-The CLI does the same thing:
+## Expected Output
 
-```bash
-uv run template-polyglot stats README.md --top 5
+```text
+7 words, 29 characters, 2 lines
+  3  the
+  1  and
 ```
+
+## How It Works
+
+1. `python/main.py`: calls `template_polyglot.analyze` and checks the counts.
+1. `rust/src/main.rs`: the same with `template_polyglot_core::analyze`.
+1. `ts/main.ts`: the WebAssembly package in Node, which returns the same numbers.
+1. `web/main.ts` and `web/main.test.ts`: the WebAssembly package in a browser page; Playwright checks what the page shows.
+
+## Next
+
+- [Top words of a file](../top-words/)

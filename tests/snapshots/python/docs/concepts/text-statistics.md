@@ -39,6 +39,4 @@ A regular expression is fast and has no dependencies, but it knows nothing about
 
 - [Count the words in a file](../guides/count-words.md)
 <!-- api-autonav writes the Python API pages at build time. -->
-<!-- rumdl-disable MD057 -->
 - [`analyze` in the Python API](../reference/python/template_python/index.md)
-<!-- rumdl-enable MD057 -->

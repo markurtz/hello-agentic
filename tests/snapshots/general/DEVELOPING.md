@@ -87,6 +87,10 @@ Tests are grouped in classes, one per unit under test, and every test is tagged 
 
 Running a suite without filters runs every pathway.
 
+### Examples
+
+`examples/manifest.toml` lists every example under `examples/`, with its surfaces, services and whether it needs the network. `mise run example <topic>` runs one (`--surface` picks a leg) and `mise run test-examples` runs them all; `mise run test-e2e` includes them, and CI runs them against the built wheel. Examples that need the network run in the weekly workflow (`mise run test-examples --network`). `examples/CONTRIBUTING.md` says what makes a good example, and `mise run gen` checks the manifest and rewrites the index in `examples/README.md`.
+
 ## Docs
 
 `mise run docs:serve` serves the site with live reload, and `mise run docs:build` builds it as CI does. The community pages under `docs/community/` include the root files, so edit the root file, never the page.

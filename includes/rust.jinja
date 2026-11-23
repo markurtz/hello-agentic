@@ -46,6 +46,26 @@ name = "analyze"
 harness = false
 # <<< template:demo
 {%- endif %}
+{%- if block_folders['rust'] == '.' %}
+{%- set legs = [] %}
+{%- for topic, surfaces in example_surfaces.items() if 'rust' in surfaces %}{% set _ = legs.append(topic) %}{% endfor %}
+{%- if legs %}
+
+# The Rust legs of examples/ (examples/manifest.toml): `mise run example <topic>`
+# runs one; docs.rs scrapes them into the API docs as usage examples.
+# >>> template:demo
+{%- for topic in legs %}
+[[example]]
+name = "{{ topic }}"
+path = "examples/{{ topic }}/{{ 'rust/' if example_surfaces[topic] | length > 1 else '' }}main.rs"
+doc-scrape-examples = true
+{%- endfor %}
+# <<< template:demo
+{%- endif %}
+
+[package.metadata.docs.rs]
+cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]
+{%- endif %}
 
 [lints]
 workspace = true

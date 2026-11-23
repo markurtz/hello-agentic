@@ -57,6 +57,7 @@ description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labe
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
 set -e
+mise run --quiet examples:gen ${usage_check:+--check}
 mise run --quiet agents:gen ${usage_check:+--check}
 mise run --quiet agents:compile ${usage_check:+--check}
 mise run --quiet repo:gen ${usage_check:+--check}

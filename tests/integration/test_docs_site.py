@@ -26,6 +26,7 @@ from typing import Any
 import pytest
 import yaml
 
+from extensions.blocks import example_surfaces
 from template_tools.render import render_example
 
 pytestmark = pytest.mark.integration
@@ -146,7 +147,7 @@ class TestNav:
             if info.get("kind") in PACKAGE_KINDS and info.get("folder", ".") != "."
         ]
         assert ("Packages" in nav) == bool(packages)
-        assert ("Examples" in nav) == ("python" in blocks)
+        assert ("Examples" in nav) == any(example_surfaces(list(blocks)).values())
         assert ("Deploy" in nav) == ("api" in blocks)
         reference = _pages(nav["Reference"])
         for block, page in (
@@ -162,16 +163,20 @@ class TestNav:
 
     @pytest.mark.regression
     def test_demo_entries_are_marked(self, rendered: Path) -> None:
-        """Nav lines for demo pages carry the marker that template:strip deletes."""
+        """Nav lines for demo pages carry the marker, or sit in a demo region."""
         _docs_only(rendered)
+        region = False
         for line in (
             (rendered / "zensical.toml").read_text(encoding="utf-8").splitlines()
         ):
-            if any(
-                page in line
-                for page in ("count-words.md", "text-statistics.md", "text-stats.md")
+            region = (region or ">>> template:demo" in line) and (
+                "<<< template:demo" not in line
+            )
+            demo = ("count-words.md", "text-statistics.md")
+            if any(page in line for page in demo) or (
+                line.strip().startswith('"examples/') and "index.md" not in line
             ):
-                assert line.rstrip().endswith("# template:demo"), line
+                assert region or line.rstrip().endswith("# template:demo"), line
 
 
 class TestSiteConfig:

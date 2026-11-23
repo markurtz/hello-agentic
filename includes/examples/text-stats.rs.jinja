@@ -1,0 +1,20 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+// template:demo-file: `mise run template:strip` removes this file.
+
+//! Count the words, characters and lines of a text with `{{ core_lib }}::analyze`.
+
+const TEXT: &str = "The cat and the hat.\nThe end.";
+
+fn main() {
+    let stats = {{ core_lib }}::analyze(TEXT, 2);
+    println!("{} words, {} characters, {} lines", stats.words, stats.chars, stats.lines);
+    for (word, count) in &stats.top_words {
+        println!("{count:>3}  {word}");
+    }
+    assert_eq!((stats.words, stats.chars, stats.lines), (7, 29, 2));
+    assert_eq!(stats.top_words, [("the".to_string(), 3), ("and".to_string(), 1)]);
+}

@@ -53,9 +53,18 @@ nav = [
     "packages/python-ext.md",
     "packages/wasm.md",
   ] },
+  # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
     "examples/index.md",
-    "examples/text-stats.md", # template:demo
+    # >>> template:demo
+    "examples/text-stats.md",
+    "examples/top-words.md",
+    "examples/compare-texts.md",
+    "examples/cli-stats.md",
+    "examples/url-stats.md",
+    "examples/served-text.md",
+    "examples/explore-stats.md",
+    # <<< template:demo
   ] },
   { "Reference" = [
     "reference/index.md",
@@ -212,3 +221,4 @@ Guides = ["guides/*.md"]
 Concepts = ["concepts/*.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md"]
 Packages = ["packages/*.md"]
+Examples = ["examples/*.md"]

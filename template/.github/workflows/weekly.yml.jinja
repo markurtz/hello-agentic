@@ -80,6 +80,23 @@ jobs:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- endif %}
 
+{%- if enabled_blocks | select('in', ['python', 'rust', 'node']) | list %}
+
+  examples:
+    name: examples / weekly (network included)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{{ ci.examples_setup(wheel=false) }}
+      # Every example, the network = true ones too. An example whose env keys
+      # (from .env.example) have no repo variable or secret here is skipped.
+      - run: mise run test-examples --network
+{%- endif %}
+
 {%- if 'rust' in enabled_blocks and fuzzing | default(false) %}
 
   fuzz:
@@ -123,4 +140,4 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps", "links"] + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}
+{{ ci.failure_notice(["swaps", "links"] + (["examples"] if enabled_blocks | select('in', ['python', 'rust', 'node']) | list else []) + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}

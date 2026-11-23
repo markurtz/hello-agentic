@@ -1,0 +1,300 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+"""
+Integration tests: the examples structure (E1-E28).
+
+Covers the manifest and its parity with the folders, the examples:gen index,
+the transcript checker, the workspace wiring of the Rust and TypeScript legs,
+the docs pages and the strip rule for example folders. The tasks run with this
+interpreter on copies of skip-task renders, so these tests need no network and
+no tools; the examples themselves run in the end-to-end tests.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+
+from extensions.blocks import example_surfaces
+
+
+def _answers(rendered: Path) -> dict[str, Any]:
+    """The render's copier answers."""
+    return yaml.safe_load(
+        (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+    )
+
+
+def _enabled(rendered: Path) -> list[str]:
+    """The render's enabled blocks, from .config/blocks.toml."""
+    blocks = tomllib.loads(
+        (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+    )
+    return list(blocks)
+
+
+def _manifest(root: Path) -> dict[str, Any]:
+    """The parsed examples/manifest.toml."""
+    return tomllib.loads((root / "examples/manifest.toml").read_text(encoding="utf-8"))
+
+
+def _env() -> dict[str, str]:
+    """This environment without the venv, writing no bytecode into the renders."""
+    env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
+    return env | {"PYTHONDONTWRITEBYTECODE": "1"}
+
+
+def _run(copy: Path, *args: str) -> subprocess.CompletedProcess[str]:
+    """Run a standard-library file task, or Python code, in a copy."""
+    return subprocess.run(
+        [sys.executable, *args],
+        cwd=copy,
+        check=False,
+        capture_output=True,
+        text=True,
+        env=_env(),
+    )
+
+
+def _copy(rendered: Path, tmp_path: Path) -> Path:
+    """Copy a render, so the shared one stays as copier wrote it."""
+    copy = tmp_path / rendered.name
+    shutil.copytree(
+        rendered, copy, ignore=shutil.ignore_patterns("node_modules", ".venv")
+    )
+    return copy
+
+
+def _problems(root: Path) -> list[str]:
+    """examples:gen's manifest problems for a repo, from its own runner module."""
+    code = (
+        "import sys; sys.path.insert(0, '.mise/tasks/examples'); import _examples; "
+        "print('\\n'.join(_examples.problems(_examples.load())))"
+    )
+    result = _run(root, "-c", code)
+    assert result.returncode == 0, result.stderr
+    return [line for line in result.stdout.splitlines() if line]
+
+
+class TestManifest:
+    """examples/manifest.toml is the single source of truth for the examples."""
+
+    @pytest.mark.smoke
+    def test_entries_match_folders(self, rendered: Path) -> None:
+        """E1: one entry per topic folder, each with a README and its entry points."""
+        manifest = _manifest(rendered)
+        topics = set(manifest.get("example", {}))
+        folders = {
+            path.name for path in (rendered / "examples").iterdir() if path.is_dir()
+        }
+        assert topics == folders
+        expected = {
+            topic
+            for topic, legs in example_surfaces(_enabled(rendered)).items()
+            if legs
+        }
+        assert topics == expected
+        assert _problems(rendered) == []
+
+    @pytest.mark.sanity
+    def test_defaults(self, rendered: Path) -> None:
+        """E5: the defaults name every field an entry can leave out."""
+        defaults = _manifest(rendered)["defaults"]
+        assert defaults == {
+            "status": "current",
+            "level": "beginner",
+            "timeout": 60,
+            "services": [],
+            "env": [],
+            "network": False,
+            "surfaces": ["python"],
+        }
+
+    @pytest.mark.sanity
+    def test_surfaces_follow_blocks(self, rendered: Path) -> None:
+        """E8: each example's surfaces are exactly the legs its blocks bring."""
+        manifest = _manifest(rendered)
+        defaults = manifest["defaults"]
+        legs = example_surfaces(_enabled(rendered))
+        for topic, entry in manifest.get("example", {}).items():
+            assert (defaults | entry)["surfaces"] == legs[topic], topic
+
+    @pytest.mark.sanity
+    def test_problems_found(self, rendered: Path, tmp_path: Path) -> None:
+        """A folder without an entry, and a bad value, are both reported."""
+        copy = _copy(rendered, tmp_path)
+        (copy / "examples/stray").mkdir()
+        (copy / "examples/stray/README.md").write_text("# Stray\n", encoding="utf-8")
+        manifest = copy / "examples/manifest.toml"
+        manifest.write_text(
+            manifest.read_text(encoding="utf-8")
+            + '\n[example.ghost]\ntitle = "Ghost"\n'
+            + 'summary = "Gone."\nlevel = "expert"\n',
+            encoding="utf-8",
+        )
+        found = "\n".join(_problems(copy))
+        assert "examples/stray/ has no [example.stray] entry" in found
+        assert "examples/ghost/ does not exist" in found
+
+
+class TestIndex:
+    """examples:gen writes the index in examples/README.md and checks it."""
+
+    @pytest.mark.smoke
+    def test_check_passes_on_render(self, rendered: Path, tmp_path: Path) -> None:
+        """A fresh render's index is current, or gen writes it the first time."""
+        copy = _copy(rendered, tmp_path)
+        assert _run(copy, ".mise/tasks/examples/gen").returncode == 0
+        result = _run(copy, ".mise/tasks/examples/gen", "--check")
+        assert result.returncode == 0, result.stdout + result.stderr
+        readme = (copy / "examples/README.md").read_text(encoding="utf-8")
+        for topic, entry in _manifest(copy).get("example", {}).items():
+            assert f"[{entry['title']}]({topic}/)" in readme, topic
+
+    @pytest.mark.sanity
+    def test_check_fails_on_drift(self, rendered: Path, tmp_path: Path) -> None:
+        """A manifest change without a gen run fails --check."""
+        if not _manifest(rendered).get("example"):
+            pytest.skip("no examples in this render")
+        copy = _copy(rendered, tmp_path)
+        assert _run(copy, ".mise/tasks/examples/gen").returncode == 0
+        manifest = copy / "examples/manifest.toml"
+        text = manifest.read_text(encoding="utf-8")
+        topic = next(iter(_manifest(copy)["example"]))
+        title = _manifest(copy)["example"][topic]["title"]
+        manifest.write_text(
+            text.replace(title, f"{title} renamed", 1), encoding="utf-8"
+        )
+        assert _run(copy, ".mise/tasks/examples/gen", "--check").returncode == 1
+
+
+class TestTranscripts:
+    """A cli.md transcript passes when each command prints what it says."""
+
+    @pytest.mark.sanity
+    def test_match_and_wildcard(self, rendered: Path, tmp_path: Path) -> None:
+        """Exact lines match, ``...`` matches any lines, and stderr is ignored."""
+        copy = _copy(rendered, tmp_path)
+        (copy / "cli.md").write_text(
+            "# Demo\n\n```console\n"
+            "$ printf 'a\\nb\\nc\\n'; echo noise >&2\na\n...\nc\n```\n",
+            encoding="utf-8",
+        )
+        (copy / "bad.md").write_text(
+            "```console\n$ echo one\ntwo\n```\n", encoding="utf-8"
+        )
+        code = (
+            "import os, sys; from pathlib import Path; "
+            "sys.path.insert(0, '.mise/tasks/examples'); "
+            "import _examples; env = dict(os.environ); "
+            "print(len(_examples.check_transcript(Path('cli.md').resolve(), env))); "
+            "print(len(_examples.check_transcript(Path('bad.md').resolve(), env)))"
+        )
+        result = _run(copy, "-c", code)
+        assert result.returncode == 0, result.stderr
+        good, bad = result.stdout.split()
+        assert good == "0"
+        assert int(bad) > 0
+
+
+class TestWorkspaces:
+    """The Rust and TypeScript legs build in the root workspaces."""
+
+    @pytest.mark.sanity
+    def test_rust_legs(self, rendered: Path) -> None:
+        """E14: crates under examples/ in a workspace, or [[example]] targets."""
+        legs = [
+            topic
+            for topic, surfaces in example_surfaces(_enabled(rendered)).items()
+            if "rust" in surfaces
+        ]
+        if not legs:
+            pytest.skip("no Rust legs in this render")
+        cargo = tomllib.loads((rendered / "Cargo.toml").read_text(encoding="utf-8"))
+        if "package" in cargo:
+            targets = {item["name"]: item["path"] for item in cargo.get("example", [])}
+            assert sorted(targets) == sorted(legs)
+            for path in targets.values():
+                assert (rendered / path).is_file(), path
+            assert cargo["package"]["metadata"]["docs"]["rs"]["cargo-args"]
+        else:
+            assert "examples/*/rust" in cargo["workspace"]["members"]
+            for topic in legs:
+                crate = tomllib.loads(
+                    (rendered / f"examples/{topic}/rust/Cargo.toml").read_text(
+                        encoding="utf-8"
+                    )
+                )
+                assert crate["package"]["name"] == f"example-{topic}"
+                assert crate["package"]["publish"] is False
+
+    @pytest.mark.sanity
+    def test_typescript_legs(self, rendered: Path) -> None:
+        """The ts and web legs are private pnpm workspace packages."""
+        legs = example_surfaces(_enabled(rendered)).get("text-stats", [])
+        if "ts" not in legs:
+            pytest.skip("no TypeScript legs in this render")
+        workspace = yaml.safe_load(
+            (rendered / "pnpm-workspace.yaml").read_text(encoding="utf-8")
+        )
+        assert "examples/*/ts" in workspace["packages"]
+        for leg in ("ts", "web"):
+            if leg in legs:
+                package = rendered / f"examples/text-stats/{leg}/package.json"
+                assert '"private": true' in package.read_text(encoding="utf-8")
+
+
+class TestDocsPages:
+    """docs:gen writes a page per manifest entry and an index of cards."""
+
+    @pytest.mark.sanity
+    def test_pages(self, rendered: Path, tmp_path: Path) -> None:
+        """E20: one page per example, its code in tabs, and every page in the nav."""
+        if "docs" not in _enabled(rendered):
+            pytest.skip("no docs in this render")
+        copy = _copy(rendered, tmp_path)
+        result = _run(copy, ".mise/tasks/docs/gen")
+        assert result.returncode == 0, result.stderr
+        examples = _manifest(copy).get("example", {})
+        zensical = (copy / "zensical.toml").read_text(encoding="utf-8")
+        for topic in examples:
+            page = (copy / f"docs/examples/{topic}.md").read_text(encoding="utf-8")
+            assert "## Code" in page, topic
+            assert "/tree/main/examples/" in page
+            assert f'"examples/{topic}.md"' in zensical, topic
+        index = (copy / "docs/examples/index.md").read_text(encoding="utf-8")
+        if examples:
+            assert 'class="grid cards"' in index
+
+
+class TestStrip:
+    """template:strip removes whole demo example folders and keeps the manifest."""
+
+    @pytest.mark.sanity
+    def test_example_folders_marked(self, rendered: Path) -> None:
+        """Every example README is a demo file, so strip deletes the folder whole."""
+        for readme in (rendered / "examples").glob("*/README.md"):
+            head = readme.read_text(encoding="utf-8").splitlines()[:12]
+            assert any("template:demo-file:" in line for line in head), readme
+
+    @pytest.mark.sanity
+    def test_manifest_region(self, rendered: Path) -> None:
+        """The entries sit in one demo region, so a stripped manifest has none."""
+        text = (rendered / "examples/manifest.toml").read_text(encoding="utf-8")
+        before, _, rest = text.partition("# >>> template:demo")
+        region, _, after = rest.partition("# <<< template:demo")
+        tables = [
+            line for line in (before + after).splitlines() if line.startswith("[")
+        ]
+        assert tables == ["[defaults]"]
+        if _manifest(rendered).get("example"):
+            assert "\n[example." in region

@@ -62,10 +62,16 @@ nav = [
 {%- endfor %}
   ] },
 {%- endif %}
-{%- if 'python' in enabled_blocks %}
+{%- set topics = example_surfaces.values() | select | list %}
+{%- if topics %}
+  # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
     "examples/index.md",
-    "examples/text-stats.md", # template:demo
+    # >>> template:demo
+{%- for topic in example_surfaces if example_surfaces[topic] %}
+    "examples/{{ topic }}.md",
+{%- endfor %}
+    # <<< template:demo
   ] },
 {%- endif %}
   { "Reference" = [
@@ -270,5 +276,8 @@ Concepts = ["concepts/*.md"]
 Reference = ["reference/*.md"{% if 'python' in enabled_blocks %}, "reference/python/**/*.md"{% endif %}]
 {%- if package_blocks %}
 Packages = ["packages/*.md"]
+{%- endif %}
+{%- if topics %}
+Examples = ["examples/*.md"]
 {%- endif %}
 {%- endif %}

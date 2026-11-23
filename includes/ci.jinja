@@ -316,3 +316,23 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           subject-digest: ${{ '{{' }} steps.push.outputs.digest {{ '}}' }}
           push-to-registry: true
 {%- endmacro -%}
+{#- Everything test-examples needs: the Python wheel the build stage made (when
+    `wheel`), the Rust toolchain and the pnpm packages, for the enabled blocks. -#}
+{%- macro examples_setup(wheel=true) -%}
+{%- if 'rust' in enabled_blocks %}
+{{- rust_setup(key="examples") }}
+{% endif -%}
+{%- if 'node' in enabled_blocks %}
+{{- pnpm_cache() }}
+      - run: mise run node:setup
+{% endif -%}
+{%- if 'python' in enabled_blocks %}
+{{- python_setup(rust=false) }}
+{%- if wheel %}
+      - uses: {{ uses.download_artifact }}
+        with:
+          name: python-dist
+          path: dist/
+{%- endif %}
+{%- endif %}
+{%- endmacro -%}

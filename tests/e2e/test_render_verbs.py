@@ -662,6 +662,32 @@ class TestPythonRelease:
         assert result.returncode == 0, _output(result)
 
 
+class TestExamples:
+    """Every example passes on every surface its blocks bring."""
+
+    @pytest.mark.sanity
+    def test_all(self, project: Path, run: Runner) -> None:
+        """E2: test-examples runs each leg; none fails (network legs may skip)."""
+        result = run("test-examples")
+        assert result.returncode == 0, _output(result)
+        assert "FAILED" not in _output(result)
+
+    @pytest.mark.regression
+    def test_one_and_unknown(self, project: Path, run: Runner) -> None:
+        """example runs one topic, and names the choices for an unknown one."""
+        manifest = tomllib.loads(
+            (project / "examples/manifest.toml").read_text(encoding="utf-8")
+        )
+        topics = list(manifest.get("example", {}))
+        if not topics:
+            pytest.skip("this size ships no examples")
+        result = run("example", topics[0])
+        assert result.returncode == 0, _output(result)
+        missing = run("example", "no-such-topic")
+        assert missing.returncode != 0
+        assert topics[0] in _output(missing)
+
+
 class TestTemplateStrip:
     """template:strip leaves a repo whose checks still pass."""
 
@@ -674,7 +700,14 @@ class TestTemplateStrip:
         result = run("template:strip")
         assert result.returncode == 0, _output(result)
         assert not list(repo.glob("src/*/stats.py"))
-        assert not (repo / "examples").exists()
+        assert sorted(path.name for path in (repo / "examples").iterdir()) == [
+            "CONTRIBUTING.md",
+            "README.md",
+            "manifest.toml",
+        ]
+        assert "[example." not in (repo / "examples/manifest.toml").read_text(
+            encoding="utf-8"
+        )
         assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
         if (repo / "crates/core").is_dir():
             # Each crate keeps one test to grow from; the fuzz targets go with the demo.

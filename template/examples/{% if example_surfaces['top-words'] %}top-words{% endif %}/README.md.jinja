@@ -1,0 +1,42 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+<!-- template:demo-file: `mise run template:strip` removes this file. -->
+
+# Top Words of a File
+
+Read a file and list its most common words, ties in alphabetical order.
+
+| Level | Surfaces | Services | Env |
+| :---- | :------- | :------- | :-- |
+| intermediate | {{ example_surfaces['top-words'] | join(', ') }} | - | - |
+
+## Run
+
+```bash
+mise run example top-words
+```
+
+## Expected Output
+
+```text
+  3  the
+  2  dog
+  1  brown
+```
+
+## How It Works
+
+1. `sample.txt`: the text.
+{%- if 'python' in example_surfaces['top-words'] %}
+1. `{{ 'python/' if example_surfaces['top-words'] | length > 1 else '' }}main.py`: `read_source` loads the file and `analyze` ranks its words.
+{%- endif %}
+{%- if 'rust' in example_surfaces['top-words'] %}
+1. `{{ 'rust/src/main.rs' if block_folders.get('rust') != '.' else ('rust/main.rs' if example_surfaces['top-words'] | length > 1 else 'main.rs') }}`: the same in Rust, with the file built in by `include_str!`.
+{%- endif %}
+
+## Next
+
+- [Compare two texts](../compare-texts/)

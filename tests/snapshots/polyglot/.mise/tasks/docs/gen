@@ -21,7 +21,7 @@ page and ``rust:docs`` for rustdoc and ``web:docs`` for TypeDoc). Every path it 
 - ``docs/reference/api.md`` from the API's ``openapi.json``.
 - ``docs/reference/rust.md``, linking each crate's rustdoc.
 - ``docs/packages/`` from each package folder's README, when the repo has any.
-- ``docs/examples/`` from ``examples/<topic>/README.md``, when the repo has examples.
+- ``docs/examples/`` from ``examples/manifest.toml`` and each example's README and code.
 
 README text is adapted for the site: ``<picture>`` logos become light and dark
 images, GitHub alerts become admonitions, and relative links point at the
@@ -33,6 +33,7 @@ from __future__ import annotations
 import json
 import re
 import shutil
+import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -41,7 +42,7 @@ from typing import Annotated
 ROOT = Path(__file__).resolve().parents[3]
 DOCS = ROOT / "docs"
 sys.path.insert(0, str(DOCS / ".scripts"))
-from macros import COMMENT_PATTERN, rewrite_links  # noqa: E402
+from macros import COMMENT_PATTERN, REPO_BLOB, rewrite_links  # noqa: E402
 
 __all__ = ["adapt_readme", "configuration_page", "examples_pages", "main", "packages_pages"]
 
@@ -331,7 +332,10 @@ def packages_pages() -> dict[str, str]:
 
 def examples_pages() -> dict[str, str]:
     """
-    Render docs/examples/: an index and one page per examples/<topic>/README.md.
+    Render docs/examples/ from examples/manifest.toml: an index of cards and one page per example.
+
+    Each page is the example's README, adapted for the site, then its code in
+    one content tab per surface and a link to the folder at the latest release.
 
     :returns: Page path (relative to docs/) to text; empty when there is no
         examples/ folder and the nav has no Examples section.
@@ -342,25 +346,110 @@ def examples_pages() -> dict[str, str]:
     in_nav = config.is_file() and '"examples/index.md"' in config.read_text(encoding="utf-8")
     if not folder.is_dir() and not in_nav:
         return {}
+    manifest_file = folder / "manifest.toml"
+    manifest = tomllib.loads(manifest_file.read_text(encoding="utf-8")) if manifest_file.is_file() else {}
+    defaults = manifest.get("defaults", {})
+    tree = f"{REPO_BLOB.rsplit('/blob/', 1)[0]}/tree/{_release_ref()}"
     pages: dict[str, str] = {}
-    rows: list[str] = []
-    for readme in sorted(folder.glob("*/README.md")):
-        topic = readme.parent.name
-        source = readme.read_text(encoding="utf-8")
-        text = adapt_readme(source, f"examples/{topic}", f"examples/{topic}.md")
-        title = _title(text, topic)
+    cards: list[str] = []
+    for topic, entry in manifest.get("example", {}).items():
+        info = defaults | entry
+        readme = folder / topic / "README.md"
+        if not readme.is_file():
+            continue
+        text = adapt_readme(readme.read_text(encoding="utf-8"), f"examples/{topic}", f"examples/{topic}.md")
+        title = info.get("title") or _title(text, topic)
+        summary = info.get("summary") or _summary(_without_h1(text))
         body = _without_h1(text)
-        summary = _summary(body)
-        pages[f"examples/{topic}.md"] = page(title, summary or title, body)
-        rows.append(f"- [{title}]({topic}.md): {summary}")
+        if info.get("status", "current") != "current":
+            body = [
+                "!!! warning",
+                "",
+                f"    This example is {info['status']}: it still runs, but new code should not copy it.",
+                "",
+                *body,
+            ]
+        body += ["", *_code_tabs(topic, info.get("surfaces", [])), "", f"[The example on GitHub]({tree}/examples/{topic})"]
+        pages[f"examples/{topic}.md"] = page(title, summary, body)
+        cards += [
+            f"-   **[{title}]({topic}.md)**",
+            "",
+            "    ---",
+            "",
+            f"    {summary}",
+            "",
+            f"    {info.get('level', 'beginner').title()} · {', '.join(info.get('surfaces', []))}",
+            "",
+        ]
     index = [
-        "Runnable examples, one folder per task under `examples/`. Each one runs in "
-        "`mise run test-e2e`, so the code shown here keeps working.",
+        "Runnable examples, one folder per task under `examples/`. Each one checks its "
+        "own results and runs in `mise run test-examples`, so the code shown here keeps working.",
         "",
-        *(rows or ["There are no examples yet. Add one as `examples/<topic>/README.md`."]),
+        *(
+            ['<div class="grid cards" markdown>', "", *cards, "</div>"]
+            if cards
+            else ["There are no examples yet. Add one as `examples/<topic>/` with an entry in `examples/manifest.toml`."]
+        ),
     ]
     pages["examples/index.md"] = page("Examples", "Runnable examples, one per task.", index)
     return pages
+
+
+SURFACE_FILES: Annotated[
+    dict[str, tuple[str, list[str], str]],
+    "Surface to its tab title, the files to show (first that exists) and their fence language.",
+] = {
+    "python": ("Python", ["main.py", "python/main.py"], "python"),
+    "rust": ("Rust", ["main.rs", "rust/main.rs", "rust/src/main.rs"], "rust"),
+    "ts": ("TypeScript", ["ts/main.ts"], "ts"),
+    "web": ("Browser", ["web/main.ts"], "ts"),
+    "notebook": ("Notebook", ["notebook.py"], "python"),
+}
+
+
+def _code_tabs(topic: str, surfaces: list[str]) -> list[str]:
+    """
+    Show an example's code, one content tab per surface; a CLI transcript goes in as it is.
+
+    :param topic: The example's folder name.
+    :param surfaces: Its surfaces, from the manifest.
+    :returns: Markdown lines.
+    """
+    lines = ["## Code", ""]
+    for surface in surfaces:
+        if surface == "cli":
+            transcript = ROOT / "examples" / topic / "cli.md"
+            if transcript.is_file():
+                lines += ['=== "Command line"', "", *_indent(_without_h1(adapt_readme(transcript.read_text(encoding="utf-8"), f"examples/{topic}", f"examples/{topic}.md"))), ""]
+            continue
+        title, names, language = SURFACE_FILES.get(surface, (surface, [], ""))
+        path = next((ROOT / "examples" / topic / name for name in names if (ROOT / "examples" / topic / name).is_file()), None)
+        if path is None:
+            continue
+        code = [line for line in path.read_text(encoding="utf-8").splitlines() if DEMO_MARKER not in line]
+        name = path.relative_to(ROOT).as_posix()
+        lines += [f'=== "{title}"', "", *_indent([f'```{language} title="{name}"', *code, "```"]), ""]
+    return lines if len(lines) > 2 else []
+
+
+def _indent(lines: list[str]) -> list[str]:
+    return [f"    {line}" if line else "" for line in lines]
+
+
+def _release_ref() -> str:
+    """
+    Return the latest release tag, so links match the code users installed; ``main`` before the first.
+
+    :returns: A tag such as ``v1.2.0``, or ``main``.
+    """
+    result = subprocess.run(
+        ["git", "describe", "--tags", "--abbrev=0", "--match", "v[0-9]*"],  # noqa: S607 - git on PATH
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    return result.stdout.strip() or "main"
 
 
 if __name__ == "__main__":

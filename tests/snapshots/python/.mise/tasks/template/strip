@@ -19,7 +19,9 @@ has real code to check. Its pieces carry markers:
 - the lines from a ``>>> template:demo`` comment to the matching
   ``<<< template:demo`` comment are deleted, markers included;
 - a line that ends in a ``# template:demo`` (or ``// template:demo`` or
-  ``<!-- template:demo -->``) comment is deleted.
+  ``<!-- template:demo -->``) comment is deleted;
+- an example folder (``examples/<topic>/``) whose README is a demo file is
+  deleted whole, with its data files and package manifests.
 
 Folders left empty are removed, then ``mise run gen`` refreshes the derived
 files and ``mise run format`` tidies what the cuts left. Running it again changes nothing. ``copier update`` keeps the files
@@ -30,6 +32,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -57,9 +60,10 @@ SELF: Annotated[str, "This task, which names the markers without carrying them."
 )
 AFTER: Annotated[
     list[list[str]],
-    "Run after stripping: derived files, then "
+    "Run after stripping: the derived files, then "
     "the formatters, which tidy what the cuts leave (such as an empty Rust enum).",
 ] = [
+    # After the lockfiles, since NOTICE lists their dependencies.
     ["mise", "run", "gen"],
     ["mise", "run", "format"],
 ]
@@ -91,6 +95,11 @@ def main() -> int:
             edited.append(name)
             if not dry_run:
                 path.write_text(stripped, encoding="utf-8")
+    for folder in sorted({Path(name).parent for name in deleted if _example_readme(name)}):
+        extra = [name for name in _files(repo) if Path(name).is_relative_to(folder) and name not in deleted]
+        deleted += extra
+        if not dry_run:
+            shutil.rmtree(repo / folder, ignore_errors=True)
     for name in deleted:
         print(f"{'would delete' if dry_run else 'deleted'} {name}")
     for name in edited:
@@ -171,6 +180,12 @@ def _files(repo: Path) -> list[str]:
     ).stdout
     names = {name for name in listed.split("\0") if name and name != SELF}
     return sorted(name for name in names if (repo / name).is_file())
+
+
+def _example_readme(name: str) -> bool:
+    """Tell whether a path is an example's README: ``examples/<topic>/README.md``."""
+    parts = Path(name).parts
+    return len(parts) == 3 and parts[0] == "examples" and parts[2] == "README.md"
 
 
 def _prune_empty(repo: Path, deleted: list[str]) -> None:

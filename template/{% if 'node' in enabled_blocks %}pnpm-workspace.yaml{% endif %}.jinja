@@ -20,6 +20,11 @@ packages:
 {%- if 'desktop' in enabled_blocks %}
   - apps/desktop
 {%- endif %}
+{%- if 'wasm' in enabled_blocks %}
+  # The TypeScript and browser legs of examples/, never published.
+  - examples/*/ts
+  - examples/*/web
+{%- endif %}
 
 catalog:
   # Lint and format, run by node:lint and node:format.

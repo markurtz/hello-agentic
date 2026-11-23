@@ -1,0 +1,24 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+# template:demo-file: `mise run template:strip` removes this file.
+
+"""Analyze a text that a Compose service (examples/compose.yaml) serves over HTTP."""
+
+from {{ package_name }} import analyze
+from {{ package_name }}.sources import read_source
+
+URL = "http://127.0.0.1:8765/poem.txt"
+
+
+def main() -> None:
+    """Fetch the poem from the files service and check its counts."""
+    stats = analyze(read_source(URL), top=1)
+    print(f"served: {stats.words} words")
+    assert (stats.words, stats.lines) == (9, 4), stats
+
+
+if __name__ == "__main__":
+    main()

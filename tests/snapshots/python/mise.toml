@@ -59,7 +59,7 @@ depends = ["core:test-int", "docs:test-int", "python:test-int"]
 
 [tasks."test-e2e"]
 description = "End-to-end tests against built artifacts"
-depends = ["oci:test-e2e", "python:test-e2e"]
+depends = ["core:test-e2e", "oci:test-e2e", "python:test-e2e"]
 
 [tasks."test-docs"]
 description = "Code samples in the docs"
@@ -97,6 +97,7 @@ description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labe
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
 set -e
+mise run --quiet examples:gen ${usage_check:+--check}
 mise run --quiet agents:gen ${usage_check:+--check}
 mise run --quiet agents:compile ${usage_check:+--check}
 mise run --quiet repo:gen ${usage_check:+--check}
@@ -121,6 +122,9 @@ else
   prek install --config .config/pre-commit.yaml --overwrite
 fi
 """
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
 # core:format, core:lint, core:security and core:test-int are file tasks in .mise/tasks/core/.
 
 # ------------------------------------------------------------------ docs

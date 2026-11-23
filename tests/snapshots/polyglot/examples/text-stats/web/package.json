@@ -1,0 +1,18 @@
+{
+  "name": "@markurtz-examples/text-stats-web",
+  "private": true,
+  "description": "The browser leg of examples/text-stats: the WebAssembly package in a page, checked by Playwright",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "check": "vitest run"
+  },
+  "dependencies": {
+    "@markurtz/template-polyglot": "workspace:*"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "vitest": "catalog:"
+  }
+}

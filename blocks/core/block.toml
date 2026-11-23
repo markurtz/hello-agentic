@@ -7,7 +7,7 @@ kind = "core"
 folder = "."
 requires = []
 ecosystems = ["github-actions"]
-verbs = ["setup", "hooks", "format", "lint", "security", "test-int"]
+verbs = ["setup", "hooks", "format", "lint", "security", "test-int", "test-e2e"]
 # Hosts setup and the checks download from (docs/community/agents/cloud.md lists them for
 # cloud agent sandboxes): GitHub releases for mise's tools, PyPI for uv tools.
 hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "raw.githubusercontent.com", "mise.run", "mise.jdx.dev", "mise-versions.jdx.dev", "pypi.org", "files.pythonhosted.org"]
@@ -21,6 +21,9 @@ paths = [
   ".mise/tasks/repo/**",
   ".mise/tasks/release/**",
   ".mise/tasks/template/**",
+  ".mise/tasks/examples/**",
+  "examples/manifest.toml",
+  "examples/*.md",
   "mise.toml",
   "*.md",
 ]

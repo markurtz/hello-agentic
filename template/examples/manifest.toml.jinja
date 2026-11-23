@@ -1,0 +1,96 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{% import 'includes/examples.jinja' as ex with context %}{{ spdx('#') }}
+
+# The examples, one [example.<topic>] table per folder under examples/: the single
+# source of truth for the index (examples/README.md), the docs pages, AGENTS.md
+# and the runner (`mise run example <topic>`, `mise run test-examples`).
+# `mise run gen` checks every folder has an entry and every entry a folder.
+
+[defaults]
+status = "current"    # current | legacy | deprecated (agents never copy from legacy or deprecated)
+level = "beginner"    # beginner | intermediate | advanced
+timeout = 60          # seconds per surface
+services = []         # services in examples/compose.yaml, started first
+env = []              # keys from .env.example the example needs (unset: skipped)
+network = false       # true: runs weekly only, never in the end-to-end tier
+surfaces = ["python"] # python | rust | ts | web | cli | notebook
+{%- set s = ex.surfaces %}
+{%- if s['text-stats'] %}
+# >>> template:demo
+
+[example.text-stats]
+title = "Text statistics"
+summary = "Count the words, characters and lines of a text and rank its most common words."
+surfaces = {{ s['text-stats'] | toml_value }}
+blocks = {{ ((['python'] if ex.py else []) + (['rust'] if ex.rs else []) + (['wasm'] if ex.ts else []) + (['web'] if ex.web else [])) | toml_value }}
+tags = ["analyze"]
+{%- if ex.ts %}
+timeout = 300
+{%- endif %}
+
+[example.top-words]
+title = "Top words of a file"
+summary = "Read a file and list its most common words, ties in alphabetical order."
+level = "intermediate"
+surfaces = {{ s['top-words'] | toml_value }}
+blocks = {{ ((['python'] if ex.py else []) + (['rust'] if ex.rs else [])) | toml_value }}
+tags = ["analyze", "files"]
+{%- if ex.rs %}
+timeout = 300
+{%- endif %}
+{%- if s['compare-texts'] %}
+
+[example.compare-texts]
+title = "Compare two texts"
+summary = "Find the words two texts share and save their statistics as JSON."
+level = "advanced"
+blocks = ["python"]
+tags = ["analyze", "json"]
+{%- endif %}
+{%- if s['cli-stats'] %}
+
+[example.cli-stats]
+title = "Statistics from the command line"
+summary = "The `stats` command{{ 's' if ex.py and 'cli' in enabled_blocks else '' }} on a sample file, as a transcript the runner checks."
+surfaces = ["cli"]
+blocks = {{ ((['python'] if ex.py else []) + (['cli'] if 'cli' in enabled_blocks else [])) | toml_value }}
+tags = ["cli"]
+{%- if 'cli' in enabled_blocks %}
+timeout = 300
+{%- endif %}
+{%- endif %}
+{%- if s['url-stats'] %}
+
+[example.url-stats]
+title = "Statistics of a web page"
+summary = "Fetch a page over HTTPS and count its words."
+network = true
+blocks = ["python"]
+tags = ["analyze", "network"]
+{%- endif %}
+{%- if s['served-text'] %}
+
+[example.served-text]
+title = "Read from a running service"
+summary = "Start a file server from the project's image with Compose and analyze the text it serves."
+level = "intermediate"
+services = ["files"]
+blocks = ["python", "oci"]
+tags = ["services", "network"]
+timeout = 120
+{%- endif %}
+{%- if s['explore-stats'] %}
+
+[example.explore-stats]
+title = "Explore statistics in a notebook"
+summary = "A marimo notebook that analyzes a text cell by cell and checks the result."
+surfaces = ["notebook"]
+blocks = ["python", "notebooks"]
+tags = ["notebook"]
+timeout = 120
+{%- endif %}
+# <<< template:demo
+{%- endif %}

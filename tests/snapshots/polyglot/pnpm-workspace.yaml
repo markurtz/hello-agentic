@@ -9,6 +9,9 @@ packages:
   - apps/web
   - packages/client
   - apps/desktop
+  # The TypeScript and browser legs of examples/, never published.
+  - examples/*/ts
+  - examples/*/web
 
 catalog:
   # Lint and format, run by node:lint and node:format.

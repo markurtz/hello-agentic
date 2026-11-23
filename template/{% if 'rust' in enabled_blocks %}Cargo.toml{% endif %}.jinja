@@ -25,7 +25,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 [workspace]
 resolver = "3"
-{%- if not rooted or wrappers %}
+{%- if not rooted %}
+members = [
+  "crates/*",
+  # The Rust legs of examples/ (examples/<topic>/rust), never published. Cargo
+  # fails on a pattern that matches nothing, so template:strip removes it.
+  "examples/*/rust", # template:demo
+]
+{%- elif wrappers %}
 members = ["crates/*"]
 {%- endif %}
 

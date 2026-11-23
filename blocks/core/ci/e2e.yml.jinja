@@ -1,0 +1,31 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+{%- if enabled_blocks | select('in', ['python', 'rust', 'node']) | list %}
+  # Every example asserts its own results (examples/manifest.toml). They run on
+  # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
+  # network examples run weekly (weekly.yml).
+  examples:
+    name: examples / run
+    if: {{ ci.gh("inputs.full") }}
+    needs: {{ needs | tojson }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+{{ ci.checkout() }}
+{{ ci.setup() }}
+{{ ci.examples_setup() }}
+      - name: Run the examples
+        shell: bash
+        run: |
+{%- if 'python' in enabled_blocks %}
+          wheel=$(ls dist/*.whl)
+          PYTHON_WHEEL="$wheel" mise run test-examples
+{%- else %}
+          mise run test-examples
+{%- endif %}
+{%- endif %}

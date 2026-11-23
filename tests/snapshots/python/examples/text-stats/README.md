@@ -4,17 +4,32 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 -->
 <!-- template:demo-file: `mise run template:strip` removes this file. -->
 
-# Text statistics
+# Text Statistics
 
-Counts the words, characters and lines of a file and lists its most common words,
-using the package's public API. The end-to-end tier runs this script, so it stays working.
+Count the words, characters and lines of a text and rank its most common words.
+
+| Level | Surfaces | Services | Env |
+| :---- | :------- | :------- | :-- |
+| beginner | python | - | - |
+
+## Run
 
 ```bash
-uv run python examples/text-stats/report.py README.md --top 5
+mise run example text-stats
 ```
 
-The CLI does the same thing:
+## Expected Output
 
-```bash
-uv run template-python stats README.md --top 5
+```text
+7 words, 29 characters, 2 lines
+  3  the
+  1  and
 ```
+
+## How It Works
+
+1. `main.py`: calls `template_python.analyze` and checks the counts.
+
+## Next
+
+- [Top words of a file](../top-words/)

@@ -1,0 +1,18 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- The demo examples each enabled block brings, and the surfaces of each: the
+    manifest, the topic files, Cargo.toml and pnpm-workspace.yaml read them here.
+    Usage: {% import 'includes/examples.jinja' as ex with context %}{{ ex.surfaces['text-stats'] }} -#}
+{%- set py = 'python' in enabled_blocks -%}
+{%- set rs = 'rust' in enabled_blocks -%}
+{%- set rust_root = rs and block_folders.get('rust') == '.' -%}
+{%- set ts = 'wasm' in enabled_blocks -%}
+{%- set web = ts and 'web' in enabled_blocks -%}
+{%- set npm_name = (npm_scope | default('@' ~ owner)) ~ '/' ~ slug -%}
+{%- set npm_examples = (npm_scope | default('@' ~ owner)) ~ '-examples' -%}
+{%- set surfaces = example_surfaces -%}
+{#- A Rust leg is a crate in the root workspace (examples/<topic>/rust), or in a
+    Rust-first repo an [[example]] of the root package (examples/<topic>/main.rs,
+    or rust/main.rs when the topic has other surfaces). -#}

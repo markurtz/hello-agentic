@@ -1,0 +1,40 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+# template:demo-file: `mise run template:strip` removes this file.
+# Services the examples start first (`services` in manifest.toml). The runner
+# brings them up with `docker compose -f examples/compose.yaml up --wait` and
+# stops them afterwards.
+name: {{ slug }}-examples
+
+services:
+  files:
+    # The project's own image, as `mise run oci:build` tags it, serving data/.
+    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:${IMAGE_TAG:-dev}
+    entrypoint:
+      - python
+      - -m
+      - http.server
+      - '8000'
+      - --directory
+      - /srv
+    ports:
+      - '127.0.0.1:8765:8000'
+    volumes:
+      - ./served-text/data:/srv:ro
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/poem.txt')
+      interval: 2s
+      timeout: 2s
+      retries: 15

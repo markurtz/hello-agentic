@@ -26,6 +26,8 @@ path = [
   ".git-blame-ignore-revs",
   "**/*.json",
   "pnpm-lock.yaml",
+  # Example inputs: a header would change the words the examples count.
+  "examples/**/*.txt",
   # gh-aw writes the compiled workflows and reads the sources' front matter as is.
   ".github/workflows/agent-*.md",
   ".github/workflows/agent-*.lock.yml",

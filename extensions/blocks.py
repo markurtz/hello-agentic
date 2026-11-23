@@ -55,6 +55,7 @@ __all__ = [
     "block_folder",
     "block_info",
     "editor_config",
+    "example_surfaces",
     "load_blocks",
     "order_blocks",
     "primary_error",
@@ -236,6 +237,35 @@ class BlocksContext(ContextHook):
         context["core_crate"] = slug if rooted else f"{slug}-core"
         context["core_lib"] = package if rooted else f"{package}_core"
         context["cli_crate"] = f"{slug}-cli" if rooted else slug
+        context["example_surfaces"] = example_surfaces(enabled)
+
+
+def example_surfaces(enabled: list[str]) -> dict[str, list[str]]:
+    """
+    List the demo examples the enabled blocks bring, with the surfaces of each.
+
+    A topic with no surfaces does not render. The manifest, the topic files,
+    Cargo.toml and pnpm-workspace.yaml all read this one table.
+
+    :param enabled: The enabled blocks.
+    :returns: Topic to surfaces, in manifest order.
+    """
+    on = set(enabled)
+    py, rs, ts = "python" in on, "rust" in on, "wasm" in on
+    web = ts and "web" in on
+    return {
+        "text-stats": [
+            s
+            for s, use in (("python", py), ("rust", rs), ("ts", ts), ("web", web))
+            if use
+        ],
+        "top-words": [s for s, use in (("python", py), ("rust", rs)) if use],
+        "compare-texts": ["python"] if py else [],
+        "cli-stats": ["cli"] if py or "cli" in on else [],
+        "url-stats": ["python"] if py else [],
+        "served-text": ["python"] if py and "oci" in on else [],
+        "explore-stats": ["notebook"] if py and "notebooks" in on else [],
+    }
 
 
 def order_blocks(selected: list[str] | tuple[str, ...] | None) -> list[str]:

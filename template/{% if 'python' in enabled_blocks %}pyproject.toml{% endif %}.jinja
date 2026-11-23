@@ -281,7 +281,7 @@ ignore = [
 ]
 {%- endif %}
 {%- if 'notebooks' in enabled_blocks %}
-"notebooks/**/*.py" = [
+"{notebooks/**/*.py,examples/**/notebook.py}" = [
   "INP001",  # each notebook is a standalone marimo app
   "ANN",     # cells are functions marimo calls; their arguments are other cells' names
   "D103",    # cells are named _ and carry no docstrings
@@ -298,6 +298,19 @@ ignore = [
 ".mise/tasks/repo/_*.py" = [
   "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
+]
+# The examples runner the example, test-examples and examples:gen tasks load.
+".mise/tasks/examples/_*.py" = [
+  "INP001",  # loaded by path from the tasks beside it, not a package
+  "E501",
+  "T201",    # the tasks report on stdout
+  "S602",    # cli.md transcripts are shell commands from the repo itself
+  "S603",    # fixed tool commands, never user input
+  "S607",    # uv, cargo, pnpm and docker come from mise and PATH
+  "SIM112",  # mise passes usage flags as lowercase usage_* variables
+  "C901",    # one branch per surface
+  "PLR0911",
+  "PLR0912",
 ]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
@@ -337,8 +350,9 @@ max-complexity = 12
 # PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 
 {#- Everything Python the repo holds except notebooks (marimo checks those): the
-    packages, their tests, conftest.py, examples, the docs macros and migrations. -#}
-{%- set typed = ["src", "tests", "conftest.py", "examples"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
+    packages, their tests, conftest.py, the docs macros and migrations. Examples
+    are linted only: each is a standalone script that checks its own results. -#}
+{%- set typed = ["src", "tests", "conftest.py"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 
@@ -347,8 +361,7 @@ python-version = "{{ floor }}"
 
 [tool.mypy]
 python_version = "{{ floor }}"
-# mypy stops on a missing path, and template:strip removes examples/.
-files = {{ typed | reject('equalto', 'examples') | list | toml_value }}
+files = {{ typed | toml_value }}
 strict = true
 
 

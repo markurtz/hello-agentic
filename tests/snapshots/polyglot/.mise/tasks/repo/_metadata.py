@@ -527,7 +527,8 @@ def lock_components(root: Path) -> dict[str, list[str]]:
     pnpm = _read(root / "pnpm-lock.yaml")
     if pnpm:
         # The packages: mapping runs to the next top-level key (snapshots:).
-        section = re.split(r"\n(?=\S)", pnpm.split("\npackages:\n", 1)[-1], maxsplit=1)[0]
+        packages = pnpm.split("\npackages:\n", 1)[-1]
+        section = re.split(r"\n(?=\S)", packages, maxsplit=1)[0]
         if "\npackages:\n" not in pnpm:
             section = ""
         names = set()
@@ -649,4 +650,3 @@ def _read(path: Path) -> str | None:
 def _toml_file(path: Path) -> dict[str, Any]:
     text = _read(path)
     return tomllib.loads(text) if text else {}
-

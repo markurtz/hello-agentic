@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// template:demo-file: `mise run template:strip` removes this file.
+
+//! Count the words, characters and lines of a text with `template_polyglot_core::analyze`.
+
+const TEXT: &str = "The cat and the hat.\nThe end.";
+
+fn main() {
+    let stats = template_polyglot_core::analyze(TEXT, 2);
+    println!("{} words, {} characters, {} lines", stats.words, stats.chars, stats.lines);
+    for (word, count) in &stats.top_words {
+        println!("{count:>3}  {word}");
+    }
+    assert_eq!((stats.words, stats.chars, stats.lines), (7, 29, 2));
+    assert_eq!(stats.top_words, [("the".to_string(), 3), ("and".to_string(), 1)]);
+}
+

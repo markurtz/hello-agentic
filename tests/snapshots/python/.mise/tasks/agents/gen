@@ -367,6 +367,7 @@ def agents_md(src: Sources) -> str:
     graph = package_graph(src)
     if graph:
         lines += ["", "## Packages", "", "An arrow points from a package to the one it imports or packages.", "", *graph]
+    lines += examples_lines(src)
     lines += [
         "",
         "## Code Standards",
@@ -400,6 +401,34 @@ def agents_md(src: Sources) -> str:
         lines += [f"- `{name}`: {_cell(description)}" for name, description in src.skills]
     lines += ["", "## Project Notes", "", "<!-- agents:keep:notes -->", src.keep["notes"], "<!-- /agents:keep:notes -->", ""]
     return "\n".join(lines)
+
+
+def examples_lines(src: Sources) -> list[str]:
+    """
+    List the examples from examples/manifest.toml, and the rule on which to copy.
+
+    :param src: The parsed sources.
+    :returns: The AGENTS.md section, empty when the repo has no examples manifest.
+    """
+    manifest = _toml(ROOT / "examples/manifest.toml")
+    if not manifest:
+        return []
+    defaults = manifest.get("defaults", {})
+    examples = {topic: defaults | entry for topic, entry in manifest.get("example", {}).items()}
+    lines = [
+        "",
+        "## Examples",
+        "",
+        "`examples/manifest.toml` lists every example; `mise run example <topic>` runs one and `mise run test-examples` runs them all. "
+        "Copy patterns only from `current` examples, never from `legacy` or `deprecated` ones. Add an example with the add-example skill.",
+    ]
+    if examples:
+        lines.append("")
+        lines += [
+            f"- `examples/{topic}/` ({info.get('status', 'current')}; {', '.join(info.get('surfaces', []))}): {_cell(info.get('summary', ''))}"
+            for topic, info in examples.items()
+        ]
+    return lines
 
 
 def package_graph(src: Sources) -> list[str]:

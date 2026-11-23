@@ -105,6 +105,22 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
+  examples:
+    name: examples / weekly (network included)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: mise run python:setup
+      # Every example, the network = true ones too. An example whose env keys
+      # (from .env.example) have no repo variable or secret here is skipped.
+      - run: mise run test-examples --network
+
   settings-drift:
     name: settings / drift
     # Needs the bots app (SECRETS.md); until it exists the job is skipped.
@@ -139,7 +155,7 @@ jobs:
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["swaps", "links", "settings-drift"]
+    needs: ["swaps", "links", "examples", "settings-drift"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.

@@ -1,0 +1,50 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+<!-- template:demo-file: `mise run template:strip` removes this file. -->
+
+# Text Statistics
+
+Count the words, characters and lines of a text and rank its most common words{% if example_surfaces['text-stats'] | length > 1 %}, the same way from every surface{% endif %}.
+
+| Level | Surfaces | Services | Env |
+| :---- | :------- | :------- | :-- |
+| beginner | {{ example_surfaces['text-stats'] | join(', ') }} | - | - |
+
+## Run
+
+```bash
+mise run example text-stats
+{%- for surface in example_surfaces['text-stats'] if example_surfaces['text-stats'] | length > 1 %}
+mise run example text-stats --surface {{ surface }}
+{%- endfor %}
+```
+
+## Expected Output
+
+```text
+7 words, 29 characters, 2 lines
+  3  the
+  1  and
+```
+
+## How It Works
+{{ '' }}
+{%- if 'python' in example_surfaces['text-stats'] %}
+1. `{{ 'python/' if example_surfaces['text-stats'] | length > 1 else '' }}main.py`: calls `{{ package_name }}.analyze` and checks the counts.
+{%- endif %}
+{%- if 'rust' in example_surfaces['text-stats'] %}
+1. `{{ 'rust/src/main.rs' if block_folders.get('rust') != '.' else ('rust/main.rs' if example_surfaces['text-stats'] | length > 1 else 'main.rs') }}`: the same with `{{ core_lib }}::analyze`.
+{%- endif %}
+{%- if 'ts' in example_surfaces['text-stats'] %}
+1. `ts/main.ts`: the WebAssembly package in Node, which returns the same numbers.
+{%- endif %}
+{%- if 'web' in example_surfaces['text-stats'] %}
+1. `web/main.ts` and `web/main.test.ts`: the WebAssembly package in a browser page; Playwright checks what the page shows.
+{%- endif %}
+
+## Next
+
+- [Top words of a file](../top-words/)

@@ -1,0 +1,21 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+# template:demo-file: `mise run template:strip` removes this file.
+
+# The Rust leg of examples/top-words/: a member of the root workspace, never published.
+[package]
+name = "example-top-words"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+{{ core_crate }}.workspace = true
+
+[lints]
+workspace = true
