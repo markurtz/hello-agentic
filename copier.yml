@@ -469,4 +469,4 @@ agent_engine:
       value: copilot
       validator: "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
   default: "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}"
-  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list)) }}"
+  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list | length > 0)) }}"

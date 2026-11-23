@@ -45,6 +45,17 @@ class TestAgentEngine:
         answers = _answers(tmp_path, providers=["codex", "cursor"])
         assert answers["agent_engine"] == "codex"
 
+    @pytest.mark.regression
+    def test_skipped_without_ci_agent_jobs(self, tmp_path: Path) -> None:
+        """No CI agent job: ``when`` is false (an empty list renders truthy "[]")."""
+        answers = _answers(
+            tmp_path,
+            providers=["claude"],
+            agent_review="never",
+            agent_intake=["local"],
+        )
+        assert "agent_engine" not in answers
+
 
 class TestNpmScope:
     """The npm scope is asked once the blocks are known."""
