@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-23
+
 ### Added
 
 - The README standard. README.md has managed regions (header, badges, link row, status note, installation, packages, documentation, contributing, support, license and citation) between `<!-- >>> template:NAME -->` markers, which `mise run repo:gen` rebuilds from `.config/readme.toml`, the manifests, `.github/settings.toml` and `CITATION.cff`, and `gen --check` keeps current; the overview, benefits and comparisons stay the project's own. Installation lists the requirements and one block per published channel, primary first; a Packages table replaces Component Architecture; setup moves to Contributing; the BibTeX comes from `CITATION.cff`.
