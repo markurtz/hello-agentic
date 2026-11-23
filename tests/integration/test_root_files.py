@@ -277,7 +277,8 @@ class TestLlmsTxt:
         ) or not answers.get("pages"):
             pytest.skip("no docs site on Pages")
         mise = (rendered / "mise.toml").read_text(encoding="utf-8")
-        assert "cp site/llms.txt site/llms-full.txt ." in mise
+        assert "for file in llms.txt llms-full.txt; do sed" in mise
+        assert "/latest/|g" in mise
         workflows = "".join(
             path.read_text(encoding="utf-8")
             for path in (rendered / ".github/workflows").glob("*.yml")

@@ -198,7 +198,9 @@ class TestAgentChangelog:
             "synchronize",
             "labeled",
         }
-        assert set(trigger["roles"]) == {"admin", "maintainer"}
+        # The release bot opens the PR; the head-repo check keeps forks out.
+        assert trigger["roles"] == "all"
+        assert "head.repo.full_name == github.repository" in data["if"]
         assert "release/next" in data["if"]
         assert "agent:changelog" in data["if"]
         outputs = data["safe-outputs"]
@@ -339,7 +341,7 @@ class TestWorkflowPolicy:
 
     @pytest.mark.sanity
     def test_runner_labels(self, rendered: Path) -> None:
-        """Release jobs pin runner images; the rest float on -latest or slim (W34)."""
+        """Release and Renovate jobs pin runner images; the rest float."""
         pinned = {"ubuntu-26.04", "ubuntu-26.04-arm", "macos-26", "windows-2025"}
         floating = {
             "ubuntu-latest",
@@ -352,7 +354,7 @@ class TestWorkflowPolicy:
             runs_on = str(job.get("runs-on", ""))
             if "uses" in job or "matrix" in runs_on or job_id == "ci-failure":
                 continue
-            if name.startswith("release"):
+            if name.startswith("release") or name == "renovate.yml":
                 assert runs_on in pinned, f"{name}:{job_id}: {runs_on}"
             elif name != "ci.yml":
                 assert runs_on in floating, f"{name}:{job_id}: {runs_on}"
@@ -420,7 +422,9 @@ class TestWorkflowPolicy:
             )
             assert front["strict"] is True, source.name
             assert front["network"]["allowed"], source.name
-            assert front["tools"]["github"]["min-integrity"] == "approved", source.name
+            # Triage only reads and labels new issues, so it sees every author.
+            integrity = "none" if source.name == "agent-triage.md" else "approved"
+            assert front["tools"]["github"]["min-integrity"] == integrity, source.name
             assert "lockdown" not in front["tools"]["github"], source.name
             assert front["max-turns"] == 25, source.name
             assert front["timeout-minutes"] == 15, source.name

@@ -172,7 +172,7 @@ Tests are grouped in classes, one per unit under test, and every test is tagged 
 
 Running a suite without filters runs every pathway.
 
-The renders and matrix tiers are slow and fill a small disk, so `.github/workflows/generator.yml` runs them on `main`, weekly and on pull requests labelled `full`, one job per flavour. Locally, run one flavour at a time: `mise run test-renders -k "python and not lifecycle"`, then `-k lifecycle`.
+The renders and matrix tiers are slow and fill a small disk, so `.github/workflows/generator.yml` runs them on `main`, weekly and on pull requests labelled `ci:full`, one job per flavour. Locally, run one flavour at a time: `mise run test-renders -k "python and not lifecycle"`, then `-k lifecycle`.
 
 ### Render Matrix
 

@@ -9,6 +9,38 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- Renders commit the mise lockfile (`.config/mise/mise.lock`, written by `mise lock` on the first render), and the generator commits its own.
+- Releases with platform binaries attest `SHA256SUMS` and the platform SBOMs.
+- `core:security` also scans uncommitted, staged and untracked files for secrets.
+- Renovate pins Docker image digests and groups the wasm-bindgen crate and CLI.
+- `.github/settings.toml` `[drift] local_workflows`: workflows the template does not generate that `repo:apply --check` should accept.
+
+### Changed
+
+- `agent_engine` is asked only when a CI provider (Claude, Codex or Copilot) is on, and defaults to the first one; `npm_scope` defaults to `@<owner>`.
+- Triage reads with integrity `none` and a read-only bash list, and needs no setup; ci-fix, bot-fix and health get the `actions` toolset. bot-fix and the changelog agent accept bot-triggered runs; the changelog agent skips fork branches.
+- Claude allow rules list each safe task; the guard and format hooks resolve relative paths from the agent's working folder, match case-insensitively, and know nested mise configs and `apply_patch`.
+- harden-runner allowlists cover PyPI for the pinned tools everywhere, TestPyPI, quay.io (python-ext wheels), the apt mirrors (desktop), the docs CDN and mcr.microsoft.com (Renovate). The main-branch publish jobs run in block mode with no cache.
+- The committed `llms.txt` and `llms-full.txt` link to `/latest/`.
+- The PR title check reruns only when the title changes, and only its own job; agents-verify runs on pull requests that touch agent files. The generator's full-run label is `ci:full`.
+- Decision IDs from the generator's research no longer appear in rendered comments.
+
+### Fixed
+
+- The generator's `.copier-answers.yml` names itself (`_src_path: .`), so Renovate adds no copier manager there; renders keep theirs.
+- CI path filters include `template/`, `blocks/`, `includes/`, `extensions/` and `defaults/` in the generator.
+- `template:adopt` no longer moves `.pre-commit-config.yaml`, `llms.txt` or `llms-full.txt` aside.
+- python-ext: CI jobs without a `.venv` create one before Rust builds; `python-ext:stubs --check` compares a scratch copy instead of rewriting the stubs.
+- rust: the coverage job has uv; unit and integration junit files no longer overwrite each other.
+- The npm release job installs the pinned npm. `release:stamp` sets the wasm version without Node. PyPI uploads skip files already published.
+- `release:verify --tagged` requires the tag on main; `release:notices` keeps hashes, handles zero dependencies and Windows.
+- `repo:apply --check` skips action repositories the app token cannot read, reads variables, and fails when named reviewers resolve to none.
+- `docs:deploy` no longer needs GNU `grep -z` or `xargs -r`, fails when fetching gh-pages fails, and always removes its worktree.
+- `agents:compile --check` fails when gh-aw is missing instead of passing.
+- cli: the version test and README installer link use the real names. desktop CI runs format and security checks. oci, api and db tasks warn in CI when they skip.
+
 ## [0.6.0] - 2026-11-23
 
 ### Added
@@ -19,7 +51,7 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 - The generator is now a python-size render of its own template (`.config/self.yml`). `mise run self` keeps every managed file equal to that render, demo lines stripped, with a short generator overlay: the workflows (`pr.yml`, `ci.yml`, `main.yml`, `release*.yml`, `security.yml`, agent workflows and the rest), `.github/` actions, issue forms and Renovate, the mise tasks, the agent setup, the tool configs and the policy files. Project-owned files (README, CHANGELOG, CONTRIBUTING, DEVELOPING, `pyproject.toml`, `zensical.toml`, docs, code and tests) are seeded once, and `mise run gen` keeps the derived files current as in any render. The hand-written `ci.yml`, `docs.yml`, `scorecard.yml`, Dependabot and prek configs are gone.
 - The generator's own tasks live in `.config/mise/conf.d/generator.toml`: `self`, `render`, `snapshots`, `defaults`, `matrix`, `test-matrix`, `template:adopt` and the new `test-renders`.
-- Generator tests: the render-and-run tier moved from `tests/e2e/` to `tests/renders/` (marker `renders`, task `test-renders`), and `tests/e2e/` now tests the installed `template-tools` command. `.github/workflows/generator.yml` runs the renders (one job per flavour, plus python on macOS) and the render matrix on `main`, weekly and on pull requests labelled `full`.
+- Generator tests: the render-and-run tier moved from `tests/e2e/` to `tests/renders/` (marker `renders`, task `test-renders`), and `tests/e2e/` now tests the installed `template-tools` command. `.github/workflows/generator.yml` runs the renders (one job per flavour, plus python on macOS) and the render matrix on `main`, weekly and on pull requests labelled `ci:full`.
 - Generator docs follow the docs-site standard: the render's `zensical.toml`, nav, macros and community pages, with the question, block and verb references in `docs/.scripts/generator_macros.py`. The examples are listed in `examples/manifest.toml`, and each one's `cli.md` renders it.
 
 ### Fixed

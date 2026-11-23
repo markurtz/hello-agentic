@@ -5,7 +5,7 @@
 # own verbs run (one job per flavour, so a job's disk holds one render's builds),
 # and the render matrix runs `setup` and `check` in every pairwise case (every
 # combination on the weekly run). Too slow for every pull request: it runs on
-# main, weekly, on demand, and on pull requests labelled `full`.
+# main, weekly, on demand, and on pull requests labelled `ci:full`.
 name: generator
 
 on:

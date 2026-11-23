@@ -167,6 +167,7 @@ class TestBlockWiring:
             if path.is_file()
             and ".git" not in path.parts
             and not path.name.endswith((".lock", ".lock.yml", "-lock.yaml"))
+            and path.suffix not in {".png", ".ico", ".icns", ".woff2"}
             for match in [
                 pattern.search(path.read_text(encoding="utf-8", errors="ignore"))
             ]
