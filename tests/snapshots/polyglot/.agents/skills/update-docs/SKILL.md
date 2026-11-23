@@ -21,7 +21,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 | `docs/reference/`, `docs/packages/`, `docs/examples/` | `mise run docs:gen`, from `.env.example`, the code, package READMEs and `examples/` | No, edit the source |
 | Python API (`reference/python/`) | Docstrings, through the api-autonav plugin at build time | Edit the docstrings |
 | `AGENTS.md`, `docs/community/agents/` | `mise run agents:gen` | No, run the task |
-| `llms.txt`, `llms-full.txt` | The docs build | No, never committed |
+| `llms.txt`, `llms-full.txt` (root copies) | `mise run docs:build` | No: rebuild and commit them; CI fails when they drift |
 | The navigation | `nav` in `zensical.toml` | Yes: add every new page |
 
 ## Page Templates

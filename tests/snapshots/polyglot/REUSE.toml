@@ -22,8 +22,12 @@ path = [
   "**/py.typed",
   "**/*.pyi",
   ".python-version",
+  ".git_archival.txt",
+  ".git-blame-ignore-revs",
   "**/*.json",
   "pnpm-lock.yaml",
+  "llms.txt",
+  "llms-full.txt",
   # Vale reads every line of a vocabulary as a term, so it has no room for a header.
   ".config/vale/styles/config/vocabularies/**",
   "apps/desktop/src-tauri/icons/**",

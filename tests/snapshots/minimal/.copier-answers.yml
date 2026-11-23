@@ -43,6 +43,7 @@ providers:
 - gemini
 repo_name: minimal-example
 response_days: 7
+roadmap: false
 security_contact: ''
 size: general
 slug: minimal-example

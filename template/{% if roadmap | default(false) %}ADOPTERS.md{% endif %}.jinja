@@ -1,0 +1,14 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+Written once (_skip_if_exists): adopters add themselves.
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+
+# Adopters
+
+Organizations and projects that use {{ project_name }}. To add yours, open a pull request that adds a row; keep the table sorted by name.
+
+| Name | How it uses {{ project_name }} | Contact |
+| :--- | :----------------------------- | :------ |

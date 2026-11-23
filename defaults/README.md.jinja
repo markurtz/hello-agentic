@@ -1,0 +1,15 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
+{{ generated }}
+-->
+
+# Community Health Defaults for {{ owner }}
+
+GitHub shows these files in every public repository of [{{ owner }}](https://github.com/{{ owner }}) that has no copy of its own: the [Code of Conduct](CODE_OF_CONDUCT.md), [contributing guide](CONTRIBUTING.md), [security policy](SECURITY.md), [support guide](SUPPORT.md), the issue forms{{ ' and the sponsor button' if funding else '' }}. Repositories made from [markurtz/template](https://github.com/markurtz/template) carry their own, more specific copies, which always win.
+
+This repository is rendered by `template-tools defaults` in markurtz/template. Change the generator's `defaults/` folder or its `.config/defaults.yml` answers, render again and commit; do not edit the files here by hand.

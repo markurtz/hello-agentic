@@ -1,0 +1,17 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+Written once (_skip_if_exists): the project owns its plans.
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+
+# Roadmap
+
+What {{ project_name }} plans to work on next. Plans change: the [issue tracker]({{ links.issues }}) and the [milestones]({{ links.repo }}/milestones) are the source of truth.
+
+<!-- List the next few things, each with a link to its issue or milestone. Keep it short and honest; remove items when they ship. -->
+
+## Next
+
+## Later

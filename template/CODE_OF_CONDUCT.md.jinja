@@ -6,9 +6,10 @@ Contributor Covenant 3.0, verbatim from https://www.contributor-covenant.org/ver
 except for the two places the Covenant asks a community to fill in: the means of
 reporting (from the conduct_contact answer) and the note on the enforcement
 ladder, which is dropped because the project uses the suggested ladder as is.
+The .github defaults (defaults/) include this file with their own conduct_report.
 -#}
 {% import 'includes/links.jinja' as links with context -%}
-{%- set report = ('email **' ~ conduct_contact ~ '**. Reports are read only by the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md); if a report concerns one of them, say so and they will not take part in handling it.') if conduct_contact | default('') else ('contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md) privately, through a contact on their GitHub profile, and ask for a private channel. Do not open a public issue.') -%}
+{%- set report = conduct_report if conduct_report is defined else ('email **' ~ conduct_contact ~ '**. Reports are read only by the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md); if a report concerns one of them, say so and they will not take part in handling it.') if conduct_contact | default('') else ('contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md) privately, through a contact on their GitHub profile, and ask for a private channel. Do not open a public issue.') -%}
 <!--
 SPDX-License-Identifier: CC-BY-SA-4.0
 SPDX-FileCopyrightText: Copyright Organization for Ethical Source and the Contributor Covenant contributors

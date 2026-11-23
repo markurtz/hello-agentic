@@ -36,3 +36,9 @@ enabled = false
 # Docs pages that include a root file get their H1 from that file.
 "docs/community/*.md" = ["MD041"]
 "docs/project/changelog.md" = ["MD041"]
+"docs/project/roadmap.md" = ["MD041"]
+{%- if 'docs' in enabled_blocks %}
+# Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
+# the strict docs build and docs:links check every docs link instead.
+"docs/**/*.md" = ["MD057"]
+{%- endif %}

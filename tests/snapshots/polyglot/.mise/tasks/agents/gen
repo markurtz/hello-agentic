@@ -112,7 +112,7 @@ PROVIDER_FILES: Annotated[
     "antigravity": (".agents/hooks.json", ".agents/mcp_config.json"),
     "claude": ("CLAUDE.md", ".claude/settings.json", ".claude/skills", ".mcp.json"),
     "codex": (".codex/config.toml",),
-    "copilot": (".github/skills", ".vscode/mcp.json"),
+    "copilot": (".github/copilot-instructions.md", ".github/skills", ".vscode/mcp.json"),
     "cursor": (".cursor/hooks.json", ".cursor/environment.json", ".cursor/cli.json", ".cursor/mcp.json"),
     "gemini": ("GEMINI.md", ".gemini/settings.json", ".gemini/skills"),
 }
@@ -259,8 +259,10 @@ def build(src: Sources) -> dict[str, str | Link]:
             files[".mcp.json"] = _json({"mcpServers": servers})
     if "codex" in providers:
         files[".codex/config.toml"] = codex_config(name, servers)
-    if "copilot" in providers and servers:
-        files[".vscode/mcp.json"] = _json({"servers": servers})
+    if "copilot" in providers:
+        files[".github/copilot-instructions.md"] = copilot_instructions(src)
+        if servers:
+            files[".vscode/mcp.json"] = _json({"servers": servers})
     if "cursor" in providers:
         files[".cursor/environment.json"] = _json({"install": "mise run setup"})
         files[".cursor/cli.json"] = _json(cursor_permissions(protected))
@@ -911,6 +913,32 @@ def _system_line(src: Sources) -> list[str]:
     if not packages:
         return []
     return [f"A bare Debian or Ubuntu container also needs `apt-get install -y {' '.join(packages)}` first."]
+
+
+def copilot_instructions(src: Sources) -> str:
+    """
+    Render the Copilot stub: code review reads only this file, not AGENTS.md.
+
+    :param src: The parsed sources.
+    :returns: Markdown text that points at AGENTS.md and repeats its hard rules.
+    """
+    project = src.agents["project"]
+    return "\n".join(
+        [
+            _md_header(project["name"]).rstrip("\n"),
+            "",
+            f"# Copilot Instructions for {project['name']}",
+            "",
+            "`AGENTS.md` at the repo root holds the full instructions: setup, verbs, code standards and boundaries.",
+            "Read it first; this file only repeats what a code review needs.",
+            "",
+            "- Changes must pass `mise run check` (format, lint, types, unit tests, generated files current).",
+            "- Every behavior change comes with tests; every new file starts with the SPDX header.",
+            "- Generated files say so in their header; review their sources, not the output.",
+            "- Pull request titles are Conventional Commits; agents add `Assisted-by:` and never `Signed-off-by:`.",
+            "",
+        ]
+    )
 
 
 def _standard_verbs(src: Sources) -> set[str]:

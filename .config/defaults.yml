@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers for the owner's .github defaults repository (R11). `template-tools
+# defaults` renders defaults/ with them into .renders/github-defaults.
+owner: markurtz
+conduct_contact: ""
+security_contact: ""
+funding: ""
+response_days: 7
+ack_days: 7
+disclosure_days: 90

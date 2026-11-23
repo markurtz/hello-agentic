@@ -112,7 +112,12 @@ mise run --quiet repo:gen ${usage_check:+--check}
 # ------------------------------------------------------------------ core
 [tasks."core:setup"]
 description = "Install core tools and git hooks"
-run = ["mise install --quiet", "mise run --quiet core:hooks", "mise run --quiet agents:links"]
+run = [
+  "mise install --quiet",
+  "mise run --quiet core:hooks",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
 
 [tasks."core:hooks"]
 description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"
@@ -960,7 +965,9 @@ pnpm exec tauri build ${args[@]+"${args[@]}"}
 description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
 # docs:gen writes the generated pages (after every block's `docs` generator).
 depends = ["docs:gen"]
-run = "uv run --quiet zensical build --clean --strict"
+# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
+# the repo rather than the site; CI fails when they drift from the build.
+run = ["uv run --quiet zensical build --clean --strict", "cp site/llms.txt site/llms-full.txt ."]
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
 

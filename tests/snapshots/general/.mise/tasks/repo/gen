@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY and MAINTAINERS (--check: fail on drift)"
+#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries, NOTICE, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY and MAINTAINERS (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -31,6 +31,9 @@ paths, which feed labels, CODEOWNERS and SECRETS.md). Writes:
 - The managed regions of ``CONTRIBUTING.md``, ``SECURITY.md``, ``AI_POLICY.md``
   and ``MAINTAINERS.md``, from ``.config/community.toml``; see ``_community.py``.
   The same maintainers own the block paths in CODEOWNERS.
+- ``NOTICE`` (its third-party section, from the lockfiles),
+  ``.github/security-insights.yml``, ``codemeta.json`` and ``publiccode.yml``;
+  see ``_metadata.py``.
 
 With ``--check`` (``usage_check=true`` from mise) nothing is written; every
 out-of-date path is listed and the exit code is 1. Standard library only.
@@ -50,6 +53,7 @@ from typing import Annotated, Any
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _community  # noqa: E402
+import _metadata  # noqa: E402
 import _readme  # noqa: E402
 
 __all__ = ["CORE_WATCH", "DOCKER_ECOSYSTEMS", "LABELS", "ROOT_ECOSYSTEMS", "SHARED_PATHS", "build", "main"]
@@ -170,17 +174,21 @@ def build(blocks: dict[str, Any], agents: dict[str, Any]) -> dict[str, str]:
         regions = _readme.render(_readme.load(ROOT), ROOT)
         files["README.md"] = _readme.splice(readme.read_text(encoding="utf-8"), regions)
     files.update(_community.files(ROOT))
-    files.update(license_copies())
+    files.update(_metadata.files(ROOT))
+    files.update(license_copies(files.get("NOTICE")))
     return files
 
 
-def license_copies() -> dict[str, str]:
+def license_copies(notice: str | None = None) -> dict[str, str]:
     """
     Copy the root LICENSE and NOTICE into every crate under ``crates/``.
 
+    :param notice: The NOTICE text repo:gen is about to write, if it rewrites it.
     :returns: Path to text for each copy; empty when the root has neither file.
     """
     texts = {name: _read(ROOT / name) for name in ("LICENSE", "NOTICE")}
+    if notice is not None:
+        texts["NOTICE"] = notice
     crates = sorted(path.parent for path in (ROOT / "crates").glob("*/Cargo.toml"))
     return {
         f"{crate.relative_to(ROOT).as_posix()}/{name}": text

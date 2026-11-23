@@ -20,6 +20,11 @@ _skip_if_exists:
   - ".config/mise/conf.d/*.toml"
   # The project's own words for the prose check; the template only seeds it.
   - ".config/vale/styles/config/vocabularies/Project/accept.txt"
+  # Formatting commits that blame skips; each repo appends its own.
+  - ".git-blame-ignore-revs"
+  # The project's own plans and users; the template only starts them.
+  - "ROADMAP.md"
+  - "ADOPTERS.md"
 _exclude:
   - "copier.yml"
   - "~*"
@@ -69,6 +74,10 @@ _tasks:
       else echo 'mise not found: run `mise run setup` to write pnpm-lock.yaml';
       fi
     when: "{{ _copier_operation == 'copy' and 'node' in (blocks | enabled_blocks) }}"
+  # NOTICE lists the lockfiles' components, so regenerate once the lockfiles exist.
+  - command: >-
+      if command -v mise >/dev/null 2>&1; then mise run --quiet repo:gen; fi
+    when: "{{ _copier_operation == 'copy' }}"
   # Stage the render, so git (and reuse, which asks git) tells generated files in
   # gitignored paths apart from new ones before the first commit.
   - command: "git add --all"
@@ -288,11 +297,10 @@ docs_blog:
   default: false
   when: "{{ 'docs' in blocks }}"
 
-docs_roadmap:
+roadmap:
   type: bool
-  help: Add a roadmap page to the docs site (docs/project/roadmap.md)
+  help: Add ROADMAP.md and ADOPTERS.md (and their docs pages when docs is on)
   default: false
-  when: "{{ 'docs' in blocks }}"
 
 docs_errors_page:
   type: bool

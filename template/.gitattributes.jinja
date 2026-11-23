@@ -30,10 +30,31 @@ SECRETS.md linguist-generated=true
 llms.txt linguist-generated=true
 llms-full.txt linguist-generated=true
 .copier-answers.yml linguist-generated=true
+codemeta.json linguist-generated=true
+publiccode.yml linguist-generated=true
+.github/security-insights.yml linguist-generated=true
 .config/blocks.toml linguist-generated=true
 {%- if agent_workflows %}
 # Compiled agent workflows (agents:compile); gh-aw writes this line itself when missing.
 .github/workflows/*.lock.yml linguist-generated=true
+{%- endif %}
+
+# git archive (GitHub's source downloads) fills in the commit and tag here, so a
+# tarball still resolves its version.
+.git_archival.txt export-subst
+
+# Left out of git archive tarballs: CI, agent, editor and test files.
+/.github export-ignore
+/.agents export-ignore
+/.claude export-ignore
+/.codex export-ignore
+/.cursor export-ignore
+/.gemini export-ignore
+/.devcontainer export-ignore
+/.vscode export-ignore
+/.mcp.json export-ignore
+{%- if 'python' in enabled_blocks %}
+/tests export-ignore
 {%- endif %}
 
 # Docs count as documentation, not code.

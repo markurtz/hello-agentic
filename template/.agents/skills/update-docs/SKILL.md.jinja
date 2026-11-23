@@ -23,7 +23,7 @@ description: Update the documentation site and its generated pages. Use when beh
 | Python API (`reference/python/`) | Docstrings, through the api-autonav plugin at build time | Edit the docstrings |
 {%- endif %}
 | `AGENTS.md`, `docs/community/agents/` | `mise run agents:gen` | No, run the task |
-| `llms.txt`, `llms-full.txt` | The docs build | No, never committed |
+| `llms.txt`, `llms-full.txt` (root copies) | `mise run docs:build`{{ '' if pages else ' (only with Pages)' }} | No: rebuild and commit them; CI fails when they drift |
 | The navigation | `nav` in `zensical.toml` | Yes: add every new page |
 
 ## Page Templates

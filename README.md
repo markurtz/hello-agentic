@@ -116,7 +116,7 @@ copier copy --trust --defaults --data project_name="My Project" gh:markurtz/temp
 - [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
 - [Use with AI](https://markurtz.github.io/template/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
-- [llms.txt](https://markurtz.github.io/template/llms.txt): the docs as one file for language models.
+- [llms.txt](https://github.com/markurtz/template/blob/main/llms.txt): the docs index for language models, with the whole site in [llms-full.txt](https://github.com/markurtz/template/blob/main/llms-full.txt).
 - [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

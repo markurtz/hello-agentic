@@ -148,6 +148,10 @@ description = "Refresh tests/snapshots/ from the examples after changing rendere
 usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
 run = "uv run template-tools snapshots ${usage_examples:-}"
 
+[tasks.defaults]
+description = "Render the owner's .github defaults repository from defaults/ into .renders/github-defaults"
+run = "uv run template-tools defaults"
+
 [tasks.render]
 description = "Render an example into .renders/<example> from the working tree"
 usage = 'arg "<example>" default="general" help="Example under examples/"'

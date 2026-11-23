@@ -34,6 +34,10 @@ enabled = false
 # Docs pages that include a root file get their H1 from that file.
 "docs/community/*.md" = ["MD041"]
 "docs/project/changelog.md" = ["MD041"]
+"docs/project/roadmap.md" = ["MD041"]
+# Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
+# the strict docs build and docs:links check every docs link instead.
+"docs/**/*.md" = ["MD057"]
 # Generator only: the home page opens with the hero block, whose first
 # element is the H1.
 "docs/index.md" = ["MD041"]

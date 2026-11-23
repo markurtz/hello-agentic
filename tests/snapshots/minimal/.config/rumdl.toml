@@ -34,3 +34,4 @@ enabled = false
 # Docs pages that include a root file get their H1 from that file.
 "docs/community/*.md" = ["MD041"]
 "docs/project/changelog.md" = ["MD041"]
+"docs/project/roadmap.md" = ["MD041"]

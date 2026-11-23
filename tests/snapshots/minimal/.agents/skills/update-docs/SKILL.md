@@ -20,7 +20,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 | Community pages | Root files such as `CONTRIBUTING.md`, included by macros | Edit the root file |
 | `docs/reference/`, `docs/packages/`, `docs/examples/` | `mise run docs:gen`, from `.env.example`, the code, package READMEs and `examples/` | No, edit the source |
 | `AGENTS.md`, `docs/community/agents/` | `mise run agents:gen` | No, run the task |
-| `llms.txt`, `llms-full.txt` | The docs build | No, never committed |
+| `llms.txt`, `llms-full.txt` (root copies) | `mise run docs:build` | No: rebuild and commit them; CI fails when they drift |
 | The navigation | `nav` in `zensical.toml` | Yes: add every new page |
 
 ## Page Templates

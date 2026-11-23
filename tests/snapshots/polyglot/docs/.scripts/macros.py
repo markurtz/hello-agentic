@@ -47,6 +47,7 @@ SITE_PAGES: Annotated[
     "Repository files that have a page on the site, mapped to that page (relative to docs/).",
 ] = {
     "ACCESSIBILITY.md": "community/accessibility.md",
+    "ADOPTERS.md": "community/adopters.md",
     "AI_POLICY.md": "community/ai-policy.md",
     "CHANGELOG.md": "project/changelog.md",
     "CODE_OF_CONDUCT.md": "community/code-of-conduct.md",
@@ -54,6 +55,7 @@ SITE_PAGES: Annotated[
     "DEVELOPING.md": "community/developing.md",
     "GOVERNANCE.md": "community/governance.md",
     "MAINTAINERS.md": "community/maintainers.md",
+    "ROADMAP.md": "project/roadmap.md",
     "SECURITY.md": "community/security.md",
     "SUPPORT.md": "community/support.md",
 }
@@ -129,8 +131,17 @@ def install_tabs() -> str:
     tabs: list[str] = []
     for registry, label, commands in [*channels, ("source", "", [])]:
         title = TAB_NAMES.get(registry, "From source")
-        body = source if registry == "source" else [label, *(["", "```bash", *commands, "```"] if commands else [])]
-        tabs += [f'=== "{title}"', "", *(f"    {line}" if line else "" for line in body), ""]
+        body = (
+            source
+            if registry == "source"
+            else [label, *(["", "```bash", *commands, "```"] if commands else [])]
+        )
+        tabs += [
+            f'=== "{title}"',
+            "",
+            *(f"    {line}" if line else "" for line in body),
+            "",
+        ]
     return "\n".join(tabs).rstrip("\n")
 
 

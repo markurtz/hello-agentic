@@ -46,6 +46,7 @@ nav = [
     "project/changelog.md",
     "project/upgrade.md",
     "project/versioning.md",
+    "project/security-baseline.md",
   ] },
   { "Community" = [
     "community/index.md",

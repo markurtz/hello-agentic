@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
+-->
+
+# Security Policy for {{ owner }} Projects
+
+This is the default policy for every {{ owner }} repository without a SECURITY.md of its own.
+
+## Reporting a Vulnerability
+
+> [!IMPORTANT]
+> **Do not report security vulnerabilities through public issues, discussions or pull requests.**
+
+Report it privately with GitHub's **Report a vulnerability** button, on the repository's Security tab (private vulnerability reporting).{% if security_contact %} If that is not possible, email **{{ security_contact }}**.{% endif %} Include the affected repository and version, the steps to reproduce, and the impact you expect.
+
+## What Happens Next
+
+- We acknowledge the report within {{ ack_days }} days and agree on a fix and a disclosure date with you.
+- We publish a GitHub security advisory, with a CVE where it applies, within {{ disclosure_days }} days of the report or when the fix ships, whichever comes first, and credit you unless you ask us not to.
+
+## Supported Versions
+
+Unless a repository says otherwise, only its latest release gets security fixes.
+
+## Safe Harbour
+
+We will not pursue legal action against anyone who, in good faith, researches and reports a vulnerability under this policy: who avoids privacy violations, data destruction and service disruption, tests only against their own installations, and gives us reasonable time to fix the issue before disclosing it.

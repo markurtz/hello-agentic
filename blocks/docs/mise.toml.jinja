@@ -12,7 +12,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
 # docs:gen writes the generated pages (after every block's `docs` generator).
 depends = ["docs:gen"]
+{%- if pages %}
+# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
+# the repo rather than the site; CI fails when they drift from the build.
+run = ["{{ zensical }} build --clean --strict", "cp site/llms.txt site/llms-full.txt ."]
+{%- else %}
 run = "{{ zensical }} build --clean --strict"
+{%- endif %}
 sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
 outputs = { auto = true }
 

@@ -44,14 +44,14 @@ nav = [
   { "Guides" = [
     "guides/index.md",
 {%- if demo %}
-    "guides/count-words.md",  # template:demo
+    "guides/count-words.md",        # template:demo
 {%- endif %}
     "guides/verifying-releases.md",
   ] },
   { "Concepts" = [
     "concepts/index.md",
 {%- if demo %}
-    "concepts/text-statistics.md",  # template:demo
+    "concepts/text-statistics.md", # template:demo
 {%- endif %}
   ] },
 {%- if package_blocks %}
@@ -65,7 +65,7 @@ nav = [
 {%- if 'python' in enabled_blocks %}
   { "Examples" = [
     "examples/index.md",
-    "examples/text-stats.md",  # template:demo
+    "examples/text-stats.md", # template:demo
   ] },
 {%- endif %}
   { "Reference" = [
@@ -100,7 +100,8 @@ nav = [
     "project/changelog.md",
     "project/upgrade.md",
     "project/versioning.md",
-{%- if docs_roadmap | default(false) %}
+    "project/security-baseline.md",
+{%- if roadmap | default(false) %}
     "project/roadmap.md",
 {%- endif %}
   ] },
@@ -116,6 +117,9 @@ nav = [
     "community/maintainers.md",
     "community/ai-policy.md",
     "community/accessibility.md",
+{%- if roadmap | default(false) %}
+    "community/adopters.md",
+{%- endif %}
     { "Working with agents" = [
       "community/agents/index.md",
       "community/agents/cloud.md",

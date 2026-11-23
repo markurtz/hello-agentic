@@ -407,8 +407,13 @@ class TestDocsBlock:
         if not (rendered / "docs").is_dir():
             pytest.skip("docs block is off for this example")
         macros = (rendered / "docs/.scripts/macros.py").read_text(encoding="utf-8")
-        for page in re.findall(r'"((?:community|project)/[a-z-]+\.md)"', macros):
-            assert (rendered / "docs" / page).is_file(), page
+        pairs = re.findall(
+            r'"([A-Z_]+\.md)": "((?:community|project)/[a-z-]+\.md)"', macros
+        )
+        assert pairs
+        for root_file, page in pairs:
+            if (rendered / root_file).is_file():
+                assert (rendered / "docs" / page).is_file(), page
 
 
 class TestPythonBlock:

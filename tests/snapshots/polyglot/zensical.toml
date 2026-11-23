@@ -33,12 +33,12 @@ nav = [
   ] },
   { "Guides" = [
     "guides/index.md",
-    "guides/count-words.md",  # template:demo
+    "guides/count-words.md",        # template:demo
     "guides/verifying-releases.md",
   ] },
   { "Concepts" = [
     "concepts/index.md",
-    "concepts/text-statistics.md",  # template:demo
+    "concepts/text-statistics.md", # template:demo
   ] },
   { "Packages" = [
     "packages/index.md",
@@ -55,7 +55,7 @@ nav = [
   ] },
   { "Examples" = [
     "examples/index.md",
-    "examples/text-stats.md",  # template:demo
+    "examples/text-stats.md", # template:demo
   ] },
   { "Reference" = [
     "reference/index.md",
@@ -73,6 +73,7 @@ nav = [
     "project/changelog.md",
     "project/upgrade.md",
     "project/versioning.md",
+    "project/security-baseline.md",
   ] },
   { "Community" = [
     "community/index.md",

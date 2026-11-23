@@ -721,9 +721,10 @@ def docs(project: Project) -> str:
             lines.append(
                 f"- [Examples]({_examples(project)}): runnable examples, tested in CI."
             )
-        if "llms.txt" in project.files and "github.io" in site:
+        if "llms.txt" in project.files:
             lines.append(
-                f"- [llms.txt]({site}/llms.txt): the docs as one file for language models."
+                f"- [llms.txt]({project.blob('llms.txt')}): the docs index for language models, "
+                f"with the whole site in [llms-full.txt]({project.blob('llms-full.txt')})."
             )
     else:
         lines.append(

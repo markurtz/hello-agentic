@@ -315,6 +315,13 @@ jobs:
           key: zensical-${{ github.run_id }}
           restore-keys: zensical-
       - run: mise run docs:build
+      - name: llms.txt is current
+        run: |
+          if [ -n "$(git status --porcelain -- llms.txt llms-full.txt)" ]; then
+            echo "::error::llms.txt or llms-full.txt is out of date: run 'mise run docs:build' and commit both."
+            git status --short -- llms.txt llms-full.txt
+            exit 1
+          fi
       # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

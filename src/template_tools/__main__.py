@@ -24,6 +24,7 @@ import yaml
 from rich.console import Console
 
 from template_tools.adopt import apply_adoption, plan_adoption
+from template_tools.defaults import render_defaults
 from template_tools.matrix import matrix_cases
 from template_tools.render import EXAMPLES_DIR, RENDERS_DIR, ROOT_DIR, render_example
 from template_tools.selfhost import self_host
@@ -33,6 +34,7 @@ from template_tools.version import __version__
 __all__ = [
     "adopt",
     "app",
+    "defaults",
     "main",
     "main_callback",
     "matrix",
@@ -186,6 +188,23 @@ def adopt(
         raise typer.Exit(1) from error
     for line in log:
         console.print(line)
+
+
+@app.command()
+def defaults(
+    *,
+    dest: Annotated[
+        Path | None,
+        typer.Option(help="Destination (default: .renders/github-defaults)."),
+    ] = None,
+) -> None:
+    """
+    Render the owner's .github defaults repository from defaults/.
+
+    :param dest: Where to render; recreated on every run.
+    """
+    output = render_defaults(dest)
+    console.print(f"rendered the .github defaults into {output}")
 
 
 @app.command("self")

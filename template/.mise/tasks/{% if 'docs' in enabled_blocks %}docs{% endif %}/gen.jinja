@@ -352,10 +352,14 @@ def examples_pages() -> dict[str, str]:
     """
     Render docs/examples/: an index and one page per examples/<topic>/README.md.
 
-    :returns: Page path (relative to docs/) to text, empty when there is no examples/ folder.
+    :returns: Page path (relative to docs/) to text; empty when there is no
+        examples/ folder and the nav has no Examples section.
     """
     folder = ROOT / "examples"
-    if not folder.is_dir():
+    # template:strip can remove the last example, and the folder with it.
+    config = ROOT / "zensical.toml"
+    in_nav = config.is_file() and '"examples/index.md"' in config.read_text(encoding="utf-8")
+    if not folder.is_dir() and not in_nav:
         return {}
     pages: dict[str, str] = {}
     rows: list[str] = []

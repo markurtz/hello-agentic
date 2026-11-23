@@ -1,0 +1,9 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+Written once (_skip_if_exists): the project adds its own formatting commits.
+-#}
+# Formatting-only commits that `git blame` skips. GitHub's blame view reads this
+# file too, and `mise run setup` points `blame.ignoreRevsFile` at it.
+# Add one full commit hash per line, with a comment saying what it reformatted.

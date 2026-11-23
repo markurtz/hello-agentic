@@ -12,6 +12,8 @@ extend-exclude = [
   "*.lock",
   "*.lock.yml",
   "pnpm-lock.yaml",
+  # NOTICE lists dependency names from the lockfiles (repo:gen).
+  "**/NOTICE",
   ".lycheecache",
   "site/**",
   "tests/snapshots/**",

@@ -119,3 +119,8 @@ PATH="/bin:/usr/bin:$PATH" mise run test-e2e
 ## Releasing
 
 Releases are tagged `vX.Y.Z` from `main` after the `## [Unreleased]` section of [CHANGELOG.md](CHANGELOG.md) is renamed for the version. Rendered repos pick the release up through their weekly `copier update` pull request; changes they must act on are listed under **Migrations**.
+
+Before each tag, recheck what the template copies from upstream conventions:
+
+- How Claude Code, Codex, Copilot, Cursor, Gemini CLI and Antigravity load `AGENTS.md`, skills and hooks (`NATIVE_SKILLS` and `PROVIDER_FILES` in the `agents:gen` task), and whether GitHub Copilot code review still needs `.github/copilot-instructions.md`.
+- The [OpenSSF Baseline](https://baseline.openssf.org/) controls behind the OSPS Baseline docs page, and the [Security Insights](https://github.com/ossf/security-insights) schema version `repo:gen` writes.

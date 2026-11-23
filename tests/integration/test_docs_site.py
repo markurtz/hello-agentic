@@ -242,7 +242,8 @@ class TestSiteConfig:
             "tasks"
         ]
         assert tasks["docs:build"]["depends"] == ["docs:gen"]
-        assert "--strict" in tasks["docs:build"]["run"]
+        build = tasks["docs:build"]["run"]
+        assert "--strict" in (build if isinstance(build, str) else " ".join(build))
         assert "--offline --include-fragments" in tasks["docs:links"]["run"]
         external = tasks["docs:links-external"]["run"]
         assert "--max-cache-age 7d" in external
@@ -381,7 +382,7 @@ def opt_ins(tmp_path_factory: pytest.TempPathFactory) -> Path:
         skip_tasks=True,
         overrides={
             "docs_blog": True,
-            "docs_roadmap": True,
+            "roadmap": True,
             "docs_errors_page": True,
             "docs_analytics": True,
             "docs_analytics_property": "G-ABC123",
@@ -419,7 +420,7 @@ class TestOptIns:
         answers = yaml.safe_load(
             (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        if any(answers.get(key) for key in ("docs_blog", "docs_roadmap")):
+        if any(answers.get(key) for key in ("docs_blog", "roadmap")):
             pytest.skip("a matrix case turned an opt-in on")
         config = _config(rendered)
         assert "blog" not in config["plugins"]

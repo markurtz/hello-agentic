@@ -22,6 +22,8 @@ path = [
   "**/py.typed",
   "**/*.pyi",
   ".python-version",
+  ".git_archival.txt",
+  ".git-blame-ignore-revs",
   "**/*.json",
   "pnpm-lock.yaml",
   # gh-aw writes the compiled workflows and reads the sources' front matter as is.

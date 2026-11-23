@@ -1,0 +1,11 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+git archive fills in the $Format$ fields (export-subst in .gitattributes), so a
+source tarball still knows its commit and tag. The rendered file carries no
+header: version tools read it line by line (REUSE.toml covers it).
+-#}
+node: $Format:%H$
+node-date: $Format:%cI$
+describe-name: $Format:%(describe:tags=true,match=v[0-9]*)$

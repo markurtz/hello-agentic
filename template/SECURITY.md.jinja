@@ -81,6 +81,20 @@ Every change runs the same scans locally (`mise run security`) and in CI:
 - **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, compose files and infrastructure as code, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
 - **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, and release artifacts with SBOMs and build provenance attestations.
 
+## Threat Model
+
+The project's security self-assessment: the threats a maintainer should keep in mind and what answers each one. Review it with this policy every year, and when the project adds a new way to run, publish or accept input.
+
+| Threat | What answers it |
+| :----- | :-------------- |
+| A malicious pull request runs code in CI to steal secrets or publish a release | Pull request workflows get no secrets and read-only tokens; secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
+| A compromised or typo-squatted dependency | Lockfiles for every ecosystem, OSV-Scanner on each change, a reviewed pull request for each update, and the dependency policy in `DEVELOPING.md` |
+| A compromised action or build tool | Actions pinned to full commit SHAs, tools pinned in mise, and builds that run only from tags on `main` |
+| A forged or altered release asset | Releases built in CI only, with build provenance attestations, SBOMs and `SHA256SUMS` |
+| A leaked credential in the history | gitleaks as a git hook, on every pull request and over the full history nightly, plus push protection; publishing uses trusted publishing with no stored token |
+| A compromised maintainer account | Two-factor authentication on every maintainer account, rulesets on `main` and `v*` tags, and the access list in `MAINTAINERS.md`, reviewed every year |
+| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, and agent workflows get read-only tokens with every write going through reviewed safe outputs (`AI_POLICY.md`) |
+
 ## Policy Owner
 
 <!-- >>> template:owner -->

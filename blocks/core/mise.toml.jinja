@@ -5,7 +5,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # ------------------------------------------------------------------ core
 [tasks."core:setup"]
 description = "Install core tools and git hooks"
-run = ["mise install --quiet", "mise run --quiet core:hooks", "mise run --quiet agents:links"]
+run = [
+  "mise install --quiet",
+  "mise run --quiet core:hooks",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
 
 [tasks."core:hooks"]
 description = "Install git hooks with prek (CORE_HOOKS=pre-commit swaps the runner)"

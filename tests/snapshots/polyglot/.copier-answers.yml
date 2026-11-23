@@ -38,7 +38,6 @@ disclosure_days: 90
 docs_analytics: false
 docs_blog: false
 docs_errors_page: false
-docs_roadmap: false
 funding: ''
 fuzzing: true
 github_discussions: false
@@ -86,6 +85,7 @@ registries:
 - ghcr
 repo_name: template-polyglot
 response_days: 7
+roadmap: false
 security_contact: ''
 size: polyglot
 slug: template-polyglot
