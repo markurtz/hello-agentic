@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries, NOTICE, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY and MAINTAINERS (--check: fail on drift)"
+#MISE description="Generate CODEOWNERS, Renovate, labeler, path filters, SECRETS.md, labels, .gitignore entries, NOTICE, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY and MAINTAINERS (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -17,7 +17,7 @@ secrets per block) and ``.config/agents.toml`` (providers, engine and protected
 paths, which feed labels, CODEOWNERS and SECRETS.md). Writes:
 
 - ``.github/CODEOWNERS``: block paths and protected paths with their owners.
-- ``.github/dependabot.yml``: one update entry per ecosystem and folder.
+- ``.github/renovate.json5``: the managers, groups and release ages for the in-repo Renovate workflow.
 - ``.github/labeler.yml``: a ``block:<name>`` label per block, by path.
 - ``.github/filters.yml``: change-detection filters for the PR pipeline.
 - ``SECRETS.md``: every secret and variable the workflows read.
@@ -56,7 +56,7 @@ import _community  # noqa: E402
 import _metadata  # noqa: E402
 import _readme  # noqa: E402
 
-__all__ = ["CORE_WATCH", "DOCKER_ECOSYSTEMS", "LABELS", "ROOT_ECOSYSTEMS", "SHARED_PATHS", "build", "main"]
+__all__ = ["CORE_WATCH", "DOCKER_ECOSYSTEMS", "LABELS", "RENOVATE_MANAGERS", "SHARED_PATHS", "build", "main"]
 
 ROOT: Annotated[Path, "Repository root: mise runs file tasks from it."] = Path.cwd()
 # Built at runtime so license scanners do not read them as this file's own tags.
@@ -103,6 +103,7 @@ LABELS: Annotated[
     ("confirmed", "0e8a16", "Reproduced or accepted by a maintainer"),
     ("good first issue", "7057ff", "Small and well described: for a first contribution, written by a person"),
     ("help wanted", "008672", "Agreed and waiting for someone to pick it up"),
+    ("waiting-on-author", "fbca04", "Waiting on the pull request's author; goes stale after 60 days"),
     ("ai:extractive", "b60205", "Breaks AI_POLICY.md: costs more to review than it adds"),
 ]
 ENGINE_SECRETS: Annotated[
@@ -113,10 +114,25 @@ ENGINE_SECRETS: Annotated[
     "codex": ("OPENAI_API_KEY", "Create an API key in the OpenAI platform dashboard (platform.openai.com)"),
     "copilot": ("COPILOT_GITHUB_TOKEN", "Create a fine-grained personal access token with the Copilot Requests permission"),
 }
-ROOT_ECOSYSTEMS: Annotated[
-    frozenset[str],
-    "Ecosystems Dependabot reads at the root: Actions, and workspaces with one root lockfile.",
-] = frozenset({"github-actions", "cargo", "npm"})
+RENOVATE_MANAGERS: Annotated[
+    dict[str, str],
+    "A block's ecosystem (blocks.toml) to the Renovate manager that updates it.",
+] = {
+    "github-actions": "github-actions",
+    "uv": "pep621",
+    "cargo": "cargo",
+    "npm": "npm",
+    "docker": "dockerfile",
+    "docker-compose": "docker-compose",
+}
+DEV_DEP_TYPES: Annotated[
+    list[str],
+    "Renovate's names for development dependencies across the managers.",
+] = ["devDependencies", "dev-dependencies", "dependency-groups", "dev"]
+OBSOLETE: Annotated[
+    list[str],
+    "Files repo:gen used to write and now removes.",
+] = [".github/dependabot.yml"]
 BEGIN: Annotated[str, "Start of a generated section."] = ">>> repo:gen >>>"
 END: Annotated[str, "End of a generated section."] = "<<< repo:gen <<<"
 
@@ -132,13 +148,20 @@ def main() -> int:
     agents = _toml(ROOT / ".config/agents.toml")
     wanted = build(blocks, agents)
     drift = [path for path, text in sorted(wanted.items()) if _read(ROOT / path) != text]
+    stale = [path for path in OBSOLETE if (ROOT / path).is_file()]
     if check:
-        for path in drift:
+        for path in stale:
+            print(f"repo:gen: no longer generated, delete it: {path}", file=sys.stderr)
+        drift += stale
+        for path in drift[: len(drift) - len(stale)]:
             print(f"repo:gen: out of date: {path}", file=sys.stderr)
         if drift:
             print("repo:gen: run `mise run repo:gen` and commit the result", file=sys.stderr)
             return 1
         return 0
+    for path in stale:
+        (ROOT / path).unlink()
+        print(f"repo:gen: removed {path}")
     for path in drift:
         target = ROOT / path
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -158,7 +181,7 @@ def build(blocks: dict[str, Any], agents: dict[str, Any]) -> dict[str, str]:
     name = agents.get("project", {}).get("name", ROOT.name)
     files = {
         ".github/CODEOWNERS": codeowners(name, blocks, agents),
-        ".github/dependabot.yml": dependabot(name, blocks),
+        ".github/renovate.json5": renovate(name, blocks),
         ".github/labeler.yml": labeler(name, blocks),
         ".github/filters.yml": filters(name, blocks),
         "SECRETS.md": secrets(name, blocks, agents),
@@ -223,75 +246,107 @@ def codeowners(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str
     return "\n".join(lines) + "\n"
 
 
-def dependabot(name: str, blocks: dict[str, Any]) -> str:
+def renovate(name: str, blocks: dict[str, Any]) -> str:
     """
-    Render dependabot.yml: one entry per ecosystem and block folder, with cooldowns.
+    Render .github/renovate.json5: the managers the blocks use, weekly groups and release ages.
+
+    The in-repo renovate.yml workflow runs it with the bots app token (no hosted
+    app). Groups follow W22: one weekly group per manager for minor and patch
+    updates (development dependencies apart, so they may auto-merge), a toolchain
+    group for Actions, images and mise pins, and majors one per PR. GitHub Actions
+    never auto-merge (W14); Docker digests and development patch and minor updates do,
+    once ``ci-ok`` passes. Security updates skip the schedule and the release age.
 
     :param name: The project name.
     :param blocks: The parsed blocks.toml.
-    :returns: YAML text.
+    :returns: JSON5 text (plain JSON under a comment header).
     """
-    entries: list[tuple[str, str]] = []
+    managers = ["mise", "copier"]
     for info in blocks.values():
         for entry in info.get("ecosystems", []):
-            # ecosystem@sub is a lockfile of its own in a subfolder of the block, such
-            # as a Cargo workspace apart from the root one.
-            ecosystem, _, sub = entry.partition("@")
-            base = info.get("folder", ".")
-            if sub:
-                folder = _repo_dir(f"{base}/{sub}")
-            elif ecosystem in ROOT_ECOSYSTEMS:
-                # Workspace ecosystems keep one lockfile at the root for every member.
-                folder = "/"
-            else:
-                folder = _repo_dir(base)
-            if (ecosystem, folder) not in entries:
-                entries.append((ecosystem, folder))
-    lines = [*_hash_header(name), "version: 2"]
-    if any(ecosystem in DOCKER_ECOSYSTEMS for ecosystem, _ in entries):
-        # Docker Hardened Images need a login to read tags; set both as Dependabot secrets.
-        lines += [
-            "registries:",
-            "  dhi:",
-            "    type: docker-registry",
-            "    url: dhi.io",
-            "    username: ${{secrets.DHI_USERNAME}}",
-            "    password: ${{secrets.DHI_TOKEN}}",
+            manager = RENOVATE_MANAGERS.get(entry.partition("@")[0])
+            if manager and manager not in managers:
+                managers.append(manager)
+    if (ROOT / ".devcontainer").is_dir():
+        managers.append("devcontainer")
+    if (ROOT / ".pre-commit-config.yaml").is_file():
+        managers.append("pre-commit")
+    if (ROOT / "rust-toolchain.toml").is_file():
+        managers.append("custom.regex")
+    toolchain = [m for m in ("github-actions", "dockerfile", "docker-compose", "mise", "devcontainer", "pre-commit") if m in managers]
+    rules: list[dict[str, Any]] = [
+        {"description": "Patches wait 3 days, majors 14 (7 otherwise).", "matchUpdateTypes": ["patch"], "minimumReleaseAge": "3 days"},
+        {"matchUpdateTypes": ["major"], "minimumReleaseAge": "14 days"},
+    ]
+    for manager in managers:
+        if manager in toolchain or manager in {"copier", "custom.regex"}:
+            continue
+        rules += [
+            {"matchManagers": [manager], "matchUpdateTypes": ["minor", "patch"], "groupName": f"{manager} dependencies"},
+            {
+                "matchManagers": [manager],
+                "matchDepTypes": DEV_DEP_TYPES,
+                "matchUpdateTypes": ["minor", "patch"],
+                "groupName": f"{manager} development dependencies",
+                "automerge": True,
+            },
         ]
-    lines.append("updates:")
-    for ecosystem, folder in entries:
-        lines += [
-            f"  - package-ecosystem: {json.dumps(ecosystem)}",
-            f"    directory: {json.dumps(folder)}",
-            "    schedule:",
-            "      interval: weekly",
-            "    cooldown:",
-            "      default-days: 7",
-            "      semver-major-days: 14",
-            "    labels: [deps]",
-            # Titles read chore(deps): ... or chore(deps-dev): ..., which pr / title accepts.
-            "    commit-message:",
-            "      prefix: chore",
-            "      include: scope",
-            "    groups:",
+    if toolchain:
+        rules.append({"matchManagers": toolchain, "matchUpdateTypes": ["minor", "patch", "digest"], "groupName": "toolchain"})
+    if any(m in managers for m in ("dockerfile", "docker-compose")):
+        rules.append(
+            {
+                "description": "Image digests land on their own once ci-ok passes.",
+                "matchManagers": [m for m in ("dockerfile", "docker-compose") if m in managers],
+                "matchUpdateTypes": ["digest"],
+                "groupName": "image digests",
+                "automerge": True,
+            }
+        )
+    rules += [
+        {"description": "Actions change protected .github/ files: a person merges (W14).", "matchManagers": ["github-actions"], "automerge": False},
+        {"description": "Template updates run their tasks and may conflict: a person merges.", "matchManagers": ["copier"], "automerge": False, "ignoreScripts": False},
+    ]
+    config: dict[str, Any] = {
+        "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+        "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver"],
+        "enabledManagers": managers,
+        "timezone": "UTC",
+        "schedule": ["before 6am on monday"],
+        "labels": ["deps"],
+        # Titles read chore(deps): ..., which pr / title accepts.
+        "semanticCommits": "enabled",
+        "semanticCommitType": "chore",
+        "semanticCommitScope": "deps",
+        "dependencyDashboard": True,
+        "minimumReleaseAge": "7 days",
+        "internalChecksFilter": "strict",
+        "platformAutomerge": True,
+        "automergeType": "pr",
+        "rangeStrategy": "auto",
+        "osvVulnerabilityAlerts": True,
+        "vulnerabilityAlerts": {"enabled": True, "labels": ["deps", "type:security"], "minimumReleaseAge": None, "schedule": ["at any time"]},
+        # Derived files (NOTICE lists the lockfiles' dependencies) follow every update.
+        "postUpgradeTasks": {"commands": ["mise run --quiet gen"], "executionMode": "branch"},
+        "packageRules": rules,
+    }
+    if "pre-commit" in managers:
+        # Renovate ships its pre-commit manager turned off.
+        config["pre-commit"] = {"enabled": True}
+    if "custom.regex" in managers:
+        config["customManagers"] = [
+            {
+                "customType": "regex",
+                "description": "The pinned Rust toolchain follows the newest stable release.",
+                "managerFilePatterns": ["/(^|/)rust-toolchain\\.toml$/"],
+                "matchStrings": ['channel = "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
+                "depNameTemplate": "rust",
+                "packageNameTemplate": "rust-lang/rust",
+                "datasourceTemplate": "github-releases",
+            }
         ]
-        if ecosystem in {"github-actions", *DOCKER_ECOSYSTEMS}:
-            # These ecosystems have no development/production split.
-            lines += [f"      {ecosystem}:", "        patterns: ['*']", "        update-types: [minor, patch]"]
-            if ecosystem in DOCKER_ECOSYSTEMS:
-                lines.append("    registries: [dhi]")
-        else:
-            # Development and production updates stay apart, so auto-merge can tell them apart.
-            for kind in ("development", "production"):
-                lines += [
-                    f"      {ecosystem}-{kind}:",
-                    f"        dependency-type: {kind}",
-                    "        patterns: ['*']",
-                    "        update-types: [minor, patch]",
-                ]
-    if not entries:
-        lines[-1] = "updates: []"
-    return "\n".join(lines) + "\n"
+    header = [line.replace("#", "//", 1) for line in _hash_header(name)]
+    return "\n".join(header) + "\n" + json.dumps(config, indent=2) + "\n"
 
 
 def labeler(name: str, blocks: dict[str, Any]) -> str:
@@ -392,6 +447,23 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     ]
     for key, kind, where, used_by, how, optional in rows:
         lines.append(f"| `{key}` | {kind} | {where} | {'no' if optional else 'yes'} | {used_by} | {how} |")
+    lines += [
+        "",
+        "## Bootstrap Checklist",
+        "",
+        "Once, when the repository is set up, and again whenever a maintainer joins:",
+        "",
+        "- [ ] Every maintainer signs in to GitHub and each registry below with a passkey or a hardware security key (SECURITY.md).",
+    ]
+    if "wasm" in blocks or "web" in blocks:
+        lines.append("- [ ] npm: set each package's publishing access to **Require two-factor authentication and disallow tokens**, add the trusted publisher with `--allow-stage-publish` only, and revoke any legacy or automation tokens.")
+    if "python" in blocks:
+        lines.append("- [ ] PyPI: add the trusted publisher for the `pypi` environment, and delete any API tokens.")
+    if "rust" in blocks:
+        lines.append("- [ ] crates.io: turn on **Trusted Publishing only** for each crate, and revoke any API tokens.")
+    lines += [
+        "- [ ] No registry token is stored here: `NPM_TOKEN`, `PYPI_*` and `CARGO_REGISTRY_TOKEN` secrets fail the weekly drift check (`mise run repo:apply --check`).",
+    ]
     return "\n".join(lines) + "\n"
 
 

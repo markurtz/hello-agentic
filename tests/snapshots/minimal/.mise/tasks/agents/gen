@@ -146,7 +146,7 @@ INTAKE_HELP: Annotated[
     "mention": ("`/agent` command", "A maintainer comments `/agent <request>` on an issue or pull request."),
     "label": ("Label", "A maintainer adds `agent:ready` to an issue; the agent opens a draft pull request."),
     "ci_failure": ("CI-failure pickup", "One attempt at a draft fix when a `ci-failure` issue opens."),
-    "bot_prs": ("Bot-PR help", "One attempt when a copier update, Dependabot or mise bump pull request fails `ci-ok`."),
+    "bot_prs": ("Bot-PR help", "One attempt when a Renovate pull request (dependencies, mise pins or a template update) fails `ci-ok`."),
     "triage": ("Issue triage", "Daily: labels new issues and asks for missing information; never closes."),
     "health_report": ("Health report", "Weekly: one issue summarizing failing schedules, stale pull requests and dependency lag."),
 }
@@ -791,8 +791,8 @@ def agents_page(src: Sources, providers: set[str]) -> str:
         "",
         "## Limits",
         "",
-        f"- CI agent runs take at most {limits.get('timeout_minutes', 30)} minutes and {limits.get('max_turns', 60)} turns, one run per issue or pull request at a time.",
-        f"- At most {limits.get('daily_runs', 20)} CI agent runs per day per repository.",
+        f"- CI agent runs take at most {limits.get('timeout_minutes', 15)} minutes, {limits.get('max_turns', 25)} turns and {limits.get('max_ai_credits', 200)} AI credits, one run per issue or pull request at a time.",
+        f"- Each agent workflow spends at most {limits.get('max_daily_ai_credits', 500)} AI credits a day.",
         "- Only users with write access can trigger agent jobs, and fork pull requests never do.",
         "",
         "## Skills",
@@ -826,9 +826,10 @@ def agent_workflow_limits(src: Sources) -> dict[str, str]:
     limits = src.agents.get("limits", {})
     values = {
         r"^engine: \S+$": f"engine: {src.agents.get('engine', {}).get('default', 'claude')}",
-        r"^max-turns: \d+$": f"max-turns: {limits.get('max_turns', 60)}",
-        r"^timeout-minutes: \d+$": f"timeout-minutes: {limits.get('timeout_minutes', 30)}",
-        r'^(\s+)DAILY_RUNS: "\d+"$': f'\\1DAILY_RUNS: "{limits.get("daily_runs", 20)}"',
+        r"^max-turns: \d+$": f"max-turns: {limits.get('max_turns', 25)}",
+        r"^timeout-minutes: \d+$": f"timeout-minutes: {limits.get('timeout_minutes', 15)}",
+        r"^max-ai-credits: \d+$": f"max-ai-credits: {limits.get('max_ai_credits', 200)}",
+        r"^max-daily-ai-credits: \d+$": f"max-daily-ai-credits: {limits.get('max_daily_ai_credits', 500)}",
     }
     files = {}
     for path in sorted((ROOT / ".github/workflows").glob("agent-*.md")):
@@ -887,6 +888,8 @@ def cloud_page(src: Sources) -> str:
         "| Cursor background agents | Nothing: `.cursor/environment.json` runs `mise run setup` |",
         "| Jules | The repository's initial setup commands |",
         "| GitHub Copilot coding agent | Not used: work reaches CI agents through the `/agent` command and labels instead |",
+        "",
+        "If the Copilot coding agent is ever turned on, a `.github/workflows/copilot-setup-steps.yml` whose one job runs `mise run setup` gives it the same environment.",
     ]
     return "\n".join(lines) + "\n"
 

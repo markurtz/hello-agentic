@@ -3,7 +3,7 @@
 
 # The pnpm workspace: every npm package in the repo, one lockfile (pnpm-lock.yaml)
 # and one catalog of versions. Packages depend on `catalog:` instead of a version,
-# so a version changes here only; Dependabot bumps the catalog (npm ecosystem).
+# so a version changes here only; Renovate bumps the catalog (npm manager).
 packages:
   - crates/wasm
   - apps/web
@@ -49,7 +49,7 @@ catalog:
   # The desktop app (apps/desktop); its tauri crates are pinned in its Cargo.lock.
   "@tauri-apps/cli": 2.12.4
 
-# Supply chain: never install a version younger than 7 days (Dependabot's cooldown
+# Supply chain: never install a version younger than 7 days (Renovate's minimumReleaseAge
 # too), and run no dependency's install scripts unless it is listed in allowBuilds.
 minimumReleaseAge: 10080
 strictDepBuilds: true

@@ -74,6 +74,8 @@ Pull requests are squash merged, so the **pull request title** becomes the commi
 Known scopes: `core`, `docs`, `deps`, `ci`, `release`.
 <!-- <<< template:scopes -->
 
+Stacked pull requests are welcome but optional: split a large change into a chain of small pull requests, each based on the one before, with [`gh stack`](https://cli.github.com/manual/gh_stack) or by hand. CI runs on each one as usual, and they merge in order.
+
 ## Sign Off Your Commits
 
 Every commit carries a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/) (DCO): that you wrote the change, or otherwise have the right to submit it under the project's license. A check in the pull request pipeline verifies it.
@@ -90,10 +92,10 @@ Open the pull request against `main` and fill in the template: what changed and 
 
 <!-- >>> template:lifecycle -->
 1. **Draft:** open the pull request as a draft while you work; CI runs on every push.
-1. **Checks:** mark it ready once `ci-ok` and `pr / title` pass.
+1. **Checks:** mark it ready once `ci-ok` passes; it includes the title check.
 1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.
 1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.
-1. **Stale:** with no activity for 90 days an issue or pull request is marked `stale`, and it closes 14 days later unless someone comments. A maintainer can add `pinned` to keep it open.
+1. **Stale:** an issue with no activity for 365 days is marked `stale` and closes 14 days later unless someone comments; confirmed bugs, security reports, `help wanted` and `good first issue` never go stale. A pull request labelled `waiting-on-author` is marked stale after 60 days without activity and closes 14 days later; other pull requests never go stale. A maintainer can add `pinned` to keep either open.
 <!-- <<< template:lifecycle -->
 
 ## License of Contributions

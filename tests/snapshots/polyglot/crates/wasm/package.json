@@ -27,8 +27,7 @@
     "./index_bg.wasm": "./pkg/index_bg.wasm"
   },
   "publishConfig": {
-    "access": "public",
-    "provenance": true
+    "access": "public"
   },
   "scripts": {
     "test": "vitest run"

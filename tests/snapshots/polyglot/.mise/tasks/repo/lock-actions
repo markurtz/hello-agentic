@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Write .github/workflows/actions.lock: every action the workflows use, pinned to a verified commit (needs gh signed in)"
+#USAGE flag "--verify" help="Check the lockfile against the workflows and upstream instead of writing it"
+#
+# GitHub's workflow lockfile (W2): the runner refuses an action whose commit is not
+# in it once the repo's "Require lockfile" policy is on. Rerun after changing any
+# `uses:`. The local actions under .github/actions are not followed (their remote
+# actions stay SHA-pinned in the action files): `$/` references, which the tool
+# needs to follow them, are not yet accepted by actionlint.
+set -euo pipefail
+
+if [ "${usage_verify:-false}" = "true" ]; then
+	exec gh-actions-lock --verify --ignore-local-actions
+fi
+gh-actions-lock --ignore-local-actions
+printf '%s\n' "-- repo:lock-actions: commit .github/workflows/actions.lock"

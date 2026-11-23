@@ -1,11 +1,8 @@
 ---
 # agent-issue: implements an issue and opens a draft pull request. A maintainer
-# starts it with `/agent <request>` on the issue or the `agent:ready` label.
+# starts it with the `agent:ready` label.
 # Source of agent-issue.lock.yml: edit this file, then run `mise run agents:compile`.
 on:
-  slash_command:
-    name: agent
-    events: [issues, issue_comment]
   label_command:
     name: agent:ready
     events: [issues]
@@ -22,8 +19,13 @@ concurrency:
 engine: claude
 # The engine's API key lives in the agents environment (SECRETS.md).
 environment: agents
-max-turns: 60
-timeout-minutes: 30
+# Strict mode (W16): gh-aw refuses write permissions, unpinned actions and
+# wildcard network access, and agents-verify compiles with --strict.
+strict: true
+max-turns: 25
+timeout-minutes: 15
+max-ai-credits: 200
+max-daily-ai-credits: 500
 network:
   allowed:
     - defaults
@@ -54,31 +56,14 @@ tools:
   edit:
   github:
     toolsets: [default]
-    # This repository only. Issues and PRs from anyone stay readable (triage
-    # reads new issues), so content is not filtered by its author's standing.
+    # This repository only, and only content from people with write access or
+    # content they approved (W16): text from anyone else never reaches the agent.
     allowed-repos: "${{ github.repository }}"
-    min-integrity: none
+    min-integrity: approved
 steps:
   - uses: ./.github/actions/setup
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
-  # The daily cap in .config/agents.toml [limits], across every agent job.
-  - name: Stop past the daily run cap
-    env:
-      GH_TOKEN: ${{ github.token }}
-      DAILY_RUNS: "20"
-    run: |
-      since=$(date -u +%Y-%m-%dT00:00:00Z)
-      count=0
-      for workflow in .github/workflows/agent-*.lock.yml; do
-        runs=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$(basename "$workflow")" \
-          --created ">=$since" --limit 100 --json databaseId --jq length)
-        count=$((count + runs))
-      done
-      if [ "$count" -gt "$DAILY_RUNS" ]; then
-        echo "::error::$count agent runs today, over the cap of $DAILY_RUNS (.config/agents.toml [limits] daily_runs)"
-        exit 1
-      fi
 safe-outputs:
   create-pull-request:
     draft: true

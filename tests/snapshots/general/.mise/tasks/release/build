@@ -22,12 +22,24 @@ mise run --quiet release:notices
 # The source archive ends in -source, so it never collides with a Python sdist.
 archive="dist/$name-$version-source.tar.gz"
 git archive --format=tar.gz --prefix="$name-$version/" --output="$archive" "$tag"
-# The SBOM describes exactly the released tree, not the local .venv, site/ or dist/.
+# SBOMs in SPDX 3.0 JSON (W24), one per asset: <asset>.spdx.json. The source
+# archive's describes exactly the released tree, not the local .venv, site/ or dist/.
 tree=$(mktemp -d)
 trap 'rm -rf "$tree"' EXIT
 tar -xzf "$archive" -C "$tree"
+# actions/attest reads only SPDX 2.x, so the attested copy of the source
+# archive's SBOM is 2.3; it stays in build/, outside the release assets.
+mkdir -p build/sbom
+for asset in dist/*; do
+	case "$asset" in
+	*.spdx.json | *.txt | */SHA256SUMS) ;;
+	"$archive") ;;
+	*) syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json" ;;
+	esac
+done
 syft scan "dir:$tree/$name-$version" --quiet --source-name "$name" --source-version "$version" \
-	--output "spdx-json=dist/$name-$version.spdx.json"
+	--output "spdx-json@3.0=$archive.spdx.json" \
+	--output "spdx-json@2.3=build/sbom/$name-$version-source.spdx.json"
 if command -v sha256sum >/dev/null 2>&1; then
 	(cd dist && sha256sum -- * >SHA256SUMS)
 else

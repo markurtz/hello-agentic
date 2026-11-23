@@ -20,8 +20,8 @@ concurrency:
 
 jobs:
   swaps:
-    name: swap / ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    name: swap | ${{ matrix.name }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
@@ -32,12 +32,16 @@ jobs:
           - name: pre-commit for prek
             variable: CORE_HOOKS
             value: pre-commit
-            task: core:hooks
+            task: hooks:run
           - name: mdformat for rumdl
             variable: CORE_MARKDOWN
             value: mdformat
             task: core:format
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -51,12 +55,16 @@ jobs:
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
   links:
-    name: links / full check
-    runs-on: ubuntu-24.04
+    name: links | full check
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -68,15 +76,19 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
 
   settings-drift:
-    name: settings / drift
+    name: settings | drift
     # Needs the bots app (SECRETS.md); until it exists the job is skipped.
     if: vars.BOTS_APP_CLIENT_ID != ''
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: bots
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -94,6 +106,8 @@ jobs:
           permission-pages: read
           permission-issues: write
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
+      # It also flags registry tokens, self-hosted runners, workflow files the
+      # template does not generate and actions on node20 or older.
       - run: mise run repo:apply --check --issue
         env:
           GH_TOKEN: ${{ steps.bots.outputs.token }}
@@ -102,7 +116,7 @@ jobs:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
     needs: ["swaps", "links", "settings-drift"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
@@ -113,6 +127,10 @@ jobs:
       actions: read
       issues: write
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

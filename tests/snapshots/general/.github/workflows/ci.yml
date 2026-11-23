@@ -17,13 +17,17 @@ on:
         description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
         type: string
         default: pr
+      cache:
+        description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
+        type: string
+        default: ""
 
 permissions: {}
 
 jobs:
   changes:
     name: changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -33,6 +37,10 @@ jobs:
       core: ${{ steps.filter.outputs.core }}
       docs: ${{ steps.filter.outputs.docs }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -47,64 +55,86 @@ jobs:
   # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
   # on every PR, whatever it changed.
   core-quality:
-    name: core / quality
+    name: quality | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
-    name: core / security
+    name: security | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:security
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
 
   stage-quality:
-    name: stage / quality
+    name: stage | quality
     if: always()
     needs: ["changes", "core-quality", "core-security"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any quality job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- functional
   docs-test-int:
-    name: docs / links and prose
+    name: links and prose | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
 
       - name: Restore the docs build cache
         if: github.ref != 'refs/heads/main'
@@ -126,60 +156,80 @@ jobs:
       - run: mise run docs:prose
 
   stage-functional:
-    name: stage / functional
+    name: stage | functional
     if: always()
     needs: ["changes", "stage-quality", "docs-test-int"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any functional job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- integrity
   core-derived:
-    name: core / derived files
+    name: derived files | core
     # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Check AGENTS.md, provider files and repo plumbing are up to date
         run: mise run gen --check
 
   stage-integrity:
-    name: stage / integrity
+    name: stage | integrity
     if: always()
     needs: ["changes", "stage-functional", "core-derived"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any integrity job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- build
   docs-build:
-    name: docs / build
+    name: build | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
 
       - name: Restore the docs build cache
         if: github.ref != 'refs/heads/main'
@@ -212,13 +262,17 @@ jobs:
           if-no-files-found: error
 
   stage-build:
-    name: stage / build
+    name: stage | build
     if: always()
     needs: ["changes", "stage-integrity", "docs-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any build job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

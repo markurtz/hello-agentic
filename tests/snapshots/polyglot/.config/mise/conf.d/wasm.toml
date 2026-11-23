@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
-# wasm block pins. Written once by the template; `mise upgrade --bump` owns them
+# wasm block pins. Written once by the template; Renovate owns them
 # afterwards. The wasm-bindgen CLI must match the wasm-bindgen crate in Cargo.lock
 # exactly (wasm:lint checks), so bump both together.
 [tools]

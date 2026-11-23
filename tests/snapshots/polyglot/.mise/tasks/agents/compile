@@ -37,7 +37,7 @@ if [ -z "$sha" ]; then
 	exit 1
 fi
 if [ "${usage_check:-false}" != "true" ]; then
-	gh-aw compile --action-mode action --action-tag "$sha"
+	gh-aw compile --strict --action-mode action --action-tag "$sha"
 	exit 0
 fi
 # --check compiles a scratch copy of .github and compares it with the committed
@@ -54,7 +54,7 @@ done
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cp -R .github "$scratch/"
-(cd "$scratch" && git init --quiet && gh-aw compile --action-mode action --action-tag "$sha" >/dev/null)
+(cd "$scratch" && git init --quiet && gh-aw compile --strict --zizmor --action-mode action --action-tag "$sha" >/dev/null)
 for source in "$@"; do
 	lock="${source%.md}.lock.yml"
 	if ! cmp -s "$lock" "$scratch/$lock"; then

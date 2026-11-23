@@ -3,7 +3,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Built on Docker Hardened Images from dhi.io: run `docker login dhi.io` once with a
-# Docker account. `mise run oci:build` builds it, and Dependabot bumps the base tags.
+# Docker account. `mise run oci:build` builds it, and Renovate bumps the base tags.
 #
 # build:   the -dev image (shell, root). uv installs the locked runtime dependencies,
 #          then the wheel `mise run python:build` checked, never the source tree.

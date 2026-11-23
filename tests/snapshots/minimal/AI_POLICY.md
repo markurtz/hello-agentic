@@ -53,10 +53,8 @@ Agent files are set up for: Antigravity, Claude Code, Codex, GitHub Copilot, Cur
 
 CI agent jobs run on the Claude Code engine, and only when:
 
-- a maintainer comments `/agent <request>` on an issue or pull request
 - a maintainer adds the `agent:ready` label to an issue
-
-An agent reviews a pull request when a maintainer comments `/review` or adds `agent:review`; it never approves.
+- a scheduled or `main` run fails and opens a `ci-failure` issue (one attempt)
 <!-- <<< template:agents -->
 
 ## Enforcement

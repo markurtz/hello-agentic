@@ -5,7 +5,7 @@
 #MISE description="Commit the working tree to a bot branch and open or update its PR (CI helper; needs GH_TOKEN)"
 #USAGE arg "<title>" help="PR title and commit subject, a Conventional Commit"
 #USAGE arg "<body>" help="PR body"
-#USAGE flag "--branch <branch>" required=#true help="Branch to force-push, such as mise/bump"
+#USAGE flag "--branch <branch>" required=#true help="Branch to force-push, such as docs/refresh"
 #USAGE flag "--label <label>" var=#true help="Label to add; repeat for more"
 #USAGE flag "--auto-merge" help="Turn on auto-merge, so the PR lands when ci-ok passes"
 #

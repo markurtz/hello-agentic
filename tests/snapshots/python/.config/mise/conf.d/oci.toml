@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
-# oci block pins. Written once by the template; `mise upgrade --bump` owns them
+# oci block pins. Written once by the template; Renovate owns them
 # afterwards. Docker itself (with buildx and compose) comes from Docker Desktop or
 # the system; trivy is a core pin.
 [tools]

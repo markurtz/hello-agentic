@@ -17,13 +17,17 @@ on:
         description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
         type: string
         default: pr
+      cache:
+        description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
+        type: string
+        default: ""
 
 permissions: {}
 
 jobs:
   changes:
     name: changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -35,6 +39,10 @@ jobs:
       oci: ${{ steps.filter.outputs.oci }}
       python: ${{ steps.filter.outputs.python }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -49,33 +57,45 @@ jobs:
   # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
   # on every PR, whatever it changed.
   core-quality:
-    name: core / quality
+    name: quality | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
-    name: core / security
+    name: security | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:security
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
@@ -83,34 +103,46 @@ jobs:
 
   # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
   oci-quality:
-    name: oci / quality
+    name: quality | oci
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run oci:format --check
       - run: mise run oci:lint
 
   python-quality:
-    name: python / quality
+    name: quality | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:setup
       - run: mise run python:format --check
       - run: mise run python:lint
@@ -120,31 +152,41 @@ jobs:
         run: uv cache prune --ci
 
   stage-quality:
-    name: stage / quality
+    name: stage | quality
     if: always()
     needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any quality job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- functional
   docs-test-int:
-    name: docs / links and prose
+    name: links and prose | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
 
       - name: Restore the docs build cache
         if: github.ref != 'refs/heads/main'
@@ -166,7 +208,7 @@ jobs:
       - run: mise run docs:prose
 
   python-test:
-    name: python / test (${{ matrix.python }}, ${{ matrix.os }})
+    name: test | python (${{ matrix.python }}, ${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
@@ -177,37 +219,57 @@ jobs:
       fail-fast: false
       matrix:
         python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - run: mise run python:setup
-      - run: mise run python:test-unit
-      - run: mise run python:test-int
+      - run: mise run python:test-unit --junitxml=test-results/unit.xml
+      - run: mise run python:test-int --junitxml=test-results/int.xml
+      - name: List flaky tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          flaky=$(cat test-results/*.xml 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, / name="[^"]*"/)) print "- `" substr($0, RSTART + 7, RLENGTH - 8) "`" }' | sort -u)
+          if [ -n "$flaky" ]; then
+            printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
+          fi
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
 
   python-test-docs:
-    name: python / test-docs
+    name: test-docs | python
     # Sybil runs the code samples in README.md (a core file) and docs/.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:setup
       - run: mise run python:test-docs
       - name: Prune the uv cache before it is saved
@@ -215,20 +277,26 @@ jobs:
         run: uv cache prune --ci
 
   python-cov:
-    name: python / coverage
+    name: coverage | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:setup
       - run: mise run python:cov
         env:
@@ -243,62 +311,84 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
+      - run: mise run core:coverage-baseline python
 
   stage-functional:
-    name: stage / functional
+    name: stage | functional
     if: always()
     needs: ["changes", "stage-quality", "docs-test-int", "python-test", "python-test-docs", "python-cov"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any functional job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- integrity
   core-derived:
-    name: core / derived files
+    name: derived files | core
     # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Check AGENTS.md, provider files and repo plumbing are up to date
         run: mise run gen --check
 
   stage-integrity:
-    name: stage / integrity
+    name: stage | integrity
     if: always()
     needs: ["changes", "stage-functional", "core-derived"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any integrity job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- build
   docs-build:
-    name: docs / build
+    name: build | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
 
       - name: Restore the docs build cache
         if: github.ref != 'refs/heads/main'
@@ -333,21 +423,27 @@ jobs:
   # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
-    name: oci / build
+    name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
       - run: mise run python:build
       # Fork PRs and repos without the dhi environment set up have no credentials.
@@ -388,19 +484,25 @@ jobs:
           OCI_IMAGE: template-python:ci
 
   python-build:
-    name: python / build
+    name: build | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:build
       # The e2e stage tests this wheel instead of an editable install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -411,13 +513,17 @@ jobs:
           if-no-files-found: error
 
   stage-build:
-    name: stage / build
+    name: stage | build
     if: always()
     needs: ["changes", "stage-integrity", "docs-build", "oci-build", "python-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any build job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -427,18 +533,24 @@ jobs:
   # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
   # network examples run weekly (weekly.yml).
   examples:
-    name: examples / run
+    name: e2e | examples
     if: ${{ inputs.full }}
     needs: ["changes", "stage-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -451,7 +563,7 @@ jobs:
           PYTHON_WHEEL="$wheel" mise run test-examples
 
   python-test-e2e:
-    name: python / test-e2e (${{ matrix.python }}, ${{ matrix.os }})
+    name: test-e2e | python (${{ matrix.python }}, ${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-build"]
     runs-on: ${{ matrix.os }}
@@ -462,16 +574,21 @@ jobs:
       fail-fast: false
       matrix:
         python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: python-dist
@@ -487,13 +604,17 @@ jobs:
         run: uv cache prune --ci
 
   stage-e2e:
-    name: stage / e2e
+    name: stage | e2e
     if: always()
     needs: ["changes", "stage-build", "examples", "python-test-e2e"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any e2e job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

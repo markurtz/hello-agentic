@@ -14,4 +14,3 @@ fn main() {
     let expected = [("the", 3), ("dog", 2), ("brown", 1)].map(|(word, count)| (word.to_string(), count));
     assert_eq!(stats.top_words, expected);
 }
-

@@ -85,6 +85,8 @@ test = [
   # Coverage of a PR's changed lines (python:cov with COVERAGE_BASE)
   "diff-cover>=11.0,<12",
   "pytest-mock>=3.17,<4",
+  # @pytest.mark.flaky(reruns=2), opt-in per test only: no global reruns (W36)
+  "pytest-rerunfailures>=16.7,<17",
   "pytest-xdist>=3.8,<4",
   # httpx mocking
   "respx>=0.23",
@@ -228,8 +230,10 @@ ignore = [
   "INP001",  # test folders are not packages
 ]
 "examples/**/*.py" = [
-  "INP001", # each example is a standalone script
-  "T201",   # examples print their results
+  "INP001",  # each example is a standalone script
+  "T201",    # examples print their results
+  "S101",    # each example asserts its own output, so test-examples catches drift
+  "PLR2004", # the expected counts are the example's data
 ]
 # Files the template manages, whose long header line keeps E501 off: the root
 # conftest, the agent hooks and the docs build macros.

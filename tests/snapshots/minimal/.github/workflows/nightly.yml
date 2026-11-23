@@ -3,6 +3,8 @@
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Nightly: the full stage set and a full-history secret scan, skipped when main
 # has not changed since the last successful nightly. Dispatch with force to run anyway.
+# The only nightly artifact is the GHCR `nightly` image tag (W8): PyPI and npm get
+# releases and release candidates only.
 name: nightly
 
 on:
@@ -23,14 +25,18 @@ concurrency:
 
 jobs:
   freshness:
-    name: nightly / freshness
-    runs-on: ubuntu-24.04
+    name: nightly | freshness
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
     outputs:
       changed: ${{ steps.check.outputs.changed }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Compare main with the last successful nightly
         id: check
         env:
@@ -57,16 +63,21 @@ jobs:
     with:
       full: true
       matrix: full
+      cache: read
 
   history:
-    name: core / security (full history)
+    name: security | core (full history)
     needs: [freshness]
     if: needs.freshness.outputs.changed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -81,7 +92,7 @@ jobs:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
     needs: ["freshness", "ci", "history"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
@@ -92,6 +103,10 @@ jobs:
       actions: read
       issues: write
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

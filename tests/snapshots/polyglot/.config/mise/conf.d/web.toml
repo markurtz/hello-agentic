@@ -2,6 +2,6 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # web block pins: none here. The app's tools are devDependencies in the pnpm
-# catalog (pnpm-workspace.yaml), so Dependabot bumps them; Node and pnpm are
+# catalog (pnpm-workspace.yaml), so Renovate bumps them; Node and pnpm are
 # pinned in node.toml.
 [tools]

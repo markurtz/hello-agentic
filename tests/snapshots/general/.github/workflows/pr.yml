@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# PR pipeline: the PR checks plus the stage pipeline in ci.yml, then `ci-ok`, the
-# only required check. Read-only token; fork PRs run the same jobs with no secrets.
-# pr-report.yml and previews.yml run after it from main's copy of their files; the
-# title check is pr-title.yml, so a title edit never restarts the pipeline. Labels
-# do not restart CI either: after adding a ci:full label, re-run this workflow
-# (the labels job reads them live).
+# PR pipeline: the PR checks (title included) plus the stage pipeline in ci.yml,
+# then `ci-ok`, the only required check. Read-only token; fork PRs run the same
+# jobs with no secrets. pr-report.yml and previews.yml run after it from main's
+# copy of their files. A title edit runs pr-title.yml at once, which re-runs a
+# failed `pr | title` here; labels do not restart CI either: after adding a ci:full
+# label, re-run this workflow (the labels job reads them live).
 name: pr
 
 on:
@@ -16,14 +16,16 @@ on:
 
 permissions: {}
 
+# W32: a re-run (run_attempt > 1) gets its own group, so it never cancels the
+# newest push's run, and a new push still cancels the first attempt.
 concurrency:
-  group: pr-${{ github.event.pull_request.number || github.ref }}
+  group: ${{ github.workflow }}-${{ github.ref_name }}-${{ github.run_attempt == 1 && github.event.pull_request.number || github.sha }}
   cancel-in-progress: true
 
 jobs:
   labels:
-    name: pr / labels
-    runs-on: ubuntu-24.04
+    name: pr | labels
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pull-requests: read
@@ -31,6 +33,10 @@ jobs:
       full: ${{ steps.labels.outputs.full }}
       matrix: ${{ steps.labels.outputs.matrix }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # Live labels from the API: a re-run replays the original event, whose label
       # list is frozen at the time of the push.
       - name: Read the PR's current ci:* labels
@@ -54,13 +60,17 @@ jobs:
           printf 'full=%s\nmatrix=%s\n' "$full" "$matrix" >>"$GITHUB_OUTPUT"
 
   dco:
-    name: pr / dco
+    name: pr | dco
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       pull-requests: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are
       # exempt only when GitHub verified their signature, so a forged author is not enough,
       # and only on a PR a same-repo bot or a collaborator opened (AI_POLICY.md): a maintainer then
@@ -90,14 +100,18 @@ jobs:
             }
 
   protected-paths:
-    name: pr / protected paths
+    name: pr | protected paths
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
       pull-requests: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # Advisory: annotates protected paths in the PR. pr.yml runs the PR's own copy of
       # this file, so the needs-human label is set by pr-report.yml from main's list.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,14 +150,51 @@ jobs:
       full: ${{ needs.labels.outputs.full == 'true' }}
       matrix: ${{ needs.labels.outputs.matrix }}
 
+  # The title check of pr-title.yml, here too so `ci-ok` covers it (W31). It reads
+  # the live title, so re-running it after a title edit sees the new one.
+  title:
+    name: pr | title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          TYPES: feat fix perf refactor docs test build ci chore revert deprecate release
+          SCOPES: core docs deps deps-dev ci release
+        with:
+          script: |
+            const { data: pr } = await github.rest.pulls.get({ ...context.repo, pull_number: context.payload.pull_request.number });
+            const types = process.env.TYPES.split(" ");
+            const scopes = process.env.SCOPES.split(" ");
+            const match = /^(?<type>[a-z]+)(?:\((?<scope>[a-z0-9-]+)\))?!?: \S.*$/.exec(pr.title);
+            if (!match || !types.includes(match.groups.type)) {
+              core.setFailed(`The title must be a Conventional Commit, such as "fix(${scopes[0]}): ...", with a type from: ${types.join(", ")}`);
+            } else if (match.groups.scope && !scopes.includes(match.groups.scope)) {
+              core.setFailed(`Unknown scope "${match.groups.scope}"; use one of: ${scopes.join(", ")}`);
+            }
+
+  # W30: the one required check. alls-green fails on any failed or cancelled job,
+  # and on a skip outside allowed-skips (the PR-only jobs skip in a merge queue).
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [labels, dco, protected-paths, ci]
-    runs-on: ubuntu-24.04
+    needs: [labels, title, dco, protected-paths, ci]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Fail if any needed job failed or was cancelled
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+        with:
+          jobs: ${{ toJSON(needs) }}
+          allowed-skips: ${{ github.event_name == 'merge_group' && 'title, dco, protected-paths' || '' }}

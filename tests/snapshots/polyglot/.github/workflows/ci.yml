@@ -17,13 +17,17 @@ on:
         description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
         type: string
         default: pr
+      cache:
+        description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
+        type: string
+        default: ""
 
 permissions: {}
 
 jobs:
   changes:
     name: changes
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       contents: read
@@ -46,6 +50,10 @@ jobs:
       python-ext: ${{ steps.filter.outputs.python-ext }}
       wasm: ${{ steps.filter.outputs.wasm }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -60,33 +68,45 @@ jobs:
   # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
   # on every PR, whatever it changed.
   core-quality:
-    name: core / quality
+    name: quality | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
-    name: core / security
+    name: security | core
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run core:security
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
@@ -94,34 +114,46 @@ jobs:
 
   # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
   oci-quality:
-    name: oci / quality
+    name: quality | oci
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run oci:format --check
       - run: mise run oci:lint
 
   python-quality:
-    name: python / quality
+    name: quality | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -138,19 +170,25 @@ jobs:
         run: uv cache prune --ci
 
   api-quality:
-    name: api / quality
+    name: quality | api
     # The schema follows the root package's models, so a Python change rechecks it.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -163,20 +201,25 @@ jobs:
       - run: mise run api:lint
 
   rust-quality:
-    name: rust / quality
+    name: quality | rust
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: github:bnjbvr/cargo-machete
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -187,20 +230,25 @@ jobs:
       - run: mise run rust:lint
 
   node-quality:
-    name: node / quality
+    name: quality | node
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.desktop == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node pnpm
+          cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -224,21 +272,26 @@ jobs:
       - run: mise run node:lint
 
   contract-types:
-    name: contract / types
+    name: types | contract
     # The client follows the API's schema, so an API change rechecks it.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node pnpm
+          cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -262,21 +315,26 @@ jobs:
       - run: mise run contract:types
 
   db-quality:
-    name: db / quality
+    name: quality | db
     # The migrations follow the API's tables, so an API change rechecks them.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -289,20 +347,25 @@ jobs:
       - run: mise run db:lint
 
   web-quality:
-    name: web / types
+    name: types | web
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node pnpm
+          cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -325,18 +388,24 @@ jobs:
       - run: mise run web:types
 
   python-ext-quality:
-    name: python-ext / quality
+    name: quality | python-ext
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -349,20 +418,25 @@ jobs:
       - run: mise run python-ext:lint
 
   wasm-quality:
-    name: wasm / quality
+    name: quality | wasm
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
     needs: ["changes"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: github:wasm-bindgen/wasm-bindgen
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -373,20 +447,24 @@ jobs:
       - run: mise run wasm:lint
 
   stage-quality:
-    name: stage / quality
+    name: stage | quality
     if: always()
     needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "node-quality", "contract-types", "db-quality", "web-quality", "python-ext-quality", "wasm-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any quality job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- functional
   python-test:
-    name: python / test (${{ matrix.python }}, ${{ matrix.os }})
+    name: test | python (${{ matrix.python }}, ${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
@@ -397,17 +475,22 @@ jobs:
       fail-fast: false
       matrix:
         python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
       HYPOTHESIS_PROFILE: ci
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -416,26 +499,41 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
-      - run: mise run python:test-unit
-      - run: mise run python:test-int
+      - run: mise run python:test-unit --junitxml=test-results/unit.xml
+      - run: mise run python:test-int --junitxml=test-results/int.xml
+      - name: List flaky tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          flaky=$(cat test-results/*.xml 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, / name="[^"]*"/)) print "- `" substr($0, RSTART + 7, RLENGTH - 8) "`" }' | sort -u)
+          if [ -n "$flaky" ]; then
+            printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
+          fi
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
 
   python-test-docs:
-    name: python / test-docs
+    name: test-docs | python
     # Sybil runs the code samples in README.md (a core file) and docs/.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -450,20 +548,26 @@ jobs:
         run: uv cache prune --ci
 
   python-cov:
-    name: python / coverage
+    name: coverage | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -485,22 +589,29 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
+      - run: mise run core:coverage-baseline python
 
   api-test:
-    name: api / test
+    name: test | api
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -515,7 +626,7 @@ jobs:
         run: uv cache prune --ci
 
   rust-test:
-    name: rust / test (${{ matrix.os }})
+    name: test | rust (${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
@@ -525,16 +636,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       NEXTEST_PROFILE: ci
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: cargo-nextest
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -543,22 +659,36 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:test-unit
       - run: mise run rust:test-int
+      - name: List flaky tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          flaky=$(cat target/nextest/ci/junit.xml 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, / name="[^"]*"/)) print "- `" substr($0, RSTART + 7, RLENGTH - 8) "`" }' | sort -u)
+          if [ -n "$flaky" ]; then
+            printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
+          fi
 
   rust-cov:
-    name: rust / coverage
+    name: coverage | rust
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: cargo-nextest github:taiki-e/cargo-llvm-cov
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -576,23 +706,30 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
+      - run: mise run core:coverage-baseline rust
 
   contract-test:
-    name: contract / test-unit
+    name: test-unit | contract
     # The client follows the API's schema, so an API change rechecks it.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node pnpm
+          cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -615,20 +752,25 @@ jobs:
       - run: mise run contract:test-unit
 
   db-test:
-    name: db / test
+    name: test | db
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -641,20 +783,25 @@ jobs:
       - run: mise run db:test-int
 
   web-test:
-    name: web / test-unit
+    name: test-unit | web
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node pnpm
+          cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -677,18 +824,24 @@ jobs:
       - run: mise run web:test-unit
 
   docs-test-int:
-    name: docs / links and prose
+    name: links and prose | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -736,21 +889,26 @@ jobs:
       - run: mise run docs:prose
 
   notebooks-test:
-    name: notebooks / test-int
+    name: test-int | notebooks
     # The notebooks import the root package, so a Python change reruns them.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -766,7 +924,7 @@ jobs:
         run: uv cache prune --ci
 
   python-ext-test:
-    name: python-ext / test (${{ matrix.os }})
+    name: test | python-ext (${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
@@ -776,14 +934,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -800,10 +963,10 @@ jobs:
   # The npm package supports every LTS line in node_lts: PRs test the apps' line,
   # nightly and release PRs all of them.
   wasm-test:
-    name: wasm / test (node ${{ matrix.node }})
+    name: test | wasm (node ${{ matrix.node }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
@@ -814,12 +977,17 @@ jobs:
     env:
       MISE_NODE_VERSION: ${{ matrix.node }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -832,18 +1000,24 @@ jobs:
   # wasm-bindgen tests in headless Chrome (the runner's chromedriver), then Vitest
   # in Playwright's Chromium on the built package.
   wasm-test-browser:
-    name: wasm / test-int
+    name: test-int | wasm
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
     needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -875,66 +1049,86 @@ jobs:
       - run: mise run wasm:test-int
 
   stage-functional:
-    name: stage / functional
+    name: stage | functional
     if: always()
     needs: ["changes", "stage-quality", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "contract-test", "db-test", "web-test", "docs-test-int", "notebooks-test", "python-ext-test", "wasm-test", "wasm-test-browser"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any functional job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
   # ---------------------------------------------------------------- integrity
   core-derived:
-    name: core / derived files
+    name: derived files | core
     # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Check AGENTS.md, provider files and repo plumbing are up to date
         run: mise run gen --check
 
   rust-security:
-    name: rust / security
+    name: security | rust
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: cargo-deny
+          cache: ${{ inputs.cache }}
       - run: mise run rust:security
 
   rust-compat:
-    name: rust / minimum version
+    name: minimum version | rust
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: github:taiki-e/cargo-hack
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -945,13 +1139,17 @@ jobs:
       - run: mise run rust:compat
 
   stage-integrity:
-    name: stage / integrity
+    name: stage | integrity
     if: always()
     needs: ["changes", "stage-functional", "core-derived", "rust-security", "rust-compat"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any integrity job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -960,21 +1158,27 @@ jobs:
   # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
-    name: oci / build
+    name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
       - run: mise run python:build
       # Fork PRs and repos without the dhi environment set up have no credentials.
@@ -1015,19 +1219,25 @@ jobs:
           OCI_IMAGE: template-polyglot:ci
 
   python-build:
-    name: python / build
+    name: build | python
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - run: mise run python:build
       # The e2e stage tests this wheel instead of an editable install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -1040,20 +1250,26 @@ jobs:
   # amd64 only, loaded into the runner's Docker, started and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   api-build:
-    name: api / build
+    name: build | api
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       # The root package's and the API's wheels, which the image installs.
       - run: mise run api:build
         env:
@@ -1097,20 +1313,25 @@ jobs:
           OCI_IMAGE: template-polyglot-api:ci
 
   rust-build:
-    name: rust / build
+    name: build | rust
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1121,20 +1342,25 @@ jobs:
       - run: mise run rust:build
 
   cli-build:
-    name: cli / build
+    name: build | cli
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: cargo-dist
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1146,18 +1372,24 @@ jobs:
       - run: mise run cli:build
 
   web-build:
-    name: web / build
+    name: build | web
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1216,19 +1448,25 @@ jobs:
           retention-days: 7
 
   desktop-build:
-    name: desktop / build
+    name: build | desktop
     # The window loads the web build, so a web change rebuilds the app.
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.desktop == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 45
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1268,18 +1506,24 @@ jobs:
           DESKTOP_BUNDLES: deb
 
   docs-build:
-    name: docs / build
+    name: build | docs
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1338,18 +1582,24 @@ jobs:
           if-no-files-found: error
 
   python-ext-build:
-    name: python-ext / build
+    name: build | python-ext
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1363,7 +1613,7 @@ jobs:
   # Every platform's wheel, in maturin's manylinux containers: on release PRs and
   # nightly (the full matrix), so a release never finds a broken platform first.
   python-ext-wheels:
-    name: python-ext / wheel (${{ matrix.name }})
+    name: wheel | python-ext (${{ matrix.name }})
     if: inputs.matrix == 'full'
     needs: ["changes", "stage-integrity"]
     runs-on: ${{ matrix.os }}
@@ -1374,13 +1624,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"manylinux": "auto", "name": "linux-x86_64", "os": "ubuntu-24.04", "target": "x86_64"}
-          - {"manylinux": "auto", "name": "linux-aarch64", "os": "ubuntu-24.04-arm", "target": "aarch64"}
-          - {"manylinux": "musllinux_1_2", "name": "musllinux-x86_64", "os": "ubuntu-24.04", "target": "x86_64"}
-          - {"manylinux": "auto", "name": "macos-arm64", "os": "macos-15", "target": "aarch64"}
-          - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-15", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "linux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "linux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
+          - {"manylinux": "musllinux_1_2", "name": "musllinux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "auto", "name": "macos-arm64", "os": "macos-26", "target": "aarch64"}
+          - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-26", "target": "x86_64"}
           - {"manylinux": "auto", "name": "windows-x64", "os": "windows-2025", "target": "x64"}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -1392,18 +1646,24 @@ jobs:
           args: --release --locked --out dist
 
   wasm-build:
-    name: wasm / build
+    name: build | wasm
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
     needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1435,13 +1695,17 @@ jobs:
       - run: npm publish --dry-run ./dist/*.tgz
 
   stage-build:
-    name: stage / build
+    name: stage | build
     if: always()
     needs: ["changes", "stage-integrity", "oci-build", "python-build", "api-build", "rust-build", "cli-build", "web-build", "desktop-build", "docs-build", "python-ext-build", "python-ext-wheels", "wasm-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any build job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -1451,18 +1715,24 @@ jobs:
   # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
   # network examples run weekly (weekly.yml).
   examples:
-    name: examples / run
+    name: e2e | examples
     if: ${{ inputs.full }}
     needs: ["changes", "stage-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1501,7 +1771,7 @@ jobs:
           PYTHON_WHEEL="$wheel" mise run test-examples
 
   python-test-e2e:
-    name: python / test-e2e (${{ matrix.python }}, ${{ matrix.os }})
+    name: test-e2e | python (${{ matrix.python }}, ${{ matrix.os }})
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
     needs: ["changes", "stage-build"]
     runs-on: ${{ matrix.os }}
@@ -1512,16 +1782,21 @@ jobs:
       fail-fast: false
       matrix:
         python: ${{ fromJSON(inputs.matrix == 'full' && '["3.11", "3.12", "3.13", "3.14", "3.15"]' || '["3.11", "3.15"]') }}
-        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') }}
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: python-dist
@@ -1544,20 +1819,25 @@ jobs:
         run: uv cache prune --ci
 
   cli-test-e2e:
-    name: cli / test-e2e
+    name: test-e2e | cli
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
     needs: ["changes", "stage-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1568,21 +1848,26 @@ jobs:
       - run: mise run cli:test-e2e
 
   db-test-e2e:
-    name: db / test-e2e
+    name: test-e2e | db
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
     needs: ["changes", "stage-build"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: dhi
     permissions:
       contents: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
           tools: uv
+          cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
@@ -1615,13 +1900,17 @@ jobs:
         run: uv cache prune --ci
 
   stage-e2e:
-    name: stage / e2e
+    name: stage | e2e
     if: always()
     needs: ["changes", "stage-build", "examples", "python-test-e2e", "cli-test-e2e", "db-test-e2e"]
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - name: Fail if any e2e job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

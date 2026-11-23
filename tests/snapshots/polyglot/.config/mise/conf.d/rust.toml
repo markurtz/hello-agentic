@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
-# Rust block pins. Written once by the template; `mise upgrade --bump` owns them
+# Rust block pins. Written once by the template; Renovate owns them
 # afterwards. rustup installs the toolchain rust-toolchain.toml pins (a stable release, with
 # rustfmt, clippy and llvm-tools-preview); these are the cargo subcommands.
 [tools]

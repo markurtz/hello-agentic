@@ -8,9 +8,9 @@ agent_engine: claude
 agent_intake:
 - local
 - form
-- mention
 - label
-agent_review: on-request
+- ci_failure
+agent_review: never
 author_email: ''
 author_name: Mark Kurtz
 benchmarks: true

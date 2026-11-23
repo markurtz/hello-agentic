@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
-# Docs tool pins. Written once by the template; `mise upgrade --bump` owns them afterwards.
+# Docs tool pins. Written once by the template; Renovate owns them afterwards.
 [tools]
 # Prose linting for docs:prose, with the vocabulary in .config/vale/.
 vale = "3.28.1"

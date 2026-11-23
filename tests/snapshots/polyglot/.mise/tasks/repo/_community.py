@@ -76,7 +76,7 @@ CI_CHANNELS: Annotated[
     "mention": "a maintainer comments `/agent <request>` on an issue or pull request",
     "label": "a maintainer adds the `agent:ready` label to an issue",
     "ci_failure": "a scheduled or `main` run fails and opens a `ci-failure` issue (one attempt)",
-    "bot_prs": "a bot pull request the maintainers set up (Dependabot, copier update, mise bump) fails `ci-ok` (one attempt)",
+    "bot_prs": "a bot pull request the maintainers set up (Renovate: dependencies, mise pins, template updates) fails `ci-ok` (one attempt)",
     "triage": "a daily schedule a maintainer turned on: labels new issues, never closes or merges",
     "health_report": "a weekly schedule a maintainer turned on: opens one report issue",
 }
@@ -91,8 +91,7 @@ class Community:
     config: dict[str, Any]
     agents: dict[str, Any]
     blocks: dict[str, Any]
-    stale_days: int
-    close_days: int
+    stale: dict[str, int]
 
     @property
     def maintainers(self) -> list[dict[str, Any]]:
@@ -119,15 +118,14 @@ def load(root: Path) -> Community:
     """
     agents = _toml(root / ".config/agents.toml")
     project = agents.get("project", {})
-    stale, close = _stale_days(root / ".github/workflows/maintenance.yml")
+    stale = _stale_days(root / ".github/workflows/maintenance.yml")
     return Community(
         name=project.get("name", root.name),
         repo=project.get("repo", ""),
         config=_toml(root / ".config/community.toml"),
         agents=agents,
         blocks=_toml(root / ".config/blocks.toml"),
-        stale_days=stale,
-        close_days=close,
+        stale=stale,
     )
 
 
@@ -232,13 +230,16 @@ def lifecycle(community: Community) -> str:
     return "\n".join(
         (
             "1. **Draft:** open the pull request as a draft while you work; CI runs on every push.",
-            "1. **Checks:** mark it ready once `ci-ok` and `pr / title` pass.",
+            "1. **Checks:** mark it ready once `ci-ok` passes; it includes the title check.",
             "1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.",
             "1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.",
             (
-                f"1. **Stale:** with no activity for {community.stale_days} days an issue or pull "
-                f"request is marked `stale`, and it closes {community.close_days} days later unless "
-                "someone comments. A maintainer can add `pinned` to keep it open."
+                f"1. **Stale:** an issue with no activity for {community.stale['issue-stale']} days is marked "
+                f"`stale` and closes {community.stale['issue-close']} days later unless someone comments; "
+                "confirmed bugs, security reports, `help wanted` and `good first issue` never go stale. "
+                f"A pull request labelled `waiting-on-author` is marked stale after {community.stale['pr-stale']} "
+                f"days without activity and closes {community.stale['pr-close']} days later; other pull requests "
+                "never go stale. A maintainer can add `pinned` to keep either open."
             ),
         )
     )
@@ -448,12 +449,12 @@ def _profile(handle: str) -> str:
     return f"https://github.com/{handle}"
 
 
-def _stale_days(path: Path) -> tuple[int, int]:
-    """Return the stale bot's ``days-before-stale`` and ``days-before-close``."""
+def _stale_days(path: Path) -> dict[str, int]:
+    """Return the stale bot's day counts: ``days-before-{issue,pr}-{stale,close}``."""
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
-    stale = re.search(r"days-before-stale:\s*(\d+)", text)
-    close = re.search(r"days-before-close:\s*(\d+)", text)
-    return (int(stale[1]) if stale else 90, int(close[1]) if close else 14)
+    defaults = {"issue-stale": 365, "issue-close": 14, "pr-stale": 60, "pr-close": 14}
+    found = {key: re.search(rf"days-before-{key}:\s*(\d+)", text) for key in defaults}
+    return {key: int(match[1]) if match else defaults[key] for key, match in found.items()}
 
 
 def _cell(text: str) -> str:

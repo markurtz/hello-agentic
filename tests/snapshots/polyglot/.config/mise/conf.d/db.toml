@@ -2,5 +2,5 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # db block pins: none here. SQLModel, Alembic and psycopg are locked in uv.lock,
-# and Postgres runs from the image in compose.yaml, which Dependabot bumps.
+# and Postgres runs from the image in compose.yaml, which Renovate bumps.
 [tools]

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # template:demo-file: `mise run template:strip` removes this file.
 
-"""Count the words, characters and lines of a text with ``template_polyglot.analyze``."""
+"""Count a text's words, characters and lines with ``template_polyglot.analyze``."""
 
 from template_polyglot import analyze
 
@@ -23,4 +23,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

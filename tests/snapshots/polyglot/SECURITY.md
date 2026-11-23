@@ -84,9 +84,11 @@ The [release verification guide](docs/guides/verifying-releases.md) covers packa
 Every change runs the same scans locally (`mise run security`) and in CI:
 
 - **Secrets:** [gitleaks](https://github.com/gitleaks/gitleaks) on staged changes as a git hook, on every pull request, and over the full history nightly, plus GitHub secret scanning with push protection.
-- **Dependencies:** [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile, with ignores that need a reason and an expiry date (`.config/osv-scanner.toml`), and Dependabot security updates.
+- **Dependencies:** [OSV-Scanner](https://google.github.io/osv-scanner/) over every lockfile, with ignores that need a reason and an expiry date (`.config/osv-scanner.toml`), and Renovate security updates from GitHub's and OSV's advisories, which skip the release-age wait.
 - **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, compose files and infrastructure as code, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
-- **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, and release artifacts with SBOMs and build provenance attestations.
+- **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, harden-runner on every job, and release artifacts with SBOMs and build provenance attestations.
+- **Build integrity:** releases meet [SLSA Build Level 2](https://slsa.dev/spec/v1.1/levels#build-l2): they are built only on GitHub-hosted runners from a tag, and every artifact carries a signed provenance attestation. Level 3 (an isolated, reusable build workflow) comes later.
+- **Maintainer accounts:** every maintainer signs in to GitHub and to each registry the project publishes to (npm, PyPI, crates.io) with a passkey or a hardware security key. Nobody uses classic personal access tokens, and no personal token is ever stored in GitHub Actions: workflows use the workflow token, the bots app's short-lived tokens and trusted publishing.
 
 ## Threat Model
 

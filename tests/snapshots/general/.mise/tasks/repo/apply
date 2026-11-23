@@ -6,6 +6,7 @@
 #USAGE flag "--dry-run" help="Print every API call with its payload and send nothing"
 #USAGE flag "--check" help="Compare GitHub with the file and exit 1 on any difference"
 #USAGE flag "--issue" help="With --check: open, update or close the settings-drift issue"
+#USAGE flag "--enforce" help="Ask for execution protections in enforce mode, not the file's evaluate mode"
 # /// script
 # requires-python = ">=3.11"
 # dependencies = []
@@ -24,7 +25,9 @@ also lists the secrets and variables from SECRETS.md that are not set yet.
 - ``--dry-run``: print the plan, every call and payload, without touching the
   network. IDs that need a lookup show as ``<placeholders>``.
 - ``--check``: read the current settings and list each difference; exit 1 when
-  anything differs. ``--issue`` files the list as the ``settings-drift`` issue
+  anything differs. It also fails on registry tokens stored as secrets,
+  self-hosted runners, workflow files the template does not generate and pinned
+  actions that run on node20 or older (W17, W18, W35). ``--issue`` files the list as the ``settings-drift`` issue
   and closes it when nothing differs.
 
 Needs ``gh`` signed in (or ``GH_TOKEN``) with admin rights on the repo, except
@@ -33,6 +36,7 @@ for ``--dry-run``. Standard library only.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
@@ -195,16 +199,22 @@ def main() -> int:
     calls = plan(settings, gh)
     needed = [entry for entry in required_secrets() if not entry[1] or entry[1] in settings.get("environments", {})]
     if dry_run:
-        return print_plan(repo, calls, needed)
+        code = print_plan(repo, calls, needed)
+        for line in manual_steps(settings, "--enforce" in flags or os.environ.get("usage_enforce") == "true"):
+            print(f"repo:apply: set by hand: {line}")
+        return code
     if check:
-        problems = check_calls(gh, calls) + missing_secrets(gh, repo, needed)
+        problems = check_calls(gh, calls) + missing_secrets(gh, repo, needed) + hygiene(gh, repo, settings)
         for line in problems:
             print(f"repo:apply: drift: {line}", file=sys.stderr)
         if issue:
             file_issue(repo, problems)
         print(f"repo:apply: {len(problems)} difference(s) from .github/settings.toml")
         return 1 if problems else 0
+    enforce = os.environ.get("usage_enforce") == "true" or "--enforce" in flags
     failed = apply_calls(gh, calls)
+    for line in manual_steps(settings, enforce):
+        print(f"repo:apply: set by hand: {line}")
     for line in missing_secrets(gh, repo, needed):
         print(f"repo:apply: warning: {line}", file=sys.stderr)
     return 1 if failed else 0
@@ -241,9 +251,14 @@ def plan(settings: dict[str, Any], gh: Gh) -> list[Call]:
     actions = dict(settings.get("actions", {}))
     workflow = actions.pop("workflow", {})
     retention = actions.pop("retention", {})
+    selected = actions.pop("selected", {})
+    actions.pop("execution", None)  # no API yet: see manual_steps()
     if actions:
         endpoint = f"{base}/actions/permissions"
         calls.append(Call("actions", "PUT", endpoint, actions, read=endpoint, want=actions))
+    if selected and actions.get("allowed_actions") == "selected":
+        endpoint = f"{base}/actions/permissions/selected-actions"
+        calls.append(Call("actions", "PUT", endpoint, selected, read=endpoint, want=selected))
     if workflow:
         endpoint = f"{base}/actions/permissions/workflow"
         calls.append(Call("actions", "PUT", endpoint, workflow, read=endpoint, want=workflow))
@@ -275,6 +290,29 @@ def plan(settings: dict[str, Any], gh: Gh) -> list[Call]:
         else:
             calls.append(Call("labels", "POST", f"{base}/labels", body, read=endpoint, want=body))
     return calls
+
+
+def manual_steps(settings: dict[str, Any], enforce: bool) -> list[str]:
+    """
+    List the settings GitHub has no API for yet, for the maintainer to set by hand.
+
+    :param settings: The parsed settings file.
+    :param enforce: Whether to ask for enforce mode instead of the file's mode.
+    :returns: One line per step; empty when there is nothing to set by hand.
+    """
+    steps = []
+    execution = settings.get("actions", {}).get("execution", {})
+    if execution:
+        mode = "enforce" if enforce else execution.get("mode", "evaluate")
+        steps += [
+            f"Settings > Actions > Execution protections: mode {mode}",
+            f"  allow only: {', '.join(execution.get('allowed_events', []))}",
+            f"  workflow_dispatch: {execution.get('workflow_dispatch', 'admins')} only",
+            f"  never run: {', '.join(execution.get('denied_events', []))}",
+        ]
+    if (ROOT / ".github/workflows/actions.lock").exists():
+        steps.append("Settings > Actions > General: turn on Require workflow lockfile (actions.lock is committed)")
+    return steps
 
 
 def pages_call(base: str, pages: dict[str, Any], gh: Gh) -> Call:
@@ -390,6 +428,86 @@ def required_secrets() -> list[tuple[str, str, str]]:
     if ci_agents and agents.get("providers", {}).get(engine) and engine in ENGINE_SECRETS:
         entries.append(("secret", "agents", ENGINE_SECRETS[engine]))
     return entries
+
+
+FORBIDDEN_SECRETS: Annotated[
+    tuple[str, ...],
+    "Registry token names (prefixes end in _) that trusted publishing makes unnecessary; any one stored is drift.",
+] = ("NPM_TOKEN", "PYPI_", "CARGO_REGISTRY_TOKEN")
+OLDEST_NODE: Annotated[int, "Oldest Node runtime a pinned JavaScript action may use (node20 and older fail)."] = 24
+MANAGED: Annotated[str, "The header line of every file the template writes."] = "Managed by markurtz/template"
+
+
+def hygiene(gh: Gh, repo: str, settings: dict[str, Any]) -> list[str]:
+    """
+    List the supply-chain problems the weekly drift check reports.
+
+    - a registry token stored as a repository or environment secret (W17);
+    - a self-hosted runner, and a workflow file the template does not generate (W18);
+    - a pinned action that runs on node20 or older (W35).
+
+    :param gh: The API client.
+    :param repo: ``owner/name``.
+    :param settings: The parsed settings.toml.
+    :returns: One line per problem.
+    """
+    problems = []
+    scopes = [("the repository", f"repos/{repo}/actions/secrets")]
+    scopes += [(f"the {name} environment", f"repos/{repo}/environments/{name}/secrets") for name in settings.get("environments", {})]
+    for where, endpoint in scopes:
+        for item in gh.pages(endpoint):
+            if any(item["name"] == token or (token.endswith("_") and item["name"].startswith(token)) for token in FORBIDDEN_SECRETS):
+                problems.append(f"secret {item['name']} in {where}: publish with trusted publishing and delete the token (SECRETS.md)")
+    runners = gh.get(f"repos/{repo}/actions/runners") or {}
+    for runner in runners.get("runners", []):
+        problems.append(f"self-hosted runner {runner.get('name')} is registered: jobs run on GitHub-hosted runners only")
+    workflows = ROOT / ".github/workflows"
+    for path in sorted(workflows.glob("*")):
+        if path.is_file() and not _generated_workflow(path):
+            problems.append(f"workflow {path.relative_to(ROOT).as_posix()} is not one the template generates")
+    for action in sorted(_pinned_actions(workflows)):
+        node = _action_node(gh, action)
+        if node is not None and node < OLDEST_NODE:
+            problems.append(f"action {action} runs on node{node}; update it to a release on node{OLDEST_NODE} or newer")
+    return problems
+
+
+def _generated_workflow(path: Path) -> bool:
+    """Whether the template (or gh-aw, from a template source) wrote this workflow file."""
+    if path.name.endswith(".lock.yml"):
+        return path.with_name(path.name.removesuffix(".lock.yml") + ".md").exists()
+    if path.name.startswith("agent-") and path.suffix == ".md":
+        return True
+    return MANAGED in path.read_text(encoding="utf-8", errors="replace")[:1000]
+
+
+def _pinned_actions(workflows: Path) -> set[str]:
+    """Every remote ``owner/repo[/path]@sha`` the workflows and local actions use."""
+    found = set()
+    files = [*workflows.glob("*.yml"), *(ROOT / ".github/actions").glob("*/action.yml")]
+    for path in files:
+        for line in path.read_text(encoding="utf-8").splitlines():
+            ref = line.strip().removeprefix("- ").removeprefix("uses:").strip()
+            if line.strip().removeprefix("- ").startswith("uses:") and "@" in ref and not ref.startswith(("./", "$/", "docker://")):
+                found.add(ref.split()[0])
+    return found
+
+
+def _action_node(gh: Gh, action: str) -> int | None:
+    """The Node major an action runs on, or None for composite, Docker or unreadable actions."""
+    name, _, ref = action.partition("@")
+    owner, repo, *sub = name.split("/")
+    for file in ("action.yml", "action.yaml"):
+        path = "/".join([*sub, file])
+        body = gh.get(f"repos/{owner}/{repo}/contents/{path}?ref={ref}")
+        if isinstance(body, dict) and body.get("content"):
+            text = base64.b64decode(body["content"]).decode("utf-8", "replace")
+            for line in text.splitlines():
+                value = line.strip().removeprefix("using:").strip().strip("'\"")
+                if line.strip().startswith("using:") and value.startswith("node"):
+                    return int(value.removeprefix("node"))
+            return None
+    return None
 
 
 def missing_secrets(gh: Gh, repo: str, needed: list[tuple[str, str, str]]) -> list[str]:

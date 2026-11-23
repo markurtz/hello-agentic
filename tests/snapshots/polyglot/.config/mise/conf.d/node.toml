@@ -1,10 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
-# Node workspace pins. Written once by the template; `mise upgrade --bump` owns them
-# afterwards. Apps run on this Node line; published packages are also tested on the
+# Node workspace pins. Written once by the template; Renovate's mise manager owns
+# them afterwards. Apps run on this Node line; published packages are also tested on the
 # other LTS lines in the node_lts answer. oxlint, oxfmt and the test tools are
-# devDependencies (pnpm-workspace.yaml catalog), so Dependabot bumps them.
+# devDependencies (pnpm-workspace.yaml catalog), so Renovate bumps them.
 [tools]
 node = "26.13.1"
 pnpm = "12.21.0"
+# npm publishes the packages: 11.15 or newer for staged publishing and allow-git.
+"npm:npm" = "12.2.3"

@@ -56,7 +56,7 @@ Key locations:
 - `mise.toml`: settings, `[env]` and the verb registry.
 - `.mise/tasks/<block>/`: file tasks, such as `.mise/tasks/core/lint`.
 - `.config/`: tool configuration (`rumdl.toml`, `yamllint.yaml`, `typos.toml`, `gitleaks.toml`, ...) and the inputs of the generated files (`blocks.toml`, `agents.toml`, `community.toml`, `readme.toml`).
-- `.github/`: workflows, issue forms, the PR template, `CODEOWNERS` and Dependabot.
+- `.github/`: workflows, issue forms, the PR template, `CODEOWNERS` and the Renovate config.
 - `docs/`: the documentation site, built with [Zensical](https://zensical.org).
 
 ## Environment
@@ -97,7 +97,7 @@ Running a suite without filters runs every pathway.
 
 ## Continuous Integration
 
-The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes. Each job runs these commands:
+The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes, the pull request title check included. The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
 
 <!-- >>> template:ci -->
 <!-- <<< template:ci -->
@@ -111,14 +111,15 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 
 ## Dependency Policy
 
-- **Updates:** Dependabot opens grouped pull requests weekly for every ecosystem in `.config/blocks.toml`, after a cooldown of 7 days (14 for major versions), so a bad release has time to be pulled. Tool pins in `.config/mise/conf.d/` are bumped weekly by the `mise / bump` job.
-- **Security updates** are not held by the cooldown: Dependabot opens them as soon as an advisory is published.
+- **Updates:** Renovate runs as a workflow in this repository (`renovate.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (3 for a patch, 14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
+- **Template updates** arrive the same way: Renovate's copier manager opens a pull request when markurtz/template releases.
+- **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
 - **Vulnerabilities** in dependencies are found by OSV-Scanner on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
 
 ## Git Hooks
 
-`mise run setup` installs git hooks with [prek](https://prek.j178.dev) from `.config/pre-commit.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. Set `CORE_HOOKS=pre-commit` to use [pre-commit](https://pre-commit.com) instead; both read the same file.
+`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. Set `CORE_HOOKS=pre-commit` to use [pre-commit](https://pre-commit.com) instead; both read the same file.
 
 ## Updating from the Template
 

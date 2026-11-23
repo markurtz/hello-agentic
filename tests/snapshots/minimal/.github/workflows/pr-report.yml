@@ -19,13 +19,13 @@ permissions: {}
 
 jobs:
   report:
-    name: pr / report
+    name: pr | report
     if: github.event.workflow_run.event == 'pull_request'
     # One report at a time per PR branch; a newer run's report replaces an older one.
     concurrency:
       group: pr-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: true
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
       actions: read
@@ -33,6 +33,10 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

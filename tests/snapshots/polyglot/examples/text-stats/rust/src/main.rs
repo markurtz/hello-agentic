@@ -15,4 +15,3 @@ fn main() {
     assert_eq!((stats.words, stats.chars, stats.lines), (7, 29, 2));
     assert_eq!(stats.top_words, [("the".to_string(), 3), ("and".to_string(), 1)]);
 }
-

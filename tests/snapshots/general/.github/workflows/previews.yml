@@ -3,7 +3,7 @@
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
 # the built site at /pr-<n>/ on gh-pages. Previews share the site's origin, so PRs
-# from forks and from bots (Dependabot, agents) never get one; their site stays an
+# from forks and from bots (Renovate, agents) never get one; their site stays an
 # artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
 name: previews
 
@@ -22,14 +22,14 @@ concurrency:
 
 jobs:
   deploy:
-    name: docs / preview
+    name: preview | docs
     if: >-
       github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.head_repository.full_name == github.repository
       && github.event.workflow_run.actor.type != 'Bot'
       && !endsWith(github.event.workflow_run.actor.login, '[bot]')
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: pages
     permissions:
@@ -37,6 +37,10 @@ jobs:
       contents: write
       pull-requests: read
     steps:
+      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
       # The default branch, never the PR: only the built site comes from the PR run.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

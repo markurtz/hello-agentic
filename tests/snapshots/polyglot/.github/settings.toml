@@ -34,19 +34,38 @@ secret_scanning_push_protection = "enabled"
 
 # ------------------------------------------------------------------ security
 # Each flag is its own endpoint under /repos/{repo}/.
+# Dependabot alerts stay on; Renovate opens the security PRs (renovate.yml), so
+# Dependabot security updates are off and never duplicate them.
 [security]
 vulnerability_alerts = true
-automated_security_fixes = true
+automated_security_fixes = false
 private_vulnerability_reporting = true
 immutable_releases = true
 
 # ------------------------------------------------------------------ actions
-# Read-only default token, SHA-pinned actions, 14-day artifacts and logs, and
-# Actions may open PRs (the bump and update PRs use the bots app either way).
+# Read-only default token, SHA-pinned actions from an allowlist (W11), and 14-day
+# artifacts and logs. Bot PRs (Renovate) use the bots app token.
 [actions]
 enabled = true
-allowed_actions = "all"
+allowed_actions = "selected"
 sha_pinning_required = true
+
+# GitHub's own actions, verified creators, and every other action the workflows
+# use (generated from the enabled blocks).
+[actions.selected]
+github_owned_allowed = true
+verified_allowed = true
+patterns_allowed = ["amannn/action-semantic-pull-request@*", "docker/build-push-action@*", "docker/login-action@*", "docker/metadata-action@*", "docker/setup-buildx-action@*", "docker/setup-qemu-action@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "PyO3/maturin-action@*", "pypa/gh-action-pypi-publish@*", "re-actors/alls-green@*", "renovatebot/github-action@*", "rust-lang/crates-io-auth-action@*", "step-security/harden-runner@*", "Swatinem/rust-cache@*"]
+
+# W12: only the events the workflows use may start a run; manual runs are for
+# admins, and discussion and pull_request_target events never run. repo:apply
+# prints these for Settings > Actions > Execution protections (no API yet):
+# evaluate first, then `--enforce`.
+[actions.execution]
+mode = "evaluate"
+allowed_events = ["merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues", "issue_comment", "pull_request_review_comment"]
+workflow_dispatch = "admins"
+denied_events = ["discussion", "discussion_comment", "pull_request_target"]
 
 [actions.workflow]
 default_workflow_permissions = "read"
@@ -102,17 +121,20 @@ branches = ["main"]
 # so with one the environment admits every branch. Fork PRs never get its secrets,
 # and gh-aw lets only admins, maintainers and writers start a job.
 [environments.agents]
+branches = ["main"]
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` and `pr / title` are the required checks. Admins may bypass, for emergencies only.
-# This personal-account repo merges up to date with main instead of a merge queue.
+# `ci-ok` is the one required check; it includes the title check (W31). Admins may
+# bypass, for emergencies only. Loose mode (W1): a PR need not be up to date with
+# main, because main.yml reruns everything after each merge and files ci-failure.
+# The merge_group trigger stays for a later move to an organization's merge queue.
 [rulesets.main]
 target = "branch"
 include = ["~DEFAULT_BRANCH"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok", "pr / title"]
-strict = true
+required_status_checks = ["ci-ok"]
+strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
 [rulesets.release-branches]
@@ -120,8 +142,8 @@ target = "branch"
 include = ["refs/heads/release/*"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok", "pr / title"]
-strict = true
+required_status_checks = ["ci-ok"]
+strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
 # Only the bots app creates, moves or deletes v* tags.

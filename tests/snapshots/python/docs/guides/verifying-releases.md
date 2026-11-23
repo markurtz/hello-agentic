@@ -14,7 +14,7 @@ Each template-python release is built in GitHub Actions from a tag on `main`, an
 
 ## Release Assets
 
-The [GitHub release](https://github.com/markurtz/template-python/releases) lists every asset, an SBOM (`*.spdx.json`) and a `SHA256SUMS` file. Each asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) signed by the release workflow. With the [GitHub CLI](https://cli.github.com):
+The [GitHub release](https://github.com/markurtz/template-python/releases) lists every asset, an SPDX 3.0 SBOM for each one (`<asset>.spdx.json`) and a `SHA256SUMS` file. Each asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) signed by the release workflow. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
 gh release download --repo markurtz/template-python vX.Y.Z

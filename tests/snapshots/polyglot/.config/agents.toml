@@ -31,19 +31,21 @@ default = "claude"
 [intake]
 local = true
 form = true
-mention = true
+mention = false
 label = true
-ci_failure = false
+ci_failure = true
 bot_prs = false
 triage = false
 health_report = false
-review = "on-request"
+review = "never"
 
-# Per-run limits for CI agent jobs.
+# Limits for CI agent jobs (W5). gh-aw enforces them: AI credits per run and per
+# workflow per day, turns and minutes per run.
 [limits]
-timeout_minutes = 30
-max_turns = 60
-daily_runs = 20
+timeout_minutes = 15
+max_turns = 25
+max_ai_credits = 200
+max_daily_ai_credits = 500
 
 # Hooks rendered for every provider that supports them.
 [hooks]
@@ -61,7 +63,7 @@ paths = [
   ".github/actions/**",
   ".github/settings.toml",
   ".github/CODEOWNERS",
-  ".github/dependabot.yml",
+  ".github/renovate.json5",
   ".copier-answers.yml",
   # Code that runs on every contributor's machine or in CI.
   ".agents/hooks/**",
@@ -73,7 +75,7 @@ paths = [
   ".config/osv-scanner.toml",
   ".config/trivy.yaml",
   ".config/zizmor.yml",
-  ".config/pre-commit.yaml",
+  ".pre-commit-config.yaml",
   ".config/actionlint.yaml",
   ".config/hadolint.yaml",
   "deny.toml",

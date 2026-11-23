@@ -20,4 +20,3 @@ import _examples  # noqa: E402
 
 if __name__ == "__main__":
     sys.exit(_examples.main(sys.argv[1:], all_examples=True))
-

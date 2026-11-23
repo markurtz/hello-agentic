@@ -38,6 +38,10 @@ if [ -d .github/workflows ]; then
 	else
 		core_run "workflows" actionlint
 	fi
+	# Offline: every `uses:` has a lockfile entry. CI's --verify checks provenance.
+	if [ -f .github/workflows/actions.lock ]; then
+		core_run "actions lockfile" gh-actions-lock --verify-local --ignore-local-actions
+	fi
 fi
 # --lines prints one line per problem, and nothing when the repo is compliant.
 core_run "licensing" reuse lint --lines

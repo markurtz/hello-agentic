@@ -31,7 +31,7 @@ authors = ["Mark Kurtz"]
 # Dependencies
 # ==============================================================================
 # One version per dependency for the whole workspace; crates opt in with
-# `name.workspace = true`. Dependabot bumps them (cargo ecosystem).
+# `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
 # The shared core, for the crates that wrap it.

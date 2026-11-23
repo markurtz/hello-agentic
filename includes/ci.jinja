@@ -181,7 +181,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
         if: always()
         shell: bash
         run: |
-          flaky=$(cat {{ files }} 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, /name="[^"]*"/)) print "- `" substr($0, RSTART + 6, RLENGTH - 7) "`" }' | sort -u)
+          flaky=$(cat {{ files }} 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, / name="[^"]*"/)) print "- `" substr($0, RSTART + 7, RLENGTH - 8) "`" }' | sort -u)
           if [ -n "$flaky" ]; then
             printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
