@@ -9,6 +9,13 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-11-23
+
+### Migrations
+
+- Run `mise lock` and commit `.config/mise/mise.lock` (and `.config/mise/locks/`, if written): new renders write it, `copier update` does not.
+- Rename the label `full` to `ci:full` if you used it on the generator's pull requests.
+
 ### Added
 
 - Renders commit the mise lockfile (`.config/mise/mise.lock`, written by `mise lock` on the first render), and the generator commits its own.
