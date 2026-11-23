@@ -21,7 +21,7 @@ from pathlib import Path
 import pytest
 
 from template_tools.matrix import MatrixCase, matrix_cases
-from template_tools.render import OFFLINE_ENV, bootstrap_render, render_example
+from template_tools.render import bootstrap_render, render_env, render_example
 
 pytestmark = pytest.mark.matrix
 
@@ -57,7 +57,7 @@ class TestMatrixCheck:
             result = subprocess.run(
                 [mise, "run", "--quiet", "check"],
                 cwd=destination,
-                env={**os.environ, **OFFLINE_ENV},
+                env=render_env(),
                 capture_output=True,
                 text=True,
                 check=False,

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
@@ -55,3 +56,21 @@ class TestRenderExample:
         stale.write_text("old")
         render.render_example("general", destination=tmp_path / "out")
         assert not stale.exists()
+
+
+class TestRenderEnv:
+    """render_env keeps the generator's own virtual environment out of a render."""
+
+    @pytest.mark.regression
+    def test_drops_the_generator_venv(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """VIRTUAL_ENV and its bin folder are gone; the offline switches are set."""
+        venv = tmp_path / ".venv"
+        monkeypatch.setenv("VIRTUAL_ENV", str(venv))
+        monkeypatch.setenv("PATH", os.pathsep.join([str(venv / "bin"), "/usr/bin"]))
+        env = render.render_env(EXTRA="1")
+        assert "VIRTUAL_ENV" not in env
+        assert env["PATH"] == "/usr/bin"
+        assert env["EXTRA"] == "1"
+        assert env["SECURITY_OFFLINE"] == "1"

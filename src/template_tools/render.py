@@ -48,6 +48,7 @@ __all__ = [
     "git_snapshot",
     "readme_module",
     "readme_text",
+    "render_env",
     "render_example",
 ]
 
@@ -83,6 +84,27 @@ OFFLINE_ENV: Annotated[
     "Switches that keep a render's verbs off the network and never prompting, "
     "so results do not depend on the network.",
 ] = {"SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", "MISE_YES": "1"}
+
+
+def render_env(**extra: str) -> dict[str, str]:
+    """
+    Build the environment a render's own verbs run in.
+
+    The generator's virtual environment is left out (``VIRTUAL_ENV`` and its
+    ``bin`` folder on ``PATH``), so a render picks its own Python as it would
+    on a fresh clone, never the generator's.
+
+    :param extra: Variables to set on top of ``OFFLINE_ENV``.
+    :returns: The environment.
+    """
+    env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
+    venv = os.environ.get("VIRTUAL_ENV") or sys.prefix
+    if venv != sys.base_prefix:
+        own = {str(Path(venv) / "bin"), str(Path(venv) / "Scripts")}
+        env["PATH"] = os.pathsep.join(
+            entry for entry in env.get("PATH", "").split(os.pathsep) if entry not in own
+        )
+    return {**env, **OFFLINE_ENV, **extra}
 
 
 def render_example(
@@ -279,7 +301,7 @@ def bootstrap_render(path: str | Path, *, mise: str = "mise") -> None:
     :raises subprocess.CalledProcessError: If a step fails.
     """
     folder = Path(path)
-    env = {**os.environ, **OFFLINE_ENV}
+    env = render_env()
     git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
     python = (folder / "pyproject.toml").is_file()
     desktop = folder / "apps/desktop/src-tauri/Cargo.toml"

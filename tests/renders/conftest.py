@@ -12,7 +12,6 @@ tests need mise on the PATH and are skipped without it.
 
 from __future__ import annotations
 
-import os
 import shutil
 import subprocess
 from collections.abc import Callable
@@ -22,8 +21,8 @@ import pytest
 
 from template_tools.render import (
     EXAMPLES_DIR,
-    OFFLINE_ENV,
     bootstrap_render,
+    render_env,
     render_example,
 )
 
@@ -84,7 +83,7 @@ def run(project: Path, mise: str) -> Runner:
         return subprocess.run(
             [mise, "run", *args],
             cwd=project,
-            env={**os.environ, **OFFLINE_ENV, **env},
+            env=render_env(**env),
             capture_output=True,
             text=True,
             check=False,
