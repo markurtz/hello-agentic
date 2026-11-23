@@ -15,7 +15,7 @@ Blocks come from the template, so adding one is a template operation, not a hand
 
 ```bash
 mise run template:blocks   # choose the blocks to turn on
-mise run gen               # regenerate AGENTS.md, CODEOWNERS, Dependabot, labels, ...
+mise run gen               # regenerate AGENTS.md, CODEOWNERS, Renovate, labels, ...
 mise run check
 ```
 

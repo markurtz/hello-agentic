@@ -7,18 +7,19 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   oci-build:
-    name: oci / build
+    name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
     if: {{ ci.when("oci", "python") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0 if 'python' in enabled_blocks else none) }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {%- if 'python' in enabled_blocks %}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
       - run: mise run python:build

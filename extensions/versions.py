@@ -65,8 +65,8 @@ RUST_MSRV: Annotated[
 ] = "1.98"
 RUST_STABLE: Annotated[
     str,
-    "The exact toolchain rust-toolchain.toml pins in new renders; the weekly "
-    "mise-bump job moves it to each new stable release.",
+    "The exact toolchain rust-toolchain.toml pins in new renders; "
+    "Renovate (toolchain group) moves it to each new stable release.",
 ] = "1.100.0"
 
 

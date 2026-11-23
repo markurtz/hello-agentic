@@ -7,17 +7,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # amd64 only, loaded into the runner's Docker, started and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   api-build:
-    name: api / build
+    name: build | api
     if: {{ ci.when("api", "python", "python-ext") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
       # The root package's and the API's wheels, which the image installs.
       - run: mise run api:build
         env:

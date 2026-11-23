@@ -19,7 +19,7 @@ mise run repo:apply             # needs gh signed in with admin rights on the re
 
 ## 2. Create the bots app
 
-Release tags, the weekly `mise upgrade --bump` PR, the weekly `copier update` PR and the drift issue use a GitHub App token, so their pushes and PRs start CI (the default `GITHUB_TOKEN` does not).
+Release tags, Renovate (the `renovate.yml` workflow, which opens the dependency, mise pin and template update PRs) and the drift issue use a GitHub App token, so their pushes and PRs start CI (the default `GITHUB_TOKEN` does not). Renovate runs in the repo itself: there is no Mend app to install and no account to create.
 
 1. Create a GitHub App owned by the repo owner, with the permissions `SECRETS.md` lists, and install it on the repo.
 1. Set the repository variable `BOTS_APP_CLIENT_ID` to its Client ID.
@@ -32,7 +32,7 @@ Release tags, the weekly `mise upgrade --bump` PR, the weekly `copier update` PR
 
 | Secret or variable | Environment | For |
 | :-- | :-- | :-- |
-| `DHI_USERNAME`, `DHI_TOKEN` | `dhi`, `ghcr`, and as Dependabot secrets | Pulling Docker Hardened Images (oci) |
+| `DHI_USERNAME`, `DHI_TOKEN` | `dhi`, `ghcr` and `bots` (for Renovate) | Pulling Docker Hardened Images (oci) |
 | `ANTHROPIC_API_KEY` (or the engine's key) | `agents` | The CI agent jobs |
 
 Package registries need no tokens: PyPI, crates.io and npm publish through trusted publishing (OIDC). Register the repo, the `release.yml` workflow and its environment (`pypi`, `crates` or `npm`) as a trusted publisher on each registry before the first release.

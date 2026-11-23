@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   rust-test:
-    name: rust / test ({{ ci.gh("matrix.os") }})
+    name: test | rust ({{ ci.gh("matrix.os") }})
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.gh("matrix.os") }}
@@ -14,27 +14,30 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     strategy:
       fail-fast: false
       matrix:
-        os: {{ ci.gh("fromJSON(inputs.matrix == 'full' && '[\"ubuntu-24.04\", \"ubuntu-24.04-arm\", \"macos-15\", \"windows-2025\"]' || inputs.matrix == 'os' && '[\"ubuntu-24.04\", \"macos-15\", \"windows-2025\"]' || '[\"ubuntu-24.04\"]')") }}
+        os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ [ci.runner.linux, ci.runner['linux-arm'], ci.runner.macos, ci.runner.windows] | tojson }}' || inputs.matrix == 'os' && '{{ [ci.runner.linux, ci.runner.macos, ci.runner.windows] | tojson }}' || '{{ [ci.runner.linux] | tojson }}') {{ '}}' }}
     env:
       NEXTEST_PROFILE: ci
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="cargo-nextest") }}
+{{ ci.ci_setup(tools="cargo-nextest") }}
 {{ ci.rust_setup() }}
       - run: mise run rust:test-unit
       - run: mise run rust:test-int
+{{ ci.flaky_summary("target/nextest/ci/junit.xml") }}
 
   rust-cov:
-    name: rust / coverage
+    name: coverage | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="cargo-nextest github:taiki-e/cargo-llvm-cov") }}
+{{ ci.ci_setup(tools="cargo-nextest github:taiki-e/cargo-llvm-cov") }}
 {{ ci.rust_setup(key="cov") }}
       - run: mise run rust:cov
       - name: Add the coverage summary to the job summary
@@ -46,3 +49,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           path: coverage/
           retention-days: 14
           if-no-files-found: error
+      # Fails when the total falls more than 0.5 points below .coverage-baseline.json.
+      - run: mise run core:coverage-baseline rust

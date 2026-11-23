@@ -6,16 +6,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set web = block_folders['web'] %}
 {%- set web_out = (web ~ '/' ~ 'out') | relpath %}
   web-build:
-    name: web / build
+    name: build | web
     if: {{ ci.when("web", "wasm", "contract", "api") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {%- if 'wasm' in enabled_blocks %}
 {{ ci.rust_setup(key="wasm") }}
 {%- endif %}

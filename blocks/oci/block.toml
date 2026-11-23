@@ -21,7 +21,7 @@ ignore = []
 name = "DHI_USERNAME"
 kind = "variable"
 environment = "dhi"
-used_by = "Image builds in CI (dhi.io pulls), and Dependabot's Docker updates"
+used_by = "Image builds in CI (dhi.io pulls)"
 how = "Your Docker Hub user name; Docker Hardened Images on dhi.io need a free Docker account"
 optional = false
 
@@ -30,7 +30,23 @@ name = "DHI_TOKEN"
 kind = "secret"
 environment = "dhi"
 used_by = "Image builds in CI (dhi.io pulls)"
-how = "A Docker Hub personal access token with read-only scope. Also add DHI_USERNAME and DHI_TOKEN as Dependabot secrets so Dependabot can read dhi.io tags"
+how = "A Docker Hub personal access token with read-only scope"
+optional = false
+
+[[secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "bots"
+used_by = "Renovate's image updates (it reads dhi.io tags)"
+how = "The same Docker Hub user name as in the dhi environment"
+optional = false
+
+[[secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "bots"
+used_by = "Renovate's image updates (it reads dhi.io tags)"
+how = "The same read-only Docker Hub token as in the dhi environment"
 optional = false
 
 [[secrets]]

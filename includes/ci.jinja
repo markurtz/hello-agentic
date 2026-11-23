@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       run: echo {{ ci.gh("github.ref") }}     a GitHub expression, ${{ ... }}
       if: {{ ci.when("docs") }}               run a block's job only when it changed
       if: {{ ci.when("docs", "python") }}     ... or when another block changed
-    Pins are resolved at generator release time; Dependabot keeps renders current. -#}
+    Pins are resolved at generator release time; Renovate keeps renders current. -#}
 {%- set uses = {
   "checkout": "actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1",
   "mise": "jdx/mise-action@924e7c586e33d7d4bae9c14e26c5d22e2beb6e78 # v5.3.0",
@@ -26,7 +26,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "codeql_upload": "github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4",
   "scorecard": "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0",
   "stale": "actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0",
-  "fetch_metadata": "dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0",
+  "renovate": "renovatebot/github-action@acdd6bda8b035c99ce59d5675816af2aa65a1774 # v46.3.14",
+  "harden_runner": "step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0",
+  "alls_green": "re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0",
   "attest": "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2",
   "pypi_publish": "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
   "docker_login": "docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0",
@@ -38,23 +40,77 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "maturin": "PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0",
   "crates_auth": "rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6",
 } -%}
+{#- W11: the non-GitHub actions the enabled blocks use, as allowlist patterns
+    (any SHA of the repository; tags are never trusted). -#}
+{%- set _skip = ([] if 'python-ext' in enabled_blocks else ["maturin"])
+  + ([] if 'rust' in enabled_blocks else ["rust_cache", "crates_auth"])
+  + ([] if 'python' in enabled_blocks else ["pypi_publish"])
+  + ([] if enabled_blocks | select('in', ['oci', 'api']) | list else ["docker_login", "docker_qemu", "docker_buildx", "docker_meta", "docker_build"]) -%}
+{%- set _owners = [] -%}
+{%- for key, ref in uses | dictsort if key not in _skip -%}
+{%- set repo = ref.split('@')[0].split('/')[:2] | join('/') -%}
+{%- if repo.split('/')[0] not in ['actions', 'github'] and (repo ~ '@*') not in _owners %}{% set _ = _owners.append(repo ~ '@*') %}{% endif -%}
+{%- endfor -%}
+{%- set allowed_actions = _owners | sort -%}
+{#- The PR title: a Conventional Commit with a known type and scope. -#}
+{%- set title_types = ["feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore", "revert", "deprecate", "release"] -%}
+{%- set title_scopes = (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique | list -%}
+{#- W12: the events the generated workflows start on. -#}
+{%- set workflow_events = ["merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues"]
+  + (["issue_comment", "pull_request_review_comment"] if agent_workflows | default(false) else []) -%}
+{#- W34: runner labels, from one map. Release and build jobs pin exact images, so
+    a runner image change never alters an artifact unannounced; other jobs take
+    -latest. There is no -latest Arm Linux label, so both use the pinned one. -#}
+{%- set pinned = {"linux": "ubuntu-26.04", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-26", "windows": "windows-2025"} -%}
+{%- set runner = {"linux": "ubuntu-latest", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-latest", "windows": "windows-latest"} -%}
 {#- One wheel per platform (abi3), built in maturin's manylinux containers on Linux. -#}
 {%- set wheel_targets = [
-  {"name": "linux-x86_64", "os": "ubuntu-24.04", "target": "x86_64", "manylinux": "auto"},
-  {"name": "linux-aarch64", "os": "ubuntu-24.04-arm", "target": "aarch64", "manylinux": "auto"},
-  {"name": "musllinux-x86_64", "os": "ubuntu-24.04", "target": "x86_64", "manylinux": "musllinux_1_2"},
-  {"name": "macos-arm64", "os": "macos-15", "target": "aarch64", "manylinux": "auto"},
-  {"name": "macos-x86_64", "os": "macos-15", "target": "x86_64", "manylinux": "auto"},
-  {"name": "windows-x64", "os": "windows-2025", "target": "x64", "manylinux": "auto"},
+  {"name": "linux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "auto"},
+  {"name": "linux-aarch64", "os": pinned["linux-arm"], "target": "aarch64", "manylinux": "auto"},
+  {"name": "musllinux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "musllinux_1_2"},
+  {"name": "macos-arm64", "os": pinned.macos, "target": "aarch64", "manylinux": "auto"},
+  {"name": "macos-x86_64", "os": pinned.macos, "target": "x86_64", "manylinux": "auto"},
+  {"name": "windows-x64", "os": pinned.windows, "target": "x64", "manylinux": "auto"},
 ] -%}
 {#- The CLI's dist targets, one native runner each (dist does not cross-compile). -#}
 {%- set cli_targets = [
-  {"os": "ubuntu-24.04", "target": "x86_64-unknown-linux-gnu"},
-  {"os": "ubuntu-24.04-arm", "target": "aarch64-unknown-linux-gnu"},
-  {"os": "macos-15", "target": "aarch64-apple-darwin"},
-  {"os": "macos-15", "target": "x86_64-apple-darwin"},
-  {"os": "windows-2025", "target": "x86_64-pc-windows-msvc"},
+  {"os": pinned.linux, "target": "x86_64-unknown-linux-gnu"},
+  {"os": pinned["linux-arm"], "target": "aarch64-unknown-linux-gnu"},
+  {"os": pinned.macos, "target": "aarch64-apple-darwin"},
+  {"os": pinned.macos, "target": "x86_64-apple-darwin"},
+  {"os": pinned.windows, "target": "x86_64-pc-windows-msvc"},
 ] -%}
+{#- Hosts every blocking job reaches: GitHub, its artifact and cache services, and
+    the hosts mise installs tools from. Release and agent jobs add their registries. -#}
+{%- set base_endpoints = [
+  "github.com:443", "api.github.com:443", "codeload.github.com:443", "uploads.github.com:443",
+  "objects.githubusercontent.com:443", "release-assets.githubusercontent.com:443",
+  "raw.githubusercontent.com:443", "*.actions.githubusercontent.com:443",
+  "*.blob.core.windows.net:443", "ghcr.io:443", "pkg-containers.githubusercontent.com:443",
+  "mise.jdx.dev:443", "mise-versions.jdx.dev:443",
+] -%}
+{%- set registry_endpoints = (["pypi.org:443", "files.pythonhosted.org:443", "upload.pypi.org:443"] if 'python' in enabled_blocks else [])
+  + (["static.rust-lang.org:443", "index.crates.io:443", "static.crates.io:443", "crates.io:443"] if 'rust' in enabled_blocks else [])
+  + (["registry.npmjs.org:443", "nodejs.org:443"] if 'node' in enabled_blocks else [])
+  + (["dhi.io:443", "registry-1.docker.io:443", "auth.docker.io:443", "production.cloudflare.docker.com:443"] if enabled_blocks | select('in', ['oci', 'api', 'db']) | list else [])
+  + ["fulcio.sigstore.dev:443", "rekor.sigstore.dev:443", "tuf-repo-cdn.sigstore.dev:443"] -%}
+{%- set renovate_endpoints = registry_endpoints + ["docs.renovatebot.com:443", "api.osv.dev:443", "github-releases.renovatebot.com:443", "pypi.org:443", "files.pythonhosted.org:443"] -%}
+{#- The first step of every job (W13): harden-runner records egress in audit mode,
+    and blocks anything off the allowlist in release, publish and agent jobs. -#}
+{%- macro harden(block=false, endpoints=[]) -%}
+{{ '' }}      - uses: {{ uses.harden_runner }}
+        if: runner.os == 'Linux'
+        with:
+{%- if block %}
+          egress-policy: block
+          allowed-endpoints: >-
+{%- for host in (base_endpoints + endpoints) | unique %}
+            {{ host }}
+{%- endfor %}
+{%- else %}
+          egress-policy: audit
+{%- endif %}
+{%- endmacro -%}
 {%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
 {#- Extra block names make the job also run when those blocks change (for example
     the docs build when Python docstrings change); disabled blocks are dropped. -#}
@@ -73,7 +129,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
       fail-fast: false
       matrix:
         python: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ all | tojson }}' || '{{ pr | tojson }}') {{ '}}' }}
-        os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '["ubuntu-24.04", "ubuntu-24.04-arm", "macos-15", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-24.04", "macos-15", "windows-2025"]' || '["ubuntu-24.04"]') {{ '}}' }}
+        os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ [runner.linux, runner["linux-arm"], runner.macos, runner.windows] | tojson }}' || inputs.matrix == 'os' && '{{ [runner.linux, runner.macos, runner.windows] | tojson }}' || '{{ [runner.linux] | tojson }}') {{ '}}' }}
 {%- set pre = all | select('in', PYTHON_PRERELEASES) | list %}
 {%- if pre %}
     # Pre-release Python versions may fail without failing CI.
@@ -92,12 +148,24 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           ref: {{ ref }}
 {%- endif %}
 {%- endmacro -%}
-{%- macro setup(tools=none) -%}
+{#- The setup action. `cache` is its trust level (W10): ci.yml passes its own
+    `cache` input on, release and publish jobs pass "none", main and weekly
+    leave it empty (write on main). -#}
+{%- macro setup(tools=none, cache="") -%}
 {{ '' }}      - uses: ./.github/actions/setup
-{%- if tools %}
+{%- if tools or cache %}
         with:
+{%- if tools %}
           tools: {{ tools }}
 {%- endif %}
+{%- if cache %}
+          cache: {{ cache }}
+{%- endif %}
+{%- endif %}
+{%- endmacro -%}
+{#- The setup call for a block's job in ci.yml, which passes the caller's mode on. -#}
+{%- macro ci_setup(tools=none) -%}
+{{ setup(tools=tools, cache=gh("inputs.cache")) }}
 {%- endmacro -%}
 {#- The last step of a job that fills the uv cache: on main, where the cache is
     saved, drop the wheels that are faster to download again than to restore. -#}
@@ -105,6 +173,19 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {{ '' }}      - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+{%- endmacro -%}
+{#- Lists in the job summary every test that passed only on a retry (W36), from
+    JUnit files: nextest marks them flakyFailure, pytest-rerunfailures rerun. -#}
+{%- macro flaky_summary(files) -%}
+{{ '' }}      - name: List flaky tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          flaky=$(cat {{ files }} 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, /name="[^"]*"/)) print "- `" substr($0, RSTART + 6, RLENGTH - 7) "`" }' | sort -u)
+          if [ -n "$flaky" ]; then
+            printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
+          fi
 {%- endmacro -%}
 {#- A Rust job's toolchain and build cache: rustup installs what
     rust-toolchain.toml names, and only main saves target/ and the cargo registry.
@@ -223,7 +304,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ runner.linux }}
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
@@ -234,6 +315,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
       actions: read
       issues: write
     steps:
+{{ harden() }}
 {{ checkout() }}
       - uses: ./.github/actions/ci-failure
         with:
@@ -254,7 +336,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {%- set image = "ghcr.io/" ~ (owner | lower) ~ "/" ~ (repo_name | lower) ~ ("-api" if api else "") %}
 {%- if api %}
 {{ checkout(fetch_depth=0) }}
-{{ setup() }}
+{{ setup(cache="none") }}
       # The root package's and the API's wheels, without building the image here.
       - run: mise run api:build
         env:

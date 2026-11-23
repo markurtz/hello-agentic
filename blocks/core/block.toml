@@ -38,8 +38,8 @@ kind = "variable"
 # A repository variable, not an environment one: jobs check it in their `if:`,
 # which GitHub evaluates before the job's environment is bound.
 environment = ""
-used_by = "release-pr, release-manual, the weekly mise bump and copier update jobs, and settings-drift issues"
-how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets and pages read; install it on this repo and copy its Client ID"
+used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
 optional = false
 
 [[secrets]]

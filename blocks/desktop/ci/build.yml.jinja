@@ -4,17 +4,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   desktop-build:
-    name: desktop / build
+    name: build | desktop
     # The window loads the web build, so a web change rebuilds the app.
     if: {{ ci.when("desktop", "web", "contract", "api") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.rust_setup(key="desktop", workspaces="apps/desktop/src-tauri -> target") }}
 {{ ci.pnpm_cache() }}
 {{ ci.webview_libs() }}

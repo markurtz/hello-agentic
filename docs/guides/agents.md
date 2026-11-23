@@ -32,7 +32,7 @@ The CI jobs are [GitHub Agentic Workflows](https://github.github.com/gh-aw/): ea
 | `mention` | `agent-issue`, `agent-pr` | A maintainer comments `/agent <request>` on an issue or pull request |
 | `label` | `agent-issue` | A maintainer adds `agent:ready` to an issue |
 | `ci_failure` | `agent-ci-fix` | A scheduled or main-branch workflow fails (one attempt per commit) |
-| `bot_prs` | `agent-bot-fix` | A Dependabot, mise bump or copier update PR fails its checks (one attempt) |
+| `bot_prs` | `agent-bot-fix` | A Renovate PR (dependencies, mise pins or a template update) fails its checks (one attempt) |
 | `triage` | `agent-triage` | Daily: labels new issues and asks for missing details; never closes |
 | `health_report` | `agent-health` | Weekly: one issue on failing schedules, stale PRs and dependency lag |
 | review `on-request` / `always` | `agent-review` | A `/review` comment or the `agent:review` label, or every PR |

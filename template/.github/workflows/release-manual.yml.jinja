@@ -24,16 +24,18 @@ concurrency:
 
 jobs:
   tag:
-    name: release / tag
+    name: release | tag
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 10
+    cache-mode: none
     environment: bots
     permissions:
       contents: read
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
       - name: Check the version and its changelog section
         env:
           VERSION: {{ ci.gh("inputs.version") }}

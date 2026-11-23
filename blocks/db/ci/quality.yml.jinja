@@ -4,17 +4,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   db-quality:
-    name: db / quality
+    name: quality | db
     # The migrations follow the API's tables, so an API change rechecks them.
     if: {{ ci.when("db", "api") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="uv") }}
+{{ ci.ci_setup(tools="uv") }}
 {{ ci.python_setup() }}
       # alembic check: the models and the migrations must agree.
       - run: mise run db:lint

@@ -13,7 +13,11 @@ their generated regions (D26 of the root developer docs decisions).
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
+import sys
 import tomllib
 from pathlib import Path
 from typing import Any
@@ -131,6 +135,7 @@ class TestWorkflowWiring:
                     assert name in {
                         "release.yml",
                         "main.yml",
+                        "nightly.yml",
                         "security.yml",
                         "previews.yml",
                         "pr.yml",
@@ -155,7 +160,7 @@ class TestWorkflowWiring:
         assert "0 9 2 1 *" in crons
         job = workflow["jobs"]["policy-review"]
         assert job["permissions"] == {"issues": "write"}
-        assert "SECURITY.md" in job["steps"][0]["run"]
+        assert any("SECURITY.md" in step.get("run", "") for step in job["steps"])
         assert (
             "policy-review"
             in workflow["on"]["workflow_dispatch"]["inputs"]["job"]["options"]
@@ -177,25 +182,244 @@ class TestWorkflowWiring:
 
 
 class TestAgentChangelog:
-    """The changelog agent runs only on a maintainer's label on the release PR."""
+    """The changelog agent runs on the release PR only (D28)."""
 
     @pytest.mark.sanity
     def test_trigger_and_outputs(self, rendered: Path) -> None:
-        """Label-triggered by maintainers, pushes only to a release PR, never tags."""
+        """The release PR or a maintainer's label; it changes CHANGELOG.md only."""
         source = rendered / ".github/workflows/agent-changelog.md"
         if not source.is_file():
             pytest.skip("CI agent workflows are off")
         _, front, prompt = source.read_text(encoding="utf-8").split("---", 2)
         data = yaml.safe_load(front)
         trigger = data[True]
-        assert trigger["label_command"]["name"] == "agent:changelog"
+        assert set(trigger["pull_request"]["types"]) == {
+            "opened",
+            "synchronize",
+            "labeled",
+        }
         assert set(trigger["roles"]) == {"admin", "maintainer"}
+        assert "release/next" in data["if"]
+        assert "agent:changelog" in data["if"]
         outputs = data["safe-outputs"]
-        assert outputs["push-to-pull-request-branch"]["title-prefix"] == "release: "
+        push = outputs["push-to-pull-request-branch"]
+        assert push["required-title-prefix"] == "release: "
+        assert push["allowed-files"] == ["CHANGELOG.md"]
         assert set(outputs) == {"push-to-pull-request-branch", "add-comment"}
         assert data["permissions"]["contents"] == "read"
         assert "Deprecated" in prompt
         assert "Migrations" in prompt
+
+
+def _jobs(rendered: Path) -> list[tuple[str, str, dict[str, Any]]]:
+    """Every job of every classic workflow, as (file, job id, job)."""
+    return [
+        (name, job_id, job)
+        for name, workflow in _workflows(rendered).items()
+        for job_id, job in workflow["jobs"].items()
+    ]
+
+
+def _steps(rendered: Path) -> list[tuple[str, dict[str, Any]]]:
+    """Every step of every classic workflow and local action, with where it is."""
+    found = [
+        (f"{name}:{job_id}", step)
+        for name, job_id, job in _jobs(rendered)
+        for step in job.get("steps", [])
+    ]
+    for path in (rendered / ".github/actions").glob("*/action.yml"):
+        found += [
+            (path.parent.name, step) for step in _load(path)["runs"].get("steps", [])
+        ]
+    return found
+
+
+USES = re.compile(
+    r"^\s*(?:- )?uses: (?P<ref>[^\s#]+)(?: # (?P<comment>\S+))?", re.MULTILINE
+)
+BLOCK_MODE = frozenset(
+    {"release.yml", "release-pr.yml", "release-manual.yml", "renovate.yml"}
+)
+
+
+class TestWorkflowPolicy:
+    """The workflows decisions (W1-W47) hold in every render (D26)."""
+
+    @pytest.mark.smoke
+    def test_permissions_and_triggers(self, rendered: Path) -> None:
+        """Empty top-level permissions, no pull_request_target, no path filter."""
+        for name, workflow in _workflows(rendered).items():
+            assert workflow.get("permissions") == {}, name
+            assert "pull_request_target" not in workflow["on"], name
+        pr = _workflows(rendered)["pr.yml"]["on"]
+        assert "paths" not in (pr.get("pull_request") or {})
+        assert not (rendered / ".github/dependabot.yml").exists()
+
+    @pytest.mark.smoke
+    def test_ci_ok_is_the_one_gate(self, rendered: Path) -> None:
+        """ci-ok needs every PR job, title included, and is the only required check."""
+        jobs = _workflows(rendered)["pr.yml"]["jobs"]
+        gate = jobs["ci-ok"]
+        assert gate["name"] == "ci-ok"
+        assert gate["runs-on"] == "ubuntu-slim"
+        assert gate["timeout-minutes"] == 5
+        assert set(gate["needs"]) == set(jobs) - {"ci-ok"}
+        assert "title" in gate["needs"]
+        assert any("alls-green" in step.get("uses", "") for step in gate["steps"])
+        for ruleset in _settings(rendered).get("rulesets", {}).values():
+            if "required_status_checks" in ruleset:
+                assert ruleset["required_status_checks"] == ["ci-ok"]
+                assert ruleset.get("strict") is False
+
+    @pytest.mark.sanity
+    def test_every_job_is_bounded_and_named(self, rendered: Path) -> None:
+        """Each job has a timeout, and its name reads `<stage> | <block>` (W33)."""
+        fixed = {"ci", "ci-ok", "ci-failure", "changes", "renovate"}
+        for name, job_id, job in _jobs(rendered):
+            if "uses" in job:
+                continue
+            assert "timeout-minutes" in job, f"{name}:{job_id}"
+            assert job["name"] in fixed or " | " in job["name"], (
+                f"{name}:{job_id}: {job['name']}"
+            )
+
+    @pytest.mark.sanity
+    def test_harden_runner_first(self, rendered: Path) -> None:
+        """harden-runner is each job's first step: block mode in release jobs (W13)."""
+        for name, job_id, job in _jobs(rendered):
+            if "uses" in job:
+                continue
+            first = job["steps"][0]
+            assert "step-security/harden-runner@" in first["uses"], f"{name}:{job_id}"
+            mode = first["with"]["egress-policy"]
+            if name in BLOCK_MODE and job_id != "ci-failure":
+                assert mode == "block", f"{name}:{job_id}"
+                assert "github.com:443" in first["with"]["allowed-endpoints"]
+
+    @pytest.mark.sanity
+    def test_actions_are_pinned_and_allowed(self, rendered: Path) -> None:
+        """Remote actions are SHA-pinned with a version comment and allow-listed."""
+        patterns = _settings(rendered)["actions"]["selected"]["patterns_allowed"]
+        owners = {pattern.split("/")[0] for pattern in patterns}
+        files = [
+            *(rendered / ".github/workflows").glob("*.yml"),
+            *(rendered / ".github/actions").glob("*/action.yml"),
+        ]
+        for path in files:
+            if path.name.endswith(".lock.yml"):
+                continue
+            for match in USES.finditer(path.read_text(encoding="utf-8")):
+                ref = match["ref"]
+                if ref.startswith(("./", "docker://")):
+                    continue
+                action, _, sha = ref.partition("@")
+                assert re.fullmatch(r"[0-9a-f]{40}", sha), f"{path.name}: {ref}"
+                assert (match["comment"] or "").startswith("v"), f"{path.name}: {ref}"
+                owner = action.split("/")[0]
+                assert owner in {"actions", "github"} or owner in owners, (
+                    f"{path.name}: {ref}"
+                )
+
+    @pytest.mark.sanity
+    def test_release_jobs_never_touch_the_cache(self, rendered: Path) -> None:
+        """Release and Renovate jobs set cache-mode none and setup cache none (W10)."""
+        for name, job_id, job in _jobs(rendered):
+            if name not in BLOCK_MODE or job_id == "ci-failure":
+                continue
+            assert job.get("cache-mode") == "none", f"{name}:{job_id}"
+            for step in job.get("steps", []):
+                if step.get("uses") == "./.github/actions/setup":
+                    assert step["with"]["cache"] == "none", f"{name}:{job_id}"
+
+    @pytest.mark.sanity
+    def test_runner_labels(self, rendered: Path) -> None:
+        """Release jobs pin runner images; the rest float on -latest or slim (W34)."""
+        pinned = {"ubuntu-26.04", "ubuntu-26.04-arm", "macos-26", "windows-2025"}
+        floating = {
+            "ubuntu-latest",
+            "ubuntu-slim",
+            "ubuntu-26.04-arm",
+            "macos-latest",
+            "windows-latest",
+        }
+        for name, job_id, job in _jobs(rendered):
+            runs_on = str(job.get("runs-on", ""))
+            if "uses" in job or "matrix" in runs_on or job_id == "ci-failure":
+                continue
+            if name.startswith("release"):
+                assert runs_on in pinned, f"{name}:{job_id}: {runs_on}"
+            elif name != "ci.yml":
+                assert runs_on in floating, f"{name}:{job_id}: {runs_on}"
+
+    @pytest.mark.smoke
+    def test_settings(self, rendered: Path) -> None:
+        """Selected actions, execution protections and alerts only (W11, W12)."""
+        settings = _settings(rendered)
+        actions = settings["actions"]
+        assert actions["allowed_actions"] == "selected"
+        assert actions["selected"]["github_owned_allowed"] is True
+        execution = actions["execution"]
+        assert execution["mode"] == "evaluate"
+        assert execution["workflow_dispatch"] == "admins"
+        assert "pull_request_target" in execution["denied_events"]
+        assert not set(execution["denied_events"]) & set(execution["allowed_events"])
+        security = settings.get("security", {})
+        assert security.get("automated_security_fixes") is False
+
+    @pytest.mark.sanity
+    def test_renovate(self, rendered: Path, tmp_path: Path) -> None:
+        """Renovate runs in-repo with the bots app; Actions updates never auto-merge."""
+        workflow = _workflows(rendered)["renovate.yml"]
+        assert set(workflow["on"]) == {"schedule", "workflow_dispatch", "issues"}
+        job = workflow["jobs"]["renovate"]
+        assert job["environment"] == "bots"
+        assert job["permissions"] == {}
+        assert job["timeout-minutes"] == 30
+        assert workflow["concurrency"]["cancel-in-progress"] is False
+        # repo:gen writes renovate.json5; skip-task renders run it on a copy.
+        copy = tmp_path / "repo"
+        shutil.copytree(rendered, copy, symlinks=True)
+        env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
+        subprocess.run(
+            [sys.executable, ".mise/tasks/repo/gen"],
+            cwd=copy,
+            env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True,
+            check=True,
+        )
+        config = (copy / ".github/renovate.json5").read_text(encoding="utf-8")
+        data = yaml.safe_load(config[config.index("{") :])
+        assert {"mise", "copier", "github-actions"} <= set(data["enabledManagers"])
+        rules = data["packageRules"]
+        assert {
+            "matchManagers": ["github-actions"],
+            "automerge": False,
+        }.items() <= next(
+            rule
+            for rule in rules
+            if rule.get("matchManagers") == ["github-actions"] and "automerge" in rule
+        ).items()
+        assert data["minimumReleaseAge"] == "7 days"
+        assert data["osvVulnerabilityAlerts"] is True
+
+    @pytest.mark.sanity
+    def test_agent_jobs(self, rendered: Path) -> None:
+        """gh-aw jobs run strict, with explicit network and approved content (W16)."""
+        sources = sorted((rendered / ".github/workflows").glob("agent-*.md"))
+        if not sources:
+            pytest.skip("CI agent workflows are off")
+        for source in sources:
+            front = yaml.safe_load(
+                source.read_text(encoding="utf-8").split("---", 2)[1]
+            )
+            assert front["strict"] is True, source.name
+            assert front["network"]["allowed"], source.name
+            assert front["tools"]["github"]["min-integrity"] == "approved", source.name
+            assert "lockdown" not in front["tools"]["github"], source.name
+            assert front["max-turns"] == 25, source.name
+            assert front["timeout-minutes"] == 15, source.name
+            assert front["max-ai-credits"] == 200, source.name
+            assert front["max-daily-ai-credits"] == 500, source.name
 
 
 class TestIssueForms:

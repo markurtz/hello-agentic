@@ -36,9 +36,9 @@ jobs:
 {%- set needs = needs + ["docs-dev"] %}
 
   docs-dev:
-    name: docs / deploy dev
+    name: deploy dev | docs
     needs: [ci]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     environment: pages
     permissions:
@@ -47,6 +47,7 @@ jobs:
       group: gh-pages
       cancel-in-progress: false
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
 {{ ci.docs_setup(cache=false) }}
@@ -77,9 +78,9 @@ jobs:
 {%- set needs = needs + ["image-dev"] %}
 
   image-dev:
-    name: oci / publish dev
+    name: publish dev | oci
     needs: [ci]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 45
     environment: ghcr
     permissions:
@@ -88,14 +89,15 @@ jobs:
       id-token: write
       attestations: write
     steps:
+{{ ci.harden() }}
 {{ ci.image_publish("python-dist", ["type=raw,value=dev"]) }}
 {%- if 'api' in enabled_blocks %}
 {%- set needs = needs + ["api-image-dev"] %}
 
   api-image-dev:
-    name: api / publish dev
+    name: publish dev | api
     needs: [ci]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 45
     environment: ghcr
     permissions:
@@ -104,8 +106,46 @@ jobs:
       id-token: write
       attestations: write
     steps:
+{{ ci.harden() }}
 {{ ci.image_publish("", ["type=raw,value=dev"], api=true) }}
 {%- endif %}
+{%- endif %}
+
+{%- set cov = enabled_blocks | select('in', ['python', 'rust']) | list %}
+{%- if cov %}
+{%- set needs = needs + ["coverage-baseline"] %}
+
+  # W4: the coverage gate compares PRs with .coverage-baseline.json, which this
+  # job refreshes from main's coverage through an auto-merged bots app PR.
+  coverage-baseline:
+    name: coverage | baseline
+    needs: [ci]
+    # Needs the bots app (SECRETS.md); until it exists the baseline stays as it is.
+    if: vars.BOTS_APP_CLIENT_ID != ''
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.setup(tools="uv") }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: coverage-*
+          path: coverage/
+          merge-multiple: true
+      - run: mise run core:coverage-baseline --write {{ cov | join(' ') }}
+      - run: rm -rf coverage
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
+      - name: Open or update the baseline pull request
+        run: >-
+          mise run repo:pr "chore(ci): update the coverage baseline"
+          "Coverage on main after $GITHUB_SHA." --branch bots/coverage-baseline --auto-merge
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+          BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
 {%- endif %}
 
 {{ ci.failure_notice(needs) }}

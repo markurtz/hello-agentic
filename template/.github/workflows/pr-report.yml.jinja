@@ -21,13 +21,13 @@ permissions: {}
 
 jobs:
   report:
-    name: pr / report
+    name: pr | report
     if: github.event.workflow_run.event == 'pull_request'
     # One report at a time per PR branch; a newer run's report replaces an older one.
     concurrency:
       group: pr-report-{{ ci.gh("github.event.workflow_run.head_repository.full_name") }}-{{ ci.gh("github.event.workflow_run.head_branch") }}
       cancel-in-progress: true
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
     permissions:
       actions: read
@@ -35,6 +35,7 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(ref=ci.gh("github.event.repository.default_branch")) }}
       - id: meta
         uses: ./.github/actions/pr-info
@@ -53,7 +54,8 @@ jobs:
         uses: {{ ci.uses.download_artifact }}
         with:
           pattern: coverage-*
-          path: pr-coverage/
+          # Outside the workspace (W44): the PR's files never land in main's checkout.
+          path: {{ ci.gh("runner.temp") }}/pr-coverage
           run-id: {{ ci.gh("github.event.workflow_run.id") }}
           github-token: {{ ci.gh("github.token") }}
 {%- endif %}
@@ -96,12 +98,13 @@ jobs:
 {%- if 'python' in enabled_blocks or 'rust' in enabled_blocks %}
             const fs = require("node:fs");
             const percent = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? `${value.toFixed(1)}%` : null);
-            const reports = fs.existsSync("pr-coverage") ? fs.readdirSync("pr-coverage").filter((name) => /^coverage-[a-z0-9-]+$/.test(name)).sort() : [];
+            const dir = `${process.env.RUNNER_TEMP}/pr-coverage`;
+            const reports = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /^coverage-[a-z0-9-]+$/.test(name)).sort() : [];
             for (const name of reports) {
               const block = name.slice("coverage-".length);
               let summary = {};
               try {
-                summary = JSON.parse(fs.readFileSync(`pr-coverage/${name}/${block}.json`, "utf8"));
+                summary = JSON.parse(fs.readFileSync(`${dir}/${name}/${block}.json`, "utf8"));
               } catch {
                 continue;
               }

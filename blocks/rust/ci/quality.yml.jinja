@@ -4,16 +4,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   rust-quality:
-    name: rust / quality
+    name: quality | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="github:bnjbvr/cargo-machete") }}
+{{ ci.ci_setup(tools="github:bnjbvr/cargo-machete") }}
 {{ ci.rust_setup() }}
       - run: mise run rust:format --check
       - run: mise run rust:lint

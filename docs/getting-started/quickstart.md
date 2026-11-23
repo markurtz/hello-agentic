@@ -14,7 +14,7 @@ mise run setup
 mise run check
 ```
 
-copier asks for the project name, size and blocks; every question has a default (see the [question reference](../reference/questions.md)). After rendering it runs `git init` and `mise run gen`, which writes `AGENTS.md`, `CODEOWNERS`, Dependabot config and the other [derived files](../guides/blocks.md#derived-files).
+copier asks for the project name, size and blocks; every question has a default (see the [question reference](../reference/questions.md)). After rendering it runs `git init` and `mise run gen`, which writes `AGENTS.md`, `CODEOWNERS`, the Renovate config and the other [derived files](../guides/blocks.md#derived-files).
 
 ### Non-interactive
 

@@ -4,15 +4,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   rust-build:
-    name: rust / build
+    name: build | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="uv") }}
+{{ ci.ci_setup(tools="uv") }}
 {{ ci.rust_setup(key="release") }}
       - run: mise run rust:build

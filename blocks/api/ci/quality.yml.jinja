@@ -4,17 +4,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   api-quality:
-    name: api / quality
+    name: quality | api
     # The schema follows the root package's models, so a Python change rechecks it.
     if: {{ ci.when("api", "python", "python-ext") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.python_setup() }}
       # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
       - run: mise run api:lint

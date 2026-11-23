@@ -4,15 +4,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   wasm-quality:
-    name: wasm / quality
+    name: quality | wasm
     if: {{ ci.when("wasm") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="github:wasm-bindgen/wasm-bindgen") }}
+{{ ci.ci_setup(tools="github:wasm-bindgen/wasm-bindgen") }}
 {{ ci.rust_setup(key="wasm") }}
       - run: mise run wasm:lint

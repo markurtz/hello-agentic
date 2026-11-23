@@ -56,7 +56,7 @@ _tasks:
       else echo 'mise not found: run `uv lock` after installing mise';
       fi
     when: "{{ _copier_operation == 'copy' and 'python' in (blocks | enabled_blocks) }}"
-  # Cargo.lock likewise: written once, then owned by the repo and Dependabot.
+  # Cargo.lock likewise: written once, then owned by the repo and Renovate.
   - command: >-
       if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet;
       else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
@@ -427,10 +427,12 @@ agent_intake:
     Mentions in issues and PRs: mention
     agent:ready label: label
     CI failure issues: ci_failure
-    Bot PRs (Dependabot, copier): bot_prs
+    Bot PRs (Renovate): bot_prs
     Issue triage: triage
     Weekly health report: health_report
-  default: '["local", "form", "mention", "label"]'
+  # W6: issue work from the agent:ready label (draft PRs only) and CI-failure
+  # fixes are on; mentions, bot PRs, triage and the health report are opt-in.
+  default: '["local", "form", "label", "ci_failure"]'
 
 agent_review:
   type: str
@@ -439,7 +441,7 @@ agent_review:
     On request: on-request
     Every PR: always
     Never: never
-  default: on-request
+  default: never
 
 agent_engine:
   type: str

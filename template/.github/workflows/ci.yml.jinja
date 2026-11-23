@@ -19,13 +19,17 @@ on:
         description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
         type: string
         default: pr
+      cache:
+        description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
+        type: string
+        default: ""
 
 permissions: {}
 
 jobs:
   changes:
     name: changes
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
     permissions:
       contents: read
@@ -36,6 +40,7 @@ jobs:
       {{ b }}: {{ ci.gh("steps.filter.outputs." ~ b) }}
 {%- endfor %}
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
       - name: Detect changed blocks
         id: filter
@@ -55,13 +60,14 @@ jobs:
 {{ jobs.strip('\n') }}
 
   stage-{{ stage }}:
-    name: stage / {{ stage }}
+    name: stage | {{ stage }}
     if: always()
     needs: {{ (needs + (jobs | job_ids)) | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
     permissions: {}
     steps:
+{{ ci.harden() }}
       - name: Fail if any {{ stage }} job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

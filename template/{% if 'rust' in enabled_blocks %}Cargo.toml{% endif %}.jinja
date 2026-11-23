@@ -51,7 +51,7 @@ authors = [{{ (author_name ~ (" <" ~ author_email ~ ">" if author_email else "")
 # Dependencies
 # ==============================================================================
 # One version per dependency for the whole workspace; crates opt in with
-# `name.workspace = true`. Dependabot bumps them (cargo ecosystem).
+# `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
 {%- if wrappers %}

@@ -4,17 +4,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   contract-test:
-    name: contract / test-unit
+    name: test-unit | contract
     # The client follows the API's schema, so an API change rechecks it.
     if: {{ ci.when("contract", "api") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="node pnpm") }}
+{{ ci.ci_setup(tools="node pnpm") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
       - run: mise run contract:test-unit

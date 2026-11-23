@@ -263,7 +263,6 @@ class TestCoreBlock:
         "gitleaks.toml",
         "lychee.toml",
         "osv-scanner.toml",
-        "pre-commit.yaml",
         "rumdl.toml",
         "taplo.toml",
         "trivy.yaml",

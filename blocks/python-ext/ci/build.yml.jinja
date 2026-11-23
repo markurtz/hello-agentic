@@ -4,16 +4,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   python-ext-build:
-    name: python-ext / build
+    name: build | python-ext
     if: {{ ci.when("python-ext") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.rust_setup(key="python-ext") }}
       # One wheel and the sdist, with twine, check-wheel-contents and abi3audit.
       - run: mise run python-ext:build
@@ -21,7 +22,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # Every platform's wheel, in maturin's manylinux containers: on release PRs and
   # nightly (the full matrix), so a release never finds a broken platform first.
   python-ext-wheels:
-    name: python-ext / wheel ({{ ci.gh("matrix.name") }})
+    name: wheel | python-ext ({{ ci.gh("matrix.name") }})
     if: inputs.matrix == 'full'
     needs: {{ needs | tojson }}
     runs-on: {{ ci.gh("matrix.os") }}
@@ -36,6 +37,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           - {{ t | tojson }}
 {%- endfor %}
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
       - uses: {{ ci.uses.maturin }}
         with:

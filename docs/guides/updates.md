@@ -5,12 +5,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Updating Rendered Repos
 
-Every rendered repo receives template changes through a weekly `copier update` PR on a `copier/update` branch.
+Every rendered repo receives template changes through a Renovate pull request: the repo's `renovate.yml` workflow runs Renovate's copier manager, which notices each new generator tag in `.copier-answers.yml` and opens a `copier update` PR.
 
 ## How a change reaches your repo
 
 1. A generator release tags `vX.Y.Z` and lists any **Migrations** in the changelog.
-1. The weekly maintenance job runs `copier update --trust --defaults --conflict inline` and opens or updates the PR. Migrations run during the update; read the release's **Migrations** notes in the generator's changelog while reviewing it.
+1. Renovate runs `copier update` with the template's tasks allowed (they regenerate the derived files) and opens or updates the PR; it waits for a person to merge. Migrations run during the update; read the release's **Migrations** notes in the generator's changelog while reviewing it. `mise run template:update` does the same by hand.
 1. Conflicts stay as inline markers and the PR is labelled for a human or an agent.
 
 ## Local edits

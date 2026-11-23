@@ -78,6 +78,8 @@ Pull requests are squash merged, so the **pull request title** becomes the commi
 <!-- >>> template:scopes -->
 <!-- <<< template:scopes -->
 
+Stacked pull requests are welcome but optional: split a large change into a chain of small pull requests, each based on the one before, with [`gh stack`](https://cli.github.com/manual/gh_stack) or by hand. CI runs on each one as usual, and they merge in order.
+
 ## Sign Off Your Commits
 
 Every commit carries a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/) (DCO): that you wrote the change, or otherwise have the right to submit it under the project's license. A check in the pull request pipeline verifies it.

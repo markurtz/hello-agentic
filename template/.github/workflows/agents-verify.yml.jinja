@@ -27,11 +27,11 @@ concurrency:
 
 jobs:
   verify:
-    name: agent-ready / verify
-    runs-on: ubuntu-24.04
+    name: agent-ready | verify
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 90
     # Nothing preinstalled: only what AGENTS.md tells a person to install.
-    # Pinned by digest; bump it with the runner image (ubuntu-24.04).
+    # Pinned by digest; bump it with the runner image ({{ ci.runner.linux }}).
     container: ubuntu:24.04@sha256:9c7f200c07e3d4a03e7249d2c16bf66a51120fb876aa2242cf31451412543289
     permissions:
       contents: read
@@ -39,6 +39,7 @@ jobs:
       CI: "true"
       DEBIAN_FRONTEND: noninteractive
     steps:
+{{ ci.harden() }}
       - name: Install the system packages AGENTS.md lists
         run: |
           apt-get update -q

@@ -8,16 +8,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
   # network examples run weekly (weekly.yml).
   examples:
-    name: examples / run
+    name: e2e | examples
     if: {{ ci.gh("inputs.full") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.examples_setup() }}
       - name: Run the examples
         shell: bash

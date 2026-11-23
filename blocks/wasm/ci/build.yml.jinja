@@ -4,16 +4,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   wasm-build:
-    name: wasm / build
+    name: build | wasm
     if: {{ ci.when("wasm") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.rust_setup(key="wasm") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup

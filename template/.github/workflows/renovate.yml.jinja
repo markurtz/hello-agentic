@@ -1,0 +1,66 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Renovate, run here on GitHub's runners with the bots app token: no hosted app,
+# no new account and no personal token. It reads .github/renovate.json5 (written
+# by `mise run repo:gen`) and opens the dependency, toolchain, mise and template
+# update pull requests, which run CI like any other because the token is an app's.
+# Tick a box on the Dependency Dashboard issue to run it now.
+name: renovate
+
+on:
+  schedule:
+    - cron: "17 */4 * * *" # every 4 hours; the config's own schedule picks the day
+  workflow_dispatch:
+  issues:
+    types: [edited]
+
+permissions: {}
+
+# One run at a time, never cancelled: Renovate may be halfway through a branch.
+concurrency:
+  group: renovate
+  cancel-in-progress: false
+
+jobs:
+  renovate:
+    name: renovate
+    # Needs the bots app (SECRETS.md); until it exists the job is skipped. An issue
+    # edit runs it only for the Dependency Dashboard.
+    if: >-
+      vars.BOTS_APP_CLIENT_ID != ''
+      && (github.event_name != 'issues' || github.event.issue.title == 'Dependency Dashboard')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    cache-mode: none
+    environment: bots
+    permissions: {}
+    steps:
+{{ ci.harden(block=true, endpoints=ci.renovate_endpoints) }}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write', 'issues': 'write', 'workflows': 'write', 'checks': 'read', 'statuses': 'read', 'vulnerability-alerts': 'read'}) }}
+      - uses: {{ ci.uses.renovate }}
+        with:
+          token: {{ ci.gh("steps.bots.outputs.token") }}
+        env:
+          RENOVATE_REPOSITORIES: {{ ci.gh("github.repository") }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          RENOVATE_PLATFORM_COMMIT: enabled
+          # Installs mise, copier and the package managers the update commands need.
+          RENOVATE_BINARY_SOURCE: install
+          # The mise and copier managers run their own lock and update commands, and
+          # postUpgradeTasks refreshes the derived files (renovate.json5).
+          RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '["mise", "copier"]'
+          RENOVATE_ALLOWED_COMMANDS: '["^mise run --quiet gen$"]'
+          # copier update runs the template's tasks (only for the copier manager).
+          RENOVATE_ALLOW_SCRIPTS: "true"
+{%- if 'oci' in enabled_blocks %}
+          # Docker Hardened Images need a login to read tags (SECRETS.md).
+          RENOVATE_HOST_RULES: >-
+            [{"matchHost": "dhi.io", "hostType": "docker", "username": "{{ ci.gh("vars.DHI_USERNAME") }}", "password": "{{ ci.gh("secrets.DHI_TOKEN") }}"}]
+{%- endif %}
+          LOG_LEVEL: info
+
+{{ ci.failure_notice(["renovate"], skip_if="github.event_name == 'issues'") }}

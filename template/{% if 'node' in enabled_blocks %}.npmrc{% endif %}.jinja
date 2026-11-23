@@ -1,0 +1,9 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# npm settings for the packages this repo publishes (pnpm keeps its own settings
+# in pnpm-workspace.yaml). Never fetch a dependency from a git URL: everything
+# comes from the registry, where versions are immutable and Renovate sees them.
+allow-git=none

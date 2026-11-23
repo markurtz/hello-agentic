@@ -22,14 +22,15 @@ concurrency:
 
 jobs:
   codeql:
-    name: security / codeql
-    runs-on: ubuntu-24.04
+    name: security | codeql
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       actions: read
       contents: read
       security-events: write
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
       - uses: {{ ci.uses.codeql_init }}
         with:
@@ -38,8 +39,8 @@ jobs:
       - uses: {{ ci.uses.codeql_analyze }}
 
   scorecard:
-    name: security / scorecard
-    runs-on: ubuntu-24.04
+    name: security | scorecard
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       actions: read
@@ -47,6 +48,7 @@ jobs:
       id-token: write
       security-events: write
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
       - uses: {{ ci.uses.scorecard }}
         with:
@@ -59,12 +61,13 @@ jobs:
           sarif_file: scorecard.sarif
 
   scans:
-    name: core / security (full history)
-    runs-on: ubuntu-24.04
+    name: security | core (full history)
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       - run: mise run core:security

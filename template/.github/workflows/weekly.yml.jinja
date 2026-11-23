@@ -22,8 +22,8 @@ concurrency:
 
 jobs:
   swaps:
-    name: swap / {{ ci.gh("matrix.name") }}
-    runs-on: ubuntu-24.04
+    name: swap | {{ ci.gh("matrix.name") }}
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -34,7 +34,7 @@ jobs:
           - name: pre-commit for prek
             variable: CORE_HOOKS
             value: pre-commit
-            task: core:hooks
+            task: hooks:run
           - name: mdformat for rumdl
             variable: CORE_MARKDOWN
             value: mdformat
@@ -46,6 +46,7 @@ jobs:
             task: python:types
 {%- endif %}
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
       # The fallback must still run through the same verb; its output is not compared.
@@ -57,12 +58,13 @@ jobs:
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
   links:
-    name: links / full check
-    runs-on: ubuntu-24.04
+    name: links | full check
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
       # No cache restore: every link, external ones included, is checked again.
@@ -83,12 +85,13 @@ jobs:
 {%- if enabled_blocks | select('in', ['python', 'rust', 'node']) | list %}
 
   examples:
-    name: examples / weekly (network included)
-    runs-on: ubuntu-24.04
+    name: weekly | examples (network included)
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 45
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
 {{ ci.examples_setup(wheel=false) }}
@@ -100,12 +103,13 @@ jobs:
 {%- if 'rust' in enabled_blocks and fuzzing | default(false) %}
 
   fuzz:
-    name: rust / fuzz
-    runs-on: ubuntu-24.04
+    name: fuzz | rust
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup(tools="github:rust-fuzz/cargo-fuzz") }}
 {{ ci.rust_setup(cache=false) }}
@@ -123,19 +127,22 @@ jobs:
 {%- endif %}
 
   settings-drift:
-    name: settings / drift
+    name: settings | drift
     # Needs the bots app (SECRETS.md); until it exists the job is skipped.
     if: vars.BOTS_APP_CLIENT_ID != ''
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 10
     environment: bots
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
 {{ ci.bots_token({'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'pages': 'read', 'issues': 'write'}) }}
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
+      # It also flags registry tokens, self-hosted runners, workflow files the
+      # template does not generate and actions on node20 or older.
       - run: mise run repo:apply --check --issue
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}

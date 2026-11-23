@@ -4,28 +4,30 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   rust-security:
-    name: rust / security
+    name: security | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="cargo-deny") }}
+{{ ci.ci_setup(tools="cargo-deny") }}
       - run: mise run rust:security
 
   rust-compat:
-    name: rust / minimum version
+    name: minimum version | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="github:taiki-e/cargo-hack") }}
+{{ ci.ci_setup(tools="github:taiki-e/cargo-hack") }}
 {{ ci.rust_setup(key="msrv") }}
       - run: mise run rust:compat

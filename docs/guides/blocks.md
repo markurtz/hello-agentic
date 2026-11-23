@@ -37,8 +37,8 @@ Composition happens on text, with no merge step after rendering. Workflow shells
 
 ## Tool pins
 
-Each block's pins render once into `.config/mise/conf.d/<block>.toml`. copier never overwrites them on update; each repo's weekly `mise upgrade --bump` PR owns them from then on.
+Each block's pins render once into `.config/mise/conf.d/<block>.toml`. copier never overwrites them on update; Renovate's mise manager owns them from then on, with a weekly `toolchain` pull request.
 
 ## Derived files
 
-`mise run gen` regenerates files that follow from the enabled blocks: `AGENTS.md`, `CODEOWNERS`, `.github/dependabot.yml`, the labeler and change filters, `SECRETS.md` and the generated section of `.gitignore`. `mise run check` fails when any of them is out of date.
+`mise run gen` regenerates files that follow from the enabled blocks: `AGENTS.md`, `CODEOWNERS`, `.github/renovate.json5`, the labeler and change filters, `SECRETS.md` and the generated section of `.gitignore`. `mise run check` fails when any of them is out of date.

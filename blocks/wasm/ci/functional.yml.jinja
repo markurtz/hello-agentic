@@ -7,10 +7,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # The npm package supports every LTS line in node_lts: PRs test the apps' line,
   # nightly and release PRs all of them.
   wasm-test:
-    name: wasm / test (node {{ ci.gh("matrix.node") }})
+    name: test | wasm (node {{ ci.gh("matrix.node") }})
     if: {{ ci.when("wasm") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
@@ -21,24 +21,26 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     env:
       MISE_NODE_VERSION: {{ ci.gh("matrix.node") }}
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen") }}
+{{ ci.ci_setup(tools="node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen") }}
 {{ ci.rust_setup(key="wasm") }}
       - run: mise run wasm:test-unit
 
   # wasm-bindgen tests in headless Chrome (the runner's chromedriver), then Vitest
   # in Playwright's Chromium on the built package.
   wasm-test-browser:
-    name: wasm / test-int
+    name: test-int | wasm
     if: {{ ci.when("wasm") }}
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
 {{ ci.rust_setup(key="wasm") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup

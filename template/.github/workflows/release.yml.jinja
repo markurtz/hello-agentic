@@ -26,30 +26,34 @@ env:
 
 jobs:
   verify:
-    name: release / verify
+    name: release | verify
     # Environments only admit v* tags, so a run from a branch stops here.
     if: github.ref_type == 'tag'
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 10
+    cache-mode: none
     permissions:
       contents: read
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
       - run: mise run release:verify --tagged "$TAG"
 
   build:
-    name: release / build
+    name: release | build
     needs: [verify]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
+    cache-mode: none
     permissions:
       contents: read
       id-token: write
       attestations: write
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
 {%- if 'rust' in enabled_blocks %}
 {{ ci.rust_setup(cache=false) }}
 {%- endif %}
@@ -61,7 +65,7 @@ jobs:
 {%- endif %}
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
-        run: echo "SBOM=dist/{{ repo_name }}-${TAG#v}.spdx.json" >>"$GITHUB_ENV"
+        run: echo "SBOM=build/sbom/{{ repo_name }}-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
       - name: Attest build provenance
         uses: {{ ci.uses.attest }}
         with:
@@ -84,10 +88,11 @@ jobs:
 
   # The binding's abi3 wheels, one per platform, plus its sdist.
   wheels:
-    name: release / wheels ({{ ci.gh("matrix.name") }})
+    name: release | wheels ({{ ci.gh("matrix.name") }})
     needs: [verify]
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 45
+    cache-mode: none
     permissions:
       contents: read
       id-token: write
@@ -100,6 +105,7 @@ jobs:
           - {{ t | tojson }}
 {%- endfor %}
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
       - name: Stamp the tag's version into the Cargo workspace
         shell: bash
@@ -133,10 +139,11 @@ jobs:
 
   # The CLI's archives, one native runner per target, then dist's installers.
   cli:
-    name: release / cli ({{ ci.gh("matrix.target") }})
+    name: release | cli ({{ ci.gh("matrix.target") }})
     needs: [verify]
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 45
+    cache-mode: none
     permissions:
       contents: read
       id-token: write
@@ -149,8 +156,9 @@ jobs:
           - {{ t | tojson }}
 {%- endfor %}
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(tools="cargo-dist") }}
+{{ ci.setup(tools="cargo-dist", cache="none") }}
 {{ ci.rust_setup(cache=false) }}
       - shell: bash
         env:
@@ -192,10 +200,11 @@ jobs:
 
   # The desktop app's installers, unsigned, one native runner per OS.
   desktop:
-    name: release / desktop ({{ ci.gh("matrix.os") }})
+    name: release | desktop ({{ ci.gh("matrix.os") }})
     needs: [verify]
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 60
+    cache-mode: none
     permissions:
       contents: read
       id-token: write
@@ -203,10 +212,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025]
+        os: [{{ ci.pinned.linux }}, {{ ci.pinned.macos }}, {{ ci.pinned.windows }}]
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
 {{ ci.rust_setup(cache=false) }}
 {{ ci.webview_libs(only_linux=true) }}
       - shell: bash
@@ -235,13 +245,15 @@ jobs:
 {%- endif %}
 
   approve:
-    name: release / approve
+    name: release | approve
     needs: {{ built | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 5
+    cache-mode: none
     environment: release
     permissions: {}
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
       - run: echo "::notice::$TAG approved"
 {%- set publish = [] %}
 {%- if 'pypi' in registries | default([]) %}
@@ -251,16 +263,18 @@ jobs:
   # Trusted publishing: PyPI trusts this workflow and the `pypi` environment,
   # so no token is stored. Register the publisher on {{ 'test.pypi.org' if testpypi else 'pypi.org' }} first.
   pypi:
-    name: release / pypi
+    name: release | pypi
     needs: [approve]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 15
+    cache-mode: none
     environment:
       name: pypi
       url: https://{{ 'test.' if testpypi }}pypi.org/project/{{ slug }}/
     permissions:
       id-token: write
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: dist
@@ -302,10 +316,11 @@ jobs:
   # so no token is stored. Add the publisher on each crate's crates.io settings first.
 {%- endif %}
   crates:
-    name: release / crates
+    name: release | crates
     needs: [approve]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
+    cache-mode: none
 {%- if not dry %}
     environment:
       name: crates
@@ -317,6 +332,7 @@ jobs:
       id-token: write
 {%- endif %}
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.rust_setup(cache=false) }}
       - name: Stamp the tag's version into the Cargo workspace
@@ -341,14 +357,18 @@ jobs:
   # This repo only dry-runs npm (npm_dry_run), so the names stay free.
 {%- else %}
 
-  # Trusted publishing: npm trusts this workflow and the `npm` environment, so no
-  # token is stored, and npm adds provenance. Add the publisher on npmjs.com first.
+  # Staged publishing (W7): npm trusts this workflow and the `npm` environment for
+  # `npm stage publish` only, so no token is stored and npm adds provenance itself.
+  # The release is public once a maintainer approves it on npmjs.com with 2FA (or
+  # `npm stage approve`), the one approval this job needs: the `npm` environment
+  # has no reviewers. Add the publisher with --allow-stage-publish first.
 {%- endif %}
   npm:
-    name: release / npm
+    name: release | npm
     needs: [approve]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 15
+    cache-mode: none
 {%- if not dry %}
     environment:
       name: npm
@@ -360,29 +380,32 @@ jobs:
       id-token: write
 {%- endif %}
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="node") }}
+{{ ci.setup(tools="node", cache="none") }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: dist
           path: dist/
       # The tarball release:build packed and attested, never a rebuild. A
       # pre-release goes to the `next` dist-tag, so `latest` stays the last release.
-      - name: Publish the npm package
+      - name: Stage the npm package
         run: |
           dist_tag=latest
           case "$TAG" in *-*) dist_tag=next ;; esac
-          npm publish ./dist/*.tgz --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
+          npm stage publish ./dist/*.tgz --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
+          echo "::notice::npm package staged; approve it on npmjs.com to publish it"
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set _ = publish.append('ghcr') %}
 
   # X.Y.Z, X.Y, X and latest; a pre-release gets only its own tag.
   ghcr:
-    name: release / ghcr
+    name: release | ghcr
     needs: [approve]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
+    cache-mode: none
     environment: ghcr
     permissions:
       contents: read
@@ -390,16 +413,18 @@ jobs:
       id-token: write
       attestations: write
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.image_publish("dist", ["type=semver,pattern={{version}}", "type=semver,pattern={{major}}.{{minor}}", "type=semver,pattern={{major}}"]) }}
 {%- if 'api' in enabled_blocks %}
 {%- set _ = publish.append('ghcr-api') %}
 
   # The API image, tagged like the root image.
   ghcr-api:
-    name: release / ghcr api
+    name: release | ghcr api
     needs: [approve]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
+    cache-mode: none
     environment: ghcr
     permissions:
       contents: read
@@ -407,20 +432,23 @@ jobs:
       id-token: write
       attestations: write
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.image_publish("", ["type=semver,pattern={{version}}", "type=semver,pattern={{major}}.{{minor}}", "type=semver,pattern={{major}}"], api=true) }}
 {%- endif %}
 {%- endif %}
 
   github-release:
-    name: release / github
+    name: release | github
     needs: {{ (['approve'] + publish) | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 15
+    cache-mode: none
     permissions:
       contents: write
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: dist
@@ -433,8 +461,14 @@ jobs:
           merge-multiple: true
 {%- endfor %}
 {%- if built | length > 1 %}
-      - name: Add the platform builds to SHA256SUMS
-        run: (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
+      # The platform builds get their SPDX 3.0 SBOMs here, like release:build's assets.
+      - name: Add the platform builds' SBOMs and checksums
+        run: |
+          for asset in dist/*; do
+            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS) continue ;; esac
+            [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
+          done
+          (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
 {%- endif %}
       - name: Publish the GitHub release
         env:
@@ -446,10 +480,11 @@ jobs:
 
   # A separate job, so waiting for the gh-pages lock can never cancel the release.
   docs-release:
-    name: release / docs
+    name: release | docs
     needs: [github-release]
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
+    cache-mode: none
     environment: pages
     permissions:
       contents: write
@@ -457,8 +492,9 @@ jobs:
       group: gh-pages
       cancel-in-progress: false
     steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
 {{ ci.docs_setup(cache=false) }}
       - name: Deploy the versioned docs
         env:

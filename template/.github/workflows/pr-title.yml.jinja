@@ -3,8 +3,9 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# PR title check, apart from pr.yml so editing the title re-checks it at once,
-# without restarting (or cancelling) the stage pipeline. A required check next to ci-ok.
+# PR title check on every title edit, apart from pr.yml so an edit never restarts
+# (or cancels) the stage pipeline. `ci-ok` needs pr.yml's own `pr | title`; when the
+# title now passes, this re-runs that failed job, so `ci-ok` turns green.
 name: pr-title
 
 on:
@@ -20,34 +21,40 @@ concurrency:
 
 jobs:
   pr-title:
-    name: pr / title
+    name: pr | title
     # Skipped (which counts as passing) in a merge queue: the title was checked on the PR.
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
     permissions:
       pull-requests: read
+      actions: write
     steps:
+{{ ci.harden() }}
       # The squash commit takes the PR title: a Conventional Commit with a known scope.
       - uses: {{ ci.uses.semantic_pr }}
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
         with:
           types: |
-            feat
-            fix
-            perf
-            refactor
-            docs
-            test
-            build
-            ci
-            chore
-            revert
-            deprecate
-            release
+{%- for type in ci.title_types %}
+            {{ type }}
+{%- endfor %}
           scopes: |
-{%- for scope in (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique %}
+{%- for scope in ci.title_scopes %}
             {{ scope }}
 {%- endfor %}
           requireScope: false
+      # The title passes now: re-run a failed `pr | title` of this commit's pr run,
+      # so ci-ok (the required check) picks up the fixed title.
+      - name: Re-run pr.yml's title check after an edit
+        if: github.event.action == 'edited'
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          HEAD_SHA: {{ ci.gh("github.event.pull_request.head.sha") }}
+        run: |
+          run=$(gh run list -R "$GITHUB_REPOSITORY" --workflow pr.yml --commit "$HEAD_SHA" --limit 1 --json databaseId,conclusion \
+            --jq '.[] | select(.conclusion == "failure") | .databaseId')
+          if [ -n "$run" ]; then
+            gh run rerun "$run" -R "$GITHUB_REPOSITORY" --failed
+          fi

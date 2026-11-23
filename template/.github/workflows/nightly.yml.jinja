@@ -5,6 +5,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Nightly: the full stage set and a full-history secret scan, skipped when main
 # has not changed since the last successful nightly. Dispatch with force to run anyway.
+# The only nightly artifact is the GHCR `nightly` image tag (W8): PyPI and npm get
+# releases and release candidates only.
 name: nightly
 
 on:
@@ -25,14 +27,15 @@ concurrency:
 
 jobs:
   freshness:
-    name: nightly / freshness
-    runs-on: ubuntu-24.04
+    name: nightly | freshness
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
     permissions:
       actions: read
     outputs:
       changed: {{ ci.gh("steps.check.outputs.changed") }}
     steps:
+{{ ci.harden() }}
       - name: Compare main with the last successful nightly
         id: check
         env:
@@ -64,16 +67,18 @@ jobs:
     with:
       full: true
       matrix: full
+      cache: read
 
   history:
-    name: core / security (full history)
+    name: security | core (full history)
     needs: [freshness]
     if: needs.freshness.outputs.changed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
       # With the whole history checked out, gitleaks scans every commit.
@@ -81,4 +86,45 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
 
-{{ ci.failure_notice(["freshness", "ci", "history"], skip_if="needs.freshness.outputs.changed != 'true'") }}
+{%- set needs = ["freshness", "ci", "history"] %}
+{%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
+{%- set needs = needs + ["image-nightly"] %}
+
+  # The image built from tonight's main, with attestations, as the `nightly` tag.
+  image-nightly:
+    name: publish nightly | oci
+    needs: [ci]
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 45
+    cache-mode: none
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.image_publish("python-dist", ["type=raw,value=nightly"]) }}
+{%- if 'api' in enabled_blocks %}
+{%- set needs = needs + ["api-image-nightly"] %}
+
+  api-image-nightly:
+    name: publish nightly | api
+    needs: [ci]
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 45
+    cache-mode: none
+    environment: ghcr
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.image_publish("", ["type=raw,value=nightly"], api=true) }}
+{%- endif %}
+{%- endif %}
+
+{{ ci.failure_notice(needs, skip_if="needs.freshness.outputs.changed != 'true'") }}

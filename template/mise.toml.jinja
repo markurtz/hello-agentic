@@ -7,6 +7,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # `mise run <verb>` runs that verb in every enabled block; `mise tasks` lists everything.
 min_version = "2026.11.0"
 
+# mise.lock pins every tool's exact version, URL and checksum for the platforms
+# contributors and CI use (W38). `mise install` keeps it current; Renovate's mise
+# manager refreshes it with each pin update. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
 [env]
 _.file = ".env"
 # Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
@@ -53,7 +59,7 @@ env = { CHANGED_ONLY = "1" }
 run = "mise run --quiet format --check ::: lint ::: types"
 
 [tasks.gen]
-description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Dependabot, labels, ...)"
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, Renovate, labels, ...)"
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
 set -e

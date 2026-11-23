@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #USAGE arg "[args]..." help="Extra copier update arguments, such as --vcs-ref v0.2.0" var=#true
 #
 # copier and its extension loader are pinned in .config/mise/conf.d/core.toml.
-# maintenance.yml runs this weekly and opens the copier/update PR. Commit or stash
+# Renovate's copier manager opens the same update as a PR on each release. Commit or stash
 # local changes first.
 set -euo pipefail
 

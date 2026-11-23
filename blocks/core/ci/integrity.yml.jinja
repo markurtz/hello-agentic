@@ -4,15 +4,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   core-derived:
-    name: core / derived files
+    name: derived files | core
     # Derived files read every block's sources, so any change can make them stale.
     needs: {{ needs | tojson }}
-    runs-on: ubuntu-24.04
+    runs-on: {{ ci.runner.linux }}
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
+{{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.ci_setup() }}
       - name: Check AGENTS.md, provider files and repo plumbing are up to date
         run: mise run gen --check
