@@ -26,9 +26,14 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 - [ ] Bug fix (non-breaking change which fixes an issue)
 - [ ] New feature (non-breaking change which adds functionality)
 - [ ] Breaking change (fix or feature that would cause existing functionality to not work as expected)
+- [ ] Deprecation (still works, but will be removed; use a `deprecate` title)
 - [ ] Documentation update (README, guides, docstrings, etc.)
 - [ ] Maintenance/Refactoring (non-breaking change that improves code structure or quality)
 - [ ] CI, tooling or dependency update
+
+## Migration
+
+<!-- Breaking changes, removals and deprecations only: what users must change when they upgrade. The release's changelog copies it under Migrations. Delete this section otherwise. -->
 
 ## Test Plan
 
@@ -48,7 +53,7 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 
 ## Use of AI
 
-<!-- Check the boxes that apply. See AI_POLICY.md. Add an `Assisted-by: <provider>/<model>` trailer to AI-assisted commits. -->
+<!-- Check the boxes that apply. See AI_POLICY.md. Add an `Assisted-by: <tool>/<model>` trailer to AI-assisted commits. -->
 
 - [ ] No AI tools were used
 - [ ] Includes AI-assisted code completion

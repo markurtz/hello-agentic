@@ -4,7 +4,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}{% raw %}
-#MISE description="Check the repo is agent-ready: setup without prompts in under 5 minutes, every documented verb passes, agent files current"
+#MISE description="Check the repo is agent-ready: CONTRIBUTING's setup without prompts in under 5 minutes, every documented verb passes, agent files current"
 #USAGE flag "--skip-setup" help="Skip the timed setup check (the repo is already set up)"
 #USAGE flag "--skip-verbs" help="Skip running the verbs (only the setup and currency checks)"
 # /// script
@@ -17,8 +17,10 @@ agents:verify: the agent-ready check, run weekly by agents-verify.yml.
 
 A repo is agent-ready while three checks pass:
 
-- **Setup.** ``mise run setup`` finishes with no input (stdin closed) in under
-  five minutes.
+- **Setup.** The setup block in CONTRIBUTING.md ("Get Set Up"), which is
+  ``mise run setup`` and the commands around it, finishes with no input (stdin
+  closed) in under five minutes. Its ``mise run check`` line is left to the verb
+  check. Without that block, ``mise run setup`` alone.
 - **Verbs.** Every root verb in the root ``AGENTS.md`` but ``test-e2e`` exits 0
   (``format`` and ``gen`` with ``--check``), and every ``<block>:<task>`` row of a package
   ``AGENTS.md`` names a real task. Root verbs fan out to every block, so the
@@ -35,6 +37,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -94,17 +97,47 @@ def report(name: str, problems: list[str]) -> int:
 
 
 def check_setup() -> list[str]:
-    """Run ``mise run setup`` with no input and the time limit."""
+    """Run CONTRIBUTING.md's setup commands with no input and the time limit."""
+    commands = setup_commands(ROOT / "CONTRIBUTING.md")
+    problems = [f"CONTRIBUTING.md's setup block runs `{shlex.join(c)}`, which is not a mise command" for c in commands if c[0] != "mise"]
+    if problems:
+        return problems
     start = time.monotonic()
-    try:
-        result = run(["mise", "run", "setup"], timeout=SETUP_SECONDS)
-    except subprocess.TimeoutExpired:
-        return [f"mise run setup took longer than {SETUP_SECONDS} seconds"]
-    seconds = time.monotonic() - start
-    if result.returncode:
-        return [f"mise run setup exited {result.returncode}"]
-    print(f"-- agents:verify: setup took {seconds:.0f}s", flush=True)
+    for command in commands:
+        print(f"-- agents:verify: {shlex.join(command)}", flush=True)
+        left = SETUP_SECONDS - (time.monotonic() - start)
+        try:
+            result = run(command, timeout=max(left, 1))
+        except subprocess.TimeoutExpired:
+            return [f"setup took longer than {SETUP_SECONDS} seconds (at `{shlex.join(command)}`)"]
+        if result.returncode:
+            return [f"{shlex.join(command)} exited {result.returncode}"]
+    print(f"-- agents:verify: setup took {time.monotonic() - start:.0f}s", flush=True)
     return []
+
+
+def setup_commands(contributing: Path) -> list[list[str]]:
+    """
+    Read the commands of CONTRIBUTING.md's first code block under "Get Set Up".
+
+    ``a && b`` lines are split, and ``mise run check`` is left out: the verb check
+    runs what it runs.
+
+    :param contributing: The CONTRIBUTING.md path.
+    :returns: The commands, or ``mise run setup`` alone when there is no block.
+    """
+    text = contributing.read_text(encoding="utf-8") if contributing.is_file() else ""
+    block = re.search(r"^## Get Set Up\n(?:(?!^## ).*\n)*?```(?:bash|sh|console)?\n(?P<body>(?:(?!```).*\n)*?)```", text, re.MULTILINE)
+    if not block:
+        return [["mise", "run", "setup"]]
+    commands = []
+    for raw in block["body"].splitlines():
+        line = raw.split("#", 1)[0].strip()
+        for part in filter(None, (piece.strip() for piece in line.split("&&"))):
+            command = shlex.split(part)
+            if command and command != ["mise", "run", "check"]:
+                commands.append(command)
+    return commands or [["mise", "run", "setup"]]
 
 
 def check_verbs() -> list[str]:

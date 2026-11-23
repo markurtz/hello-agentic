@@ -1,0 +1,57 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+
+# Verifying Releases
+
+Each {{ project_name }} release is built in GitHub Actions from a tag on `main`, and every asset it publishes can be traced back to that build. This guide shows how to check that what you downloaded is what the release workflow built.
+
+## Release Assets
+
+The [GitHub release]({{ links.repo }}/releases) lists every asset, an SBOM (`*.spdx.json`) and a `SHA256SUMS` file. Each asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) signed by the release workflow. With the [GitHub CLI](https://cli.github.com):
+
+```bash
+gh release download --repo {{ owner }}/{{ repo_name }} vX.Y.Z
+sha256sum --check --ignore-missing SHA256SUMS
+gh attestation verify <file> --repo {{ owner }}/{{ repo_name }}
+```
+
+`gh attestation verify` checks the signature and that the file was built by a workflow in `{{ owner }}/{{ repo_name }}`; add `--signer-workflow {{ owner }}/{{ repo_name }}/.github/workflows/release.yml` to also pin the workflow.
+{%- if 'pypi' in registries | default([]) %}
+
+## Python Packages
+
+Wheels and source distributions are uploaded with trusted publishing, and {{ 'TestPyPI' if pypi_repository | default('pypi') == 'testpypi' else 'PyPI' }} stores a [PEP 740 attestation](https://docs.pypi.org/attestations/) for each file, shown under "Provenance" on the file's page. The same files are on the GitHub release, so the steps above verify them too.
+{%- endif %}
+{%- if 'npm' in registries | default([]) %}
+
+## npm Packages
+
+npm packages are published with [provenance](https://docs.npmjs.com/generating-provenance-statements). After installing, check the signatures and provenance of everything in your lockfile:
+
+```bash
+npm audit signatures
+```
+{%- endif %}
+{%- if 'crates' in registries | default([]) %}
+
+## Rust Crates
+
+crates.io has no provenance attestations yet. Each release's source archive is attested like any other asset, and `cargo` checks every downloaded crate against the checksum in `Cargo.lock`.
+{%- endif %}
+{%- if 'ghcr' in registries | default([]) %}
+
+## Container Images
+
+Images on `ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}` carry an SBOM, provenance and a GitHub attestation:
+
+```bash
+gh attestation verify oci://ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:X.Y.Z --repo {{ owner }}/{{ repo_name }}
+```
+{%- endif %}
+
+## Reporting a Problem
+
+If an asset fails verification, do not use it, and report it privately as described in the [security policy](../community/security.md).

@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries and the README's managed regions (--check: fail on drift)"
+#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY and MAINTAINERS (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -28,6 +28,9 @@ paths, which feed labels, CODEOWNERS and SECRETS.md). Writes:
   ``.gitignore`` (block ignores), between ``>>> repo:gen >>>`` markers.
 - The managed regions of ``README.md`` (``<!-- >>> template:<name> -->``), from
   ``.config/readme.toml``, the manifests and ``CITATION.cff``; see ``_readme.py``.
+- The managed regions of ``CONTRIBUTING.md``, ``SECURITY.md``, ``AI_POLICY.md``
+  and ``MAINTAINERS.md``, from ``.config/community.toml``; see ``_community.py``.
+  The same maintainers own the block paths in CODEOWNERS.
 
 With ``--check`` (``usage_check=true`` from mise) nothing is written; every
 out-of-date path is listed and the exit code is 1. Standard library only.
@@ -46,6 +49,7 @@ from typing import Annotated, Any
 # The README standard lives beside this script, so core:readme shares it.
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _community  # noqa: E402
 import _readme  # noqa: E402
 
 __all__ = ["CORE_WATCH", "DOCKER_ECOSYSTEMS", "LABELS", "ROOT_ECOSYSTEMS", "SHARED_PATHS", "build", "main"]
@@ -93,6 +97,9 @@ LABELS: Annotated[
     ("stale", "ededed", "No activity for a while"),
     ("pinned", "0e8a16", "Never marked stale"),
     ("confirmed", "0e8a16", "Reproduced or accepted by a maintainer"),
+    ("good first issue", "7057ff", "Small and well described: for a first contribution, written by a person"),
+    ("help wanted", "008672", "Agreed and waiting for someone to pick it up"),
+    ("ai:extractive", "b60205", "Breaks AI_POLICY.md: costs more to review than it adds"),
 ]
 ENGINE_SECRETS: Annotated[
     dict[str, tuple[str, str]],
@@ -162,6 +169,7 @@ def build(blocks: dict[str, Any], agents: dict[str, Any]) -> dict[str, str]:
     if readme.is_file() and (ROOT / ".config/readme.toml").is_file():
         regions = _readme.render(_readme.load(ROOT), ROOT)
         files["README.md"] = _readme.splice(readme.read_text(encoding="utf-8"), regions)
+    files.update(_community.files(ROOT))
     files.update(license_copies())
     return files
 
@@ -184,7 +192,7 @@ def license_copies() -> dict[str, str]:
 
 def codeowners(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     """
-    Render CODEOWNERS: the core owner by default, each block's paths, then protected paths.
+    Render CODEOWNERS: the lead by default, each block's paths, then protected paths.
 
     :param name: The project name.
     :param blocks: The parsed blocks.toml.
@@ -192,10 +200,16 @@ def codeowners(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str
     :returns: CODEOWNERS text.
     """
     default = blocks.get("core", {}).get("owners", "")
+    # .config/community.toml names the maintainers: the lead owns everything, and
+    # each maintainer the blocks in their areas. Without it, blocks.toml's owners.
+    community = _community.load(ROOT) if (ROOT / ".config/community.toml").is_file() else None
+    if community and community.lead:
+        default = f"@{community.lead}"
     lines = [*_hash_header(name), "", f"* {default}"]
     for block, info in blocks.items():
+        owners = " ".join(_community.block_owners(community, block)) if community and community.lead else info.get("owners", default)
         lines += ["", f"# {block}"]
-        lines += [f"/{_owner_glob(path)} {info.get('owners', default)}" for path in info.get("paths", [])]
+        lines += [f"/{_owner_glob(path)} {owners}" for path in info.get("paths", [])]
     lines += ["", "# Protected paths: always reviewed by the owner"]
     lines += [f"/{_owner_glob(path)} {default}" for path in agents.get("protected", {}).get("paths", [])]
     return "\n".join(lines) + "\n"
@@ -401,6 +415,7 @@ def labels_section(blocks: dict[str, Any], agents: dict[str, Any]) -> list[str]:
         labels += [
             ("agent:ready", "5319e7", "Ready for an agent: starts the CI agent on this issue"),
             ("agent:review", "5319e7", "Ask an agent to review this pull request"),
+            ("agent:changelog", "5319e7", "Ask an agent to tidy the changelog on the release pull request"),
             ("agent", "5319e7", "Opened by a CI agent job"),
             ("health-report", "5319e7", "The weekly agent health report"),
         ]

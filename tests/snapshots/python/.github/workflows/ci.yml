@@ -132,37 +132,6 @@ jobs:
         run: exit 1
 
   # ---------------------------------------------------------------- functional
-  core-test-int:
-    name: core / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.docs == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Restore the link check cache
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-${{ github.run_id }}
-          restore-keys: lychee-
-      - name: Restore and save the link check cache
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-${{ github.run_id }}
-          restore-keys: lychee-
-      - run: mise run core:test-int
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
   docs-test-int:
     name: docs / test-int
     if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' }}
@@ -277,7 +246,7 @@ jobs:
   stage-functional:
     name: stage / functional
     if: always()
-    needs: ["changes", "stage-quality", "core-test-int", "docs-test-int", "python-test", "python-test-docs", "python-cov"]
+    needs: ["changes", "stage-quality", "docs-test-int", "python-test", "python-test-docs", "python-cov"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

@@ -41,7 +41,9 @@ __all__ = [
     "ROOT_DIR",
     "SNAPSHOT_IGNORED",
     "bootstrap_render",
+    "community_module",
     "example_answers",
+    "fill_community",
     "fill_readme",
     "git_snapshot",
     "readme_module",
@@ -135,6 +137,7 @@ def render_example(
     )
     if skip_tasks:
         fill_readme(output)
+        fill_community(output)
     return output
 
 
@@ -191,6 +194,56 @@ def fill_readme(path: str | Path) -> None:
         return
     text = readme_text(module, folder)
     (folder / "README.md").write_text(text, encoding="utf-8", newline="\n")
+
+
+def community_module(path: str | Path) -> ModuleType | None:
+    """
+    Load the community files module from a render.
+
+    :param path: The render folder.
+    :returns: Its ``.mise/tasks/repo/_community.py`` as a module, or None when
+        the render has none.
+    """
+    folder = Path(path) / ".mise/tasks/repo"
+    module_path = folder / "_community.py"
+    spec = importlib.util.spec_from_file_location("_community", module_path)
+    if not module_path.is_file() or spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    # It imports _readme from its own folder, as repo:gen does; dataclasses
+    # resolve the module's annotations through sys.modules.
+    sys.path.insert(0, str(folder))
+    stale = sys.modules.pop("_readme", None)
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+        sys.path.remove(str(folder))
+        sys.modules.pop(spec.name, None)
+        sys.modules.pop("_readme", None)
+        if stale is not None:
+            sys.modules["_readme"] = stale
+    return module
+
+
+def fill_community(path: str | Path) -> None:
+    """
+    Fill the managed regions of a render's community files, as ``mise run gen`` does.
+
+    CONTRIBUTING.md, SECURITY.md, AI_POLICY.md and MAINTAINERS.md take their
+    regions from the render's own ``.mise/tasks/repo/_community.py``.
+
+    :param path: The render folder; a render without the module is left as is.
+    """
+    folder = Path(path)
+    module = community_module(folder)
+    if module is None:
+        return
+    for name, text in module.files(folder).items():
+        (folder / name).write_text(text, encoding="utf-8", newline="\n")
 
 
 def example_answers(name: str) -> dict[str, Any]:

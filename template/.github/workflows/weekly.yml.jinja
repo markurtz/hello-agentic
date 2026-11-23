@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Weekly: each swap tool through its verb, the full link check without
-# the cache (docs block), the fuzz targets (rust block with fuzzing), and settings drift.
+# the cache (root Markdown, plus the built site with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
@@ -56,7 +56,6 @@ jobs:
           SWAP_TASK: {{ ci.gh("matrix.task") }}
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
-{%- if 'docs' in enabled_blocks %}
 
   links:
     name: links / full check
@@ -67,8 +66,13 @@ jobs:
     steps:
 {{ ci.checkout() }}
 {{ ci.setup() }}
-{{ ci.docs_setup() }}
       # No cache restore: every link, external ones included, is checked again.
+      # `mise run lint` checks the local ones on every pull request.
+      - run: mise run core:test-int
+        env:
+          GITHUB_TOKEN: {{ ci.gh("github.token") }}
+{%- if 'docs' in enabled_blocks %}
+{{ ci.docs_setup() }}
       - run: mise run docs:test-int
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
@@ -117,4 +121,4 @@ jobs:
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps"] + (["links"] if 'docs' in enabled_blocks else []) + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}
+{{ ci.failure_notice(["swaps", "links"] + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}

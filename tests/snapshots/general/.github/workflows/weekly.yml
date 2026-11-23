@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Weekly: each swap tool through its verb, the full link check without
-# the cache (docs block), the fuzz targets (rust block with fuzzing), and settings drift.
+# the cache (root Markdown, plus the built site with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
 # even when this workflow fails.
 name: weekly
@@ -50,6 +50,7 @@ jobs:
           SWAP_TASK: ${{ matrix.task }}
         run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
+
   links:
     name: links / full check
     runs-on: ubuntu-24.04
@@ -61,8 +62,12 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-
       # No cache restore: every link, external ones included, is checked again.
+      # `mise run lint` checks the local ones on every pull request.
+      - run: mise run core:test-int
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - run: mise run docs:test-int
         env:
           GITHUB_TOKEN: ${{ github.token }}

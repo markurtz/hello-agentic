@@ -90,55 +90,11 @@ jobs:
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
-  # ---------------------------------------------------------------- functional
-  core-test-int:
-    name: core / test-int
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.core == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      - name: Restore the link check cache
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-${{ github.run_id }}
-          restore-keys: lychee-
-      - name: Restore and save the link check cache
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .lycheecache
-          key: lychee-${{ github.run_id }}
-          restore-keys: lychee-
-      - run: mise run core:test-int
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-
-  stage-functional:
-    name: stage / functional
-    if: always()
-    needs: ["changes", "stage-quality", "core-test-int"]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - name: Fail if any functional job or an earlier stage failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-
   # ---------------------------------------------------------------- integrity
   core-derived:
     name: core / derived files
     # Derived files read every block's sources, so any change can make them stale.
-    needs: ["changes", "stage-functional"]
+    needs: ["changes", "stage-quality"]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -154,7 +110,7 @@ jobs:
   stage-integrity:
     name: stage / integrity
     if: always()
-    needs: ["changes", "stage-functional", "core-derived"]
+    needs: ["changes", "stage-quality", "core-derived"]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}

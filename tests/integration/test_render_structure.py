@@ -257,6 +257,7 @@ class TestCoreBlock:
         "GOVERNANCE.md",
         "MAINTAINERS.md",
         "AI_POLICY.md",
+        "ACCESSIBILITY.md",
     )
     TOOL_CONFIGS = (
         "gitleaks.toml",
@@ -274,10 +275,16 @@ class TestCoreBlock:
 
     @pytest.mark.smoke
     def test_community_files(self, rendered: Path) -> None:
-        """Every community and policy file renders with the project's SPDX header."""
+        """Every community and policy file renders with its SPDX header."""
         for name in self.COMMUNITY_FILES:
             text = (rendered / name).read_text(encoding="utf-8")
-            assert SPDX_LICENSE_TAG in text, name
+            # The Contributor Covenant keeps its own license (CC-BY-SA-4.0).
+            tag = (
+                SPDX_LICENSE_TAG.replace("Apache-2.0", "CC-BY-SA-4.0")
+                if name == "CODE_OF_CONDUCT.md"
+                else SPDX_LICENSE_TAG
+            )
+            assert tag in text, name
 
     @pytest.mark.smoke
     def test_tool_configs(self, rendered: Path) -> None:

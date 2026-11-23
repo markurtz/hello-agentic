@@ -5,34 +5,43 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # Governance of template-polyglot
 
-This document describes how decisions are made for template-polyglot and how people take on more responsibility in the project.
+This page describes how decisions are made for template-polyglot, the roles people hold, and how someone takes on more responsibility. It is kept as small as the project: it changes when the project grows.
 
-## Roles
+## Model
 
-| Role            | Who                                   | Responsibilities                                                                 |
-| :-------------- | :------------------------------------ | :------------------------------------------------------------------------------- |
-| **Users**       | Anyone using template-polyglot       | Report bugs, request features, and help others.                                  |
-| **Contributors**| Anyone with a merged pull request     | Propose changes through pull requests, following [CONTRIBUTING.md](CONTRIBUTING.md). |
-| **Maintainers** | Listed in [MAINTAINERS.md](MAINTAINERS.md) | Review and merge pull requests, triage issues, cut releases, and enforce the [Code of Conduct](CODE_OF_CONDUCT.md). |
-| **Lead**        | [markurtz](https://github.com/markurtz) | Sets direction, resolves disagreements, and owns the repository settings and secrets. |
+template-polyglot has a **lead maintainer**, listed first in [MAINTAINERS.md](MAINTAINERS.md), who has the final say. Day-to-day decisions use lazy consensus once there are two or more maintainers: a proposal stands if no maintainer objects within a week. When maintainers disagree and discussion does not resolve it, the lead decides and records the reasoning in the issue or pull request.
 
-## Decision Making
-
-- **Day-to-day changes** are decided in pull requests. A maintainer merges a change once `ci-ok` passes. When the project has more than one maintainer, another maintainer reviews it first; the branch rules require `ci-ok` and a pull request, not an approval count, so a sole maintainer can still merge.
+- **Day-to-day changes** are decided in pull requests. A maintainer merges a change once `ci-ok` passes; with more than one maintainer, another maintainer reviews it first.
 - **Larger changes** (new features, breaking changes, new dependencies, or changes to policy files) start as an issue so others can weigh in before code is written.
-- Maintainers aim for consensus. When consensus is not reached in a reasonable time, the lead decides and records the reasoning in the issue or pull request.
-- **Protected paths** (workflows, release tasks, policy files, licensing and agent configuration, listed under `[protected]` in `.config/agents.toml`) are owned by the lead in `.github/CODEOWNERS`. A pull request that touches one gets the `needs-human` label, and a maintainer reviews it whoever wrote the change.
+- **Protected paths** (workflows, release tasks, policy files, licensing and agent configuration, `[protected]` in `.config/agents.toml`) are owned by the lead in `.github/CODEOWNERS`. A pull request that touches one gets the `needs-human` label and a maintainer's review, whoever wrote it.
 
-## Becoming a Maintainer
+## Contributor Ladder
 
-Contributors who show sustained, high-quality contributions and good judgment in reviews may be invited to become maintainers by the existing maintainers. New maintainers are added to [MAINTAINERS.md](MAINTAINERS.md) in a pull request.
+| Role | How you get there | What you can do |
+| :--- | :---------------- | :-------------- |
+| **Contributor** | Open an issue, a review or a pull request, following [CONTRIBUTING.md](CONTRIBUTING.md). | Propose changes, review, help others. |
+| **Reviewer** | Several merged pull requests and helpful reviews in an area, then a maintainer's nomination. | Triage issues and review pull requests; your approval counts toward merging. |
+| **Maintainer** | Sustained contributions and good judgment as a reviewer, nominated by a maintainer and agreed by the lead. | Merge pull requests, cut releases, manage settings and secrets as listed in [MAINTAINERS.md](MAINTAINERS.md). |
 
-Maintainers who are inactive for six months, or who ask to step down, move to the emeritus list in [MAINTAINERS.md](MAINTAINERS.md).
+Before anyone is given access to sensitive resources (repository admin, the `release` environment or secrets), the lead reviews their history in the project, and the grant is recorded in [MAINTAINERS.md](MAINTAINERS.md) in a pull request.
+
+## Adding and Removing Maintainers
+
+- **Adding:** a pull request that adds the person to `.config/community.toml` (and so to MAINTAINERS.md and CODEOWNERS), approved by the lead.
+- **Stepping down:** a maintainer can step down at any time; their access is removed and they move to the emeritus list.
+- **Inactivity:** a maintainer inactive for six months is asked whether they want to continue, and moves to emeritus after a further month without an answer.
+- **Removal:** for a breach of the [Code of Conduct](CODE_OF_CONDUCT.md) or of this page, the lead can remove a maintainer and their access.
+
+Access to release, secrets and admin is removed the day someone leaves the maintainer list.
+
+## Security Response
+
+Vulnerability reports follow [SECURITY.md](SECURITY.md). Only maintainers with access to the repository's security advisories see a report before it is published.
 
 ## Releases
 
-Releases are cut from `main` by tagging it `vX.Y.Z`. Only maintainers can release: the tag comes from the `release-manual` workflow or from an admin, and publishing waits for a maintainer's approval in the `release` environment. [DEVELOPING.md](DEVELOPING.md#releasing) has the steps.
+Releases are cut from `main` by tagging it `vX.Y.Z`. Only maintainers can release: the tag comes from the release workflow, and publishing waits for a maintainer's approval in the `release` environment. [DEVELOPING.md](DEVELOPING.md#releasing) has the steps.
 
-## Changes to This Document
+## Changing This Document
 
-Changes to this governance document follow the "larger changes" process above and need the lead's approval.
+Changes to this page follow the "larger changes" process above and need the lead's approval. It is reviewed every year, with SECURITY.md and MAINTAINERS.md, when the yearly review issue opens.

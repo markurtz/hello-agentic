@@ -53,6 +53,19 @@ NEXT_RELEASE = "v999.0.0"
 # rewrites the whole layout, so README.md takes a conflict to resolve by hand
 # (CHANGELOG, Migrations). Later updates must merge it cleanly.
 README_STANDARD = (0, 4, 0)
+# Files 0.4.0 rewrites (the README and root developer docs standards): an update
+# from an earlier release may conflict in them, as its migration notes say.
+STANDARD_FILES = (
+    "README.md",
+    "AI_POLICY.md",
+    "CHANGELOG.md",
+    "CODE_OF_CONDUCT.md",
+    "CONTRIBUTING.md",
+    "DEVELOPING.md",
+    "GOVERNANCE.md",
+    "MAINTAINERS.md",
+    "SECURITY.md",
+)
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "update-test",
     "GIT_AUTHOR_EMAIL": "update-test@example.com",
@@ -245,7 +258,7 @@ class TestCopierUpdate:
             conflict="inline",
         )
         before_standard = _version(release) < README_STANDARD
-        _assert_kept(project, edits, allowed=("README.md",) if before_standard else ())
+        _assert_kept(project, edits, allowed=STANDARD_FILES if before_standard else ())
         _assert_pins_meet_floors(project)
 
 

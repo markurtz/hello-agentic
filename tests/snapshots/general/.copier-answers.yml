@@ -3,6 +3,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
+ack_days: 7
 agent_engine: claude
 agent_intake:
 - local
@@ -15,12 +16,26 @@ author_name: Mark Kurtz
 bestpractices_id: ''
 blocks:
 - docs
+conduct_contact: ''
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license
+disclosure_days: 90
+funding: ''
 github_discussions: false
+governance_model: single
 license_holder: Mark Kurtz
 maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
 owner: markurtz
 pages: true
+preferred_citation: {}
 project_name: template-apache2.0
 providers:
 - antigravity
@@ -30,6 +45,8 @@ providers:
 - cursor
 - gemini
 repo_name: template-apache2.0
+response_days: 7
+security_contact: ''
 size: general
 slug: template-apache2-0
 year: 2026

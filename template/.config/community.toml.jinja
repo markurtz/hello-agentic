@@ -1,0 +1,53 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+# ==============================================================================
+# Community: who maintains the project and the promises its policies make
+# ==============================================================================
+# `mise run repo:gen` renders MAINTAINERS.md, .github/CODEOWNERS and the regions
+# between `<!-- >>> template:NAME -->` and `<!-- <<< template:NAME -->` in
+# CONTRIBUTING.md, SECURITY.md and AI_POLICY.md from this file; `gen --check`
+# fails when one is stale. Edit here, never inside a region.
+
+# How decisions are made: single (one lead decides) or council (maintainers vote).
+governance = {{ governance_model | default('single') | toml_value }}
+# Days within which a new issue or pull request gets a first response.
+response_days = {{ response_days | default(7) }}
+
+[security]
+# Fallback mailbox for vulnerability reports; private vulnerability reporting
+# on GitHub is always the primary channel. Empty for none.
+contact = {{ security_contact | default('') | toml_value }}
+# Acknowledge a report within this many days, and triage it within triage_days.
+ack_days = {{ ack_days | default(7) }}
+triage_days = 14
+# Publish the advisory this many days after the report, or when the fix ships.
+disclosure_days = {{ disclosure_days | default(90) }}
+# Year the policy was last reviewed. The yearly review issue asks the
+# maintainers to review SECURITY, GOVERNANCE and MAINTAINERS and bump it.
+reviewed = {{ year }}
+
+[conduct]
+# Where Code of Conduct reports go; empty sends them to the maintainers privately.
+contact = {{ conduct_contact | default('') | toml_value }}
+
+# One table per maintainer, lead first. areas: block names, or "all"; the
+# maintainers of a block own its paths in CODEOWNERS. access: the sensitive
+# resources each one holds (admin, release, secrets), listed in MAINTAINERS.md.
+{%- for m in maintainers | default([{'name': author_name, 'github': maintainer | default(owner), 'areas': ['all'], 'access': ['admin', 'release', 'secrets']}]) %}
+
+[[maintainers]]
+name = {{ m.name | toml_value }}
+github = {{ (m.github | string).lstrip('@') | toml_value }}
+areas = {{ (m.areas | default(['all'])) | list | toml_value }}
+access = {{ (m.access | default([])) | list | toml_value }}
+{%- endfor %}
+
+# Former maintainers, thanked in MAINTAINERS.md: name, github and years.
+# [[emeritus]]
+# name = "Ada Lovelace"
+# github = "ada"
+# years = "2024-2026"

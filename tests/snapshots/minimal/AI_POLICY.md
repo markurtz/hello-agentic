@@ -5,34 +5,68 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 
 # AI Policy for minimal-example
 
-minimal-example welcomes contributions made with AI tools, from code completion to coding agents that open pull requests. This policy keeps those contributions accountable, reviewable and legally clean.
+This policy sets the rules for using AI tools on minimal-example, from code completion to coding agents that open pull requests. It applies to everyone, maintainers included.
 
-## Principles
+## Summary
 
-1. **A person is responsible for every change.** Whoever opens, labels or merges a pull request is accountable for it, whatever tools wrote it.
-1. **Disclose AI use.** Say what was AI-assisted, so reviewers know where to look harder.
-1. **Same bar for everyone.** AI-written changes pass the same checks (`mise run check` locally, `ci-ok` in CI) and the same review as any other change. There is no fast path and no extra approval.
-1. **Respect licenses.** Do not submit output you have reason to believe reproduces code under an incompatible license.
+AI tools are allowed. You answer for every line you submit, you say when a tool wrote a substantial part of it, and a person signs off every change that reaches `main`.
 
-## Disclosure
+## A Person Is Responsible
 
-- **Pull requests:** fill in the "Use of AI" section of the PR template. Pull requests opened by agents fill in the "Agent work" section automatically: the task link, the commands run and their results, the files touched, and open questions.
-- **Commits:** add an `Assisted-by: <provider>/<model>` trailer to commits with substantial AI-generated content, for example `Assisted-by: claude/claude-opus-5`.
+- Read, run and understand everything before you ask for review. You should be able to explain each change and answer review questions without the tool that wrote it.
+- Changes written with AI pass the same checks (`mise run check` locally, `ci-ok` in CI) and the same review as any other change. There is no fast path.
+- Maintainers follow the same rules as everyone else: no exemptions.
+
+## Disclose AI Use
+
+- **Commits:** add an `Assisted-by: <tool>/<model>` trailer to commits with substantial AI-generated content, for example `Assisted-by: claude-code/claude-opus-5`. Completion of a line, renames and formatting do not need it.
+- **Pull requests:** fill in the "Use of AI" section of the pull request template. Pull requests opened by agents fill in the "Agent Work" section: the task, the commands run and their results, the files touched and open questions.
+- **Security reports:** say whether an AI tool found or wrote up the issue, and confirm you checked it is real.
 
 ## Developer Certificate of Origin
 
-The [DCO](https://developercertificate.org/) applies to AI-assisted work exactly as to any other work: by signing off, you certify that you have the right to submit the change under the project's license.
+The [DCO](https://developercertificate.org/) applies to AI-assisted work exactly as to any other work. **Only a person adds `Signed-off-by:`**; agents never do.
 
-- **Local agents** (CLI and IDE) commit as the person running them, with that person's `Signed-off-by` and the `Assisted-by` trailer.
-- **CI agents** commit as the repository's bot identity. The DCO check exempts a bot's commit only when GitHub verified its signature, and only on a pull request opened from this repository by a bot, or by a collaborator. A maintainer merges every pull request, and the repository requires sign-off on web commits, so the squash merge adds that maintainer's `Signed-off-by`: a person certifies every change that reaches `main`.
+- **Local agents** (CLI and IDE) commit with the `Assisted-by:` trailer, and the person running them signs off after reviewing the change.
+- **CI agents** commit as the repository's bot identity, without a sign-off. The DCO check exempts a bot's commit only when GitHub verified its signature, and only on a pull request opened from this repository. A maintainer merges every pull request, and the repository requires sign-off on web commits, so the squash merge carries that maintainer's `Signed-off-by`: a person certifies every change on `main`.
 
-## How Agents Work in This Repository
+## What We Do Not Accept
 
-- [AGENTS.md](AGENTS.md) holds the instructions every agent reads: setup, the standard verbs, code standards and boundaries. It is generated from the repository's tasks and checked in CI, so it stays accurate.
-- Agents can be asked to work through the **Agent Task** issue form, which asks for a goal, acceptance checks (commands that must pass), files in scope, and what is out of scope.
-- Agents are asked to open pull requests as drafts and to mark them ready once `ci-ok` passes.
-- Agents never merge: AGENTS.md forbids it, and no agent identity can bypass the `main` branch rules. A pull request that changes a protected path (workflows, release tasks, policy files, licensing and agent configuration, listed under `[protected]` in `.config/agents.toml`) gets the `needs-human` label and waits for a maintainer's review.
+- **Extractive contributions:** pull requests, issues or comments that cost more of a maintainer's time to review than they are worth, such as unreviewed generated code, generated walls of text, or drive-by changes nobody asked for.
+- AI-written pull requests for `good first issue` issues, which are kept for people learning the codebase.
+- AI-generated images, audio or video in the repository or the docs.
+- Security reports generated by a tool and not verified by a person.
+- Output you have reason to believe reproduces code under a license incompatible with Apache-2.0.
+
+## Agents Acting in This Repository
+
+Agents act in the repository's own spaces (issues, pull requests, CI) only when a maintainer starts them:
+
+- **Triggers:** a CI agent runs only on a maintainer's `/agent` command, a label a maintainer adds, an issue a maintainer opened, or a schedule a maintainer turned on. Comments from anyone else do not start an agent.
+- **Draft pull requests:** agents open pull requests as drafts, and mark them ready only once `ci-ok` passes.
+- **No merging:** agents cannot merge, approve, tag or publish. [AGENTS.md](AGENTS.md) forbids it, no agent identity can bypass the `main` branch rules, and a maintainer certifies every merge.
+- **Protected paths:** a pull request that changes workflows, release tasks, policy files, licensing or agent configuration (`[protected]` in `.config/agents.toml`) gets the `needs-human` label and waits for a maintainer's review.
+- **Instructions:** [AGENTS.md](AGENTS.md) holds what every agent reads, generated from the repository's tasks and checked in CI. Well-scoped work for an agent goes through the Agent Task issue form: a goal, acceptance checks, files in scope and what is out of scope.
+
+<!-- >>> template:agents -->
+Agent files are set up for: Antigravity, Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI.
+
+CI agent jobs run on the Claude Code engine, and only when:
+
+- a maintainer comments `/agent <request>` on an issue or pull request
+- a maintainer adds the `agent:ready` label to an issue
+
+An agent reviews a pull request when a maintainer comments `/review` or adds `agent:review`; it never approves.
+<!-- <<< template:agents -->
+
+## Enforcement
+
+A maintainer who finds a contribution that breaks this policy replies with a link to it, adds the `ai:extractive` label, and closes the issue or pull request. People who keep breaking it after a warning are blocked from the repository, following the [Code of Conduct](CODE_OF_CONDUCT.md).
+
+## Copyright
+
+You are responsible for the license compatibility of everything you submit, including generated output. By signing off, you certify that you have the right to submit it under the project's license.
 
 ## Reporting Problems
 
-If you believe an AI-assisted contribution violates this policy or a license, open an issue or contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md). For security concerns, follow [SECURITY.md](SECURITY.md).
+If you believe a contribution breaks this policy or a license, open an issue or contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md). For security concerns, follow [SECURITY.md](SECURITY.md).

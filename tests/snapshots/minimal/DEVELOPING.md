@@ -5,150 +5,100 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 
 # Developing `minimal-example`
 
-This guide provides instructions for setting up your development environment, navigating the project structure, and adhering to our coding standards.
+This guide is for working on minimal-example itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
-## Setup & Prerequisites
+## Prerequisites
 
-Every tool this repository uses is pinned and installed by [mise](https://mise.jdx.dev), so laptops, the dev container and CI run the same versions through the same commands.
+Every tool this repository uses is pinned and installed by [mise](https://mise.jdx.dev), so laptops, the dev container, cloud agents and CI run the same versions through the same commands. You install only [Git](https://git-scm.com/) and mise ([installation guide](https://mise.jdx.dev/getting-started.html), then [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise)).
 
-### Supported Operating Systems
+<!-- >>> template:prereqs -->
+<!-- <<< template:prereqs -->
 
-- **macOS & Linux**: Fully supported, actively tested, and maintained.
-- **Windows**: Not officially tested. Windows users should use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the [Development Environment Container](#development-environment-container-devcontainer).
+## Setup
 
-### Development Environment Container (.devcontainer)
-
-- **Requirements**: [Docker](https://www.docker.com/products/docker-desktop/) (or another container runtime) and an editor with Dev Containers support, such as [VS Code](https://code.visualstudio.com/) with the **[Dev Containers](https://code.visualstudio.com/docs/devcontainers/containers)** extension, or [GitHub Codespaces](https://github.com/features/codespaces).
-- **Usage**:
-  1. Clone this repository: `git clone https://github.com/markurtz/minimal-example.git`
-  1. Open the project folder in VS Code.
-  1. When prompted, choose "Reopen in Container".
-  1. The container installs mise through its dev container feature and runs `mise run setup`, which installs every pinned tool and the git hooks.
-
-### Local Setup
-
-- **[Git](https://git-scm.com/)**: Version control. See the [Git documentation](https://git-scm.com/doc) for installation.
-- **[mise](https://mise.jdx.dev)**: Installs the pinned tools and runs every task. Install it with the [mise installation guide](https://mise.jdx.dev/getting-started.html), then [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise) so the pinned tools are on your `PATH`.
-
-Then, from the repository root:
+### Local
 
 ```bash
+git clone https://github.com/markurtz/minimal-example.git
+cd minimal-example
 mise trust          # allow this repository's mise.toml
 mise run setup      # install the pinned tools and the git hooks; never prompts
+mise run check      # the local gate: it should pass on a fresh clone
 ```
 
 > [!TIP]
-> **Local environment variables**: copy `.env.example` to `.env` (it is gitignored) to set optional switches such as `CHANGED_ONLY=1`. mise loads `.env` for every task.
+> **Local environment variables**: copy `.env.example` to `.env` (it is gitignored) to set optional switches such as `CHANGED_ONLY=1`. mise loads `.env` for every task. The keys are listed under [Environment](#environment).
 
-## Developer Quickstart
+### Dev Container
 
-- **Branch & Code**: Create your feature branch and make changes:
+Open the folder in an editor with Dev Containers support, such as [VS Code](https://code.visualstudio.com/docs/devcontainers/containers) or [GitHub Codespaces](https://github.com/features/codespaces), and choose "Reopen in Container". The container installs mise and runs `mise run setup`. It needs [Docker](https://www.docker.com/products/docker-desktop/) or another container runtime.
 
-  ```bash
-  git checkout -b feat/my-contribution
-  ```
+### Cloud Agents
 
-- **Format**: Rewrite files in place:
+Cloud agent sandboxes run the same `mise run setup`; AGENTS.md has the one-line bootstrap for a sandbox without mise. Windows is not tested: use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
 
-  ```bash
-  mise run format
-  ```
+## Everyday Verbs
 
-- **Check (the local gate)**: Format check, lint, types, unit tests, and derived files up to date. Run it before every push:
+All commands are mise tasks. Root verbs fan out to every enabled block that implements them, so `mise run lint` runs `core:lint` and every other block's lint. Run one block's task with `mise run <block>:<verb>`, and list everything with `mise tasks`. Pass file paths to limit a run, such as `mise run format README.md`.
 
-  ```bash
-  mise run check
-  ```
+<!-- >>> template:verbs -->
+<!-- <<< template:verbs -->
 
-  *(While iterating, `mise run check:fast` runs the format check, lint and types on changed files only; the git hooks run it on every commit.)*
+## Repository Layout
 
-- **Security**: Secret, dependency, config and workflow scans:
+The repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`; turn one on or off with `mise run template:blocks`.
 
-  ```bash
-  mise run security
-  ```
-
-- **Push**: Push your changes to open a Pull Request:
-
-  ```bash
-  git push -u origin feat/my-contribution
-  ```
-
-## Repository Structure
-
-This repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`.
-
-| Block | Folder | Description |
-| :---- | :----- | :---------- |
-| `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
+<!-- >>> template:layout -->
+<!-- <<< template:layout -->
 
 Key locations:
 
-- `mise.toml`: settings, `[env]` and the verb registry. Tool pins live in `.config/mise/conf.d/`.
+- `mise.toml`: settings, `[env]` and the verb registry.
 - `.mise/tasks/<block>/`: file tasks, such as `.mise/tasks/core/lint`.
-- `.config/`: tool configuration (`rumdl.toml`, `yamllint.yaml`, `typos.toml`, `gitleaks.toml`, ...).
+- `.config/`: tool configuration (`rumdl.toml`, `yamllint.yaml`, `typos.toml`, `gitleaks.toml`, ...) and the inputs of the generated files (`blocks.toml`, `agents.toml`, `community.toml`, `readme.toml`).
 - `.github/`: workflows, issue forms, the PR template, `CODEOWNERS` and Dependabot.
 
-## Coding Workflows
+## Environment
 
-All commands are mise tasks. Root verbs fan out to every enabled block that implements them, so `mise run lint` runs `core:lint` and every other block's lint. Run one block's task directly with `mise run <block>:<verb>`, and list everything with `mise tasks`.
+<!-- >>> template:env -->
+<!-- <<< template:env -->
 
-### Standard Verbs
+## Quality Checks
 
-| Verb | Description | Implemented by |
-| :--- | :---------- | :------------- |
-| `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup` |
-| `mise run format` | Rewrite files (--check only reports) | `core:format` |
-| `mise run lint` | Static checks that do not need types | `core:lint` |
-| `mise run types` | Type checking | *(no block yet)* |
-| `mise run security` | Secret, dependency, config and license scans | `core:security` |
-| `mise run test-unit` | Unit tests | *(no block yet)* |
-| `mise run test-int` | Integration tests | `core:test-int` |
-| `mise run test-e2e` | End-to-end tests against built artifacts | *(no block yet)* |
-| `mise run test-docs` | Code samples in the docs | *(no block yet)* |
-| `mise run cov` | Coverage reports (lcov and Markdown) | *(no block yet)* |
-| `mise run build` | Build artifacts and run package checks | *(no block yet)* |
-| `mise run docs` | Build API reference for each block | *(no block yet)* |
-| `mise run compat` | API and minimum-version compatibility | *(no block yet)* |
-| `mise run check` | Format check, lint, types, unit tests, and derived files up to date | the verbs above |
-| `mise run check:fast` | Format check, lint and types on changed files only | the verbs above |
-| `mise run gen` | Regenerate derived files (`AGENTS.md`, `CODEOWNERS`, Dependabot, labels, ...) | `agents:gen`, `repo:gen` |
+- **Formatting:** [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [taplo](https://taplo.tamasfe.dev/) for TOML and [shfmt](https://github.com/mvdan/sh) for shell, plus each block's own formatter. `mise run format` rewrites files; `mise run format --check` only reports.
+- **Linting:** rumdl, [yamllint](https://yamllint.readthedocs.io/), taplo, [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [reuse](https://reuse.software) for SPDX headers and [lychee](https://lychee.cli.rs) for links (local links on every run; external links weekly in CI, or with `LINKS_OFFLINE=0`).
+- **Security:** [gitleaks](https://github.com/gitleaks/gitleaks), [OSV-Scanner](https://google.github.io/osv-scanner/), [Trivy](https://trivy.dev/) and [zizmor](https://docs.zizmor.sh/) through `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network.
 
-### Quality Assurance & Static Analysis
-
-#### Code Formatting
-
-- **Tools**: [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [taplo](https://taplo.tamasfe.dev/) for TOML and [shfmt](https://github.com/mvdan/sh) for shell scripts and shell file tasks.
-- **Usage**: `mise run format` rewrites files in place; `mise run format --check` only reports. Pass file paths to limit the run: `mise run format README.md`.
-
-#### Linting & Verification
-
-- **Tools**: rumdl, [yamllint](https://yamllint.readthedocs.io/), taplo (schema validation), [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint) for workflows and [reuse](https://reuse.software) for SPDX license headers.
-- **Usage**: `mise run lint`. Results print to the terminal and a non-zero exit fails CI.
-
-#### Security & Vulnerability Auditing
-
-- **Tools**: [gitleaks](https://github.com/gitleaks/gitleaks) (secrets), [OSV-Scanner](https://google.github.io/osv-scanner/) (dependencies), [Trivy](https://trivy.dev/) (configuration) and [zizmor](https://docs.zizmor.sh/) (workflows).
-- **Usage**: `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network. zizmor runs its online audits when `GH_TOKEN` is set.
-
-### Testing Strategy & Suites
+## Testing
 
 | Suite | Command | What it covers |
 | :---- | :------ | :------------- |
 | Unit | `mise run test-unit` | Isolated tests of single modules or functions |
-| Integration | `mise run test-int` | Interactions between modules, plus a link check of every Markdown file with [lychee](https://lychee.cli.rs) (`LINKS_OFFLINE=1` checks local links only) |
+| Integration | `mise run test-int` | Interactions between modules |
 | End-to-end | `mise run test-e2e` | Built artifacts and runnable examples |
 | Coverage | `mise run cov` | Coverage reports in lcov and Markdown |
 
-#### Test Pathways
-
-Every test is tagged with one pathway, which sets how often CI runs it:
+Tests are grouped in classes, one per unit under test, and every test is tagged with one pathway, which sets how often CI runs it:
 
 - **`smoke`**: fast, critical-path checks. Run on every pull request.
 - **`sanity`**: detailed tests of core behavior and edge cases. Run on pushes to `main`.
 - **`regression`**: deep tests and past bugs. Run nightly, weekly and before releases.
 
 Running a suite without filters runs every pathway.
+
+## Continuous Integration
+
+The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes. Each job runs these commands:
+
+<!-- >>> template:ci -->
+<!-- <<< template:ci -->
+
+## Dependency Policy
+
+- **Updates:** Dependabot opens grouped pull requests weekly for every ecosystem in `.config/blocks.toml`, after a cooldown of 7 days (14 for major versions), so a bad release has time to be pulled. Tool pins in `.config/mise/conf.d/` are bumped weekly by the `mise / bump` job.
+- **Security updates** are not held by the cooldown: Dependabot opens them as soon as an advisory is published.
+- **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
+- **Vulnerabilities** in dependencies are found by OSV-Scanner on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
 
 ## Git Hooks
 
@@ -168,10 +118,6 @@ Commit or stash local changes first. Files that start with a "Managed by markurt
 
 If this repository was created with GitHub's **Use this template**, run `mise run template:init` once to answer the questions for your project and replace the showcase files.
 
-## Continuous Integration
-
-The PR pipeline (`.github/workflows/pr.yml`) runs the same verbs as your machine. Its `ci-ok` job is the only required check and passes when every other job passes.
-
 ## Releasing
 
 Releases start from a tag `vX.Y.Z` on `main`:
@@ -181,4 +127,18 @@ Releases start from a tag `vX.Y.Z` on `main`:
 
 Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
 
-`release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`.
+`release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`. With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
+
+People never edit released changelog sections, create `v*` tags outside these workflows, or publish packages from a laptop.
+
+## Troubleshooting
+
+- **A tool is missing or the wrong version:** run `mise install`, then `mise doctor`. Make sure mise is [activated](https://mise.jdx.dev/getting-started.html#activate-mise) in your shell, so the pinned tools come first on your `PATH`.
+- **`mise run check` says a generated file is out of date:** run `mise run gen` and commit the result. Never edit a file or region marked as generated.
+- **A git hook fails on commit:** run the command it names (usually `mise run format` or `mise run check:fast`), stage the fixes and commit again.
+- **Link check failures:** `LINKS_OFFLINE=1 mise run lint` checks local links only. Fix local links; for an external one that is down, wait for the weekly run before adding it to `.config/lychee.toml`.
+
+## Package Notes
+
+<!-- >>> template:packages -->
+<!-- <<< template:packages -->

@@ -3,6 +3,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
+ack_days: 7
 agent_engine: claude
 agent_intake:
 - local
@@ -17,15 +18,29 @@ blocks:
 - docs
 - python
 - oci
+conduct_contact: ''
 description: Python package template with uv, ruff, ty, pytest and a Zensical docs
     site
+disclosure_days: 90
+funding: ''
 fuzzing: false
 github_discussions: false
+governance_model: single
 license_holder: Mark Kurtz
 maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
 owner: markurtz
 package_name: template_python
 pages: true
+preferred_citation: {}
 project_name: template-python
 providers:
 - antigravity
@@ -45,6 +60,8 @@ registries:
 - pypi
 - ghcr
 repo_name: template-python
+response_days: 7
+security_contact: ''
 size: python
 slug: template-python
 year: 2026

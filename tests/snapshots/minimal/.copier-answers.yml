@@ -3,6 +3,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
+ack_days: 7
 agent_engine: claude
 agent_intake:
 - local
@@ -13,11 +14,25 @@ agent_review: on-request
 author_email: ''
 author_name: Mark Kurtz
 blocks: []
+conduct_contact: ''
 description: Smallest render of the standard, core block only
+disclosure_days: 90
+funding: ''
 github_discussions: false
+governance_model: single
 license_holder: Mark Kurtz
 maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
 owner: markurtz
+preferred_citation: {}
 project_name: minimal-example
 providers:
 - antigravity
@@ -27,6 +42,8 @@ providers:
 - cursor
 - gemini
 repo_name: minimal-example
+response_days: 7
+security_contact: ''
 size: general
 slug: minimal-example
 year: 2026

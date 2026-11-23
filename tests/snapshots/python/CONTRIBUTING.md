@@ -5,85 +5,97 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
 # Contributing to template-python
 
-First off, thank you for considering contributing to `template-python`! It's people like you that make this project great.
+This guide covers how to get a change into template-python: finding something to work on, talking to the maintainers, and the path a pull request takes to `main`. The tools and commands are in [DEVELOPING.md](DEVELOPING.md); what the project is and how to use it is in the [README](README.md).
 
-## Code of Conduct
+## What We Accept
 
-By participating in this project, you are expected to uphold our [Code of Conduct](CODE_OF_CONDUCT.md). Please report any unacceptable behavior to the maintainers listed in [MAINTAINERS.md](MAINTAINERS.md).
+Bug fixes, documentation, tests, reviews and features that fit the project's direction are all welcome. To keep review time for changes that help, we do not accept:
 
-## Security Vulnerabilities
+- Large refactors, rewrites or new dependencies that were not agreed in an issue first.
+- Pull requests for issues labelled `good first issue` that were written by an AI tool: those issues are kept for people learning the codebase.
+- Changes you cannot explain without the tool that wrote them, or that cost more to review than they add (see [AI_POLICY.md](AI_POLICY.md)).
+- Formatting-only or typo-only changes across many files, unless an issue asked for them.
+- Security reports in public issues or pull requests: see below.
+
+## Code of Conduct and Security
+
+Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 > [!IMPORTANT]
-> **Please do not report security vulnerabilities through public GitHub issues.**
+> **Never report a security vulnerability in a public issue, discussion or pull request.** Follow the [Security Policy](SECURITY.md) to report it privately.
 
-If you discover a security issue, please refer to our [Security Policy](SECURITY.md) for instructions on how to safely report it.
+## Ways to Contribute
 
-## How Can I Contribute?
+- **Report a bug** with the Bug Report form on the [issue tracker](https://github.com/markurtz/template-python/issues/new/choose).
+- **Suggest a feature** with the Feature Request form, describing the problem before the solution.
+- **Improve the docs:** fix what is wrong or unclear, or add an example.
+- **Review pull requests:** a second pair of eyes on an open pull request helps everyone.
+- **Answer questions** in [GitHub Issues](https://github.com/markurtz/template-python/issues).
+- **Write code:** fix a bug or build an agreed feature.
 
-There are many ways to contribute to `template-python`, and not all of them involve writing code:
+## Find a Task
 
-- **Reporting Bugs:** Help us improve by submitting detailed bug reports via our [issue tracker](https://github.com/markurtz/template-python/issues/new/choose).
-- **Suggesting Features:** Propose new features or enhancements that could benefit the project.
-- **Improving Documentation:** Fix typos, add examples, or write new guides.
-- **Writing Code:** Fix bugs, implement features, or improve performance.
-- **Helping Others:** Answer questions in [GitHub Issues](https://github.com/markurtz/template-python/issues) or issue comments.
+- Issues labelled [`good first issue`](https://github.com/markurtz/template-python/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are small and well described, for your first change.
+- Issues labelled [`help wanted`](https://github.com/markurtz/template-python/issues?q=is%3Aopen+label%3A%22help+wanted%22) are agreed and waiting for someone to pick them up.
+- Comment on the issue before you start, so two people do not do the same work. For anything over about 100 lines, wait for a maintainer to agree the approach.
+- Well-scoped work for an AI agent goes through the Agent Task issue form; see [AI_POLICY.md](AI_POLICY.md).
 
-For general questions and help, please see [SUPPORT.md](SUPPORT.md).
+## Talk to Us
 
-## Contributing Code
+Ask in [GitHub Issues](https://github.com/markurtz/template-python/issues) or on the issue you are working on. [SUPPORT.md](SUPPORT.md) lists every channel.
 
-If you are contributing code, please follow these structured steps:
+<!-- >>> template:response -->
+A maintainer gives every new issue and pull request a first response within **7 days**: an answer, a label or a question. If 7 days pass with no reply, comment again to bump it; nothing is lost by asking.
+<!-- <<< template:response -->
 
-### 1. Development Setup
+## Get Set Up
 
-Before you start coding, please refer to our [Development Guide](DEVELOPING.md) for detailed instructions on:
+Install [mise](https://mise.jdx.dev), then from a clone of the repository:
 
-- Setting up your local environment with [mise](https://mise.jdx.dev) (`mise run setup`)
-- The standard verbs (`mise run format`, `lint`, `types`, `test-unit`, ...)
-- Running the full local gate, `mise run check`, before you push
-- Code formatting and linting standards
+```bash
+mise trust && mise install
+mise run setup
+mise run check
+```
 
-### 2. Finding an Issue
+`mise run setup` installs every pinned tool and the git hooks, and `mise run check` is the gate a pull request must pass. [DEVELOPING.md](DEVELOPING.md) covers the dev container, every verb and the tests.
 
-- Look for issues tagged with `good first issue` or `help wanted` if you are a new contributor.
-- If you plan to work on a major feature, please open an issue first to talk it over with the maintainers.
+## Make the Change
 
-### 3. Making Changes
+1. Fork the repository and create a branch from `main`, such as `feat/config-loader`.
+1. Make the change, following [AGENTS.md](AGENTS.md): its standards apply to people and agents alike.
+1. Add or update tests for every change in behavior, and update the docs that describe it.
+1. Run `mise run check` before you push. The git hooks run the fast subset on each commit.
+1. Do not edit `CHANGELOG.md`: each release's entries are written from the pull request titles.
 
-1. **Fork the Repository:** Fork the `template-python` repository to your GitHub account.
-1. **Create a Branch:** Create a new branch from `main` for your work (e.g., `git checkout -b feat/my-contribution`).
-1. **Write Code:** Implement your changes, adhering to the project's coding standards and the instructions in [AGENTS.md](AGENTS.md), which apply to people and agents alike.
-1. **Write Tests:** Add unit or integration tests for your changes to ensure stability.
-1. **Run Checks:** Run `mise run check` and make sure it passes before committing. The git hooks installed by `mise run setup` run the fast subset on every commit.
+Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) with a known scope, such as `feat(core): add config loader` or `fix(docs): correct install command`. The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a Migrations note in the pull request description.
 
-### 4. Committing Your Changes
+<!-- >>> template:scopes -->
+Known scopes: `core`, `docs`, `oci`, `python`, `deps`, `ci`, `release`.
+<!-- <<< template:scopes -->
 
-- Write clear, concise commit messages using [Conventional Commits](https://www.conventionalcommits.org/) (e.g., `feat(core): add config loader`, `fix(docs): correct install command`).
-- Pull requests are squash merged, so the **PR title** becomes the commit on `main`. It must be a Conventional Commit with a known scope: one per block (core, docs, oci, python), plus `deps`, `ci`, `docs` and `release`. The title drives the next version number and the changelog entry.
-- Sign off every commit (see [Developer Certificate of Origin](#developer-certificate-of-origin)).
+## Sign Off Your Commits
 
-### 5. Submitting a Pull Request
-
-1. **Push your branch:** `git push origin feat/my-contribution`.
-1. **Open a Pull Request:** Open a PR against the `main` branch of the upstream repository.
-1. **Fill out the PR Template:** Provide a clear description of your changes, link to any relevant issues (e.g., `Closes #42`), disclose any use of AI, and complete the checklist.
-1. **Pass CI:** `ci-ok` and `pr / title` are the required checks. `ci-ok` passes when every job of the PR pipeline passes; `pr / title` re-runs by itself when you edit the title.
-1. **Review:** Address any feedback from the maintainers. Once approved and checks pass, a maintainer will merge your PR.
-
-## Developer Certificate of Origin
-
-Every commit must carry a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/) (DCO): that you wrote the change or have the right to submit it under the project's license. A check in the PR pipeline verifies it.
+Every commit carries a `Signed-off-by:` line certifying the [Developer Certificate of Origin](https://developercertificate.org/) (DCO): that you wrote the change, or otherwise have the right to submit it under the project's license. A check in the pull request pipeline verifies it.
 
 ```bash
 git commit -s -m "feat(core): add config loader"
 ```
 
-To fix commits that are missing the sign-off, run `git rebase --signoff main` and force-push your branch.
+To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits carry an `Assisted-by:` trailer instead (see [AI_POLICY.md](AI_POLICY.md)).
 
-## Use of AI Tools
+## The Pull Request Lifecycle
 
-AI-assisted contributions are welcome under the rules in [AI_POLICY.md](AI_POLICY.md). In short: a person is responsible for every change, AI use is disclosed in the PR template and with an `Assisted-by:` commit trailer, and agent changes pass the same checks and review as any other change.
+Open the pull request against `main` and fill in the template: what changed and why, the issue it closes (`Closes #42`), and any use of AI.
 
-## Licensing
+<!-- >>> template:lifecycle -->
+1. **Draft:** open the pull request as a draft while you work; CI runs on every push.
+1. **Checks:** mark it ready once `ci-ok` and `pr / title` pass.
+1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.
+1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.
+1. **Stale:** with no activity for 90 days an issue or pull request is marked `stale`, and it closes 14 days later unless someone comments. A maintainer can add `pinned` to keep it open.
+<!-- <<< template:lifecycle -->
 
-By contributing to `template-python`, you agree that your contributions will be licensed under its [Apache 2.0 License](LICENSE). New files carry the two-line SPDX header used throughout the repository (or an entry in [REUSE.toml](REUSE.toml) when the format cannot hold comments); `mise run lint` checks this with [reuse](https://reuse.software).
+## License of Contributions
+
+Contributions are accepted under the project's [Apache 2.0 License](LICENSE), the same license the project is distributed under (inbound equals outbound). New files carry the two-line SPDX header used throughout the repository, or an entry in [REUSE.toml](REUSE.toml) when the format cannot hold comments; `mise run lint` checks this with [reuse](https://reuse.software).

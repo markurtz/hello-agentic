@@ -45,6 +45,7 @@ SITE_PAGES: Annotated[
     dict[str, str],
     "Root files that have a page on the site, mapped to that page (relative to docs/).",
 ] = {
+    "ACCESSIBILITY.md": "community/accessibility.md",
     "AI_POLICY.md": "community/ai-policy.md",
     "CHANGELOG.md": "community/changelog.md",
     "CODE_OF_CONDUCT.md": "community/code-of-conduct.md",
@@ -54,6 +55,7 @@ SITE_PAGES: Annotated[
     "MAINTAINERS.md": "community/maintainers.md",
     "SECURITY.md": "community/security.md",
     "SUPPORT.md": "community/support.md",
+    "docs/guides/verifying-releases.md": "guides/verifying-releases.md",
 }
 LINK_PATTERN: Annotated[
     re.Pattern[str],

@@ -44,6 +44,7 @@ __all__ = [
     "crate_name",
     "email_error",
     "handle_error",
+    "maintainers_error",
     "name_warnings",
     "npm_name",
     "npm_scope_error",
@@ -112,8 +113,8 @@ class NamesExtension(Extension):
 
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
-    ``npm_scope_error``, ``email_error``, ``handle_error``, ``owner_error``,
-    ``text_error``, ``name_warnings`` and ``registry_names``.
+    ``npm_scope_error``, ``email_error``, ``handle_error``, ``maintainers_error``,
+    ``owner_error``, ``text_error``, ``name_warnings`` and ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -127,6 +128,7 @@ class NamesExtension(Extension):
         environment.globals.update(
             email_error=email_error,
             handle_error=handle_error,
+            maintainers_error=maintainers_error,
             name_warnings=name_warnings,
             registry_names=registry_names,
             npm_scope_error=npm_scope_error,
@@ -262,6 +264,35 @@ def handle_error(value: str) -> str:
     if HANDLE_PATTERN.fullmatch(text):
         return ""
     return "use a GitHub login such as octocat, or org/team for an organization's team"
+
+
+def maintainers_error(value: object) -> str:
+    """
+    Validate the maintainers answer: a non-empty list of maintainer mappings.
+
+    Each entry needs a ``name`` and a ``github`` handle (a login, or ``org/team``);
+    ``areas`` and ``access`` are optional lists of strings.
+
+    :param value: The parsed YAML answer.
+    :returns: An empty string when valid, otherwise the validator message.
+    """
+    if not isinstance(value, list) or not value:
+        return "list at least one maintainer: [{name: ..., github: ...}]"
+    for index, entry in enumerate(value, 1):
+        if not isinstance(entry, dict):
+            return f"maintainer {index} must be a mapping with name and github"
+        if not str(entry.get("name") or "").strip():
+            return f"maintainer {index} needs a name"
+        problem = handle_error(str(entry.get("github") or ""))
+        if problem:
+            return f"maintainer {index}: {problem}"
+        for key in ("areas", "access"):
+            items = entry.get(key, [])
+            if not isinstance(items, list) or not all(
+                isinstance(item, str) for item in items
+            ):
+                return f"maintainer {index}: {key} must be a list of strings"
+    return ""
 
 
 def owner_error(value: str) -> str:

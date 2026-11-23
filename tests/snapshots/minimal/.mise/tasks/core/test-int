@@ -2,8 +2,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Check every link in the Markdown files (LINKS_OFFLINE=1 checks local links only)"
+#MISE description="Check every link in the Markdown files, external ones included (LINKS_OFFLINE=1 checks local links only)"
 #
+# `mise run lint` checks the local links on every run; this task adds the
+# external ones, so it needs the network. CI runs it weekly (weekly.yml).
 # lychee reads .config/lychee.toml and caches results in .lycheecache, so
 # repeat runs only recheck new or failed links. The docs block checks the
 # built site the same way in docs:test-int.

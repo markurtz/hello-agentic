@@ -15,6 +15,7 @@ template-apache2.0 is developed in the open. These pages are included from the f
 | [Governance](governance.md) | Roles and how decisions are made |
 | [Maintainers](maintainers.md) | Who maintains the project |
 | [AI Policy](ai-policy.md) | Rules for AI-assisted contributions |
+| [Accessibility](accessibility.md) | Our accessibility commitments and how to report a barrier |
 | [Security](security.md) | How to report a vulnerability |
 | [Support](support.md) | Where to get help |
 | [Changelog](changelog.md) | What changed in each release |

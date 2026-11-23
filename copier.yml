@@ -292,6 +292,75 @@ bestpractices_id:
   validator: "{% if bestpractices_id and not (bestpractices_id | string).isdigit() %}must be the numeric project id from bestpractices.dev{% endif %}"
   when: "{{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}"
 
+# ---------------------------------------------------------------- Community (root docs)
+# These seed .config/community.toml, which `mise run repo:gen` reads to keep
+# MAINTAINERS, CODEOWNERS and the generated sections of CONTRIBUTING, SECURITY
+# and AI_POLICY current. Edit that file afterwards, not the answers.
+maintainers:
+  type: yaml
+  help: >-
+    Maintainers, lead first: a list of {name, github, areas, access}. areas are
+    block names or "all"; access lists the sensitive resources each one holds
+    (admin, release, secrets)
+  default: |
+    - name: {{ author_name | tojson }}
+      github: {{ maintainer | tojson }}
+      areas: [all]
+      access: [admin, release, secrets]
+  validator: "{{ maintainers_error(maintainers) }}"
+
+governance_model:
+  type: str
+  help: How decisions are made
+  choices:
+    One lead maintainer decides: single
+    A council of maintainers votes: council
+  default: single
+
+response_days:
+  type: int
+  help: Days within which a new issue or pull request gets a first response
+  default: 7
+  validator: "{% if response_days < 1 %}must be at least 1{% endif %}"
+
+security_contact:
+  type: str
+  help: Fallback mailbox for vulnerability reports (private vulnerability reporting stays primary; empty for none)
+  default: ""
+  validator: "{{ email_error(security_contact) }}"
+
+ack_days:
+  type: int
+  help: Days within which a vulnerability report is acknowledged
+  default: 7
+  validator: "{% if ack_days < 1 or ack_days > 14 %}must be between 1 and 14{% endif %}"
+
+disclosure_days:
+  type: int
+  help: Days after a report when the advisory is published, fixed or not
+  default: 90
+  validator: "{% if disclosure_days < 30 %}must be at least 30{% endif %}"
+
+conduct_contact:
+  type: str
+  help: Email address for Code of Conduct reports (empty sends reports to the maintainers privately)
+  default: "{{ author_email }}"
+  validator: "{{ email_error(conduct_contact) }}"
+
+funding:
+  type: str
+  help: GitHub Sponsors account for a Sponsor button (.github/FUNDING.yml; empty for none)
+  default: ""
+  validator: "{% if funding %}{{ owner_error(funding) }}{% endif %}"
+
+preferred_citation:
+  type: yaml
+  help: >-
+    A paper to cite instead of the software, as a CITATION.cff preferred-citation
+    mapping (type, title, authors, doi, year, ...); empty for none
+  default: "{}"
+  validator: "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title')) %}must be a mapping with at least type and title{% endif %}"
+
 # ---------------------------------------------------------------- Agents (A5.1)
 providers:
   type: str

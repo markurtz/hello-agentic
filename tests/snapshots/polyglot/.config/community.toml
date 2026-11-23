@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+# ==============================================================================
+# Community: who maintains the project and the promises its policies make
+# ==============================================================================
+# `mise run repo:gen` renders MAINTAINERS.md, .github/CODEOWNERS and the regions
+# between `<!-- >>> template:NAME -->` and `<!-- <<< template:NAME -->` in
+# CONTRIBUTING.md, SECURITY.md and AI_POLICY.md from this file; `gen --check`
+# fails when one is stale. Edit here, never inside a region.
+
+# How decisions are made: single (one lead decides) or council (maintainers vote).
+governance = "single"
+# Days within which a new issue or pull request gets a first response.
+response_days = 7
+
+[security]
+# Fallback mailbox for vulnerability reports; private vulnerability reporting
+# on GitHub is always the primary channel. Empty for none.
+contact = ""
+# Acknowledge a report within this many days, and triage it within triage_days.
+ack_days = 7
+triage_days = 14
+# Publish the advisory this many days after the report, or when the fix ships.
+disclosure_days = 90
+# Year the policy was last reviewed. The yearly review issue asks the
+# maintainers to review SECURITY, GOVERNANCE and MAINTAINERS and bump it.
+reviewed = 2026
+
+[conduct]
+# Where Code of Conduct reports go; empty sends them to the maintainers privately.
+contact = ""
+
+# One table per maintainer, lead first. areas: block names, or "all"; the
+# maintainers of a block own its paths in CODEOWNERS. access: the sensitive
+# resources each one holds (admin, release, secrets), listed in MAINTAINERS.md.
+
+[[maintainers]]
+name = "Mark Kurtz"
+github = "markurtz"
+areas = ["all"]
+access = ["admin", "release", "secrets"]
+
+# Former maintainers, thanked in MAINTAINERS.md: name, github and years.
+# [[emeritus]]
+# name = "Ada Lovelace"
+# github = "ada"
+# years = "2024-2026"

@@ -5,17 +5,22 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
 # Maintainers of template-apache2.0
 
-The people below maintain template-apache2.0. Their responsibilities are described in [GOVERNANCE.md](GOVERNANCE.md). To reach the maintainers privately about a security issue, follow [SECURITY.md](SECURITY.md).
+The people below maintain template-apache2.0, and the table shows who holds access to its sensitive resources. Roles and how people join or leave are described in [GOVERNANCE.md](GOVERNANCE.md). To change this list, edit `.config/community.toml` and run `mise run repo:gen`. To reach the maintainers privately about a security issue, follow [SECURITY.md](SECURITY.md).
 
 ## Current Maintainers
 
-| Name               | GitHub                                       | Areas |
-| :----------------- | :------------------------------------------- | :---- |
-| Mark Kurtz | [@markurtz](https://github.com/markurtz) | Lead; all areas |
+<!-- >>> template:maintainers -->
+| Name | GitHub | Role | Areas | Access to sensitive resources |
+| :--- | :----- | :--- | :---- | :---------------------------- |
+| Mark Kurtz | [@markurtz](https://github.com/markurtz) | Lead | all areas | admin, release, secrets |
+
+Access: **admin**: repository admin: settings, rulesets and environments; **release**: approves the `release` environment, which publishes packages; **secrets**: manages the environment secrets in SECRETS.md.
+<!-- <<< template:maintainers -->
 
 ## Emeritus Maintainers
 
-We thank the following people for their past contributions as maintainers.
+We thank the following people for their past work as maintainers.
 
-| Name | GitHub | Years |
-| :--- | :----- | :---- |
+<!-- >>> template:emeritus -->
+None yet.
+<!-- <<< template:emeritus -->

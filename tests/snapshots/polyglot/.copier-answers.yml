@@ -3,6 +3,7 @@
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
+ack_days: 7
 agent_engine: claude
 agent_intake:
 - local
@@ -28,14 +29,27 @@ blocks:
 - contract
 - notebooks
 - desktop
+conduct_contact: ''
 crates_dry_run: true
 db_engine: postgres
 description: Polyglot template with a Python root package, Rust crates, WebAssembly,
     a web app, an API, notebooks, a desktop app and a Zensical docs site
+disclosure_days: 90
+funding: ''
 fuzzing: true
 github_discussions: false
+governance_model: single
 license_holder: Mark Kurtz
 maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
 node_lts:
 - '26'
 - '24'
@@ -44,6 +58,7 @@ npm_scope: '@markurtz'
 owner: markurtz
 package_name: template_polyglot
 pages: true
+preferred_citation: {}
 primary: python
 project_name: template-polyglot
 providers:
@@ -66,6 +81,8 @@ registries:
 - npm
 - ghcr
 repo_name: template-polyglot
+response_days: 7
+security_contact: ''
 size: polyglot
 slug: template-polyglot
 web_framework: next

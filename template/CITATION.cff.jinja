@@ -25,3 +25,9 @@ authors:
 {%- endif %}
 repository-code: {{ links.repo | tojson }}
 url: {{ links.docs | tojson }}
+# version and date-released are written by the release pull request (gitversioned
+# stamps them with the other manifests), so GitHub's citation names the latest release.
+{%- if preferred_citation | default({}) %}
+# The paper to cite instead of the software (the preferred_citation answer).
+preferred-citation: {{ preferred_citation | tojson }}
+{%- endif %}

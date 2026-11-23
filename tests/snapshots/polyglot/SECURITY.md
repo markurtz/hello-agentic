@@ -5,45 +5,79 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # Security Policy for template-polyglot
 
-We take the security of template-polyglot seriously. This document outlines our security policies, supported versions, and how to responsibly disclose a vulnerability.
+This is template-polyglot's coordinated vulnerability disclosure policy: which versions get security fixes, how to report a vulnerability privately, what happens after you report, and how to verify a release.
 
 ## Supported Versions
 
-Security fixes land on `main` and ship in the next release. Only the latest release line receives them.
+<!-- >>> template:versions -->
+| Version | Supported |
+| :------ | :-------- |
+| Latest minor release (`X.Y.*`) | :white_check_mark: |
+| Previous minor release, from 1.0 on | :white_check_mark: security fixes only |
+| Anything older | :x: |
 
-| Version                 | Supported          |
-| :---------------------- | :----------------- |
-| Latest release          | :white_check_mark: |
-| Older releases          | :x:                |
+Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. Fixes land on `main` and ship as a patch release.
+<!-- <<< template:versions -->
 
 ## Reporting a Vulnerability
 
 > [!IMPORTANT]
-> **Please do not report security vulnerabilities through public GitHub issues, discussions, or pull requests.**
+> **Do not report security vulnerabilities through public GitHub issues, discussions or pull requests.** A public report puts every user at risk before a fix exists.
 
-If you discover a security vulnerability, please bring it to our attention right away using one of the following methods:
+<!-- >>> template:reporting -->
+1. **GitHub private vulnerability reporting (preferred):** [open a private report](https://github.com/markurtz/template-polyglot/security/advisories/new). The form asks for the affected version and component, and whether you know of active exploitation. The report stays private until the advisory is published.
+<!-- <<< template:reporting -->
 
-1. **GitHub Security Advisories (Preferred):** Use the "Report a vulnerability" button on the **[Security tab](https://github.com/markurtz/template-polyglot/security/advisories/new)** of this repository. This keeps the report private until a fix is released.
-1. **Private channel:** If you cannot use advisories, contact a maintainer listed in [MAINTAINERS.md](MAINTAINERS.md) through a contact on their GitHub profile and ask for a private channel. Do not open an issue.
+Please include:
 
-### What to Include in Your Report
+- A summary of the vulnerability and the affected component.
+- The affected versions, and how you found which ones.
+- Steps to reproduce, with a proof of concept if you have one.
+- The impact: what an attacker gains, and under which configuration.
+- Whether you know of active exploitation, and whether you used an AI tool to find or write up the issue. Reports written with AI tools are welcome when a person has checked that the issue is real.
 
-To help us resolve the issue quickly, please include the following information:
+## What Happens Next
 
-- **Type of vulnerability** (e.g., arbitrary code execution, path traversal, injection, secret exposure).
-- **Detailed description** of the vulnerability and its potential impact.
-- **Step-by-step instructions** to reproduce the issue.
-- **Proof of Concept (PoC)** code or screenshots, if available.
-- **Environment details** (e.g., version of template-polyglot, OS, runtime versions, relevant configuration).
+<!-- >>> template:timeline -->
+| Step | Target |
+| :--- | :----- |
+| Acknowledge the report | within 7 days |
+| Triage: confirm it, rate its severity (CVSS) and agree a plan with you | within 14 days |
+| Fix a critical or high severity issue | within 30 days of triage |
+| Fix a medium or low severity issue | within 90 days of triage, or the next release |
+| Publish the advisory | when the fix ships, or 90 days after the report, whichever is first |
+<!-- <<< template:timeline -->
 
-## Triage and Resolution Process
+1. **Advisory:** we work on the fix in a private GitHub Security Advisory and invite you to it.
+1. **CVE:** we request a CVE through GitHub, which is a CVE Numbering Authority, for any confirmed vulnerability in a released version.
+1. **Embargo:** we keep the details private until the advisory is published, and ask you to do the same. If the issue is being actively exploited, we may publish sooner.
+1. **Credit:** the advisory credits you, unless you ask us not to.
 
-We will handle your report with strict confidentiality. Our process is as follows:
+## Scope
 
-1. **Acknowledgment:** We will respond to your report as soon as possible, usually within a few business days.
-1. **Triage:** We will investigate the issue and determine its validity and severity. We may contact you for further clarification.
-1. **Fix:** If the vulnerability is verified, we will develop and test a patch in a private fork of the advisory.
-1. **Disclosure:** We will coordinate with you to publish the advisory once a fix is released, and credit your responsible disclosure if you wish.
+**In scope:** the code in this repository, its released packages and images, and its default configuration and workflows.
+
+**Out of scope:**
+
+- Vulnerabilities in dependencies that are not exploitable through template-polyglot. Report those upstream; we update the dependency once a fix exists.
+- The example and demo code, and the documentation site, unless the issue affects users of the released packages.
+- Issues that need an attacker to already control the machine, the repository or a maintainer's account.
+- Reports from automated scanners without a demonstrated impact.
+
+## Safe Harbour
+
+We will not pursue legal action against anyone who, in good faith, researches and reports a vulnerability under this policy: who avoids privacy violations, data destruction and service disruption, tests only against their own installations, and gives us reasonable time to fix the issue before disclosing it. This covers template-polyglot itself; it cannot authorize testing of systems that belong to others, such as package registries or services that run template-polyglot. If in doubt, ask us first.
+
+## Verifying Releases
+
+Every release asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) and an SBOM, and the release lists a `SHA256SUMS` file covering every asset. To check a downloaded file:
+
+```bash
+gh attestation verify <file> --repo markurtz/template-polyglot
+sha256sum --check --ignore-missing SHA256SUMS
+```
+
+The [release verification guide](docs/guides/verifying-releases.md) covers packages from each registry and container images.
 
 ## How This Repository Stays Secure
 
@@ -54,18 +88,10 @@ Every change runs the same scans locally (`mise run security`) and in CI:
 - **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, compose files and infrastructure as code, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
 - **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, and release artifacts with SBOMs and build provenance attestations.
 
-## Scope
+## Policy Owner
 
-**In Scope:**
+<!-- >>> template:owner -->
+This policy is owned by [@markurtz](https://github.com/markurtz), the lead maintainer, and reviewed every year: last reviewed in 2026, next review due in 2027. A scheduled issue opens each January as a reminder.
+<!-- <<< template:owner -->
 
-- Vulnerabilities within the template-polyglot codebase and its released artifacts.
-- Security issues resulting from our default configurations, workflows, or execution paths.
-
-**Out of Scope:**
-
-- Theoretical issues without a reproducible PoC.
-- Vulnerabilities in third-party dependencies that are not exploitable through template-polyglot. Please report those upstream.
-- Issues that require an attacker to already control the machine, the repository, or the maintainer's accounts.
-
-> [!NOTE]
-> We currently do not operate a bug bounty program. Disclosures are greatly appreciated but are not eligible for financial rewards at this time.
+The maintainers and their access to release and secrets are listed in [MAINTAINERS.md](MAINTAINERS.md). There is no bug bounty.

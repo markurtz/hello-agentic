@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate AGENTS.md, the agent provider files and docs/agents/ (--check: fail on drift)"
+#MISE description="Generate AGENTS.md, the agent provider files, docs/agents/ and DEVELOPING.md's tables (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -25,6 +25,9 @@ kept between ``<!-- agents:keep:<id> -->`` markers. Writes:
   folder link for providers that do not read ``.agents/skills/`` natively.
   Files of a disabled provider are removed.
 - ``docs/agents/index.md`` when the docs block is on.
+- The regions of ``DEVELOPING.md`` (``<!-- >>> template:<name> -->``): the
+  prerequisites, verb table, block layout and package graph, environment keys,
+  the CI job-to-command map and the package notes, from the same data.
 
 With ``--check`` (``usage_check=true`` from mise) nothing is written; every
 out-of-date path is listed and the exit code is 1. Standard library only.
@@ -42,8 +45,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated, Any
 
+# DEVELOPING.md's regions use the README standard's markers; the module lives in repo/.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "repo"))
+from _readme import splice  # noqa: E402
+
 __all__ = [
     "BLOCK_FILES",
+    "DEVELOPING_REGIONS",
     "KEEP_DEFAULTS",
     "NATIVE_SKILLS",
     "PROVIDER_FILES",
@@ -51,6 +60,7 @@ __all__ = [
     "Link",
     "Sources",
     "build",
+    "developing_regions",
     "main",
 ]
 
@@ -135,6 +145,10 @@ CI_CHANNELS: Annotated[
     frozenset[str],
     "Intake channels that need the CI agent workflows; the rest work locally.",
 ] = frozenset({"mention", "label", "ci_failure", "bot_prs", "triage", "health_report"})
+DEVELOPING_REGIONS: Annotated[
+    tuple[str, ...],
+    "The regions of DEVELOPING.md agents:gen fills; the prose around them is the project's.",
+] = ("prereqs", "verbs", "layout", "env", "ci", "packages")
 KEEP_PATTERN: Annotated[
     re.Pattern[str],
     "A kept section in an existing AGENTS.md.",
@@ -260,6 +274,9 @@ def build(src: Sources) -> dict[str, str | Link]:
         if servers:
             gemini["mcpServers"] = servers
         files[".gemini/settings.json"] = _json(gemini)
+    developing = ROOT / "DEVELOPING.md"
+    if developing.is_file():
+        files["DEVELOPING.md"] = splice(developing.read_text(encoding="utf-8"), developing_regions(src))
     files.update(agent_workflow_limits(src))
     if "docs" in src.blocks:
         files["docs/agents/index.md"] = agents_page(src, providers)
@@ -332,7 +349,7 @@ def agents_md(src: Sources) -> str:
         "- Pull request titles are Conventional Commits with a known scope: "
         + ", ".join(f"`{scope}`" for scope in dict.fromkeys([*src.blocks, "deps", "ci", "docs", "release"]))
         + ". The title becomes the squash commit and the changelog entry.",
-        "- Sign off every commit (`git commit -s`) and add an `Assisted-by: <provider>/<model>` trailer to AI-assisted commits (AI_POLICY.md).",
+        "- Add an `Assisted-by: <tool>/<model>` trailer to every commit you write. Never add `Signed-off-by:` yourself: the person who reviews the change signs off (AI_POLICY.md).",
         "- Fill in the pull request template's \"Agent Work\" section: task link, commands run and results, files touched, open questions.",
         "",
         "## Boundaries",
@@ -396,6 +413,103 @@ def packages_page(src: Sources) -> str:
     if graph:
         lines += ["", "## Graph", "", "An arrow points from a package to the one it imports or packages.", "", *graph]
     return "\n".join([*lines, ""])
+
+
+def developing_regions(src: Sources) -> dict[str, str]:
+    """
+    Build DEVELOPING.md's generated regions, from the same data as AGENTS.md.
+
+    :param src: The parsed sources.
+    :returns: Region name to Markdown body.
+    """
+    root_tasks = [task for task in src.tasks if ":" not in task["name"]]
+    verbs = ["| Command | Description | Implemented by |", "| :------ | :---------- | :------------- |"]
+    for task in root_tasks:
+        name = task["name"]
+        owners = [f"`{block}:{name}`" for block in src.blocks if any(t["name"] == f"{block}:{name}" for t in src.tasks)]
+        verbs.append(f"| `mise run {name}` | {_cell(task.get('description', ''))} | {', '.join(owners) or '-'} |")
+    layout = ["| Block | Folder | What it is |", "| :---- | :----- | :--------- |"]
+    layout += [f"| `{name}` | `{info.get('folder', '.')}` | {_cell(info.get('description', ''))} |" for name, info in src.blocks.items()]
+    graph = package_graph(src)
+    if graph:
+        layout += ["", "An arrow points from a package to the one it imports or packages.", "", *graph]
+    prereqs = [
+        "- **macOS and Linux:** supported and tested in CI.",
+        "- **Windows:** not tested; use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.",
+    ]
+    prereqs += [f"- **Bare containers:** {line[0].lower()}{line[1:]}" for line in _system_line(src)]
+    if src.env_keys:
+        env = ["mise loads `.env` (copy `.env.example`); every key is optional.", "", "| Key | What it does |", "| :-- | :----------- |"]
+        env += [f"| `{key}` | {_cell(help_text) or '-'} |" for key, help_text in src.env_keys]
+    else:
+        env = ["This repository reads no environment keys."]
+    packages = []
+    for block, info in src.blocks.items():
+        folder = info.get("folder", ".")
+        if info.get("kind") not in {"lib", "app", "crate"} or folder == ".":
+            continue
+        folder = folder.removeprefix("./")
+        notes = [f"[AGENTS.md]({folder}/AGENTS.md)"]
+        if (ROOT / folder / "README.md").is_file():
+            notes.insert(0, f"[README]({folder}/README.md)")
+        packages.append(f"- **`{block}`** (`{folder}`): {_cell(info.get('description', ''))}. See its {' and '.join(notes)}.")
+    return {
+        "prereqs": "\n".join(prereqs),
+        "verbs": "\n".join(verbs),
+        "layout": "\n".join(layout),
+        "env": "\n".join(env),
+        "ci": "\n".join(ci_map(ROOT / ".github/workflows")),
+        "packages": "\n".join(packages) if packages else "Everything lives at the root; there are no package folders.",
+    }
+
+
+def ci_map(folder: Path) -> list[str]:
+    """
+    Map each CI job to the mise commands it runs, read from the workflow files.
+
+    :param folder: The workflows folder.
+    :returns: Markdown table lines, or a line saying there are none.
+    """
+    rows: list[str] = []
+    for path in sorted(folder.glob("*.yml")):
+        if path.name.endswith(".lock.yml"):
+            continue
+        for job, commands in _workflow_jobs(path.read_text(encoding="utf-8")):
+            if commands:
+                rows.append(f"| `{path.name}` | {_cell(job)} | {', '.join(f'`{c}`' for c in commands)} |")
+    if not rows:
+        return ["No workflow runs a mise task yet."]
+    return ["| Workflow | Job | Commands |", "| :------- | :-- | :------- |", *rows]
+
+
+def _workflow_jobs(text: str) -> list[tuple[str, list[str]]]:
+    """List a workflow's jobs (display name, else id) with the ``mise run`` commands in each."""
+    jobs: list[tuple[str, list[str]]] = []
+    in_jobs = False
+    for line in text.splitlines():
+        if line.startswith("jobs:"):
+            in_jobs = True
+            continue
+        if not in_jobs:
+            continue
+        if re.match(r"^\S", line):
+            in_jobs = False
+            continue
+        job = re.match(r"^  ([A-Za-z0-9_-]+):\s*$", line)
+        if job:
+            jobs.append((job[1], []))
+            continue
+        if not jobs:
+            continue
+        name = re.match(r"^    name:\s*(.+?)\s*$", line)
+        if name:
+            # Matrix expressions read as "*": `python / test (*, *)`.
+            jobs[-1] = (re.sub(r"\$\{\{.*?\}\}", "*", name[1].strip("'\"")), jobs[-1][1])
+            continue
+        for command in re.findall(r"mise run (?:--quiet )?([A-Za-z0-9:_-]+(?: --[a-z-]+)?)", line):
+            if command not in jobs[-1][1] and not command.endswith(":setup") and command != "setup":
+                jobs[-1][1].append(f"mise run {command}")
+    return jobs
 
 
 def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:

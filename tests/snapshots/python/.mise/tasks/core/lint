@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Lint Markdown, YAML, TOML, shell, spelling, workflows, license headers and the READMEs"
+#MISE description="Lint Markdown, YAML, TOML, shell, spelling, workflows, license headers, the READMEs and local links"
 #
 # Linters: rumdl, yamllint, taplo (schemas), shellcheck, typos, actionlint
 # (with shellcheck for run steps) and reuse (SPDX headers and REUSE.toml).
@@ -49,3 +49,8 @@ if git grep -n -I -F "$boilerplate" -- ':(exclude,glob)**/LICENSE' ':(exclude,gl
 	exit 1
 fi
 core_run "readme" "$(dirname "$0")/readme"
+# Local links only: relative paths and anchors in every Markdown file. External
+# links are checked weekly in CI by core:test-int, which needs the network.
+if [ ${#markdown[@]} -gt 0 ]; then
+	core_run "links" lychee --config .config/lychee.toml --offline --no-progress ${markdown[@]+"${markdown[@]}"}
+fi

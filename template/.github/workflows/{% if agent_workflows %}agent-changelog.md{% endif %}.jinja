@@ -1,0 +1,48 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-changelog: a maintainer adds `agent:changelog` to the release pull request,
+# and the agent rewrites that release's CHANGELOG.md section from every entry in
+# it, then pushes one commit for review. It never tags, publishes or merges: the
+# release pull request's review approves the result.
+# Source of agent-changelog.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  label_command:
+    name: agent:changelog
+    events: [pull_request]
+  roles: [admin, maintainer]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+concurrency:
+  group: agent-changelog-{{ ci.gh("github.event.pull_request.number") }}
+  cancel-in-progress: false
+{{ agents.common() }}
+safe-outputs:
+  push-to-pull-request-branch:
+    target: triggering
+    # Only the release pull request (release-pr.yml titles it `release: vX.Y.Z`).
+    title-prefix: "release: "
+    protected-files: fallback-to-issue
+  add-comment:
+    max: 1
+---
+
+# Tidy the release's changelog
+
+A maintainer asked for a cleaner changelog on release pull request #{{ ci.gh("github.event.pull_request.number") }}. Read the pull request and the new section at the top of `CHANGELOG.md` on its branch, and the pull requests each entry came from, with the GitHub tools.
+
+Rewrite only that release's section, and keep its structure: the `## [X.Y.Z]` heading and date, scopes as `###` headings, and the types Added, Changed, Deprecated, Removed, Fixed and Security as `####` headings, in that order, plus Migrations.
+
+- Group entries that describe one change into one line, and drop entries that cancel out (a change and its revert).
+- Write each line for a user upgrading: what changed and why it matters, in plain words. Keep each line's pull request link.
+- Check Migrations: every breaking change, removal and deprecation needs a line saying what users must do, and nothing else belongs there.
+- Never invent a change that no entry or pull request supports, and never touch released sections, the version number or any other file.
+
+Push one commit with the rewritten section to the pull request's branch, then add one comment listing what you merged, reworded or added to Migrations. If the section already reads well, push nothing and say so.
+
+{{ agents.rules() }}

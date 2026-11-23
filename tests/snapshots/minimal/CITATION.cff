@@ -14,3 +14,5 @@ authors:
     family-names: "Kurtz"
 repository-code: "https://github.com/markurtz/minimal-example"
 url: "https://github.com/markurtz/minimal-example#readme"
+# version and date-released are written by the release pull request (gitversioned
+# stamps them with the other manifests), so GitHub's citation names the latest release.
