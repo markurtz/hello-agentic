@@ -9,6 +9,8 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-11-23
+
 ### Added
 
 - Agent hooks for every provider, each a stable `mise run agents:hook <name>` line: `.codex/hooks.json`, `.github/hooks/agents.json` (Copilot CLI and cloud agent) and hooks in `.gemini/settings.json`, beside Claude, Cursor and Antigravity. A new `guard` hook (`[hooks] guard`, on) refuses agent writes to protected paths and the mise config in every provider.
