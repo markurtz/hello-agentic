@@ -132,6 +132,15 @@ cargo build --workspace --release --locked
 # Builds each crate from its packaged files, as crates.io would; crates with
 # publish = false (the Python binding) are skipped.
 cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+# Each published crate's README is its crates.io page: the package must carry it.
+for manifest in Cargo.toml crates/*/Cargo.toml; do
+  [ -f "$manifest" ] && grep -q '^\\[package\\]' "$manifest" || continue
+  if grep -qE '^publish *= *false' "$manifest"; then continue; fi
+  if ! cargo package --list --allow-dirty --locked --manifest-path "$manifest" | grep -qx README.md; then
+    echo "rust:build: $manifest does not package README.md" >&2
+    exit 1
+  fi
+done
 """
 
 [tasks."rust:compat"]

@@ -3,48 +3,52 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 -->
 
+<!-- >>> template:header -->
 <h1 align="center">template-apache2.0</h1>
 
 <p align="center">
   <em>General-purpose, agentic-ready repo template under the Apache-2.0 license</em>
 </p>
+<!-- <<< template:header -->
 
+<!-- >>> template:badges -->
 <p align="center">
-  <!-- Release Status -->
   <a href="https://github.com/markurtz/template-apache2.0/releases">
     <img src="https://img.shields.io/github/v/release/markurtz/template-apache2.0?label=Release" alt="GitHub Release">
   </a>
   <br/>
-  <!-- CI/CD & Build Status -->
   <a href="https://github.com/markurtz/template-apache2.0/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/main.yml/badge.svg" alt="CI Status">
+    <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/main.yml/badge.svg" alt="CI">
   </a>
-  <a href="https://github.com/markurtz/template-apache2.0/actions/workflows/security.yml">
-    <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/security.yml/badge.svg" alt="Security">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template-apache2.0">
+    <img src="https://api.scorecard.dev/projects/github.com/markurtz/template-apache2.0/badge" alt="OpenSSF Scorecard">
   </a>
   <a href="https://github.com/markurtz/template-apache2.0/actions/workflows/agents-verify.yml">
     <img src="https://github.com/markurtz/template-apache2.0/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
   </a>
   <br/>
-  <!-- Issues & License -->
-  <a href="https://github.com/markurtz/template-apache2.0/issues?q=is%3Aissue+is%3Aopen">
-    <img src="https://img.shields.io/github/issues/markurtz/template-apache2.0?label=Issues%20Open" alt="Open Issues">
-  </a>
-  <a href="https://opensource.org/licenses/Apache-2.0">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
+  <a href="https://github.com/markurtz/template-apache2.0/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
   </a>
   <a href="https://api.reuse.software/info/github.com/markurtz/template-apache2.0">
-    <img src="https://api.reuse.software/badge/github.com/markurtz/template-apache2.0" alt="REUSE Compliant">
+    <img src="https://api.reuse.software/badge/github.com/markurtz/template-apache2.0" alt="REUSE compliant">
   </a>
 </p>
+<!-- <<< template:badges -->
 
+<!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template-apache2.0">Documentation</a> |
+  <a href="https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template-apache2.0/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template-apache2.0/issues">Issues</a>
 </p>
+<!-- <<< template:links -->
 
-______________________________________________________________________
+<!-- >>> template:status -->
+> [!NOTE]
+> Pre-1.0: the API may change between minor releases.
+<!-- <<< template:status -->
 
 ## Overview
 
@@ -52,29 +56,49 @@ ______________________________________________________________________
 
 `template-apache2.0`: General-purpose, agentic-ready repo template under the Apache-2.0 license.
 
-### Why Use template-apache2.0?
+## Why Use template-apache2.0?
 
-<!-- List the three to six benefits that set this project apart. -->
+<!-- List three to six benefits a reader can check for themselves. -->
 
 - **Agent-ready from day one:** [AGENTS.md](https://github.com/markurtz/template-apache2.0/blob/main/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
 - **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
 - **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
 - **License clean:** every file carries an SPDX header or a [REUSE.toml](https://github.com/markurtz/template-apache2.0/blob/main/REUSE.toml) entry, checked on every change.
 
-### Comparisons
+## Comparisons
 
-<!-- Compare this project with the alternatives your users consider. -->
+<!-- Compare this project with the alternatives your users consider, in three columns or fewer. -->
 
-| Feature              | Typical setup                     | template-apache2.0                                  |
-| :------------------- | :-------------------------------- | :-------------------------------------------------- |
-| **Tool versions**    | Whatever is installed locally     | Pinned per repository, installed by `mise run setup` |
-| **Local and CI**     | Separate scripts that drift apart | The same mise verbs in both                         |
-| **Agent guidance**   | Hand-written, often stale         | Generated from the tasks and drift-checked in CI    |
-| **Licensing**        | A LICENSE file                    | SPDX headers, NOTICE and REUSE.toml, linted         |
+| Feature | Typical setup | template-apache2.0 |
+| :-- | :-- | :-- |
+| **Tool versions** | Whatever is installed locally | Pinned per repository, installed by `mise run setup` |
+| **Local and CI** | Separate scripts that drift apart | The same mise verbs in both |
+| **Agent guidance** | Hand-written, often stale | Generated from the tasks and drift-checked in CI |
 
-## Quick Start
+<!-- Say who should pick something else, and what. -->
 
-### Installation
+**When not to use it:** for a one-off script that will never be released or shared.
+
+<!-- >>> template:install -->
+<!-- <<< template:install -->
+
+<!-- >>> template:packages -->
+<!-- <<< template:packages -->
+
+<!-- >>> template:docs -->
+## Documentation
+
+- [Getting started](https://markurtz.github.io/template-apache2.0/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template-apache2.0/guides/): how to use each part of template-apache2.0.
+- [Reference](https://markurtz.github.io/template-apache2.0/reference/): every module, command and option.
+- [llms.txt](https://markurtz.github.io/template-apache2.0/llms.txt): the docs as one file for language models.
+- [Changelog](https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md): what changed in each release.
+<!-- <<< template:docs -->
+
+<!-- >>> template:contributing -->
+## Contributing
+
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template-apache2.0/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template-apache2.0/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
 ```bash
 git clone https://github.com/markurtz/template-apache2.0.git
@@ -82,52 +106,33 @@ cd template-apache2.0
 mise trust && mise run setup
 ```
 
-### Core Usage Example
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-apache2.0/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template-apache2.0/blob/main/CODE_OF_CONDUCT.md).
+<!-- <<< template:contributing -->
 
-```bash
-# Format, lint, type check, unit test and verify derived files
-mise run check
-
-# List every task, including each block's own tasks
-mise tasks
-```
-
-## Component Architecture
-
-- `/` (core): Community and policy files, repo tooling, workflows and the derived-file tasks.
-- `docs` (docs): Zensical documentation site published to GitHub Pages.
-- `.config/`: tool configuration, tool pins (`mise/conf.d/`) and the enabled blocks (`blocks.toml`).
-- `.mise/tasks/`: file tasks behind each `mise run <block>:<verb>`.
-- `.github/`: workflows, issue forms, the PR template and Dependabot.
-
-## Advanced Usage & Documentation
-
-For detailed guides, configuration and reference pages, visit the [Documentation](https://markurtz.github.io/template-apache2.0).
-
-## Contributing
-
-We welcome contributions! Please see [CONTRIBUTING.md](https://github.com/markurtz/template-apache2.0/blob/main/CONTRIBUTING.md) for guidelines and [DEVELOPING.md](https://github.com/markurtz/template-apache2.0/blob/main/DEVELOPING.md) for development setup instructions. AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-apache2.0/blob/main/AI_POLICY.md).
-
-Ensure you adhere to our [Code of Conduct](https://github.com/markurtz/template-apache2.0/blob/main/CODE_OF_CONDUCT.md) in all community interactions.
-
+<!-- >>> template:support -->
 ## Support & Security
 
-- For help and general questions, see [SUPPORT.md](https://github.com/markurtz/template-apache2.0/blob/main/SUPPORT.md).
-- To report a security vulnerability, please refer to our [Security Policy](https://github.com/markurtz/template-apache2.0/blob/main/SECURITY.md).
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/template-apache2.0/blob/main/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template-apache2.0/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template-apache2.0/blob/main/SECURITY.md) has the policy.
+<!-- <<< template:support -->
 
+<!-- >>> template:license -->
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template-apache2.0/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template-apache2.0/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template-apache2.0/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software).
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template-apache2.0/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template-apache2.0/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template-apache2.0/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
+<!-- <<< template:license -->
 
-## Citations
+<!-- >>> template:citation -->
+## Citation
 
-If you use this repository or the resulting software in your research, please cite it using the following BibTeX entry (also available from [CITATION.cff](https://github.com/markurtz/template-apache2.0/blob/main/CITATION.cff)):
+If you use template-apache2.0 in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/template-apache2.0/blob/main/CITATION.cff)):
 
 ```bibtex
 @software{template_apache2_0,
   author = {Kurtz, Mark},
   title = {template-apache2.0},
-  year = 2026,
+  year = {2026},
   url = {https://github.com/markurtz/template-apache2.0}
 }
 ```
+<!-- <<< template:citation -->

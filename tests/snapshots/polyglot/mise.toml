@@ -289,10 +289,10 @@ fi
 """
 
 [tasks."python:test-docs"]
-description = "Run the Python code samples in README.md and docs/ with Sybil"
+description = "Run the Python code samples in the READMEs and docs/ with Sybil"
 run = """
 # Exit code 5 means no samples were found, which is not a failure.
-uv run pytest -p no:cacheprovider --no-header -n 0 README.md docs || [ $? -eq 5 ]
+uv run pytest -p no:cacheprovider --no-header -n 0 README.md crates/python-ext/README.md docs || [ $? -eq 5 ]
 """
 
 [tasks."python:cov"]
@@ -573,6 +573,15 @@ cargo build --workspace --release --locked
 # Builds each crate from its packaged files, as crates.io would; crates with
 # publish = false (the Python binding) are skipped.
 cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+# Each published crate's README is its crates.io page: the package must carry it.
+for manifest in Cargo.toml crates/*/Cargo.toml; do
+  [ -f "$manifest" ] && grep -q '^\\[package\\]' "$manifest" || continue
+  if grep -qE '^publish *= *false' "$manifest"; then continue; fi
+  if ! cargo package --list --allow-dirty --locked --manifest-path "$manifest" | grep -qx README.md; then
+    echo "rust:build: $manifest does not package README.md" >&2
+    exit 1
+  fi
+done
 """
 
 [tasks."rust:compat"]
@@ -1140,4 +1149,11 @@ set -eu
 mise run --quiet wasm:pkg
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
+# The README is the package's npm page: the tarball must carry it.
+for tarball in dist/*.tgz; do
+  if ! tar -tzf "$tarball" | grep -qx 'package/README.md'; then
+    echo "wasm:build: $tarball has no README.md" >&2
+    exit 1
+  fi
+done
 """

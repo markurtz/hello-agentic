@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Citation metadata (https://citation-file-format.github.io). GitHub shows a
+# "Cite this repository" button from it; the README's BibTeX is generated from it.
+cff-version: 1.2.0
+title: "markurtz/template: agentic-ready repo templates"
+message: "If you use this software, please cite it as below."
+type: software
+abstract: "One copier generator for agentic-ready repos: general, Python and polyglot."
+license: Apache-2.0
+authors:
+  - given-names: "Mark"
+    family-names: "Kurtz"
+repository-code: "https://github.com/markurtz/template"
+url: "https://markurtz.github.io/template"

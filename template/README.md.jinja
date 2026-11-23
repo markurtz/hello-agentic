@@ -1,123 +1,36 @@
 {#
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+The managed regions render empty: `mise run gen` (copier runs it after the first
+render) fills them from the project files and keeps them current, so copier
+update never merges generated text.
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+{%- set minimal = enabled_blocks | reject('equalto', 'core') | list | length == 0 %}
 
-<h1 align="center">{{ project_name }}</h1>
+<!-- >>> template:header -->
+<!-- <<< template:header -->
 
-<p align="center">
-  <em>{{ description }}</em>
-</p>
+<!-- >>> template:badges -->
+<!-- <<< template:badges -->
 
-<p align="center">
-  <!-- Release Status -->
-  <a href="{{ links.repo }}/releases">
-    <img src="https://img.shields.io/github/v/release/{{ owner }}/{{ repo_name }}?label=Release" alt="GitHub Release">
-  </a>
-  <br/>
-  <!-- CI/CD & Build Status -->
-  <a href="{{ links.repo }}/actions/workflows/main.yml">
-    <img src="{{ links.repo }}/actions/workflows/main.yml/badge.svg" alt="CI Status">
-  </a>
-  <a href="{{ links.repo }}/actions/workflows/security.yml">
-    <img src="{{ links.repo }}/actions/workflows/security.yml/badge.svg" alt="Security">
-  </a>
-  <a href="{{ links.repo }}/actions/workflows/agents-verify.yml">
-    <img src="{{ links.repo }}/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
-  </a>
-  <br/>
-  <!-- Issues & License -->
-  <a href="{{ links.issues }}?q=is%3Aissue+is%3Aopen">
-    <img src="https://img.shields.io/github/issues/{{ owner }}/{{ repo_name }}?label=Issues%20Open" alt="Open Issues">
-  </a>
-{%- if 'python' in enabled_blocks and 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' %}
-  <a href="https://pypi.org/project/{{ slug }}/">
-    <img src="https://img.shields.io/pypi/v/{{ slug }}" alt="PyPI">
-  </a>
-{%- endif %}
-  <a href="https://opensource.org/licenses/Apache-2.0">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
-  </a>
-  <a href="https://api.reuse.software/info/github.com/{{ owner }}/{{ repo_name }}">
-    <img src="https://api.reuse.software/badge/github.com/{{ owner }}/{{ repo_name }}" alt="REUSE Compliant">
-  </a>
-</p>
+<!-- >>> template:links -->
+<!-- <<< template:links -->
 
-<p align="center">
-  <a href="{{ links.docs }}">Documentation</a> |
-  <a href="{{ links.repo }}/milestones">Roadmap</a> |
-  <a href="{{ links.issues }}">Issues</a>{% if github_discussions %} |
-  <a href="{{ links.discussions }}">Discussions</a>{% endif %}
-</p>
-
-______________________________________________________________________
+<!-- >>> template:status -->
+<!-- <<< template:status -->
 
 ## Overview
 
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
 `{{ project_name }}`: {{ description }}.
-
-### Why Use {{ project_name }}?
-
-<!-- List the three to six benefits that set this project apart. -->
-
-- **Agent-ready from day one:** [AGENTS.md]({{ links.blob }}/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
-- **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
-- **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
-- **License clean:** every file carries an SPDX header or a [REUSE.toml]({{ links.blob }}/REUSE.toml) entry, checked on every change.
-
-### Comparisons
-
-<!-- Compare this project with the alternatives your users consider. -->
-
-| Feature              | Typical setup                     | {{ project_name }}                                  |
-| :------------------- | :-------------------------------- | :-------------------------------------------------- |
-| **Tool versions**    | Whatever is installed locally     | Pinned per repository, installed by `mise run setup` |
-| **Local and CI**     | Separate scripts that drift apart | The same mise verbs in both                         |
-| **Agent guidance**   | Hand-written, often stale         | Generated from the tasks and drift-checked in CI    |
-| **Licensing**        | A LICENSE file                    | SPDX headers, NOTICE and REUSE.toml, linted         |
-
-## Quick Start
-
-### Installation
-{%- if 'python' in enabled_blocks and 'pypi' in registries | default([]) %}
-{%- set testpypi = pypi_repository | default('pypi') == 'testpypi' %}
-
-Install the package from {{ 'TestPyPI' if testpypi else 'PyPI' }}:
-
-```bash
-{% if testpypi -%}
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ {{ slug }}
-{%- else -%}
-pip install {{ slug }}
-# or, in a uv project
-uv add {{ slug }}
-{%- endif %}
-```
-
-To work on it, clone the repository and set it up:
-{%- endif %}
-
-```bash
-git clone {{ links.repo }}.git
-cd {{ repo_name }}
-mise trust && mise run setup
-```
-
-### Core Usage Example
-
-```bash
-# Format, lint, type check, unit test and verify derived files
-mise run check
-
-# List every task, including each block's own tasks
-mise tasks
-```
 {%- if 'python' in enabled_blocks %}
 
 <!-- >>> template:demo -->
+## Example
+
 Count the words in a file from the command line:
 
 ```bash
@@ -135,45 +48,49 @@ assert stats.top_words == [("the", 2)]
 ```
 <!-- <<< template:demo -->
 {%- endif %}
+{%- if not minimal %}
 
-## Component Architecture
+## Why Use {{ project_name }}?
 
-{% for b in enabled_blocks -%}
-- `{{ block_folders[b] if block_folders[b] != '.' else '/' }}` ({{ b }}): {{ block(b).description }}.
-{% endfor -%}
-- `.config/`: tool configuration, tool pins (`mise/conf.d/`) and the enabled blocks (`blocks.toml`).
-- `.mise/tasks/`: file tasks behind each `mise run <block>:<verb>`.
-- `.github/`: workflows, issue forms, the PR template and Dependabot.
+<!-- List three to six benefits a reader can check for themselves. -->
 
-## Advanced Usage & Documentation
+- **Agent-ready from day one:** [AGENTS.md]({{ links.blob }}/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
+- **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
+- **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
+- **License clean:** every file carries an SPDX header or a [REUSE.toml]({{ links.blob }}/REUSE.toml) entry, checked on every change.
 
-For detailed guides, configuration and reference pages, visit the [Documentation]({{ links.docs }}).
+## Comparisons
 
-## Contributing
+<!-- Compare this project with the alternatives your users consider, in three columns or fewer. -->
 
-We welcome contributions! Please see [CONTRIBUTING.md]({{ links.blob }}/CONTRIBUTING.md) for guidelines and [DEVELOPING.md]({{ links.blob }}/DEVELOPING.md) for development setup instructions. AI-assisted contributions follow [AI_POLICY.md]({{ links.blob }}/AI_POLICY.md).
+| Feature | Typical setup | {{ project_name }} |
+| :-- | :-- | :-- |
+| **Tool versions** | Whatever is installed locally | Pinned per repository, installed by `mise run setup` |
+| **Local and CI** | Separate scripts that drift apart | The same mise verbs in both |
+| **Agent guidance** | Hand-written, often stale | Generated from the tasks and drift-checked in CI |
 
-Ensure you adhere to our [Code of Conduct]({{ links.blob }}/CODE_OF_CONDUCT.md) in all community interactions.
+<!-- Say who should pick something else, and what. -->
 
-## Support & Security
+**When not to use it:** for a one-off script that will never be released or shared.
+{%- endif %}
 
-- For help and general questions, see [SUPPORT.md]({{ links.blob }}/SUPPORT.md).
-- To report a security vulnerability, please refer to our [Security Policy]({{ links.blob }}/SECURITY.md).
+<!-- >>> template:install -->
+<!-- <<< template:install -->
 
-## License
+<!-- >>> template:packages -->
+<!-- <<< template:packages -->
 
-Licensed under the Apache License 2.0. See the [LICENSE]({{ links.blob }}/LICENSE) and [NOTICE]({{ links.blob }}/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml]({{ links.blob }}/REUSE.toml), following the [REUSE specification](https://reuse.software).{% if 'python' in enabled_blocks %} Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.{% endif %}
+<!-- >>> template:docs -->
+<!-- <<< template:docs -->
 
-## Citations
+<!-- >>> template:contributing -->
+<!-- <<< template:contributing -->
 
-If you use this repository or the resulting software in your research, please cite it using the following BibTeX entry (also available from [CITATION.cff]({{ links.blob }}/CITATION.cff)):
+<!-- >>> template:support -->
+<!-- <<< template:support -->
 
-```bibtex
-@software{ {{- slug | replace('-', '_') }},
-{%- set names = author_name.split() %}
-  author = { {{- (names[-1] ~ ', ' ~ names[:-1] | join(' ')) if names | length > 1 else author_name -}} },
-  title = { {{- project_name -}} },
-  year = {{ year }},
-  url = { {{- links.repo -}} }
-}
-```
+<!-- >>> template:license -->
+<!-- <<< template:license -->
+
+<!-- >>> template:citation -->
+<!-- <<< template:citation -->

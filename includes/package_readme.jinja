@@ -1,0 +1,47 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- The shared parts of a published package's README, which is also its page on
+    the registry: badges, the back-link, the docs links and the license line.
+    Every link is an absolute https URL (registries resolve no relative ones).
+    Usage:
+      {% import 'includes/package_readme.jinja' as pkg with context %}
+      {{ pkg.badges('crates', core_crate, published) }}
+    registry is pypi, crates or npm; published is false for dry runs and
+    TestPyPI, which swap the version badge for the GitHub release. -#}
+{%- import 'includes/links.jinja' as links with context -%}
+
+{%- macro badges(registry, name, published=true) -%}
+{%- if published and registry == 'pypi' -%}
+[![PyPI version](https://img.shields.io/pypi/v/{{ name }})](https://pypi.org/project/{{ name }}/)
+{%- elif published and registry == 'crates' -%}
+[![crates.io](https://img.shields.io/crates/v/{{ name }})](https://crates.io/crates/{{ name }})
+[![docs.rs](https://img.shields.io/docsrs/{{ name }})](https://docs.rs/{{ name }})
+{%- elif published and registry == 'npm' -%}
+[![npm](https://img.shields.io/npm/v/{{ name }})](https://www.npmjs.com/package/{{ name }})
+{%- else -%}
+[![GitHub Release](https://img.shields.io/github/v/release/{{ owner }}/{{ repo_name }}?label=Release)]({{ links.repo }}/releases)
+{%- endif %}
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)]({{ links.blob }}/LICENSE)
+{%- endmacro -%}
+
+{%- macro project_link() -%}
+[{{ project_name }}]({{ links.repo }}#readme)
+{%- endmacro -%}
+
+{%- macro more(changelog=true) -%}
+## Links
+
+- [Documentation]({{ links.docs }})
+{%- if changelog %}
+- [Changelog]({{ links.blob }}/CHANGELOG.md)
+{%- endif %}
+- [Repository]({{ links.repo }}) and [issues]({{ links.issues }})
+{%- endmacro -%}
+
+{%- macro license() -%}
+## License
+
+Licensed under the Apache License 2.0: see [LICENSE]({{ links.blob }}/LICENSE) and [NOTICE]({{ links.blob }}/NOTICE).
+{%- endmacro -%}

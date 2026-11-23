@@ -3,48 +3,53 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 -->
 
+<!-- >>> template:header -->
 <h1 align="center">template-polyglot</h1>
 
 <p align="center">
   <em>Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site</em>
 </p>
+<!-- <<< template:header -->
 
+<!-- >>> template:badges -->
 <p align="center">
-  <!-- Release Status -->
   <a href="https://github.com/markurtz/template-polyglot/releases">
     <img src="https://img.shields.io/github/v/release/markurtz/template-polyglot?label=Release" alt="GitHub Release">
   </a>
   <br/>
-  <!-- CI/CD & Build Status -->
   <a href="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml/badge.svg" alt="CI Status">
+    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml/badge.svg" alt="CI">
   </a>
-  <a href="https://github.com/markurtz/template-polyglot/actions/workflows/security.yml">
-    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/security.yml/badge.svg" alt="Security">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template-polyglot">
+    <img src="https://api.scorecard.dev/projects/github.com/markurtz/template-polyglot/badge" alt="OpenSSF Scorecard">
   </a>
   <a href="https://github.com/markurtz/template-polyglot/actions/workflows/agents-verify.yml">
     <img src="https://github.com/markurtz/template-polyglot/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
   </a>
   <br/>
-  <!-- Issues & License -->
-  <a href="https://github.com/markurtz/template-polyglot/issues?q=is%3Aissue+is%3Aopen">
-    <img src="https://img.shields.io/github/issues/markurtz/template-polyglot?label=Issues%20Open" alt="Open Issues">
-  </a>
-  <a href="https://opensource.org/licenses/Apache-2.0">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
+  <a href="https://github.com/markurtz/template-polyglot/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
   </a>
   <a href="https://api.reuse.software/info/github.com/markurtz/template-polyglot">
-    <img src="https://api.reuse.software/badge/github.com/markurtz/template-polyglot" alt="REUSE Compliant">
+    <img src="https://api.reuse.software/badge/github.com/markurtz/template-polyglot" alt="REUSE compliant">
   </a>
 </p>
+<!-- <<< template:badges -->
 
+<!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template-polyglot">Documentation</a> |
+  <a href="https://markurtz.github.io/template-polyglot/examples/">Examples</a> |
+  <a href="https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template-polyglot/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template-polyglot/issues">Issues</a>
 </p>
+<!-- <<< template:links -->
 
-______________________________________________________________________
+<!-- >>> template:status -->
+> [!NOTE]
+> Pre-1.0: the API may change between minor releases.
+<!-- <<< template:status -->
 
 ## Overview
 
@@ -52,55 +57,9 @@ ______________________________________________________________________
 
 `template-polyglot`: Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.
 
-### Why Use template-polyglot?
-
-<!-- List the three to six benefits that set this project apart. -->
-
-- **Agent-ready from day one:** [AGENTS.md](https://github.com/markurtz/template-polyglot/blob/main/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
-- **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
-- **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
-- **License clean:** every file carries an SPDX header or a [REUSE.toml](https://github.com/markurtz/template-polyglot/blob/main/REUSE.toml) entry, checked on every change.
-
-### Comparisons
-
-<!-- Compare this project with the alternatives your users consider. -->
-
-| Feature              | Typical setup                     | template-polyglot                                  |
-| :------------------- | :-------------------------------- | :-------------------------------------------------- |
-| **Tool versions**    | Whatever is installed locally     | Pinned per repository, installed by `mise run setup` |
-| **Local and CI**     | Separate scripts that drift apart | The same mise verbs in both                         |
-| **Agent guidance**   | Hand-written, often stale         | Generated from the tasks and drift-checked in CI    |
-| **Licensing**        | A LICENSE file                    | SPDX headers, NOTICE and REUSE.toml, linted         |
-
-## Quick Start
-
-### Installation
-
-Install the package from TestPyPI:
-
-```bash
-pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ template-polyglot
-```
-
-To work on it, clone the repository and set it up:
-
-```bash
-git clone https://github.com/markurtz/template-polyglot.git
-cd template-polyglot
-mise trust && mise run setup
-```
-
-### Core Usage Example
-
-```bash
-# Format, lint, type check, unit test and verify derived files
-mise run check
-
-# List every task, including each block's own tasks
-mise tasks
-```
-
 <!-- >>> template:demo -->
+## Example
+
 Count the words in a file from the command line:
 
 ```bash
@@ -118,55 +77,114 @@ assert stats.top_words == [("the", 2)]
 ```
 <!-- <<< template:demo -->
 
-## Component Architecture
+## Why Use template-polyglot?
 
-- `/` (core): Community and policy files, repo tooling, workflows and the derived-file tasks.
-- `/` (oci): Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing.
-- `/` (python): Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference.
-- `apps/api` (api): FastAPI service in apps/api over the root package: a uv workspace member with a committed, drift-checked openapi.json, shipped as its own image.
-- `crates/core` (rust): Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack.
-- `crates/cli` (cli): Rust command line over the core crate: clap, anyhow and tracing, with release archives and installers built by dist.
-- `/` (node): Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt.
-- `packages/client` (contract): Typed TypeScript client for the API in packages/client, generated by Hey API from the committed openapi.json on every setup and build.
-- `apps/api/migrations` (db): The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service.
-- `apps/web` (web): Static web app (Next.js or Astro) in strict TypeScript: Vitest and Testing Library, Playwright with axe, size-limit, Lighthouse CI and TypeDoc, deployed to GitHub Pages under /app/.
-- `apps/desktop` (desktop): Desktop app in apps/desktop: Tauri 2 around the web app's static build, with unsigned installers for Linux, macOS and Windows on each release.
-- `docs` (docs): Zensical documentation site published to GitHub Pages.
-- `notebooks` (notebooks): marimo notebooks in notebooks/ over the root package: plain Python files, linted by marimo check and run headless as integration tests.
-- `crates/python-ext` (python-ext): Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs.
-- `crates/wasm` (wasm): WebAssembly binding of the core crate: wasm-bindgen built by wasm-pack, shrunk by wasm-opt within a size budget, published to npm.
-- `.config/`: tool configuration, tool pins (`mise/conf.d/`) and the enabled blocks (`blocks.toml`).
-- `.mise/tasks/`: file tasks behind each `mise run <block>:<verb>`.
-- `.github/`: workflows, issue forms, the PR template and Dependabot.
+<!-- List three to six benefits a reader can check for themselves. -->
 
-## Advanced Usage & Documentation
+- **Agent-ready from day one:** [AGENTS.md](https://github.com/markurtz/template-polyglot/blob/main/AGENTS.md) is generated from the repository's own tasks and checked in CI, so people and AI coding agents get the same, accurate instructions.
+- **One command per job:** every tool is pinned and run through [mise](https://mise.jdx.dev) verbs (`mise run setup`, `check`, `security`), identically on laptops, in the dev container and in CI.
+- **Secure by default:** secret, dependency, configuration and workflow scans on every change, SHA-pinned actions, and least-privilege workflows.
+- **License clean:** every file carries an SPDX header or a [REUSE.toml](https://github.com/markurtz/template-polyglot/blob/main/REUSE.toml) entry, checked on every change.
 
-For detailed guides, configuration and reference pages, visit the [Documentation](https://markurtz.github.io/template-polyglot).
+## Comparisons
 
+<!-- Compare this project with the alternatives your users consider, in three columns or fewer. -->
+
+| Feature | Typical setup | template-polyglot |
+| :-- | :-- | :-- |
+| **Tool versions** | Whatever is installed locally | Pinned per repository, installed by `mise run setup` |
+| **Local and CI** | Separate scripts that drift apart | The same mise verbs in both |
+| **Agent guidance** | Hand-written, often stale | Generated from the tasks and drift-checked in CI |
+
+<!-- Say who should pick something else, and what. -->
+
+**When not to use it:** for a one-off script that will never be released or shared.
+
+<!-- >>> template:install -->
+## Installation
+
+Requires Python >=3.11 and Linux, macOS or Windows for the desktop app.
+
+From TestPyPI (this showcase publishes there, not to PyPI):
+
+```bash
+pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ template-polyglot
+```
+
+The container image, from GitHub Container Registry:
+
+```bash
+docker run --rm ghcr.io/markurtz/template-polyglot:latest --help
+```
+
+The desktop app: download the installer for your platform from the [latest release](https://github.com/markurtz/template-polyglot/releases/latest).
+<!-- <<< template:install -->
+
+<!-- >>> template:packages -->
+## Packages
+
+| Package | Path | Registry | Docs |
+| :-- | :-- | :-- | :-- |
+| [`template-polyglot`](https://github.com/markurtz/template-polyglot/blob/main/README.md) | `/` | [TestPyPI](https://test.pypi.org/project/template-polyglot/) | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot`](https://github.com/markurtz/template-polyglot/blob/main/crates/cli/README.md) | `crates/cli/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-core`](https://github.com/markurtz/template-polyglot/blob/main/crates/core/README.md) | `crates/core/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-core`](https://github.com/markurtz/template-polyglot/blob/main/crates/python-ext/README.md) | `crates/python-ext/` | [TestPyPI](https://test.pypi.org/project/template-polyglot-core/) | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`@markurtz/template-polyglot`](https://github.com/markurtz/template-polyglot/blob/main/crates/wasm/README.md) | `crates/wasm/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-api`](https://github.com/markurtz/template-polyglot/blob/main/apps/api/README.md) | `apps/api/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-desktop`](https://github.com/markurtz/template-polyglot/blob/main/apps/desktop/README.md) | `apps/desktop/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-web`](https://github.com/markurtz/template-polyglot/blob/main/apps/web/README.md) | `apps/web/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`@markurtz/template-polyglot-client`](https://github.com/markurtz/template-polyglot/blob/main/packages/client/README.md) | `packages/client/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
+<!-- <<< template:packages -->
+
+<!-- >>> template:docs -->
+## Documentation
+
+- [Getting started](https://markurtz.github.io/template-polyglot/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template-polyglot/guides/): how to use each part of template-polyglot.
+- [Reference](https://markurtz.github.io/template-polyglot/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template-polyglot/examples/): runnable examples, tested in CI.
+- [llms.txt](https://markurtz.github.io/template-polyglot/llms.txt): the docs as one file for language models.
+- [Changelog](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md): what changed in each release.
+<!-- <<< template:docs -->
+
+<!-- >>> template:contributing -->
 ## Contributing
 
-We welcome contributions! Please see [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot/blob/main/CONTRIBUTING.md) for guidelines and [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md) for development setup instructions. AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-polyglot/blob/main/AI_POLICY.md).
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
-Ensure you adhere to our [Code of Conduct](https://github.com/markurtz/template-polyglot/blob/main/CODE_OF_CONDUCT.md) in all community interactions.
+```bash
+git clone https://github.com/markurtz/template-polyglot.git
+cd template-polyglot
+mise trust && mise run setup
+```
 
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-polyglot/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template-polyglot/blob/main/CODE_OF_CONDUCT.md).
+<!-- <<< template:contributing -->
+
+<!-- >>> template:support -->
 ## Support & Security
 
-- For help and general questions, see [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/SUPPORT.md).
-- To report a security vulnerability, please refer to our [Security Policy](https://github.com/markurtz/template-polyglot/blob/main/SECURITY.md).
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template-polyglot/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template-polyglot/blob/main/SECURITY.md) has the policy.
+<!-- <<< template:support -->
 
+<!-- >>> template:license -->
 ## License
 
 Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template-polyglot/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template-polyglot/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template-polyglot/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
+<!-- <<< template:license -->
 
-## Citations
+<!-- >>> template:citation -->
+## Citation
 
-If you use this repository or the resulting software in your research, please cite it using the following BibTeX entry (also available from [CITATION.cff](https://github.com/markurtz/template-polyglot/blob/main/CITATION.cff)):
+If you use template-polyglot in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/template-polyglot/blob/main/CITATION.cff)):
 
 ```bibtex
 @software{template_polyglot,
   author = {Kurtz, Mark},
   title = {template-polyglot},
-  year = 2026,
+  year = {2026},
   url = {https://github.com/markurtz/template-polyglot}
 }
 ```
+<!-- <<< template:citation -->

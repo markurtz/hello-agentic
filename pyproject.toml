@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 [project]
 name = "template-tools"
 dynamic = ["version"]
-description = "Tooling, Jinja extensions and tests for markurtz/template, the copier generator behind agentic-ready repos for general, Python and polyglot projects."
+description = "One copier generator for agentic-ready repos: general, Python and polyglot."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"

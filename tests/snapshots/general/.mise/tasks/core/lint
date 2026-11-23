@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Lint Markdown, YAML, TOML, shell, spelling, workflows and license headers"
+#MISE description="Lint Markdown, YAML, TOML, shell, spelling, workflows, license headers and the READMEs"
 #
 # Linters: rumdl, yamllint, taplo (schemas), shellcheck, typos, actionlint
 # (with shellcheck for run steps) and reuse (SPDX headers and REUSE.toml).
@@ -41,3 +41,11 @@ if [ -d .github/workflows ]; then
 fi
 # --lines prints one line per problem, and nothing when the repo is compliant.
 core_run "licensing" reuse lint --lines
+# The two SPDX lines replace the long Apache boilerplate header everywhere; only
+# the LICENSE and NOTICE files and LICENSES/ carry license text. Split so this file passes.
+boilerplate="Licensed under the Apache License,"" Version 2.0"
+if git grep -n -I -F "$boilerplate" -- ':(exclude,glob)**/LICENSE' ':(exclude,glob)**/NOTICE' ':(exclude,glob)LICENSES/**' 2>/dev/null \
+	| awk -F: '$2 <= 20 { print $1 ": the Apache boilerplate header; use the two SPDX lines"; found = 1 } END { exit !found }'; then
+	exit 1
+fi
+core_run "readme" "$(dirname "$0")/readme"

@@ -21,10 +21,13 @@ Example:
 
 from __future__ import annotations
 
+import importlib.util
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
+from types import ModuleType
 from typing import Annotated, Any
 
 import yaml
@@ -39,7 +42,10 @@ __all__ = [
     "SNAPSHOT_IGNORED",
     "bootstrap_render",
     "example_answers",
+    "fill_readme",
     "git_snapshot",
+    "readme_module",
+    "readme_text",
     "render_example",
 ]
 
@@ -98,7 +104,9 @@ def render_example(
     :param vcs_ref: Git reference of the template to render.
     :param source: The copier source, a local path or a git URL.
     :param skip_tasks: Skip copier's post-render tasks (``git init`` and
-        ``mise run gen``), for checks that only inspect files.
+        ``mise run gen``), for checks that only inspect files. The README's
+        managed regions are still filled (see :func:`fill_readme`), since that
+        step needs only the standard library.
     :param overrides: Answers to change on top of the example's, for test
         variants that cover other branches of the templates.
     :param exact: Use ``overrides`` as the complete answers instead of merging
@@ -125,7 +133,64 @@ def render_example(
         quiet=True,
         skip_tasks=skip_tasks,
     )
+    if skip_tasks:
+        fill_readme(output)
     return output
+
+
+def readme_module(path: str | Path) -> ModuleType | None:
+    """
+    Load the README standard module from a render.
+
+    :param path: The render folder.
+    :returns: Its ``.mise/tasks/repo/_readme.py`` as a module, or None when the
+        render has none.
+    """
+    module_path = Path(path) / ".mise/tasks/repo/_readme.py"
+    spec = importlib.util.spec_from_file_location("_readme", module_path)
+    if not module_path.is_file() or spec is None or spec.loader is None:
+        return None
+    module = importlib.util.module_from_spec(spec)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    # dataclasses resolve the module's annotations through sys.modules.
+    sys.modules[spec.name] = module
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
+        sys.modules.pop(spec.name, None)
+    return module
+
+
+def readme_text(module: ModuleType, root: Path) -> str:
+    """
+    Rebuild a README's managed regions with the standard module.
+
+    :param module: The module, from :func:`readme_module`.
+    :param root: The repo whose README.md and project files to read.
+    :returns: The README with every marked region regenerated.
+    """
+    regions = module.render(module.load(root), root)
+    return module.splice((root / "README.md").read_text(encoding="utf-8"), regions)
+
+
+def fill_readme(path: str | Path) -> None:
+    """
+    Fill the managed regions of a render's README, as ``mise run gen`` does.
+
+    Uses the render's own ``.mise/tasks/repo/_readme.py`` (standard library
+    only), so the regions match what the render's ``repo:gen`` writes.
+
+    :param path: The render folder; a render without the module or a README
+        is left as is.
+    """
+    folder = Path(path)
+    module = readme_module(folder)
+    if module is None or not (folder / "README.md").is_file():
+        return
+    text = readme_text(module, folder)
+    (folder / "README.md").write_text(text, encoding="utf-8", newline="\n")
 
 
 def example_answers(name: str) -> dict[str, Any]:

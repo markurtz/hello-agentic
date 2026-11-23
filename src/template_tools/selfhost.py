@@ -13,6 +13,9 @@ which hold Jinja and rendered output, not this repo's code). The tool pins in
 ``.config/mise/conf.d/generator.toml`` must match the rendered pins for every
 tool both use.
 
+The README's managed regions follow the same standard as a render's: the
+render's ``_readme.py`` rebuilds them from ``.config/readme.toml``.
+
 ``mise run self`` rewrites the files; ``mise run self --check`` and the
 integration tier fail when they drift.
 
@@ -38,7 +41,7 @@ from typing import Annotated, Any
 import yaml
 from copier import run_copy
 
-from template_tools.render import ROOT_DIR
+from template_tools.render import ROOT_DIR, readme_module, readme_text
 
 __all__ = [
     "GENERATOR_FOLDERS",
@@ -202,6 +205,11 @@ def self_host(*, check: bool = False, root: Path = ROOT_DIR) -> list[str]:
         render = render_self(Path(scratch) / "render")
         wanted = self_files(render)
         lines = pin_drift(render, root)
+        # The README follows the standard renders get: the render's own module
+        # rebuilds its managed regions from .config/readme.toml.
+        module = readme_module(render)
+        if module is not None and (root / "README.md").is_file():
+            wanted["README.md"] = readme_text(module, root)
     for path, text in wanted.items():
         target = root / path
         current = target.read_text(encoding="utf-8") if target.is_file() else None

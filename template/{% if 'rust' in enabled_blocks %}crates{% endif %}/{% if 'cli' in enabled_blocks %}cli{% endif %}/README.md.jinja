@@ -2,21 +2,45 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
+{%- set published = 'crates' in registries | default([]) and not crates_dry_run | default(false) %}
 
-# {{ slug }}
+# {{ cli_crate }}
 
-The command line of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}), a thin layer over the [core crate]({{ (block_folders['rust'] ~ '/README.md') | relpath('crates/cli') }}).
+Command line for {{ project_name }}.
+
+{{ pkg.badges('crates', cli_crate, published) }}
+
+The `{{ slug }}` command of {{ pkg.project_link() }}, a thin layer over the [{{ core_crate }}]({{ links.blob }}/{{ block_folders['rust'] }}/README.md) crate.
+
+## Installation
 
 ```bash
 cargo install {{ cli_crate }}
+```
+
+Or a prebuilt binary: each [GitHub release]({{ links.repo }}/releases/latest) carries archives for Linux, macOS and Windows, plus shell and PowerShell installers:
+
+```bash
+curl --proto '=https' --tlsv1.2 -LsSf {{ links.repo }}/releases/latest/download/{{ slug }}-installer.sh | sh
+```
+
+<!-- >>> template:demo -->
+## Usage
+
+```bash
 {{ slug }} stats README.md --top 5
 echo "the cat and the hat" | {{ slug }} stats - --json
 ```
+<!-- <<< template:demo -->
 
-Each GitHub release also carries archives for Linux, macOS and Windows, plus shell and PowerShell installers.
+{{ pkg.more() }}
+
+## Development
 
 ```bash
 mise run cli:test-e2e   # run the release binary on a sample text
 mise run cli:build      # this platform's release archive, into target/distrib/
 ```
+
+{{ pkg.license() }}

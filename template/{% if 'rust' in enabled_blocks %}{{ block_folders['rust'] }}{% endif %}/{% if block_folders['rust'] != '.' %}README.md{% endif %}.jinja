@@ -2,14 +2,47 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{{ spdx_html() }}
+{%- set published = 'crates' in registries | default([]) and not crates_dry_run | default(false) %}
+{%- set wrappers = [] %}
+{%- if 'cli' in enabled_blocks %}{% set _ = wrappers.append('the command line') %}{% endif %}
+{%- if 'python-ext' in enabled_blocks %}{% set _ = wrappers.append('the Python binding') %}{% endif %}
+{%- if 'wasm' in enabled_blocks %}{% set _ = wrappers.append('the WebAssembly package') %}{% endif %}
 
 # {{ core_crate }}
 
-The core library of [{{ project_name }}](../../README.md). Every other surface wraps it: the command line, the Python binding and the WebAssembly package.
+Core library of {{ project_name }}.
+
+{{ pkg.badges('crates', core_crate, published) }}
+
+The Rust core of {{ pkg.project_link() }}{% if wrappers %}: {{ (wrappers[:-1] | join(", ") ~ " and " ~ wrappers[-1]) if wrappers | length > 1 else wrappers[0] }} {{ "wrap" if wrappers | length > 1 else "wraps" }} it, so every surface gives the same results{% endif %}.
+
+## Installation
 
 ```bash
-mise run rust:test-unit   # unit tests and doctests
+cargo add {{ core_crate }}
+```
+
+<!-- >>> template:demo -->
+## Usage
+
+Count the words of a text and rank the most common ones (this sample runs as a doctest with `mise run rust:test-unit`):
+
+```rust
+let stats = {{ core_lib }}::analyze("the cat and the hat", 10);
+assert_eq!(stats.words, 5);
+assert_eq!(stats.top_words[0], ("the".to_string(), 2));
+```
+<!-- <<< template:demo -->
+
+{{ pkg.more() }}
+
+## Development
+
+```bash
+mise run rust:test-unit   # unit tests and doctests, this README's samples included
 mise run rust:test-int    # tests/ in this crate
 mise run rust:cov         # line coverage into coverage/rust.lcov
 ```
+
+{{ pkg.license() }}

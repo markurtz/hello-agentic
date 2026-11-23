@@ -18,7 +18,7 @@ import pytest
 import yaml
 
 from extensions import versions
-from template_tools.render import EXAMPLES_DIR
+from template_tools.render import EXAMPLES_DIR, readme_module, readme_text
 from template_tools.snapshots import compare_snapshot
 
 pytestmark = pytest.mark.integration
@@ -88,6 +88,50 @@ class TestRenderedFiles:
         """Every JSON file parses."""
         for path in _files(rendered, ".json"):
             json.loads(path.read_text(encoding="utf-8"))
+
+
+class TestReadmeStandard:
+    """README.md and the package READMEs follow the README standard."""
+
+    REGIONS = (
+        "header",
+        "badges",
+        "links",
+        "docs",
+        "contributing",
+        "support",
+        "license",
+    )
+
+    @pytest.mark.sanity
+    def test_regions_filled_and_current(self, rendered: Path) -> None:
+        """Every region is marked, the fixed ones are filled, and gen keeps them."""
+        module = readme_module(rendered)
+        assert module is not None
+        readme = (rendered / "README.md").read_text(encoding="utf-8")
+        for region in module.REGIONS:
+            assert f"<!-- >>> template:{region} -->" in readme, region
+        for region in self.REGIONS:
+            start = readme.index(f"<!-- >>> template:{region} -->\n")
+            assert not readme[start:].split("\n", 2)[1].startswith("<!-- <<<"), region
+        assert readme_text(module, rendered) == readme
+        assert "Open Issues" not in readme
+        assert "Component Architecture" not in readme
+
+    @pytest.mark.sanity
+    def test_checks_pass(self, rendered: Path) -> None:
+        """core:readme finds nothing: publish-safe links, tagline parity, budget."""
+        module = readme_module(rendered)
+        assert module is not None
+        assert module.check(rendered) == ([], [])
+
+    @pytest.mark.regression
+    def test_best_practices_answer(self, rendered: Path) -> None:
+        """bestpractices_id reaches .config/readme.toml."""
+        config = tomllib.loads(
+            (rendered / ".config/readme.toml").read_text(encoding="utf-8")
+        )
+        assert config["readme"]["bestpractices_id"] == ""
 
 
 class TestBlockWiring:

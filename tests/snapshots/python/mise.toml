@@ -336,7 +336,7 @@ fi
 """
 
 [tasks."python:test-docs"]
-description = "Run the Python code samples in README.md and docs/ with Sybil"
+description = "Run the Python code samples in the READMEs and docs/ with Sybil"
 run = """
 # Exit code 5 means no samples were found, which is not a failure.
 uv run pytest -p no:cacheprovider --no-header -n 0 README.md docs || [ $? -eq 5 ]

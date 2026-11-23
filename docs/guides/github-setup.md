@@ -44,3 +44,10 @@ Package registries need no tokens: PyPI, crates.io and npm publish through trust
 1. The tag starts **release**: it verifies, builds every package, waits for the owner's approval in the `release` environment, publishes to each registry, uploads the assets with their attestations to a draft GitHub release and publishes it last, then deploys the versioned docs.
 
 The `release-pr` workflow (one release PR kept up to date from the Conventional Commits) stays off until gitversioned ships it; set the variable `RELEASE_PR_ENABLED=true` to try it.
+
+## 5. Badges
+
+The README's badges come from `.config/readme.toml` and the repo itself, and `mise run repo:gen` keeps them current. Two of them need a step on another site:
+
+- **OpenSSF Scorecard** shows once the weekly `security` workflow has published a result, which it does for public repositories.
+- **OpenSSF Best Practices** is a self-certification. Sign in at [bestpractices.dev](https://www.bestpractices.dev), add the project and answer its questions, then set `bestpractices_id` in `.config/readme.toml` to the project's number (or pass `--data bestpractices_id=12345` when rendering) and run `mise run repo:gen`. Until then the badge stays hidden.

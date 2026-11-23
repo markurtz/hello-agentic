@@ -38,6 +38,7 @@ from template_tools.render import (
     EXAMPLES_DIR,
     ROOT_DIR,
     SNAPSHOT_IGNORED,
+    fill_readme,
     git_snapshot,
     render_example,
 )
@@ -48,6 +49,10 @@ EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"
 
 # A release number above any real one, so an update to it crosses every migration.
 NEXT_RELEASE = "v999.0.0"
+# The release that gave README.md its managed regions: an update from before it
+# rewrites the whole layout, so README.md takes a conflict to resolve by hand
+# (CHANGELOG, Migrations). Later updates must merge it cleanly.
+README_STANDARD = (0, 4, 0)
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "update-test",
     "GIT_AUTHOR_EMAIL": "update-test@example.com",
@@ -135,6 +140,60 @@ class TestCopierUpdate:
         )
         assert answers["_commit"] == "v0.0.2"
 
+    @pytest.mark.regression
+    def test_readme_regions_survive_update(
+        self, generator: Path, tmp_path: Path
+    ) -> None:
+        """User sections merge cleanly; a hand-edited region regenerates."""
+        project = render_example(
+            "python",
+            destination=tmp_path / "project",
+            source=generator,
+            vcs_ref="v0.0.1",
+            skip_tasks=True,
+        )
+        _git(project, "init", "--quiet", "--initial-branch=main")
+        _commit_all(project, "chore: render")
+        readme = project / "README.md"
+        text = readme.read_text(encoding="utf-8")
+        assert '<img src="https://api.scorecard.dev' in text
+        overview = "<!-- Describe what this project does"
+        text = text.replace(overview, f"Our own overview.\n\n{overview}", 1)
+        text = text.replace('alt="CI">', 'alt="CI">\n    <!-- hand edit -->', 1)
+        readme.write_text(text, encoding="utf-8")
+        _commit_all(project, "docs: our overview")
+
+        source = generator / "template/README.md.jinja"
+        source.write_text(
+            source.read_text(encoding="utf-8").replace(
+                "- **License clean:**", "- **License clean (v0.0.2):**", 1
+            ),
+            encoding="utf-8",
+        )
+        _commit_all(generator, "release 0.0.2")
+        _git(generator, "tag", "v0.0.2")
+        run_update(
+            str(project),
+            vcs_ref="v0.0.2",
+            defaults=True,
+            overwrite=True,
+            unsafe=True,
+            quiet=True,
+            skip_tasks=True,
+            conflict="inline",
+        )
+
+        _assert_kept(project, {"README.md": "Our own overview."})
+        merged = readme.read_text(encoding="utf-8")
+        assert "- **License clean (v0.0.2):**" in merged
+        fill_readme(project)
+        regenerated = readme.read_text(encoding="utf-8")
+        assert "<!-- hand edit -->" not in regenerated
+        assert "Our own overview." in regenerated
+        assert regenerated.replace("<!-- hand edit -->\n", "") == merged.replace(
+            "    <!-- hand edit -->\n", ""
+        )
+
     @pytest.mark.sanity
     @pytest.mark.parametrize("release", _releases())
     @pytest.mark.parametrize("example", EXAMPLES)
@@ -185,7 +244,8 @@ class TestCopierUpdate:
             skip_tasks=True,
             conflict="inline",
         )
-        _assert_kept(project, edits)
+        before_standard = _version(release) < README_STANDARD
+        _assert_kept(project, edits, allowed=("README.md",) if before_standard else ())
         _assert_pins_meet_floors(project)
 
 
@@ -332,13 +392,21 @@ def _local_edits(project: Path) -> dict[str, str]:
     return edits
 
 
-def _assert_kept(project: Path, edits: dict[str, str]) -> None:
-    """No conflict markers anywhere, and every local edit is still there."""
+def _version(tag: str) -> tuple[int, ...]:
+    """Parse a ``vX.Y.Z`` tag into numbers."""
+    return tuple(int(part) for part in tag.removeprefix("v").split(".")[:3])
+
+
+def _assert_kept(
+    project: Path, edits: dict[str, str], allowed: tuple[str, ...] = ()
+) -> None:
+    """No conflict markers outside ``allowed``, and every local edit is still there."""
     conflicts = [
         str(path.relative_to(project))
         for path in project.rglob("*")
         if path.is_file()
         and ".git" not in path.parts
+        and path.relative_to(project).as_posix() not in allowed
         and "<<<<<<< " in path.read_text(encoding="utf-8", errors="ignore")
     ]
     assert not conflicts, conflicts

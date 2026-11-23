@@ -1,0 +1,36 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+{%- set publish = [] %}
+{%- for r in registries | default([]) %}
+{%- if not (r == 'crates' and crates_dry_run | default(false)) and not (r == 'npm' and npm_dry_run | default(false)) %}{% set _ = publish.append(r) %}{% endif %}
+{%- endfor %}
+
+# ==============================================================================
+# README: the inputs of README.md's managed regions
+# ==============================================================================
+# `mise run repo:gen` rewrites every region between `<!-- >>> template:NAME -->`
+# and `<!-- <<< template:NAME -->` in README.md from this file, the manifests
+# (tagline, package names, Python range, MSRV), .config/agents.toml,
+# .github/settings.toml and CITATION.cff; `gen --check` fails when one is stale.
+# Edit here, never inside a region. The sections outside the markers are yours.
+
+[readme]
+# Badge set: minimal, general, python or polyglot.
+size = {{ ('minimal' if enabled_blocks | reject('equalto', 'core') | list | length == 0 else size) | toml_value }}
+# The language whose install channel comes first: python, rust or web.
+primary = {{ primary | default('python') | toml_value }}
+# One line under the badges; empty for none. Drop it at 1.0.
+status = {{ ('' if enabled_blocks | reject('equalto', 'core') | list | length == 0 else 'Pre-1.0: the API may change between minor releases.') | toml_value }}
+# The OpenSSF Best Practices badge, once the project is registered at
+# https://www.bestpractices.dev (its project id, such as "12345"); empty hides it.
+bestpractices_id = {{ bestpractices_id | default('') | string | toml_value }}
+# Repo paths of the logo for light and dark backgrounds. With logo_light set the
+# header shows a <picture> (logo_dark defaults to it); empty shows the name.
+logo_light = ""
+logo_dark = ""
+# Registries releases publish to (dry runs left out), and PyPI's index.
+publish = {{ publish | toml_value }}
+pypi_index = {{ pypi_repository | default('pypi') | toml_value }}

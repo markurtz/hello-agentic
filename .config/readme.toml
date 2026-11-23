@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# ==============================================================================
+# README: the inputs of README.md's managed regions
+# ==============================================================================
+# The generator follows the README standard its renders get. `mise run self`
+# rewrites every region between `<!-- >>> template:NAME -->` and
+# `<!-- <<< template:NAME -->` in README.md from this file, pyproject.toml
+# (tagline) and CITATION.cff, using the render's own _readme.py; `self --check`
+# fails when one is stale. The sections outside the markers are written by hand.
+
+# A rendered repo takes these from .config/agents.toml.
+[project]
+name = "markurtz/template"
+repo = "https://github.com/markurtz/template"
+docs = "https://markurtz.github.io/template"
+
+[readme]
+size = "general"
+primary = "python"
+status = "Pre-1.0: questions, blocks and generated files may change between minor releases; each release's CHANGELOG lists the migrations."
+bestpractices_id = ""
+logo_light = ""
+logo_dark = ""
+# Nothing is published: repos are rendered from the git tags.
+publish = []
+pypi_index = "pypi"
+ci_workflow = "ci.yml"
+
+[[readme.extra_badges]]
+row = "package"
+alt = "Built with copier"
+image = "https://img.shields.io/badge/Built%20with-copier-blue"
+link = "https://copier.readthedocs.io/"

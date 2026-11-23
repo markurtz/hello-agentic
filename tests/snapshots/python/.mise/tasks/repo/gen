@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels and .gitignore entries (--check: fail on drift)"
+#MISE description="Generate CODEOWNERS, Dependabot, labeler, path filters, SECRETS.md, labels, .gitignore entries and the README's managed regions (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
 # requires-python = ">=3.11"
@@ -26,6 +26,8 @@ paths, which feed labels, CODEOWNERS and SECRETS.md). Writes:
   license makes every redistribution carry both.
 - The generated sections of ``.github/settings.toml`` (labels) and
   ``.gitignore`` (block ignores), between ``>>> repo:gen >>>`` markers.
+- The managed regions of ``README.md`` (``<!-- >>> template:<name> -->``), from
+  ``.config/readme.toml``, the manifests and ``CITATION.cff``; see ``_readme.py``.
 
 With ``--check`` (``usage_check=true`` from mise) nothing is written; every
 out-of-date path is listed and the exit code is 1. Standard library only.
@@ -40,6 +42,11 @@ import sys
 import tomllib
 from pathlib import Path
 from typing import Annotated, Any
+
+# The README standard lives beside this script, so core:readme shares it.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import _readme  # noqa: E402
 
 __all__ = ["CORE_WATCH", "DOCKER_ECOSYSTEMS", "LABELS", "ROOT_ECOSYSTEMS", "SHARED_PATHS", "build", "main"]
 
@@ -151,6 +158,10 @@ def build(blocks: dict[str, Any], agents: dict[str, Any]) -> dict[str, str]:
     settings = ROOT / ".github/settings.toml"
     if settings.is_file():
         files[".github/settings.toml"] = _splice(settings.read_text(encoding="utf-8"), labels_section(blocks, agents))
+    readme = ROOT / "README.md"
+    if readme.is_file() and (ROOT / ".config/readme.toml").is_file():
+        regions = _readme.render(_readme.load(ROOT), ROOT)
+        files["README.md"] = _readme.splice(readme.read_text(encoding="utf-8"), regions)
     files.update(license_copies())
     return files
 

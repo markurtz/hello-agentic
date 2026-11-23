@@ -3,14 +3,16 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -->
 
+<!-- >>> template:header -->
 <h1 align="center">markurtz/template</h1>
 
 <p align="center">
   <em>One copier generator for agentic-ready repos: general, Python and polyglot.</em>
 </p>
+<!-- <<< template:header -->
 
+<!-- >>> template:badges -->
 <p align="center">
-  <!-- Release Status -->
   <a href="https://github.com/markurtz/template/releases">
     <img src="https://img.shields.io/github/v/release/markurtz/template?label=Release" alt="GitHub Release">
   </a>
@@ -18,34 +20,42 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     <img src="https://img.shields.io/badge/Built%20with-copier-blue" alt="Built with copier">
   </a>
   <br/>
-  <!-- CI/CD & Build Status -->
   <a href="https://github.com/markurtz/template/actions/workflows/ci.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/ci.yml/badge.svg" alt="CI Status">
+    <img src="https://github.com/markurtz/template/actions/workflows/ci.yml/badge.svg" alt="CI">
+  </a>
+  <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template">
+    <img src="https://api.scorecard.dev/projects/github.com/markurtz/template/badge" alt="OpenSSF Scorecard">
   </a>
   <br/>
-  <!-- Issues & License -->
-  <a href="https://github.com/markurtz/template/issues?q=is%3Aissue+is%3Aopen">
-    <img src="https://img.shields.io/github/issues/markurtz/template?label=Issues%20Open" alt="Open Issues">
+  <a href="https://github.com/markurtz/template/blob/main/LICENSE">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
   </a>
-  <a href="https://opensource.org/licenses/Apache-2.0">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License">
+  <a href="https://api.reuse.software/info/github.com/markurtz/template">
+    <img src="https://api.reuse.software/badge/github.com/markurtz/template" alt="REUSE compliant">
   </a>
 </p>
+<!-- <<< template:badges -->
 
+<!-- >>> template:links -->
 <p align="center">
-  <a href="https://markurtz.github.io/template/">Documentation</a> |
+  <a href="https://markurtz.github.io/template">Documentation</a> |
+  <a href="https://markurtz.github.io/template/examples/">Examples</a> |
+  <a href="https://github.com/markurtz/template/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template/milestones">Roadmap</a> |
-  <a href="https://github.com/markurtz/template/issues">Issues</a> |
-  <a href="https://github.com/markurtz/template/discussions">Discussions</a>
+  <a href="https://github.com/markurtz/template/issues">Issues</a>
 </p>
+<!-- <<< template:links -->
 
-______________________________________________________________________
+<!-- >>> template:status -->
+> [!NOTE]
+> Pre-1.0: questions, blocks and generated files may change between minor releases; each release's CHANGELOG lists the migrations.
+<!-- <<< template:status -->
 
 ## Overview
 
 `markurtz/template` is the [copier](https://copier.readthedocs.io/) source behind one repo standard in three sizes. A render gives you a repo where people, CI and coding agents run the same commands: every tool is pinned and run through [mise](https://mise.jdx.dev/) verbs, every workflow is generated from the blocks you turn on, and the agent instructions are generated from the same verb registry so they never drift. Rendered repos take template updates through a weekly `copier update` PR.
 
-### Why Use This Template?
+## Why Use This Template?
 
 - **One command vocabulary:** `mise run setup`, `format`, `lint`, `types`, `test-unit`, `check` and the other standard verbs work the same in every repo and every block.
 - **Blocks, not forks:** turn on core, docs, python, rust, web, oci and more; each block adds its files, tools, verbs, CI jobs and owners, and nothing renders for a block that is off.
@@ -53,26 +63,26 @@ ______________________________________________________________________
 - **Secure pipelines:** `permissions: {}` and SHA-pinned actions everywhere, OIDC publishing, attestations and SBOMs, and a single required `ci-ok` check.
 - **Updates that land:** vendored files carry a managed header, migrations move files for you, and `copier update` arrives as a reviewable PR.
 
-### Comparisons
+## Comparisons
 
-| Feature | GitHub template repo | Plain copier template | `markurtz/template` |
-| :-- | :-- | :-- | :-- |
-| **Updates after creation** | None; copies drift | `copier update` | Weekly `copier update` PR with migrations |
-| **Optional parts** | Delete by hand | Conditional files | Blocks with requirements, verbs, CI jobs and owners |
-| **Commands** | Per repo | Per template | Standard mise verbs across every block |
-| **Agent instructions** | Hand-written | Hand-written | Generated from the verb registry, drift-checked |
-| **CI** | Copied once | Copied once | Generated per block, one required check |
+| Feature | GitHub template repo | `markurtz/template` |
+| :-- | :-- | :-- |
+| **Updates after creation** | None; copies drift | Weekly `copier update` PR with migrations |
+| **Optional parts** | Delete by hand | Blocks with requirements, verbs, CI jobs and owners |
+| **Agent instructions** | Hand-written | Generated from the verb registry, drift-checked |
+| **CI** | Copied once | Generated per block, one required check |
 
-## Quick Start
+**When not to use it:** for a repo that will never take template updates, a plain GitHub template repo is less to learn.
 
-### Installation
+## Installation
+
+Requires copier 9.19+ with [copier-template-extensions](https://github.com/copier-org/copier-template-extensions), Python 3.11+ (copier's own) and [mise](https://mise.jdx.dev), which installs every other tool per repo.
 
 ```bash
-# copier plus the extension loader the template needs
 uv tool install copier --with copier-template-extensions
 ```
 
-### Create a Repo
+Render a repo (`--trust` lets the template load its Jinja extensions and run `git init` and `mise run gen` after rendering):
 
 ```bash
 copier copy --trust gh:markurtz/template my-project
@@ -81,9 +91,13 @@ mise run setup
 mise run check
 ```
 
-`--trust` is required: the template loads its own Jinja extensions and runs post-render tasks (`git init` and `mise run gen`).
+Answer non-interactively with `--defaults --data`:
 
-### Choose a Size
+```bash
+copier copy --trust --defaults --data project_name="My Project" gh:markurtz/template my-project
+```
+
+## Template Sizes
 
 | Size | Showcase | Blocks |
 | :-- | :-- | :-- |
@@ -92,56 +106,56 @@ mise run check
 | polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext, wasm, web, api, db, contract, notebooks, desktop |
 
 > [!NOTE]
-> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root. The Python package and the blocks built on it need the Python root in this release; see [Polyglot Repos](docs/guides/polyglot.md#choosing-the-primary).
+> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root. The Python package and the blocks built on it need the Python root in this release; see [Polyglot Repos](https://markurtz.github.io/template/guides/polyglot/#choosing-the-primary).
 
-Answer non-interactively with `--defaults --data`:
+<!-- >>> template:docs -->
+## Documentation
 
-```bash
-copier copy --trust --defaults --data project_name="My Project" gh:markurtz/template my-project
-```
+- [Getting started](https://markurtz.github.io/template/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template/guides/): how to use each part of markurtz/template.
+- [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
+- [llms.txt](https://markurtz.github.io/template/llms.txt): the docs as one file for language models.
+- [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
+<!-- <<< template:docs -->
 
-## Component Architecture
-
-- `copier.yml`: questions, validators, post-render tasks and composition settings.
-- `template/`: the rendered tree. Files ending in `.jinja` are rendered; file names may hold `{% if %}` conditions so a block's files appear only when it is on.
-- `blocks/<block>/`: each block's `block.toml` metadata plus the fragments that shared files (`mise.toml`, workflows, `.gitignore`) include.
-- `includes/`: Jinja macros shared by templates, such as the managed-file header.
-- `extensions/`: Jinja extensions for block metadata, names, versions and formatting, loaded through copier-template-extensions.
-- `src/template_tools/`: the generator's tooling, run with `uv run template-tools`.
-- `examples/`: copier answers for each showcase and test render.
-- `tests/`: `unit/`, `integration/` and `e2e/` tiers plus committed `snapshots/`.
-- `docs/`: the generator's Zensical documentation site.
-
-## Advanced Usage & Documentation
-
-The [documentation site](https://markurtz.github.io/template/) covers every question, the block catalog, the verb reference, updating rendered repos and adopting existing ones.
-
+<!-- >>> template:contributing -->
 ## Contributing
 
-We welcome contributions! Please see [CONTRIBUTING.md](https://github.com/markurtz/template/blob/main/CONTRIBUTING.md) for guidelines and [DEVELOPING.md](https://github.com/markurtz/template/blob/main/DEVELOPING.md) for development setup instructions.
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
-Ensure you adhere to our [Code of Conduct](https://github.com/markurtz/template/blob/main/CODE_OF_CONDUCT.md) in all community interactions.
+```bash
+git clone https://github.com/markurtz/template.git
+cd template
+mise trust && mise run setup
+```
 
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/CODE_OF_CONDUCT.md).
+<!-- <<< template:contributing -->
+
+<!-- >>> template:support -->
 ## Support & Security
 
-- For help and general questions, see [SUPPORT.md](https://github.com/markurtz/template/blob/main/SUPPORT.md).
-- To report a security vulnerability, please refer to our [Security Policy](https://github.com/markurtz/template/blob/main/SECURITY.md).
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/template/blob/main/SUPPORT.md).
+- Report a vulnerability as [SECURITY.md](https://github.com/markurtz/template/blob/main/SECURITY.md) describes, never in a public issue.
+<!-- <<< template:support -->
 
+<!-- >>> template:license -->
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details.
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software).
+<!-- <<< template:license -->
 
-The repo follows the [REUSE specification](https://reuse.software/): every file carries a two-line SPDX header, [`REUSE.toml`](https://github.com/markurtz/template/blob/main/REUSE.toml) covers files that cannot hold comments, and `mise run lint` runs `reuse lint`. Repos rendered from the template get the same setup with their own project name as the copyright holder.
+<!-- >>> template:citation -->
+## Citation
 
-## Citations
-
-If you use this template or the repos it generates in your research, please cite it using the following BibTeX entry:
+If you use markurtz/template in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/template/blob/main/CITATION.cff)):
 
 ```bibtex
 @software{markurtz_template,
   author = {Kurtz, Mark},
   title = {markurtz/template: agentic-ready repo templates},
-  year = 2026,
   url = {https://github.com/markurtz/template}
 }
 ```
+<!-- <<< template:citation -->

@@ -73,4 +73,11 @@ set -eu
 mise run --quiet wasm:pkg
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
+# The README is the package's npm page: the tarball must carry it.
+for tarball in dist/*.tgz; do
+  if ! tar -tzf "$tarball" | grep -qx 'package/README.md'; then
+    echo "wasm:build: $tarball has no README.md" >&2
+    exit 1
+  fi
+done
 """

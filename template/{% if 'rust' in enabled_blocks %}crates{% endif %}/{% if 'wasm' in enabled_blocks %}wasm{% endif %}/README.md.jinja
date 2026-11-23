@@ -2,25 +2,45 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{{ spdx_html() }}
+{%- set published = 'npm' in registries | default([]) and not npm_dry_run | default(false) %}
+{%- set npm_name = npm_scope | default('@' ~ owner) ~ '/' ~ slug %}
 
-# {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+# {{ npm_name }}
 
-The core of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}) compiled to WebAssembly, for browsers and bundlers: a wasm-bindgen binding of the Rust core crate, with TypeScript types.
+WebAssembly build of {{ project_name }}, for browsers and bundlers.
+
+{{ pkg.badges('npm', npm_name, published) }}
+
+The Rust core of {{ pkg.project_link() }} compiled to WebAssembly: a wasm-bindgen binding with TypeScript types, for browsers, bundlers and Node.
+
+## Installation
 
 ```bash
-npm install {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+pnpm add {{ npm_name }}
+# or: npm install {{ npm_name }}
 ```
+
+<!-- >>> template:demo -->
+## Usage
 
 ```ts
-import init, { version } from "{{ npm_scope | default('@' ~ owner) }}/{{ slug }}";
+import init, { analyze } from "{{ npm_name }}";
 
 await init(); // fetches and compiles index_bg.wasm once
-console.log(version());
+const stats = analyze("the cat and the hat", 1);
+console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
+<!-- <<< template:demo -->
+
+{{ pkg.more() }}
+
+## Development
 
 ```bash
 mise run wasm:test-unit   # wasm-bindgen tests in Node
 mise run wasm:test-int    # the same in headless Chrome, then Vitest on the built package
 mise run wasm:build       # pkg/ (wasm-pack, wasm-opt -Oz, size budget) and the npm tarball in dist/
 ```
+
+{{ pkg.license() }}

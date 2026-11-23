@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- macro core_package() -%}
 [package]
 name = "{{ core_crate }}"
-description = {{ (("Core library of " ~ project_name) if block_folders['rust'] != '.' else project_name) | toml_value }}
+description = {{ (("Core library of " ~ project_name) if block_folders['rust'] != '.' else description) | toml_value }}
 readme = "README.md"
 keywords = []
 categories = []

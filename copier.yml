@@ -285,6 +285,13 @@ github_discussions:
   help: Turn on GitHub Discussions
   default: false
 
+bestpractices_id:
+  type: str
+  help: OpenSSF Best Practices project id, after registering at bestpractices.dev (empty hides the badge)
+  default: ""
+  validator: "{% if bestpractices_id and not (bestpractices_id | string).isdigit() %}must be the numeric project id from bestpractices.dev{% endif %}"
+  when: "{{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}"
+
 # ---------------------------------------------------------------- Agents (A5.1)
 providers:
   type: str

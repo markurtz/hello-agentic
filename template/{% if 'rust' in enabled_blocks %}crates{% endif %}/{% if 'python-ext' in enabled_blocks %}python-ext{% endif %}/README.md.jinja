@@ -2,18 +2,46 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{{ spdx_html() }}
+{%- set published = 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' %}
 
 # {{ slug }}-core
 
-The compiled core of [{{ project_name }}](https://github.com/{{ owner }}/{{ repo_name }}) for Python: a PyO3 binding of the Rust core crate, shipped as one abi3 wheel per platform. `{{ slug }}` uses it when it is installed and falls back to pure Python when it is not.
+Compiled core of {{ project_name }}, used by {{ slug }} when installed.
+
+{{ pkg.badges('pypi', slug ~ '-core', published) }}
+
+The Rust engine of {{ pkg.project_link() }} for Python: a PyO3 binding of the core crate, shipped as one abi3 wheel per platform. `{{ slug }}` uses it when it is installed and falls back to pure Python when it is not, so most people install it through that package's `fast` extra.
+
+## Installation
 
 ```bash
-pip install "{{ slug }}[fast]"
+uv add "{{ slug }}[fast]"
+# or: pip install "{{ slug }}[fast]"
 ```
+
+<!-- >>> template:demo -->
+## Usage
+
+The same functions as `{{ package_name }}`, running in Rust (this sample runs as a test with `mise run test-docs`):
+
+```python
+import {{ package_name }}_core
+
+stats = {{ package_name }}_core.analyze("the cat and the hat")
+assert stats.words == 5
+assert stats.top_words[0] == ("the", 2)
+```
+<!-- <<< template:demo -->
+
+{{ pkg.more() }}
+
+## Development
 
 ```bash
 mise run python-ext:test-unit   # tests of the compiled module
 mise run python-ext:stubs       # regenerate the committed .pyi stubs
 mise run python-ext:build       # release wheel and sdist into dist/
 ```
+
+{{ pkg.license() }}

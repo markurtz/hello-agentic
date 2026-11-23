@@ -95,6 +95,11 @@ fn count_lines(text: &str) -> usize {
 /// The crate's version, as published.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
+// The README is this crate's page on crates.io: its Rust samples run as doctests.
+#[doc = include_str!("../README.md")]
+#[cfg(doctest)]
+pub struct ReadmeDoctests;
+
 #[cfg(test)]
 mod tests {
     use super::*;

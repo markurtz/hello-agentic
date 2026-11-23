@@ -12,6 +12,7 @@ agent_intake:
 agent_review: on-request
 author_email: ''
 author_name: Mark Kurtz
+bestpractices_id: ''
 blocks:
 - docs
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license

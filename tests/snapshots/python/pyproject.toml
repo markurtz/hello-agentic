@@ -234,6 +234,11 @@ ignore = [
 # Files the template manages, whose long header line keeps E501 off: the root
 # conftest, the agent hooks and the docs build macros.
 "conftest.py" = ["INP001", "E501"]
+# The README module repo:gen and core:readme load: long Markdown sentences.
+".mise/tasks/repo/_readme.py" = [
+  "INP001", # loaded by path from the tasks beside it, not a package
+  "E501",
+]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
   "E501",

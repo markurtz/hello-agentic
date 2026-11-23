@@ -9,6 +9,22 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- The README standard. README.md has managed regions (header, badges, link row, status note, installation, packages, documentation, contributing, support, license and citation) between `<!-- >>> template:NAME -->` markers, which `mise run repo:gen` rebuilds from `.config/readme.toml`, the manifests, `.github/settings.toml` and `CITATION.cff`, and `gen --check` keeps current; the overview, benefits and comparisons stay the project's own. Installation lists the requirements and one block per published channel, primary first; a Packages table replaces Component Architecture; setup moves to Contributing; the BibTeX comes from `CITATION.cff`.
+- Badges in three rows (package, quality, community) chosen per size: registry badges replace the release badge once a package publishes, and OpenSSF Scorecard joins. The new `bestpractices_id` question (or `.config/readme.toml`) shows the OpenSSF Best Practices badge once the project is registered; the GitHub setup guide covers both.
+- `core:readme`, run by `mise run lint`: published READMEs (the root one when a root manifest publishes it, `crates/*` and `packages/*`) may hold only absolute links and no Mermaid or math, the root manifests' descriptions must match the tagline, and README.md warns past 300 lines or 9 badges. `core:lint` also fails on the long Apache boilerplate header anywhere but LICENSE and NOTICE.
+- Published package READMEs are standalone registry pages built from one macro: name, description, badges, the back-link, installation, a tested sample, links, development verbs and the license. The core crate runs its README as doctests, the Python binding's README sample runs with `test-docs`, `rust:build` fails when a crate does not package its README, and `wasm:build` when the npm tarball has none.
+- The generator's own README follows the standard: `mise run self` rebuilds its regions from `.config/readme.toml`, it has a `CITATION.cff` and a Scorecard workflow, and a unit test checks its layout.
+
+### Changed
+
+- A Rust-first repo's root crate takes the project description, so the tagline matches every root manifest.
+
+### Migrations
+
+- README.md: an update from 0.3.x rewrites its layout, so `copier update` leaves a conflict there. Take the new skeleton (the markers and section order), move your overview, benefits and comparisons into their sections, then run `mise run repo:gen` to fill the regions.
+
 ## [0.3.1] - 2026-11-22
 
 ### Added
