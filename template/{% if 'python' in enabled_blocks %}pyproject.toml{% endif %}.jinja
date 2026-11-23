@@ -338,7 +338,7 @@ max-complexity = 12
 
 {#- Everything Python the repo holds except notebooks (marimo checks those): the
     packages, their tests, conftest.py, examples, the docs macros and migrations. -#}
-{%- set typed = ["src", "tests", "conftest.py", "examples"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.gen"] if 'docs' in enabled_blocks else []) %}
+{%- set typed = ["src", "tests", "conftest.py", "examples"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 
