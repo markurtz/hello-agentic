@@ -32,9 +32,9 @@ tar -xzf "$archive" -C "$tree"
 mkdir -p build/sbom
 for asset in dist/*; do
 	case "$asset" in
-	*.spdx.json | *.txt | */SHA256SUMS) ;;
-	"$archive") ;;
-	*) syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json" ;;
+		*.spdx.json | *.txt | */SHA256SUMS) ;;
+		"$archive") ;;
+		*) syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json" ;;
 	esac
 done
 syft scan "dir:$tree/$name-$version" --quiet --source-name "$name" --source-version "$version" \
