@@ -65,6 +65,7 @@ def scripts(rendered: Path) -> Iterator[dict[str, ModuleType]]:
                 else {}
             ),
             "hook": _load(rendered / ".agents/hooks/format-edited.py"),
+            "guard": _load(rendered / ".agents/hooks/guard.py"),
             "stop": _load(rendered / ".agents/hooks/check-before-stop.py"),
         }
     finally:
@@ -155,6 +156,107 @@ class TestRepoGen:
         assert repo._splice(text, ["new"]) == (
             "keep\n# >>> repo:gen >>>\nnew\n# <<< repo:gen <<<\nafter\n"
         )
+
+
+class TestFormatHookEvents:
+    """The format hook formats only what a writing tool touched."""
+
+    @pytest.mark.regression
+    def test_read_tools_format_nothing(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Providers without a matcher send reads too; those are skipped."""
+        hook = scripts["hook"]
+        assert not hook.writes({"tool_name": "Read", "tool_input": {"file_path": "x"}})
+        assert hook.writes({"tool_name": "Edit"})
+        assert hook.writes({"tool_name": "apply_patch"})
+        assert hook.writes({})
+
+    @pytest.mark.regression
+    def test_apply_patch_paths(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """Codex's apply_patch names its files inside the patch."""
+        patch = "*** Begin Patch\n*** Update File: README.md\n@@\n*** End Patch\n"
+        event = {"tool_name": "apply_patch", "tool_input": {"command": patch}}
+        assert scripts["hook"].edited_paths(event, [], rendered) == ["README.md"]
+
+    @pytest.mark.regression
+    def test_relative_to_the_agent_cwd(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """A relative path starts from the event's cwd, not the root."""
+        event = {"cwd": str(rendered / ".github"), "file_path": "settings.toml"}
+        assert scripts["hook"].edited_paths(event, [], rendered) == [
+            ".github/settings.toml"
+        ]
+
+
+class TestGuardHook:
+    """The guard hook refuses writes to protected paths and the mise config."""
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "path",
+        [
+            "mise.toml",
+            ".mise.local.toml",
+            "mise.dev.toml",
+            "docs/mise.toml",
+            "sub/.config/mise/conf.d/x.toml",
+            "pkg/.mise/tasks/run",
+            "mise-tasks/run",
+            ".tool-versions",
+            ".github/workflows/ci.yml",
+        ],
+    )
+    def test_mise_config_anywhere(
+        self, rendered: Path, scripts: dict[str, ModuleType], path: str
+    ) -> None:
+        """Any file mise reads tasks or config from is protected, at any depth."""
+        guard = scripts["guard"]
+        assert guard.blocked([path], rendered, guard._protected(rendered)) == [path]
+
+    @pytest.mark.regression
+    def test_case_differences_are_blocked(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """MISE.TOML is mise.toml on macOS and Windows, so it is refused too."""
+        guard = scripts["guard"]
+        assert guard.blocked(["MISE.TOML"], rendered, guard._protected(rendered))
+        assert guard.blocked(
+            [".GITHUB/WORKFLOWS/x.yml"], rendered, guard._protected(rendered)
+        )
+
+    @pytest.mark.regression
+    def test_relative_to_the_agent_cwd(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """A relative path starts from the agent's folder, not the root."""
+        guard = scripts["guard"]
+        globs = guard._protected(rendered)
+        assert guard.blocked(
+            ["agents.toml"],
+            rendered,
+            [".config/agents.toml"],
+            base=rendered / ".config",
+        ) == [".config/agents.toml"]
+        assert (
+            guard.blocked(["README.md"], rendered, globs, base=rendered / "docs") == []
+        )
+
+    @pytest.mark.sanity
+    def test_reads_pass(
+        self,
+        rendered: Path,
+        scripts: dict[str, ModuleType],
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """A read of a protected file is not a write."""
+        guard = scripts["guard"]
+        event = {"tool_name": "Read", "tool_input": {"file_path": "mise.toml"}}
+        monkeypatch.setattr(guard.sys, "stdin", io.StringIO(json.dumps(event)))
+        assert guard.main([]) == 0
 
 
 class TestAgentsGen:

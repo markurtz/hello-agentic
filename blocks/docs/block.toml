@@ -10,7 +10,7 @@ ecosystems = []
 verbs = ["build", "serve", "deploy", "test-int"]
 paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 # The privacy plugin downloads the theme's fonts and scripts once, into .cache/.
-hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "cdn.jsdelivr.net"]
 owners = "@{owner}"
 swap = {}
 # Generated files, never committed. repo:gen writes them into .gitignore.

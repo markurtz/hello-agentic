@@ -43,18 +43,23 @@ network:
     - fonts.googleapis.com
     - fonts.gstatic.com
     - unpkg.com
+    - cdn.jsdelivr.net
     - dhi.io
 tools:
   bash: true
   edit:
   github:
-    toolsets: [default]
+    toolsets: [default, actions]
     # This repository only, and only content from people with write access or
     # content they approved (W16): text from anyone else never reaches the agent.
     allowed-repos: "${{ github.repository }}"
     min-integrity: approved
 steps:
+  # Read-only cache: the agent runs commands in the workspace before any
+  # post-job cache save could run, so it must never write the shared cache.
   - uses: ./.github/actions/setup
+    with:
+      cache: read
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
 safe-outputs:

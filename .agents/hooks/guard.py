@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 
 """
 Agent hook: block agent writes to protected paths before they happen (guard).
@@ -69,14 +69,21 @@ PATH_KEYS: Annotated[
 )
 MISE_CONFIG: Annotated[
     tuple[str, ...],
-    "mise config files: agents may run any task, so they never edit what a task runs.",
+    "Every file mise reads config or tasks from, at any depth: agents may run "
+    "tasks, so they never edit what a task runs.",
 ] = (
-    "mise.toml",
-    "mise.local.toml",
-    ".mise.toml",
-    ".config/mise.toml",
-    ".config/mise/**",
-    ".mise/**",
+    "**/mise.toml",
+    "**/mise.*.toml",
+    "**/.mise.toml",
+    "**/.mise.*.toml",
+    "**/.config/mise.toml",
+    "**/.config/mise.*.toml",
+    "**/.config/mise/**",
+    "**/.mise/**",
+    "**/mise/**",
+    "**/mise-tasks/**",
+    "**/.mise-tasks/**",
+    "**/.tool-versions",
 )
 WRITERS: Annotated[
     tuple[str, ...],
@@ -106,7 +113,7 @@ def main(argv: list[str]) -> int:
     if not writes(event):
         return 0
     root = _root(event)
-    hits = blocked(written_paths(event), root, _protected(root))
+    hits = blocked(written_paths(event), root, _protected(root), base=_cwd(event))
     if not hits:
         return 0
     reason = (
@@ -180,18 +187,22 @@ def written_paths(event: Any) -> list[str]:
     return list(dict.fromkeys(path.strip() for path in found if path.strip()))
 
 
-def blocked(paths: list[str], root: Path, globs: list[str]) -> list[str]:
+def blocked(
+    paths: list[str], root: Path, globs: list[str], base: Path | None = None
+) -> list[str]:
     """
     List the paths inside the repo that match a protected glob.
 
     :param paths: Paths from the event.
     :param root: The repo root.
     :param globs: Protected globs, relative to the root.
+    :param base: The folder relative paths start from (the agent's working
+        folder); defaults to the root.
     :returns: The matching paths, relative to the root.
     """
     hits = []
     for raw in paths:
-        path = Path(raw) if Path(raw).is_absolute() else root / raw
+        path = Path(raw) if Path(raw).is_absolute() else (base or root) / raw
         try:
             relative = path.resolve().relative_to(root.resolve()).as_posix()
         except ValueError:
@@ -206,7 +217,8 @@ def matches(path: str, glob: str) -> bool:
     Match a root-relative path against a protected glob.
 
     ``**`` spans folders, ``*`` and ``?`` stay inside one; a glob without a
-    folder part still matches only at the root.
+    folder part still matches only at the root. Matching ignores case: macOS and
+    Windows file systems do, so ``MISE.TOML`` is the same file as ``mise.toml``.
 
     :param path: A forward-slash path relative to the root.
     :param glob: The glob, as written in ``[protected]``.
@@ -230,7 +242,7 @@ def matches(path: str, glob: str) -> bool:
         else:
             pattern += re.escape(glob[index])
             index += 1
-    return re.fullmatch(pattern, path) is not None
+    return re.fullmatch(pattern, path, re.IGNORECASE) is not None
 
 
 def _protected(root: Path) -> list[str]:
@@ -242,6 +254,14 @@ def _protected(root: Path) -> list[str]:
     except (OSError, tomllib.TOMLDecodeError):
         config = {}
     return [*config.get("protected", {}).get("paths", []), *MISE_CONFIG]
+
+
+def _cwd(event: Any) -> Path:
+    """Return the folder the agent works in: the event's ``cwd`` or the current folder."""
+    value = event.get("cwd") if isinstance(event, dict) else None
+    if isinstance(value, str) and value and Path(value).is_dir():
+        return Path(value)
+    return Path.cwd()
 
 
 def _root(event: Any) -> Path:

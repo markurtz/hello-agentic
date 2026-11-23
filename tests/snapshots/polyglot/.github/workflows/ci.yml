@@ -157,6 +157,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -192,6 +197,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -223,6 +233,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -338,6 +353,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -409,6 +429,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -440,6 +465,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm
@@ -494,6 +524,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -537,6 +572,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -571,6 +611,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -615,6 +660,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -654,6 +704,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
@@ -687,11 +742,16 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: cargo-nextest github:taiki-e/cargo-llvm-cov
+          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: cov
@@ -774,6 +834,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -845,6 +910,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -912,6 +982,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -950,6 +1025,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -991,6 +1071,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm
@@ -1021,6 +1106,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm
@@ -1132,6 +1222,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: msrv
@@ -1335,6 +1430,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release
@@ -1364,6 +1464,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release
@@ -1393,6 +1498,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm
@@ -1470,6 +1580,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: desktop
@@ -1527,6 +1642,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -1603,6 +1723,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -1667,6 +1792,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: wasm
@@ -1736,6 +1866,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: examples
@@ -1804,6 +1939,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext
@@ -1841,6 +1981,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: release
@@ -1871,6 +2016,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: python-ext

@@ -14,6 +14,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 repo = "{{ owner }}/{{ repo_name }}"
 
+# Workflow files this repo adds by hand: the weekly drift check reports any other
+# workflow the template does not generate.
+[drift]
+local_workflows = []
+
 # ------------------------------------------------------------------ general
 # PATCH /repos/{repo}. Squash merges only, so the PR title becomes the commit.
 [repository]
@@ -144,14 +149,11 @@ tags = ["v*"]
 branches = ["main"]
 {%- if agent_workflows %}
 
-# The engine's API key. Comment and issue triggers run on main; a pull_request
-# trigger (agent-review) runs on the PR's merge ref, which no branch rule matches,
-# so with one the environment admits every branch. Fork PRs never get its secrets,
-# and gh-aw lets only admins, maintainers and writers start a job.
+# The engine's API key. Comment and issue triggers run on main, but the
+# pull_request triggers (agent-changelog on release/next, agent-review) run on
+# the PR's merge ref, which no branch rule matches, so the environment admits
+# every branch. Fork PRs never get its secrets, and each job checks who started it.
 [environments.agents]
-{%- if agent_review == 'never' %}
-branches = ["main"]
-{%- endif %}
 {%- endif %}
 
 # ------------------------------------------------------------------ rulesets
@@ -171,6 +173,9 @@ pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["
 [rulesets.release-branches]
 target = "branch"
 include = ["refs/heads/release/*"]
+# release/next is the release pull request's head: release-pr.yml rewrites it and
+# agent-changelog pushes to it, and main's ruleset checks it on merge.
+exclude = ["refs/heads/release/next"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
 required_status_checks = ["ci-ok"]

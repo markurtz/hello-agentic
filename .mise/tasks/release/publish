@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Create the GitHub release as a draft, upload dist/, then publish it (needs GH_TOKEN)"
 #USAGE arg "<tag>" help="The tag to release, such as v1.2.0"
 set -euo pipefail

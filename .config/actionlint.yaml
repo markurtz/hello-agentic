@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # actionlint: GitHub Actions linter (mise run lint). Config: https://github.com/rhysd/actionlint/blob/main/docs/config.md
 # Runner labels pinned for releases and builds that actionlint does not know yet.
 self-hosted-runner:

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Check examples/manifest.toml against the folders and write the examples/README.md index (--check: fail on drift)"
 #USAGE flag "--check" help="Report problems and an out-of-date index and exit 1 instead of writing"
 # /// script

@@ -37,7 +37,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="cargo-nextest github:taiki-e/cargo-llvm-cov") }}
+{{ ci.ci_setup(tools="uv cargo-nextest github:taiki-e/cargo-llvm-cov") }}
 {{ ci.rust_setup(key="cov") }}
       - run: mise run rust:cov
       - name: Add the coverage summary to the job summary

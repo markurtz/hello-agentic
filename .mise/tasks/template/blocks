@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="List, add or remove template blocks: copier update with a new blocks answer, at the current template version"
 #USAGE flag "--add <block>" var=#true help="Block to turn on; repeat for more"
 #USAGE flag "--remove <block>" var=#true help="Block to turn off; repeat for more"

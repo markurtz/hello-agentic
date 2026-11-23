@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Make a repo created with \"Use this template\" your own: answer the questions, re-render, replace the showcase files"
 #USAGE flag "--strip" help="Also remove the demo code, tests and examples (template:strip)"
 #USAGE flag "--force" help="Run even when the repo has commits or changes beyond the template copy"

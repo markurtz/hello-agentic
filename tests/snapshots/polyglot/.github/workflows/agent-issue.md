@@ -51,6 +51,7 @@ network:
     - fonts.googleapis.com
     - fonts.gstatic.com
     - unpkg.com
+    - cdn.jsdelivr.net
 tools:
   bash: true
   edit:
@@ -61,7 +62,11 @@ tools:
     allowed-repos: "${{ github.repository }}"
     min-integrity: approved
 steps:
+  # Read-only cache: the agent runs commands in the workspace before any
+  # post-job cache save could run, so it must never write the shared cache.
   - uses: ./.github/actions/setup
+    with:
+      cache: read
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
 safe-outputs:

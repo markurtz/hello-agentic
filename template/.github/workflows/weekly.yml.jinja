@@ -139,7 +139,7 @@ jobs:
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
-{{ ci.bots_token({'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'pages': 'read', 'issues': 'write'}) }}
+{{ ci.bots_token({'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'variables': 'read', 'pages': 'read', 'issues': 'write'}) }}
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
       # It also flags registry tokens, self-hosted runners, workflow files the
       # template does not generate and actions on node20 or older.

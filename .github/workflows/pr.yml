@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # PR pipeline: the PR checks (title included) plus the stage pipeline in ci.yml,
 # then `ci-ok`, the only required check. Read-only token; fork PRs run the same
 # jobs with no secrets. pr-report.yml and previews.yml run after it from main's

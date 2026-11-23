@@ -83,6 +83,7 @@ def test_greet() -> None:
     "scripts/check-links.sh": "#!/bin/sh\necho links\n",
     "scripts/run_oci.py": "from loguru import logger\n\nlogger.info('oci')\n",
     "llms.txt": "# legacy-lib\n",
+    ".pre-commit-config.yaml": "repos: []\n",
     ".github/workflows/pipeline-release.yml": """\
 name: release
 on: push
@@ -312,6 +313,9 @@ class TestPlanAdoption:
         assert ("move", "tests/python") in moved
         assert ("replace", "mkdocs.yml") in moved
         assert ("review", "scripts") in moved
+        # Files the standard keeps at the root are conflicts to review, never removed.
+        assert not {path for _, path in moved} & {"llms.txt", ".pre-commit-config.yaml"}
+        assert ".pre-commit-config.yaml" in plan.conflicts
         assert "README.md" in plan.conflicts
         assert "zensical.toml" in plan.new
         assert ".copier-answers.yml" in plan.new

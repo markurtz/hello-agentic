@@ -54,6 +54,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -64,6 +69,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -108,6 +123,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -118,6 +138,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -131,6 +161,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - run: mise run python:setup
       - run: mise run node:setup
       - run: mise run release:build "$TAG"
@@ -195,6 +230,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -205,6 +245,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -281,6 +331,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -291,6 +346,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -305,6 +370,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - shell: bash
         env:
           TARGET: ${{ matrix.target }}
@@ -377,6 +447,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -387,6 +462,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -400,6 +485,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - name: Install the webview libraries
         if: runner.os == 'Linux'
         run: |
@@ -459,6 +549,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -469,6 +564,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -509,6 +614,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -519,6 +629,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -577,6 +697,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -587,6 +712,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -597,6 +732,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - name: Stamp the tag's version into the Cargo workspace
         run: .mise/tasks/release/stamp "$TAG"
       - run: cargo publish --workspace --locked --allow-dirty --dry-run
@@ -632,6 +772,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -642,6 +787,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -650,7 +805,7 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/setup
         with:
-          tools: node
+          tools: node npm:npm
           cache: none
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -700,6 +855,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -710,6 +870,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -799,6 +969,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -809,6 +984,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -898,6 +1083,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -908,6 +1098,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -985,6 +1185,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            quay.io:443
+            cdn01.quay.io:443
+            cdn02.quay.io:443
+            cdn03.quay.io:443
             static.rust-lang.org:443
             index.crates.io:443
             static.crates.io:443
@@ -995,6 +1200,16 @@ jobs:
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            azure.archive.ubuntu.com:80
+            archive.ubuntu.com:80
+            security.ubuntu.com:80
+            esm.ubuntu.com:443
+            packages.microsoft.com:443
+            ppa.launchpadcontent.net:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -1008,6 +1223,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
 
       - run: mise run node:setup
       - name: Deploy the versioned docs

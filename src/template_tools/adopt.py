@@ -117,18 +117,11 @@ LEGACY_PATHS: Annotated[
     ),
     "docker-compose.yml": ("replace", "compose.yaml", "port services to compose.yaml"),
     "docker-compose.yaml": ("replace", "compose.yaml", "port services to compose.yaml"),
-    "llms.txt": ("remove", None, "the docs build writes llms.txt"),
-    "llms-full.txt": ("remove", None, "the docs build writes llms-full.txt"),
     "diff.txt": ("remove", None, "a stray working file"),
     "mkdocs.yml": (
         "replace",
         "zensical.toml",
         "port the nav and extra pages to zensical.toml",
-    ),
-    ".pre-commit-config.yaml": (
-        "replace",
-        ".config/pre-commit.yaml",
-        "prek reads .config/pre-commit.yaml",
     ),
     "docs/stylesheets": ("remove", None, "the Zensical theme needs no custom CSS"),
 }

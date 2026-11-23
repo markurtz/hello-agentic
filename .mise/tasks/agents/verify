@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Check the repo is agent-ready: CONTRIBUTING's setup without prompts in under 5 minutes, every documented verb passes, agent files current"
 #USAGE flag "--skip-setup" help="Skip the timed setup check (the repo is already set up)"
 #USAGE flag "--skip-verbs" help="Skip running the verbs (only the setup and currency checks)"

@@ -9,10 +9,14 @@
 on:
   pull_request:
     types: [opened, synchronize, labeled]
-  roles: [admin, maintainer]
-# The release pull request only, and of the label events only agent:changelog.
+  # The bots app opens and updates the release pull request, and it holds no
+  # repository role; the `if:` below admits only this repo's release/next.
+  roles: all
+# The release pull request from this repo only (a fork can name a branch
+# release/next), and of the label events only agent:changelog.
 if: >-
   github.event.pull_request.head.ref == 'release/next'
+  && github.event.pull_request.head.repo.full_name == github.repository
   && (github.event.action != 'labeled' || github.event.label.name == 'agent:changelog')
 permissions:
   contents: read
@@ -51,7 +55,11 @@ tools:
     allowed-repos: "${{ github.repository }}"
     min-integrity: approved
 steps:
+  # Read-only cache: the agent runs commands in the workspace before any
+  # post-job cache save could run, so it must never write the shared cache.
   - uses: ./.github/actions/setup
+    with:
+      cache: read
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
 safe-outputs:

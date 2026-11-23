@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 
 """
 Agent hook: format the file an agent just edited (format_on_edit).
@@ -21,12 +21,21 @@ from __future__ import annotations
 import contextlib
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["PATH_KEYS", "edited_paths", "main", "project_root"]
+__all__ = [
+    "PATCH_FILE",
+    "PATH_KEYS",
+    "WRITERS",
+    "edited_paths",
+    "main",
+    "project_root",
+    "writes",
+]
 
 PATH_KEYS: Annotated[
     tuple[tuple[str, ...], ...],
@@ -37,6 +46,16 @@ PATH_KEYS: Annotated[
     ("toolCall", "args", "TargetFile"),
     ("file_path",),
     ("path",),
+)
+WRITERS: Annotated[
+    tuple[str, ...],
+    "Words in a tool's name that mark it as one that writes files.",
+] = ("edit", "write", "create", "replace", "patch", "move", "rename")
+PATCH_FILE: Annotated[
+    re.Pattern[str],
+    "A file header of an apply_patch patch (Codex).",
+] = re.compile(
+    r"^\*\*\* (?:Add|Update) File: (.+)$|^\*\*\* Move to: (.+)$", re.MULTILINE
 )
 
 
@@ -55,10 +74,15 @@ def main(argv: list[str]) -> int:
             event = {}
     antigravity = "--antigravity" in argv
     root = project_root(event)
-    paths = edited_paths(event, [arg for arg in argv if not arg.startswith("--")], root)
+    paths = (
+        edited_paths(event, [arg for arg in argv if not arg.startswith("--")], root)
+        if writes(event)
+        else []
+    )
     if paths:
+        # ./ keeps a file named like a flag from reading as one.
         result = subprocess.run(
-            ["mise", "run", "--quiet", "format", *paths],
+            ["mise", "run", "--quiet", "format", *(f"./{path}" for path in paths)],
             cwd=root,
             capture_output=True,
             text=True,
@@ -69,6 +93,25 @@ def main(argv: list[str]) -> int:
     if antigravity:
         sys.stdout.write("{}\n")
     return 0
+
+
+def writes(event: Any) -> bool:
+    """
+    Tell whether the event's tool may have written files.
+
+    Providers without a matcher (Codex, Copilot) send every tool call, reads too.
+
+    :param event: The decoded hook event.
+    :returns: True when the tool's name marks it as a writer, or the event names no tool.
+    """
+    if not isinstance(event, dict):
+        return True
+    names = [event.get(key) for key in ("tool_name", "toolName")]
+    call = event.get("toolCall")
+    if isinstance(call, dict):
+        names.append(call.get("name"))
+    names = [name.lower() for name in names if isinstance(name, str) and name]
+    return not names or any(word in name for name in names for word in WRITERS)
 
 
 def project_root(event: Any) -> Path:
@@ -118,10 +161,24 @@ def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[
             value = value.get(key) if isinstance(value, dict) else None
         if isinstance(value, str):
             candidates.append(value)
+    # Codex's apply_patch names its files inside the patch text.
+    tool_input = event.get("tool_input") if isinstance(event, dict) else None
+    patch = tool_input.get("command") if isinstance(tool_input, dict) else None
+    if isinstance(patch, list):
+        patch = "\n".join(part for part in patch if isinstance(part, str))
+    if isinstance(patch, str) and "*** Begin Patch" in patch:
+        candidates += [a or b for a, b in PATCH_FILE.findall(patch)]
     root = (root or Path.cwd()).resolve()
+    # Relative paths start from the agent's working folder, which may be below the root.
+    cwd = event.get("cwd") if isinstance(event, dict) else None
+    base = (
+        Path(cwd).resolve()
+        if isinstance(cwd, str) and cwd and Path(cwd).is_dir()
+        else root
+    )
     found: list[str] = []
     for candidate in candidates:
-        path = (root / candidate).resolve()
+        path = (base / candidate.strip()).resolve()
         if path.is_file() and path.is_relative_to(root):
             relative = path.relative_to(root).as_posix()
             if relative not in found:

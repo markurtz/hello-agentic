@@ -4,6 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ docs
 {%- set zensical = 'uv run --quiet zensical' if 'python' in enabled_blocks else 'zensical' %}
+{%- import 'includes/links.jinja' as links with context %}
 {%- if 'python' in enabled_blocks %}
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
 # reference builds with the same locked versions everywhere.
@@ -14,8 +15,12 @@ description = "Build the docs site into site/ (strict: broken links and anchors 
 depends = ["docs:gen"]
 {%- if pages %}
 # The root keeps committed copies of llms.txt and llms-full.txt for tools that read
-# the repo rather than the site; CI fails when they drift from the build.
-run = ["{{ zensical }} build --clean --strict", "cp site/llms.txt site/llms-full.txt ."]
+# the repo rather than the site; CI fails when they drift from the build. Their
+# links point at /latest/, since Pages serve each version in its own folder.
+run = [
+  "{{ zensical }} build --clean --strict",
+  '''for file in llms.txt llms-full.txt; do sed 's|{{ (links.docs ~ "/") | regex_escape }}|{{ links.docs_latest }}/|g' "site/$file" >"$file"; done''',
+]
 {%- else %}
 run = "{{ zensical }} build --clean --strict"
 {%- endif %}
@@ -72,49 +77,70 @@ run = """
 set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_aliases:-}"
-# Start from origin's gh-pages when there is one, so mike adds to what is published.
-git fetch --quiet origin gh-pages:gh-pages 2>/dev/null || true
+requirements=""
+worktree=""
+cleanup() {
+  if [ -n "$requirements" ]; then rm -f "$requirements"; fi
+  if [ -n "$worktree" ]; then git worktree remove --force "$worktree" 2>/dev/null || rm -rf "$worktree"; git worktree prune; fi
+}
+trap cleanup EXIT
+# Start from origin's gh-pages, so mike adds to what is published. Only a missing
+# remote branch starts a new one: a failed fetch stops here, so a push can never
+# replace the published site.
+if git remote get-url origin >/dev/null 2>&1; then
+  status=0
+  git ls-remote --exit-code --heads origin gh-pages >/dev/null || status=$?
+  if [ "$status" = 0 ]; then
+    git fetch --quiet origin gh-pages:gh-pages
+  elif [ "$status" != 2 ]; then
+    echo "docs:deploy: cannot read gh-pages from origin (exit $status)" >&2
+    exit 1
+  fi
+fi
 mise run --quiet docs:gen
 {%- if 'python' in enabled_blocks %}
 # mike builds the site itself, so it gets the docs group exactly as locked.
 requirements=$(mktemp)
-trap 'rm -f "$requirements"' EXIT
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
-uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \\
 {%- else %}
 zensical_version=$(zensical --version | awk '{print $NF}')
-uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \
+uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \\
 {%- endif %}
   --update-aliases "${usage_version}" "$@"
 # The site root redirects to the default version. Without one it is a 404, so the
 # first deploy sets it; a release moves it with --default latest.
 if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
 {%- if 'python' in enabled_blocks %}
-  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \\
 {%- else %}
-  uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \
+  uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \\
 {%- endif %}
     "${usage_default:-$usage_version}"
 fi
-# Only /latest/ and /dev/ publish llms.txt and the Markdown page copies, so agents
-# read the current docs; older versions keep only their HTML.
-old=$(git show gh-pages:versions.json | uv run --no-project --quiet python -c '
-import json, sys
-for entry in json.load(sys.stdin):
-    if entry["version"] != "dev" and "latest" not in entry.get("aliases", []):
-        print(entry["version"])
-')
-if [ -n "$old" ]; then
-  worktree=$(mktemp -d)
-  git worktree add --quiet "$worktree" gh-pages
-  for version in $old; do
-    git -C "$worktree" ls-files -z -- "$version" | grep -z -E '(^|/)(llms(-full)?\\.txt|[^/]*\\.md)$' |
-      xargs -0 -r git -C "$worktree" rm --quiet --
-  done
-  if ! git -C "$worktree" diff --cached --quiet; then
-    git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
-  fi
-  git worktree remove --force "$worktree"
+# mike builds each version with its own folder in the links. Only /latest/ and
+# /dev/ publish llms.txt and the Markdown page copies, so agents read the
+# current docs; older versions keep only their HTML.
+worktree=$(mktemp -d)
+git worktree add --quiet "$worktree" gh-pages
+uv run --no-project --quiet python - "$worktree" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+worktree = Path(sys.argv[1])
+git = ["git", "-C", str(worktree)]
+versions = json.loads(subprocess.run([*git, "show", "HEAD:versions.json"], capture_output=True, text=True, check=True).stdout)
+old = [entry["version"] for entry in versions if entry["version"] != "dev" and "latest" not in entry.get("aliases", [])]
+for folder in old:
+    tracked = subprocess.run([*git, "ls-files", "-z", "--", folder], capture_output=True, text=True, check=True).stdout
+    drop = [path for path in tracked.split("\\0") if path and (path.rsplit("/", 1)[-1] in ("llms.txt", "llms-full.txt") or path.endswith(".md"))]
+    if drop:
+        subprocess.run([*git, "rm", "--quiet", "--", *drop], check=True)
+PY
+if ! git -C "$worktree" diff --cached --quiet; then
+  git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
 fi
 if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
 """

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # The stage pipeline, called by pr, main and nightly so every event runs the
 # same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
 # only when its paths or the shared config changed, unless `full` is set.

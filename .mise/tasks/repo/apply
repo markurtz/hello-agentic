@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Apply .github/settings.toml to the GitHub repo (--dry-run: print the plan; --check: report drift)"
 #USAGE flag "--dry-run" help="Print every API call with its payload and send nothing"
 #USAGE flag "--check" help="Compare GitHub with the file and exit 1 on any difference"
@@ -462,8 +462,9 @@ def hygiene(gh: Gh, repo: str, settings: dict[str, Any]) -> list[str]:
     for runner in runners.get("runners", []):
         problems.append(f"self-hosted runner {runner.get('name')} is registered: jobs run on GitHub-hosted runners only")
     workflows = ROOT / ".github/workflows"
+    local = set(settings.get("drift", {}).get("local_workflows", []))
     for path in sorted(workflows.glob("*")):
-        if path.is_file() and not _generated_workflow(path):
+        if path.is_file() and path.name not in local and not _generated_workflow(path):
             problems.append(f"workflow {path.relative_to(ROOT).as_posix()} is not one the template generates")
     for action in sorted(_pinned_actions(workflows)):
         node = _action_node(gh, action)
@@ -499,8 +500,10 @@ def _action_node(gh: Gh, action: str) -> int | None:
     owner, repo, *sub = name.split("/")
     for file in ("action.yml", "action.yaml"):
         path = "/".join([*sub, file])
-        body = gh.get(f"repos/{owner}/{repo}/contents/{path}?ref={ref}")
-        if isinstance(body, dict) and body.get("content"):
+        # The bots token reaches only this repo, and other repos' contents may be
+        # refused: an action that cannot be read is skipped, not fatal.
+        status, body = gh.api("GET", f"repos/{owner}/{repo}/contents/{path}?ref={ref}")
+        if status == 200 and isinstance(body, dict) and body.get("content"):
             text = base64.b64decode(body["content"]).decode("utf-8", "replace")
             for line in text.splitlines():
                 value = line.strip().removeprefix("using:").strip().strip("'\"")

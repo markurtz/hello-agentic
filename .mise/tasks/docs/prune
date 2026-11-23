@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Remove PR previews from gh-pages: one PR's (--pr), closed PRs' (--open) or stale ones (--days); --push publishes"
 #USAGE flag "--pr <number>" help="Remove this PR's preview"
 #USAGE flag "--open <numbers>" help="Space-separated open PR numbers; previews of every other PR are removed"

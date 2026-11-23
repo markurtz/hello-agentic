@@ -50,12 +50,12 @@ printf '%s\n' "-- release: $desktop at $version"
 {%- endif %}
 {%- if 'wasm' in enabled_blocks %}
 # The npm package (crates/wasm); npm takes its version from package.json only.
-node -e '
-	const fs = require("node:fs");
-	const [file, version] = process.argv.slice(1);
-	const manifest = JSON.parse(fs.readFileSync(file, "utf8"));
-	manifest.version = version;
-	fs.writeFileSync(file, JSON.stringify(manifest, null, 2) + "\n");
-' crates/wasm/package.json "$version"
+# awk, not node: the release jobs that stamp (wheels, cli, crates) install no Node.
+# The top-level "version" key is the first one indented by two spaces.
+awk -v version="$version" '
+	!done && /^  "version": / { sub(/"version": "[^"]*"/, "\"version\": \"" version "\""); done = 1 }
+	{ print }
+' crates/wasm/package.json >crates/wasm/package.json.stamp
+mv crates/wasm/package.json.stamp crates/wasm/package.json
 printf '%s\n' "-- release: crates/wasm/package.json at $version"
 {%- endif %}

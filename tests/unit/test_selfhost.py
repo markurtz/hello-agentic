@@ -48,8 +48,8 @@ class TestSelfFiles:
         assert files["a.toml"] == (
             "# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template"
             " project\n"
-            "# Rendered from markurtz/template's own blocks by `mise run self`:"
-            " change the template, then rerun.\n"
+            "# Managed by markurtz/template (its own render): change the template,"
+            " then run `mise run self`.\n"
             'exclude = ["x", "y"]\n'
             "z = 1\n"
         )

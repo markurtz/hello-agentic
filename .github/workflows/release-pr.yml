@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Release PR: keeps one `release: vX.Y.Z` PR up to date from the Conventional
 # Commits since the last tag, and pushes the tag when that PR merges. Only this
 # workflow and release-manual.yml create `v*` tags, with the bots app token.
@@ -52,6 +52,11 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443

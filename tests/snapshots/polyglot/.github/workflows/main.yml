@@ -52,6 +52,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
 
       - run: mise run node:setup
       - name: Deploy /dev/ to gh-pages
@@ -66,6 +71,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
       - name: Deploy the web app to /app/ on gh-pages
         env:
           GH_TOKEN: ${{ github.token }}

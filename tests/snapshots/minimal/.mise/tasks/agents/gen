@@ -161,8 +161,26 @@ HOOK: Annotated[
 ] = "mise run --quiet agents:hook {name}"
 MISE_CONFIG: Annotated[
     tuple[str, ...],
-    "mise config files: `mise run *` is safe to allow only while agents cannot edit the tasks it runs.",
-] = ("mise.toml", "mise.local.toml", ".mise.toml", ".config/mise.toml", ".config/mise/**", ".mise/**")
+    "Every file mise reads config or tasks from, at any depth (mise also loads them from subfolders): "
+    "allowing tasks is safe only while agents cannot edit what the tasks run.",
+] = (
+    "**/mise.toml",
+    "**/mise.*.toml",
+    "**/.mise.toml",
+    "**/.mise.*.toml",
+    "**/.config/mise.toml",
+    "**/.config/mise.*.toml",
+    "**/.config/mise/**",
+    "**/.mise/**",
+    "**/mise/**",
+    "**/mise-tasks/**",
+    "**/.mise-tasks/**",
+    "**/.tool-versions",
+)
+ENV_FILES: Annotated[
+    tuple[str, ...],
+    "Local secret files agents never read.",
+] = ("./.env", "./.env.local", "./.env.*.local", "**/.env", "**/.env.local", "**/.env.*.local")
 READ_ONLY_GH: Annotated[
     tuple[str, ...],
     "gh subcommands Claude may run without asking: they only read.",
@@ -709,35 +727,28 @@ def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def safe_tasks(src: Sources) -> list[str]:
-    """
-    List the tasks an agent may run without asking: everything local to the checkout.
-
-    Tasks that push, publish, deploy or change GitHub or the template answers
-    (``UNSAFE_TASKS``) always ask first.
-
-    :param src: The parsed sources.
-    :returns: Sorted task names.
-    """
-    return sorted(task["name"] for task in src.tasks if not task["name"].startswith(UNSAFE_TASKS))
-
 
 def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[dict[str, Any]]) -> dict[str, Any]:
     """
     Build .claude/settings.json: what runs without asking, what asks, what is denied, and the hooks.
 
-    ``mise run *`` is allowed because every task is defined in the repository, so
-    the mise config files and ``mise exec`` (which runs any command) are denied.
+    Each safe task is allowed by name, as ``mise run <task>`` or ``mise run --quiet
+    <task>``, and anything else (other flags, unsafe tasks, a task added outside
+    the repository's config) asks. The mise config files are denied as edits, and
+    ``mise exec`` (which runs any command) is denied.
     Path rules use ``Edit(...)``, which covers every file-editing tool; Claude
     never matches ``Write(...)`` rules.
 
     :param hooks: The ``[hooks]`` table.
     :param protected: Protected path globs.
-    :param tasks: The visible tasks, for the ask list.
+    :param tasks: The visible tasks, for the allow and ask lists.
     :returns: The settings object.
     """
     # A trailing " *" also matches the bare command; each part of a compound command must match.
-    allow = ["Bash(mise run *)", "Bash(mise tasks *)"]
+    safe = sorted({task["name"] for task in tasks if not task["name"].startswith(UNSAFE_TASKS)})
+    allow = [f"Bash(mise run {name} *)" for name in safe]
+    allow += [f"Bash(mise run --quiet {name} *)" for name in safe]
+    allow += ["Bash(mise tasks *)"]
     allow += [f"Bash(git {command} *)" for command in ("status", "diff", "log", "show")]
     allow += [f"Bash(gh {command} *)" for command in READ_ONLY_GH]
     # Tasks that push, publish, deploy or change GitHub ask first, whatever the allow list says.
@@ -749,9 +760,11 @@ def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[dic
     deny += ["Bash(mise run *:::*)"]
     # git diff, log and show can write files with --output, past the path denies.
     deny += [f"Bash(git {command} *--output*)" for command in ("diff", "log", "show")]
+    # git diff --no-index reads any file, .env included, past the Read denies.
+    deny += ["Bash(git diff *--no-index*)"]
     deny += [f"Edit({path})" for path in dict.fromkeys([*protected, *MISE_CONFIG])]
     # Local secrets in .env are never read.
-    deny += [f"Read({path})" for path in ("./.env", "./.env.local", "./.env.*.local", "**/.env", "**/.env.local", "**/.env.*.local")]
+    deny += [f"Read({path})" for path in ENV_FILES]
     settings: dict[str, Any] = {
         "$schema": "https://json.schemastore.org/claude-code-settings.json",
         "permissions": {"allow": allow, "ask": ask, "deny": deny},
@@ -938,7 +951,9 @@ def cursor_permissions(protected: list[str]) -> dict[str, Any]:
     :param protected: Protected path globs.
     :returns: The permissions object.
     """
-    return {"permissions": {"allow": [], "deny": [f"Write({path})" for path in dict.fromkeys([*protected, *MISE_CONFIG])]}}
+    deny = [f"Write({path})" for path in dict.fromkeys([*protected, *MISE_CONFIG])]
+    deny += [f"Read({path})" for path in ENV_FILES]
+    return {"permissions": {"allow": [], "deny": deny}}
 
 
 def codex_config(name: str, servers: dict[str, Any]) -> str:

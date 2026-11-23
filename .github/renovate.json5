@@ -9,7 +9,6 @@
   ],
   "enabledManagers": [
     "mise",
-    "copier",
     "github-actions",
     "pep621",
     "devcontainer",
@@ -112,17 +111,16 @@
       "automerge": false
     },
     {
-      "description": "Template updates run their tasks and may conflict: a person merges.",
-      "matchManagers": [
-        "copier"
-      ],
-      "automerge": false,
-      "ignoreScripts": false
-    },
-    {
       "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them (A28).",
       "matchPackageNames": [
         "github/gh-aw-actions{/,}**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Compiled agent workflows change only through `mise run agents:compile`, which recompiles their pins.",
+      "matchFileNames": [
+        ".github/workflows/agent-*.lock.yml"
       ],
       "enabled": false
     }

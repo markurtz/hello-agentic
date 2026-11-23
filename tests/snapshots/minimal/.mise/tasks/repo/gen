@@ -263,7 +263,9 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
     :param blocks: The parsed blocks.toml.
     :returns: JSON5 text (plain JSON under a comment header).
     """
-    managers = ["mise", "copier"]
+    managers = ["mise"]
+    if template_updates():
+        managers.append("copier")
     for info in blocks.values():
         for entry in info.get("ecosystems", []):
             manager = RENOVATE_MANAGERS.get(entry.partition("@")[0])
@@ -307,13 +309,19 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         )
     rules += [
         {"description": "Actions change protected .github/ files: a person merges (W14).", "matchManagers": ["github-actions"], "automerge": False},
-        {"description": "Template updates run their tasks and may conflict: a person merges.", "matchManagers": ["copier"], "automerge": False, "ignoreScripts": False},
         {
             "description": "gh-aw pins its own actions in the compiled agent-*.lock.yml files; only `gh aw compile` changes them (A28).",
             "matchPackageNames": ["github/gh-aw-actions{/,}**"],
             "enabled": False,
         },
+        {
+            "description": "Compiled agent workflows change only through `mise run agents:compile`, which recompiles their pins.",
+            "matchFileNames": [".github/workflows/agent-*.lock.yml"],
+            "enabled": False,
+        },
     ]
+    if "copier" in managers:
+        rules.append({"description": "Template updates run their tasks and may conflict: a person merges.", "matchManagers": ["copier"], "automerge": False, "ignoreScripts": False})
     config: dict[str, Any] = {
         "$schema": "https://docs.renovatebot.com/renovate-schema.json",
         "extends": ["config:recommended", "helpers:pinGitHubActionDigestsToSemver"],
@@ -519,6 +527,20 @@ def labels_section(blocks: dict[str, Any], agents: dict[str, Any]) -> list[str]:
         lines += ["[[labels]]", f"name = {json.dumps(label)}", f'color = "{color}"', f"description = {json.dumps(description)}", ""]
     return lines[:-1]
 
+
+
+def template_updates() -> bool:
+    """
+    Whether the repo takes template updates, so Renovate's copier manager applies.
+
+    A repo that is its own template source (``_src_path: .``, as the generator
+    is) has no template version to move to.
+
+    :returns: True when the answers file names another source.
+    """
+    answers = _read(ROOT / ".copier-answers.yml") or ""
+    source = re.search(r"^_src_path: *(.*?) *$", answers, re.MULTILINE)
+    return source is not None and source.group(1).strip("'\"") not in {".", "./"}
 
 
 def ci_agents_installed() -> bool:

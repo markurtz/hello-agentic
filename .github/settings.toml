@@ -11,6 +11,11 @@
 
 repo = "markurtz/template"
 
+# Workflow files this repo adds by hand: the weekly drift check reports any other
+# workflow the template does not generate.
+[drift]
+local_workflows = ["generator.yml"]
+
 # ------------------------------------------------------------------ general
 # PATCH /repos/{repo}. Squash merges only, so the PR title becomes the commit.
 [repository]

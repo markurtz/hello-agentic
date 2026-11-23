@@ -157,13 +157,6 @@ year:
   help: Copyright year of first publication
   default: "{{ current_year() }}"
 
-npm_scope:
-  type: str
-  help: npm scope for published packages
-  default: "@{{ owner }}"
-  validator: "{{ npm_scope_error(npm_scope) }}"
-  when: "{{ 'wasm' in blocks or 'contract' in blocks or 'web' in blocks }}"
-
 # ---------------------------------------------------------------- Shape
 size:
   type: str
@@ -235,12 +228,21 @@ python_versions:
   validator: "{% if not python_versions %}pick at least one Python version{% endif %}"
   when: "{{ 'python' in blocks }}"
 
+npm_scope:
+  type: str
+  help: npm scope for published packages
+  # npm scopes are lowercase; GitHub logins need not be.
+  default: "@{{ owner | lower }}"
+  validator: "{{ npm_scope_error(npm_scope) }}"
+  when: "{{ 'wasm' in blocks or 'contract' in blocks or 'web' in blocks }}"
+
 node_lts:
   type: str
   help: Node LTS lines (apps run on the first)
   multiselect: true
   choices: "{{ NODE_LTS | tojson }}"
   default: "{{ NODE_LTS | tojson }}"
+  validator: "{% if not node_lts %}pick at least one Node LTS line{% endif %}"
   when: "{{ 'web' in blocks or 'wasm' in blocks or 'contract' in blocks }}"
 
 # ---------------------------------------------------------------- Release
@@ -251,7 +253,7 @@ registries:
   choices:
     PyPI:
       value: pypi
-      validator: "{% if 'python' not in blocks and size == 'general' %}needs a Python package{% endif %}"
+      validator: "{% if 'python' not in blocks %}needs the python block{% endif %}"
     crates.io:
       value: crates
       validator: "{% if 'rust' not in blocks %}needs the rust block{% endif %}"
@@ -446,7 +448,17 @@ agent_review:
 agent_engine:
   type: str
   help: Engine the CI agent jobs run
-  choices: [claude, codex, copilot]
-  default: claude
-  validator: "{% if agent_engine not in providers %}agent_engine must be one of the enabled providers{% endif %}"
-  when: "{{ agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list) }}"
+  # Only enabled providers can be picked; with no CI-capable provider the
+  # question is skipped and the default applies.
+  choices:
+    Claude:
+      value: claude
+      validator: "{% if 'claude' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Claude provider{% endif %}"
+    Codex:
+      value: codex
+      validator: "{% if 'codex' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Codex provider{% endif %}"
+    Copilot:
+      value: copilot
+      validator: "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
+  default: "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}"
+  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list)) }}"

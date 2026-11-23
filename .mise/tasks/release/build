@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
 #USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
 set -euo pipefail

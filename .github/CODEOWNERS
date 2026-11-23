@@ -24,6 +24,8 @@
 /.mise/tasks/docs/ @markurtz
 /.config/vale.ini @markurtz
 /.config/vale/ @markurtz
+/blocks/ @markurtz
+/extensions/ @markurtz
 
 # python
 /src/ @markurtz
@@ -34,6 +36,12 @@
 /uv.lock @markurtz
 /.python-version @markurtz
 /.mise/tasks/python/ @markurtz
+/copier.yml @markurtz
+/template/ @markurtz
+/blocks/ @markurtz
+/includes/ @markurtz
+/extensions/ @markurtz
+/defaults/ @markurtz
 
 # Protected paths: always reviewed by the owner
 /.github/workflows/ @markurtz

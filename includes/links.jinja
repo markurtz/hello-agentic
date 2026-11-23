@@ -13,5 +13,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- if 'docs' in enabled_blocks and pages -%}{%- set docs = "https://" ~ owner ~ ".github.io/" ~ repo_name -%}
 {%- elif 'docs' in enabled_blocks -%}{%- set docs = repo ~ "/tree/main/docs" -%}
 {%- else -%}{%- set docs = repo ~ "#readme" -%}{%- endif -%}
+{#- The released docs: Pages serve each version under its own folder (mike). -#}
+{%- set docs_latest = (docs ~ "/latest") if 'docs' in enabled_blocks and pages else docs -%}
 {%- set help_url = discussions if github_discussions else issues -%}
 {%- set help_name = "GitHub Discussions" if github_discussions else "GitHub Issues" -%}

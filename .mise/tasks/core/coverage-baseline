@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Compare coverage/<block>.json with .coverage-baseline.json (--write: record it as the new baseline)"
 #USAGE arg "<block>" var=#true help="Blocks whose coverage summary to read, such as python or rust"
 #USAGE flag "--write" help="Write the summaries into .coverage-baseline.json instead of checking them"

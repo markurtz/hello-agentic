@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # The Copilot cloud agent's environment (A1): GitHub runs this job's steps before
 # the agent starts, so it works on a set-up repo. Only `mise run setup`, as in
 # AGENTS.md. agents:gen removes this file when the copilot provider is turned off.

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Git hooks, run by prek (or pre-commit when CORE_HOOKS=pre-commit; both read this file).
 # Every local hook calls a mise verb, so a commit runs what CI runs. Install: mise run hooks:install.
 # Uses the YAML format rather than prek.toml so the pre-commit swap reads it too.

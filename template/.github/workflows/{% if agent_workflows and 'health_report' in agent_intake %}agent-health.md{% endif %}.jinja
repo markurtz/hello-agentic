@@ -16,7 +16,7 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
-{{ agents.common(write=false) }}
+{{ agents.common(write=false, actions=true) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true

@@ -49,10 +49,12 @@ from template_tools.render import ROOT_DIR
 
 __all__ = [
     "ALWAYS_MANAGED",
+    "ANSWERS_SOURCE",
     "GENERATOR_FOLDERS",
     "PROJECT_OWNED",
     "SELF_ANSWERS",
     "SELF_HOSTED",
+    "TEMPLATE_SOURCES",
     "UNSEEDED",
     "Overlay",
     "Seed",
@@ -88,7 +90,6 @@ PROJECT_OWNED: Annotated[
     "docs/**",
     "examples/**",
     # Settings a render edits after its first copy.
-    ".copier-answers.yml",
     ".config/agents.toml",
     ".config/community.toml",
     ".config/readme.toml",
@@ -98,6 +99,17 @@ PROJECT_OWNED: Annotated[
     ".git-blame-ignore-revs",
     # Written by `mise run gen`, which checks them.
     "NOTICE",
+)
+TEMPLATE_SOURCES: Annotated[
+    tuple[str, ...],
+    "The template's own sources: changing any of them changes every render.",
+] = (
+    "copier.yml",
+    "template/**",
+    "blocks/**",
+    "includes/**",
+    "extensions/**",
+    "defaults/**",
 )
 ALWAYS_MANAGED: Annotated[
     tuple[str, ...],
@@ -118,6 +130,15 @@ MANAGED_LINE: Annotated[
     re.Pattern[str],
     "The managed-file notice a render carries, replaced in self-hosted copies.",
 ] = re.compile(r"^(#|//) Managed by markurtz/template .*$", re.MULTILINE)
+
+ANSWERS_SOURCE: Annotated[
+    list[tuple[re.Pattern[str], str]],
+    "The answers file's template commit and source: the generator is its own "
+    "source, so there is no template version to update to.",
+] = [
+    (re.compile(r"^_commit: .*\n", re.MULTILINE), ""),
+    (re.compile(r"^_src_path: .*$", re.MULTILINE), "_src_path: ."),
+]
 
 
 @dataclass(frozen=True)
@@ -239,6 +260,22 @@ SELF_HOSTED: Annotated[
         ),
     ),
     ".config/taplo.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
+    # The template sources feed the tests and the docs, so a PR that touches only
+    # them still runs both (.github/filters.yml follows blocks.toml).
+    ".config/blocks.toml": Overlay(
+        replace=(
+            (
+                '"uv.lock", ".python-version", ".mise/tasks/python/**"]',
+                '"uv.lock", ".python-version", ".mise/tasks/python/**", '
+                + ", ".join(f'"{glob}"' for glob in TEMPLATE_SOURCES)
+                + "]",
+            ),
+            (
+                '".config/vale.ini", ".config/vale/**"]',
+                '".config/vale.ini", ".config/vale/**", "blocks/**", "extensions/**"]',
+            ),
+        )
+    ),
 }
 
 
@@ -446,11 +483,14 @@ def _overlay(path: str, text: str) -> str:
     )
     text = MANAGED_LINE.sub(
         lambda match: (
-            f"{match.group(1)} Rendered from markurtz/template's own blocks by"
-            " `mise run self`: change the template, then rerun."
+            f"{match.group(1)} Managed by markurtz/template (its own render):"
+            " change the template, then run `mise run self`."
         ),
         text,
     )
+    if path == ".copier-answers.yml":
+        for pattern, value in ANSWERS_SOURCE:
+            text = pattern.sub(value, text)
     overlay = SELF_HOSTED.get(path)
     if overlay is None:
         return text

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # PR title check on every title edit, apart from pr.yml so an edit never restarts
 # (or cancels) the stage pipeline. `ci-ok` needs pr.yml's own `pr | title`; when the
 # title now passes, this re-runs that failed job, so `ci-ok` turns green.

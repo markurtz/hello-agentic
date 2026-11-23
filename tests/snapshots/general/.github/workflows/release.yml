@@ -51,6 +51,12 @@ jobs:
             pkg-containers.githubusercontent.com:443
             mise.jdx.dev:443
             mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -92,6 +98,12 @@ jobs:
             pkg-containers.githubusercontent.com:443
             mise.jdx.dev:443
             mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -148,6 +160,12 @@ jobs:
             pkg-containers.githubusercontent.com:443
             mise.jdx.dev:443
             mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -180,6 +198,12 @@ jobs:
             pkg-containers.githubusercontent.com:443
             mise.jdx.dev:443
             mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -231,6 +255,12 @@ jobs:
             pkg-containers.githubusercontent.com:443
             mise.jdx.dev:443
             mise-versions.jdx.dev:443
+            pypi.org:443
+            files.pythonhosted.org:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443

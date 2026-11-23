@@ -23,7 +23,7 @@ name = "BOTS_APP_CLIENT_ID"
 kind = "variable"
 environment = ""
 used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
-how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, variables, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
 optional = false
 
 [[core.secrets]]
@@ -45,7 +45,7 @@ verbs = ["build", "serve", "deploy", "test-int"]
 paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 owners = "@markurtz"
 ignore = ["/site/", "/.cache/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
-hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "cdn.jsdelivr.net"]
 
 [oci]
 description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"

@@ -272,7 +272,7 @@ mise run template:blocks --add docs # turn a block on or off at the current vers
 mise run check
 ```
 
-Files that start with a "Rendered from markurtz/template's own blocks" header come from the template; change the template, then run `mise run self`.
+Files that start with a "Managed by markurtz/template (its own render)" header come from the template; change the template, then run `mise run self`.
 
 ## Releasing
 

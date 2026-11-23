@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Format Python files with ruff and sort imports (--check only reports)"
 #USAGE flag "--check" help="Only report files that would change"
 #USAGE arg "[files]..." help="Limit to these files" var=#true

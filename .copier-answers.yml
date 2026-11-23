@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
-_commit: v0.5.0-1-g7471168
-_src_path: /tmp/claude-0/wt6
+_src_path: .
 ack_days: 7
 agent_engine: claude
 agent_intake:

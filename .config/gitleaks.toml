@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # gitleaks: secret scanner (mise run security, and a prek hook on staged changes).
 # Extends the default rules. Add an allowlist entry only with a comment saying why.
 # Docs: https://github.com/gitleaks/gitleaks#configuration

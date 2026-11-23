@@ -35,6 +35,7 @@ Allow these hosts, or the setup and the checks cannot download their tools and p
 - `fonts.googleapis.com`
 - `fonts.gstatic.com`
 - `unpkg.com`
+- `cdn.jsdelivr.net`
 
 ## Secrets
 

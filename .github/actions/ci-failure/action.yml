@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Failure notice: one open `ci-failure` issue per workflow. A failed run opens
 # it or adds a comment with the failed jobs; the next green run closes it.
 name: ci-failure

@@ -24,6 +24,8 @@ block:docs:
           - ".mise/tasks/docs/**"
           - ".config/vale.ini"
           - ".config/vale/**"
+          - "blocks/**"
+          - "extensions/**"
 block:python:
   - changed-files:
       - any-glob-to-any-file:
@@ -35,3 +37,9 @@ block:python:
           - "uv.lock"
           - ".python-version"
           - ".mise/tasks/python/**"
+          - "copier.yml"
+          - "template/**"
+          - "blocks/**"
+          - "includes/**"
+          - "extensions/**"
+          - "defaults/**"

@@ -24,7 +24,7 @@ permissions:
 concurrency:
   group: agent-ci-fix-{{ ci.gh("github.event.workflow_run.head_sha") }}
   cancel-in-progress: false
-{{ agents.common() }}
+{{ agents.common(actions=true) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true

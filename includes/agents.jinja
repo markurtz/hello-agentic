@@ -15,8 +15,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{- found | join(' ') -}}
 {%- endmacro -%}
 {#- engine, limits, network, tools and the setup steps every job shares. -#}
-{#- write=false (triage, review, health): no file edits; they report through safe outputs. -#}
-{%- macro common(write=true) -%}
+{#- write=false (triage, review, health): no file edits; they report through safe outputs.
+    actions=true (ci-fix, bot-fix, health): the GitHub actions toolset, to read
+    workflow runs and job logs. integrity: whose content reaches the agent
+    (triage reads issues from anyone). setup=false: no toolchain, for jobs that
+    only read and label. -#}
+{%- macro common(write=true, actions=false, integrity="approved", setup=true) -%}
 engine: {{ agent_engine }}
 # The engine's API key lives in the agents environment (SECRETS.md).
 environment: agents
@@ -49,20 +53,36 @@ network:
     - {{ host }}
 {%- endfor %}
 tools:
+{%- if setup %}
   bash: true
+{%- else %}
+  # Read-only shell commands only: no toolchain, nothing that runs repo code.
+  bash: ["cat", "ls", "grep", "head", "tail", "wc"]
+{%- endif %}
 {%- if write %}
   edit:
 {%- endif %}
   github:
-    toolsets: [default]
+    toolsets: [default{% if actions %}, actions{% endif %}]
+{%- if integrity == "approved" %}
     # This repository only, and only content from people with write access or
     # content they approved (W16): text from anyone else never reaches the agent.
+{%- else %}
+    # This repository only. Triage reads issues from anyone, so it never edits
+    # files or runs commands: it only labels and comments.
+{%- endif %}
     allowed-repos: "{{ ci.gh('github.repository') }}"
-    min-integrity: approved
+    min-integrity: {{ integrity }}
+{%- if setup %}
 steps:
+  # Read-only cache: the agent runs commands in the workspace before any
+  # post-job cache save could run, so it must never write the shared cache.
   - uses: ./.github/actions/setup
+    with:
+      cache: read
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
+{%- endif %}
 {%- endmacro -%}
 {#- The rules every job's instructions end with. -#}
 {%- macro rules() -%}

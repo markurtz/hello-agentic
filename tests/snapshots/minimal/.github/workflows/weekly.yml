@@ -103,6 +103,7 @@ jobs:
           permission-contents: read
           permission-environments: read
           permission-secrets: read
+          permission-variables: read
           permission-pages: read
           permission-issues: write
       # Opens or updates the settings-drift issue, and closes it once nothing differs.

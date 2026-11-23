@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
 # the built site at /pr-<n>/ on gh-pages. Previews share the site's origin, so PRs
 # from forks and from bots (Renovate, agents) never get one; their site stays an

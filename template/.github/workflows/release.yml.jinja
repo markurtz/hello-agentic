@@ -382,7 +382,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
 {{ ci.checkout() }}
-{{ ci.setup(tools="node", cache="none") }}
+{{ ci.setup(tools="node npm:npm", cache="none") }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: dist

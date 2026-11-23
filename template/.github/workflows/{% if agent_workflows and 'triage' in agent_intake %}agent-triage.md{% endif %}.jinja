@@ -17,11 +17,17 @@ permissions:
   issues: read
   pull-requests: read
   actions: read
-{{ agents.common(write=false) }}
+# One run at a time: a manual run never overlaps the daily one.
+concurrency:
+  group: agent-triage
+  cancel-in-progress: false
+{{ agents.common(write=false, integrity="none", setup=false) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true
   add-labels:
+    # A scheduled run has no triggering issue: the agent names each issue.
+    target: "*"
     max: 30
     # Only labels that describe an issue: never agent:*, release:* or other
     # labels that start a job or change a release.
@@ -37,6 +43,7 @@ safe-outputs:
       - block:{{ b }}
 {%- endfor %}
   add-comment:
+    target: "*"
     max: 10
 ---
 

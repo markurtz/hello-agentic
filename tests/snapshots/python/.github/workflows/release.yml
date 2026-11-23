@@ -54,10 +54,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -102,10 +107,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -166,10 +176,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -210,10 +225,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -271,10 +291,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -353,10 +378,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443
@@ -411,10 +441,15 @@ jobs:
             pypi.org:443
             files.pythonhosted.org:443
             upload.pypi.org:443
+            test.pypi.org:443
             dhi.io:443
             registry-1.docker.io:443
             auth.docker.io:443
             production.cloudflare.docker.com:443
+            fonts.googleapis.com:443
+            fonts.gstatic.com:443
+            unpkg.com:443
+            cdn.jsdelivr.net:443
             fulcio.sigstore.dev:443
             rekor.sigstore.dev:443
             tuf-repo-cdn.sigstore.dev:443

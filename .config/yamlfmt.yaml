@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # yamlfmt: YAML formatter (mise run format). Options: https://github.com/google/yamlfmt/blob/main/docs/config-file.md
 # Match include and exclude with doublestar globs, so ** spans folders.
 doublestar: true

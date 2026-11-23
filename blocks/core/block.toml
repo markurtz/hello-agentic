@@ -39,7 +39,7 @@ kind = "variable"
 # which GitHub evaluates before the job's environment is bound.
 environment = ""
 used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
-how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, variables, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
 optional = false
 
 [[secrets]]

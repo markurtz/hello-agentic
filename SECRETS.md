@@ -10,7 +10,7 @@ Every secret and variable the workflows read. Secrets live in an environment, ne
 
 | Name | Kind | Where | Required | Used by | How to create |
 | :--- | :--- | :---- | :------- | :------ | :------------ |
-| `BOTS_APP_CLIENT_ID` | variable | repository | yes | release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues | Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID |
+| `BOTS_APP_CLIENT_ID` | variable | repository | yes | release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues | Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, variables, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID |
 | `BOTS_APP_PRIVATE_KEY` | secret | bots | yes | The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it stays in the bots environment) | Generate a private key on the GitHub App's settings page and paste the whole PEM file |
 | `ANTHROPIC_API_KEY` | secret | agents | yes | CI agent jobs on the claude engine | Create an API key in the Anthropic Console (console.anthropic.com). Use a key for this repository only, with a monthly spend limit set at the provider |
 

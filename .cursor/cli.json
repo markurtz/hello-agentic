@@ -32,11 +32,24 @@
       "Write(NOTICE)",
       "Write(REUSE.toml)",
       "Write(LICENSES/**)",
-      "Write(mise.local.toml)",
-      "Write(.mise.toml)",
-      "Write(.config/mise.toml)",
-      "Write(.config/mise/**)",
-      "Write(.mise/**)"
+      "Write(**/mise.toml)",
+      "Write(**/mise.*.toml)",
+      "Write(**/.mise.toml)",
+      "Write(**/.mise.*.toml)",
+      "Write(**/.config/mise.toml)",
+      "Write(**/.config/mise.*.toml)",
+      "Write(**/.config/mise/**)",
+      "Write(**/.mise/**)",
+      "Write(**/mise/**)",
+      "Write(**/mise-tasks/**)",
+      "Write(**/.mise-tasks/**)",
+      "Write(**/.tool-versions)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.*.local)"
     ]
   }
 }

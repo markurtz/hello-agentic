@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Weekly: each swap tool through its verb, the full link check (root
 # Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
 # The mise bump and copier update PRs live in maintenance.yml, so they run
@@ -161,6 +161,7 @@ jobs:
           permission-contents: read
           permission-environments: read
           permission-secrets: read
+          permission-variables: read
           permission-pages: read
           permission-issues: write
       # Opens or updates the settings-drift issue, and closes it once nothing differs.

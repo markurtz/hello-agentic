@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 #MISE description="Commit the working tree to a bot branch and open or update its PR (CI helper; needs GH_TOKEN)"
 #USAGE arg "<title>" help="PR title and commit subject, a Conventional Commit"
 #USAGE arg "<body>" help="PR body"

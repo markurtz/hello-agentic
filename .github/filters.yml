@@ -38,6 +38,8 @@ docs:
   - ".mise/tasks/docs/**"
   - ".config/vale.ini"
   - ".config/vale/**"
+  - "blocks/**"
+  - "extensions/**"
 python:
   - "src/**"
   - "tests/**"
@@ -47,3 +49,9 @@ python:
   - "uv.lock"
   - ".python-version"
   - ".mise/tasks/python/**"
+  - "copier.yml"
+  - "template/**"
+  - "blocks/**"
+  - "includes/**"
+  - "extensions/**"
+  - "defaults/**"

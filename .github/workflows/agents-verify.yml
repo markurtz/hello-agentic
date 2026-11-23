@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Rendered from markurtz/template's own blocks by `mise run self`: change the template, then rerun.
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # The agent-ready check (README badge): in a bare Ubuntu container, follow
 # AGENTS.md's setup section, run every documented verb and check the agent files
 # are current (mise run agents:verify), and lint the agent files with agnix.
