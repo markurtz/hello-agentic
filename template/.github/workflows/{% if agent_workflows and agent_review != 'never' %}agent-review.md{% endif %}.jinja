@@ -34,6 +34,8 @@ concurrency:
   cancel-in-progress: false
 {{ agents.common(write=false) }}
 safe-outputs:
+  # gh-aw's threat detection reviews the agent's output before any of it is applied.
+  threat-detection: true
   create-pull-request-review-comment:
     max: 20
   submit-pull-request-review:

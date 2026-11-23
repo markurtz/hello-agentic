@@ -74,7 +74,8 @@ jobs:
       # Every human commit carries a Signed-off-by line (CONTRIBUTING.md). Bot commits are
       # exempt only when GitHub verified their signature, so a forged author is not enough,
       # and only on a PR a same-repo bot or a collaborator opened (AI_POLICY.md): a maintainer then
-      # certifies the change when they merge it with their sign-off.
+      # certifies the change when they merge it with their sign-off. It also warns on an
+      # AI tool named in Co-authored-by (AI_POLICY.md asks for Assisted-by instead).
       - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
@@ -94,6 +95,11 @@ jobs:
             });
             for (const item of missing) {
               core.error(`${item.sha.slice(0, 7)} has no Signed-off-by line: ${item.commit.message.split("\n")[0]}`);
+            }
+            // A8, A19: AI tools are disclosed with Assisted-by, never as co-authors. A warning only.
+            const tools = /^Co-authored-by: .*(claude|anthropic|copilot|codex|openai|chatgpt|gemini|cursor|devin|jules|aider|windsurf|antigravity)/im;
+            for (const item of commits.filter((c) => tools.test(c.commit.message))) {
+              core.warning(`${item.sha.slice(0, 7)} names an AI tool in Co-authored-by: use an Assisted-by: <Tool>:<model-id> trailer instead (AI_POLICY.md).`);
             }
             if (missing.length) {
               core.setFailed("Sign off every commit with `git commit -s` (see CONTRIBUTING.md), then force-push.");
@@ -133,7 +139,9 @@ jobs:
               for raw, code in (("%", "%25"), ("\r", "%0D"), ("\n", "%0A"), (":", "%3A"), (",", "%2C")):
                   value = value.replace(raw, code)
               return value
-          protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
+          table = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {})
+          # Agent instructions and config ([protected] review) go to a maintainer too.
+          protected = table.get("paths", []) + table.get("review", [])
           changed = [line for line in open(sys.argv[1]).read().splitlines() if line]
           for path in sorted({path for path in changed for glob in protected if fnmatch.fnmatch(path, glob)}):
               print(f"::notice file={escape(path)}::protected path: needs the owner's review")

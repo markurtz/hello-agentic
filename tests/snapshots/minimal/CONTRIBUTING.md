@@ -84,7 +84,7 @@ Every commit carries a `Signed-off-by:` line certifying the [Developer Certifica
 git commit -s -m "feat(core): add config loader"
 ```
 
-To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits carry an `Assisted-by:` trailer instead (see [AI_POLICY.md](AI_POLICY.md)).
+To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits carry an `Assisted-by: <Tool>:<model-id>` trailer instead (see [AI_POLICY.md](AI_POLICY.md)).
 
 ## The Pull Request Lifecycle
 

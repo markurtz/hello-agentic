@@ -53,7 +53,7 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 
 ## Use of AI
 
-<!-- Check the boxes that apply. See AI_POLICY.md. Add an `Assisted-by: <tool>/<model>` trailer to AI-assisted commits. -->
+<!-- Check the boxes that apply. See AI_POLICY.md. Add an `Assisted-by: <Tool>:<model-id>` trailer to AI-assisted commits, never `Co-authored-by:` for a tool. -->
 
 - [ ] No AI tools were used
 - [ ] Includes AI-assisted code completion

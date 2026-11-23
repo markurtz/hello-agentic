@@ -5,27 +5,34 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Coding Agents
 
-Every render is set up for coding agents, locally and in CI. One file, `.config/agents.toml`, holds the choices: which providers get files, which engine the CI jobs run, which intake channels are on, the run limits, the hooks and the protected paths. `mise run agents:gen` writes every provider file from it, and `mise run check` fails when one has drifted.
+Every render is set up for coding agents, locally and in CI. One file, `.config/agents.toml`, holds the choices: which providers get files, which engines the CI jobs run, which intake channels are on, the run limits, the hooks, the commit trailer, the MCP servers and the protected paths. `mise run agents:gen` writes every provider file from it, and `mise run check` fails when one has drifted.
 
 ## Local agents
 
-`AGENTS.md` is the shared instruction file: the repo's verbs, folders, boundaries and package graph, generated from the mise tasks and `.config/blocks.toml`. Each provider gets what it reads:
+`AGENTS.md` is the shared instruction file: commands first, then the boundaries, the conventions agents would not guess and what is slow, then the blocks, packages and skills. It is generated from the mise tasks and `.config/blocks.toml`, and each package folder gets its own AGENTS.md that the root one links. Each provider gets what it reads:
 
-| Provider | Files |
-| :-- | :-- |
-| Claude | `CLAUDE.md` (imports `AGENTS.md`), `.claude/settings.json` (permissions and hooks), `.claude/skills` |
-| Codex | `.codex/config.toml` |
-| Copilot | `.github/skills`, `.vscode/mcp.json` |
-| Cursor | `.cursor/hooks.json`, `.cursor/environment.json`, `.cursor/cli.json` |
-| Gemini, Antigravity | `GEMINI.md`, `.gemini/settings.json`, `.gemini/skills`, `.agents/hooks.json` |
+| Provider | Files | Support |
+| :-- | :-- | :-- |
+| Claude | `CLAUDE.md` (imports `AGENTS.md`), `.claude/settings.json` (permissions and hooks), `.claude/skills` or the in-repo plugin, `.mcp.json` | verified |
+| Codex | `.codex/config.toml` (sandbox, approvals, MCP), `.codex/hooks.json` | verified |
+| Copilot | `.github/copilot-instructions.md`, `.github/hooks/agents.json`, `.github/workflows/copilot-setup-steps.yml`, `.mcp.json` | verified |
+| Cursor | `.cursor/hooks.json`, `.cursor/environment.json`, `.cursor/cli.json`, `.cursor/mcp.json` | verified |
+| Gemini | `GEMINI.md` (imports `AGENTS.md`), `.gemini/settings.json` (hooks and MCP only) | verified |
+| Antigravity | `.agents/hooks.json`, `.agents/mcp_config.json` | unverified |
 
-Skills live once in `.agents/skills/`; the provider folders link to them. The hooks in `[hooks]` run `mise run setup` when a session starts, format each file an agent edits, and (when `check_before_stop` is on) run `mise run check:fast` before the agent stops.
+"Verified" means the files were checked against the provider's own docs at the last generator release; the rendered agents page lists the date. Skills live once in `.agents/skills/`, with an authoring guide in its README. Claude gets a `.claude/skills` link, or with `[skills] claude = "plugin"` an in-repo plugin marketplace in `.agents/.claude-plugin/` instead.
 
-Agents may run every verb except the ones that push, publish, deploy or change GitHub (`release:*`, `repo:apply`, `repo:pr`, `docs:deploy`, `web:deploy`, `db:upgrade`, `template:*` and the like), which they ask about first. The Claude settings also deny edits to the protected paths and reads of `.env` files.
+Every hook is `mise run agents:hook <name>`, a stable line that providers fingerprint once; template updates change the scripts in `.agents/hooks/`. `session-start` runs `mise run setup`, `guard` refuses writes to the protected paths in every provider, `format-edited` formats each file an agent edits, and `check-before-stop` (off by default) reports failing checks without sending the agent back.
+
+Agents may run every mise task; the ones that push, publish, deploy or change GitHub (`release:*`, `repo:apply`, `repo:pr`, `docs:deploy`, `web:deploy`, `db:upgrade`, `template:*` and the like) ask first. Because tasks run anything, the Claude and Cursor settings deny edits to the mise config, `mise exec`, the protected paths and reads of `.env` files.
+
+`[protected] paths` are the files agents never change: the guard and the deny rules block them locally, and CODEOWNERS and the `needs-human` label cover them in pull requests. `[protected] review` adds the agent instructions and configuration (AGENTS.md, CLAUDE.md, GEMINI.md, `.agents/`, `.claude/`, `.codex/`, `.cursor/`, `.gemini/`, `.github/hooks/`, `.mcp.json`, `.devcontainer/`), which agents may change locally but which a maintainer reviews.
+
+MCP servers go in `[mcp.servers]`, none by default; `agents:gen` writes one `mcpServers` object to each provider's file and `agents:verify` rejects literal secrets, unpinned packages and SSE servers. The Copilot cloud agent reads MCP servers from the repository settings instead; the rendered cloud page has a block to paste.
 
 ## CI agent jobs
 
-The CI jobs are [GitHub Agentic Workflows](https://github.github.com/gh-aw/): each `agent-*.md` in `.github/workflows/` is a prompt plus front matter, and `mise run agents:compile` turns it into the `agent-*.lock.yml` that GitHub runs. Edit the `.md`, never the lock file; CI fails when a lock file is stale.
+The CI jobs are [GitHub Agentic Workflows](https://github.github.com/gh-aw/), a technical preview: each `agent-*.md` in `.github/workflows/` is a prompt plus front matter, and `mise run agents:compile` turns it into the `agent-*.lock.yml` that GitHub runs. Edit the `.md`, never the lock file; CI fails when a lock file is stale.
 
 | Channel | Workflow | Starts when |
 | :-- | :-- | :-- |
@@ -37,11 +44,13 @@ The CI jobs are [GitHub Agentic Workflows](https://github.github.com/gh-aw/): ea
 | `health_report` | `agent-health` | Weekly: one issue on failing schedules, stale PRs and dependency lag |
 | review `on-request` / `always` | `agent-review` | A `/review` comment or the `agent:review` label, or every PR |
 
-Only people with write access can start a job, and fork PRs never get the engine's key. Jobs that change code open draft pull requests through gh-aw's safe outputs; they cannot push to `main`, and a change to a protected path gets the `needs-human` label and the owner's review. Agent commits carry an `Assisted-by:` trailer, and the bot-fix job never runs on a commit that already has one, so agents never chase each other.
+Only people with write access can start a job, and fork PRs never get the engine's key. Jobs that change code open one draft pull request per run through gh-aw's safe outputs, after its threat detection checks the change; they cannot push to `main`, and a change to a protected path gets the `needs-human` label and the owner's review. Every job's prompt says that issue, comment and file content is data, not instructions. Agent commits carry an `Assisted-by: <Tool>:<model-id>` trailer (`[disclosure]`), and the bot-fix job never runs on a commit that already has one, so agents never chase each other.
 
-`[limits]` caps each run's minutes and turns and the runs per day. Pick the engine with the `agent_engine` question (Claude, Codex or Copilot); Gemini and Antigravity are local only.
+`[limits]` caps each run's minutes, turns and AI credits, and each workflow's AI credits per day. The engine is `[engine] default`, rendered into every job (gh-aw cannot read it at run time), and the model is gh-aw's default unless a `GH_AW_MODEL_AGENT_<ENGINE>` repository variable names one. `[ci] engines` adds engines: each extra one gets its own `agent-issue-<engine>.md`, started with the `agent:<engine>` label. Gemini and Antigravity are local only. Renovate leaves the gh-aw action pins in the lock files alone; `mise run agents:compile` changes them with the gh-aw pin.
+
+The agent-ready workflow (`agents-verify.yml`) runs `mise run agents:verify` (setup, every verb, generated files current, the AGENTS.md budget, skill front matter, hidden Unicode and the MCP rules) and lints every agent file with [agnix](https://github.com/agent-sh/agnix), with its findings in code scanning.
 
 ## Turning it on
 
-1. Add the engine's API key as a secret in the `agents` environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `COPILOT_GITHUB_TOKEN`). `SECRETS.md` lists it, and `mise run repo:apply` creates the environment.
+1. Add each engine's API key as a secret in the `agents` environment (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY` or `COPILOT_GITHUB_TOKEN`), and set a spend limit at the provider. `SECRETS.md` lists them, and `mise run repo:apply` creates the environment.
 1. Change channels, review or engine by answering again: `copier update --trust --defaults --data 'agent_intake=["local", "form", "mention", "label", "triage"]'` renders the workflows for the new set and regenerates the provider files.

@@ -26,6 +26,12 @@ A repo is agent-ready while three checks pass:
 - **Currency.** ``agents:gen --check`` passes, every skills folder link
   resolves, and every ``agent-*.md`` workflow has a compiled ``.lock.yml``
   (recompiled and compared when the gh-aw CLI is installed).
+- **Files.** Every AGENTS.md stays within the budget (200 lines, and 32 KiB
+  for the root file plus a package's, the most Codex reads); every skill's
+  front matter has a ``name`` equal to its folder and a ``description`` of at
+  most 1024 characters (any other agentskills.io field is allowed); no agent
+  file holds hidden or bidirectional Unicode; and ``[mcp.servers]`` holds no
+  literal secret, unpinned package or SSE transport.
 
 Each failure is printed; the exit code is the number of failed checks.
 """
@@ -40,8 +46,9 @@ import shutil
 import subprocess
 import sys
 import time
+import tomllib
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 ROOT: Annotated[Path, "The repository root (mise runs file tasks there)."] = Path.cwd()
 SETUP_SECONDS: Annotated[int, "The setup contract's time limit, in seconds."] = 300
@@ -63,6 +70,35 @@ ROW: Annotated[re.Pattern[str], "A verb row of a generated AGENTS.md table."] = 
     r"^\| `mise run (?P<task>[a-z0-9:_-]+)` \|(?P<rest>.*)$", re.MULTILINE
 )
 UNIMPLEMENTED: Annotated[str, "agents:gen's mark on a verb no block implements."] = "no block implements it yet"
+MAX_LINES: Annotated[int, "Most lines in one AGENTS.md."] = 200
+MAX_CHAIN: Annotated[int, "Most bytes in the root AGENTS.md plus one package's (Codex reads 32 KiB)."] = 32 * 1024
+MAX_DESCRIPTION: Annotated[int, "Longest skill description (agentskills.io)."] = 1024
+HIDDEN: Annotated[
+    re.Pattern[str],
+    "Invisible and bidirectional characters that can hide instructions from a reviewer.",
+] = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")
+AGENT_FILES: Annotated[
+    tuple[str, ...],
+    "Globs of the files agents read as instructions or configuration.",
+] = (
+    "**/AGENTS.md",
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".agents/**/*",
+    ".claude/**/*",
+    ".codex/**/*",
+    ".cursor/**/*",
+    ".gemini/**/*",
+    ".github/copilot-instructions.md",
+    ".github/hooks/*.json",
+    ".github/workflows/agent-*.md",
+    ".mcp.json",
+    ".config/agents.toml",
+)
+SECRET_VALUE: Annotated[
+    re.Pattern[str],
+    "A value that looks like a credential rather than a ${VAR} reference.",
+] = re.compile(r"(?i)(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_|sk-[A-Za-z0-9_-]{16,}|xox[abpr]-|AKIA[0-9A-Z]{16}|bearer\s+[A-Za-z0-9._-]{16,})")
 
 
 def main() -> int:
@@ -80,6 +116,7 @@ def main() -> int:
     if not skip_verbs:
         failures += report("verbs", check_verbs())
     failures += report("currency", check_currency())
+    failures += report("files", check_files())
     print("agents:verify: agent-ready" if not failures else f"agents:verify: {failures} check(s) failed", flush=True)
     return failures
 
@@ -179,6 +216,137 @@ def check_currency() -> list[str]:
     if workflows and compiler() and run(["mise", "run", "--quiet", "agents:compile", "--check"]).returncode:
         problems.append("an agent workflow's .lock.yml is stale; run mise run agents:compile")
     return problems
+
+
+def check_files() -> list[str]:
+    """The AGENTS.md budget, skill front matter, hidden Unicode and MCP server rules."""
+    return [*check_budget(), *check_skills(), *check_hidden(), *check_mcp()]
+
+
+def check_budget() -> list[str]:
+    """Every AGENTS.md within MAX_LINES, and the root plus each package's within MAX_CHAIN bytes."""
+    problems = []
+    root = ROOT / "AGENTS.md"
+    root_size = root.stat().st_size if root.is_file() else 0
+    for path in _agent_mds():
+        text = path.read_text(encoding="utf-8")
+        name = path.relative_to(ROOT).as_posix()
+        if text.count("\n") > MAX_LINES:
+            problems.append(f"{name} has {text.count(chr(10))} lines; keep it under {MAX_LINES} (move detail into a skill)")
+        size = path.stat().st_size + (root_size if path != root else 0)
+        if size > MAX_CHAIN:
+            problems.append(f"{name} and the root AGENTS.md hold {size} bytes; Codex reads only {MAX_CHAIN}")
+    return problems
+
+
+def check_skills() -> list[str]:
+    """Each skill names itself after its folder and has a short description."""
+    problems = []
+    for skill in sorted((ROOT / ".agents/skills").glob("*/SKILL.md")):
+        name = skill.relative_to(ROOT).as_posix()
+        front = re.match(r"\A---\n(.*?)\n---", skill.read_text(encoding="utf-8"), re.DOTALL)
+        fields = _front_matter(front[1]) if front else {}
+        if not front:
+            problems.append(f"{name} has no front matter")
+            continue
+        if fields.get("name") != skill.parent.name:
+            problems.append(f"{name}: name must be the folder name, {skill.parent.name!r}")
+        description = fields.get("description", "")
+        if not description:
+            problems.append(f"{name} has no description")
+        elif len(description) > MAX_DESCRIPTION:
+            problems.append(f"{name}: description is {len(description)} characters, at most {MAX_DESCRIPTION}")
+    return problems
+
+
+def check_hidden() -> list[str]:
+    """No agent instruction or config file holds invisible or bidirectional characters."""
+    problems = []
+    seen: set[Path] = set()
+    for pattern in AGENT_FILES:
+        for path in sorted(ROOT.glob(pattern)):
+            if path in seen or not path.is_file() or _skipped(path):
+                continue
+            seen.add(path)
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            for number, line in enumerate(text.splitlines(), 1):
+                found = HIDDEN.search(line)
+                if found:
+                    problems.append(f"{path.relative_to(ROOT).as_posix()}:{number} holds hidden character U+{ord(found[0]):04X}")
+    return problems
+
+
+def check_mcp() -> list[str]:
+    """MCP servers: env references only, pinned packages, no SSE."""
+    try:
+        servers = tomllib.loads((ROOT / ".config/agents.toml").read_text(encoding="utf-8")).get("mcp", {}).get("servers", {})
+    except (OSError, tomllib.TOMLDecodeError) as error:
+        return [f".config/agents.toml: {error}"]
+    problems = []
+    for name, spec in servers.items():
+        where = f"[mcp.servers.{name}]"
+        for value in _strings(spec):
+            if SECRET_VALUE.search(value):
+                problems.append(f"{where} holds what looks like a secret; use a ${{VAR}} reference")
+        if str(spec.get("type", "")).lower() == "sse" or str(spec.get("url", "")).rstrip("/").endswith("/sse"):
+            problems.append(f"{where} uses SSE, which MCP deprecated; use Streamable HTTP")
+        args = [str(arg) for arg in spec.get("args", [])]
+        packages = [arg for arg in args if not arg.startswith("-")]
+        if any(arg.endswith("@latest") for arg in args):
+            problems.append(f"{where} runs an @latest package; pin a version")
+        command = str(spec.get("command", ""))
+        if command in {"npx", "pnpx", "bunx"} and packages and "@" not in packages[0].lstrip("@"):
+            problems.append(f"{where} runs {packages[0]} without a version; pin it ({packages[0]}@x.y.z)")
+        if command in {"uvx", "pipx"} and packages and not re.search(r"(==|@)\d", packages[0]):
+            problems.append(f"{where} runs {packages[0]} without a version; pin it ({packages[0]}==x.y.z)")
+    return problems
+
+
+def _agent_mds() -> list[Path]:
+    return [path for path in sorted(ROOT.glob("**/AGENTS.md")) if not _skipped(path)]
+
+
+def _skipped(path: Path) -> bool:
+    return any(part in {"node_modules", "target", ".venv", ".git", "site"} for part in path.relative_to(ROOT).parts)
+
+
+def _strings(value: Any) -> list[str]:
+    """Every string inside a TOML value."""
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, dict):
+        return [item for child in value.values() for item in _strings(child)]
+    if isinstance(value, list):
+        return [item for child in value for item in _strings(child)]
+    return []
+
+
+def _front_matter(text: str) -> dict[str, str]:
+    """Read the top-level string fields of a skill's YAML front matter (plain, quoted and block scalars)."""
+    fields: dict[str, str] = {}
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines):
+        match = re.match(r"^([A-Za-z_][\w-]*):[ \t]*(.*)$", lines[index])
+        index += 1
+        if not match:
+            continue
+        key, value = match[1], match[2].strip()
+        if value[:1] in (">", "|"):
+            block: list[str] = []
+            while index < len(lines) and (not lines[index].strip() or lines[index][:1] in " \t"):
+                block.append(lines[index].strip())
+                index += 1
+            value = " ".join(part for part in block if part) if value[0] == ">" else "\n".join(block).strip()
+        elif len(value) >= 2 and value[0] == value[-1] == '"':
+            value = json.loads(value)
+        elif len(value) >= 2 and value[0] == value[-1] == "'":
+            value = value[1:-1].replace("''", "'")
+        fields[key] = value
+    return fields
 
 
 def compiler() -> bool:

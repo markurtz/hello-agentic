@@ -67,7 +67,9 @@ runs:
         outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-app": "false", "has-coverage": "false", "author-is-bot": "false"}
         if match:
             number = match["number"]
-            protected = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {}).get("paths", [])
+            table = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {})
+            # Agent instructions and config ([protected] review) go to a maintainer too.
+            protected = table.get("paths", []) + table.get("review", [])
             # A rename counts under its old name too, so moving a protected file is caught.
             files = [name for item in api(f"repos/{repo}/pulls/{number}/files?per_page=100") for name in (item["filename"], item.get("previous_filename")) if name]
             hits = sorted({path for path in files for glob in protected if fnmatch.fnmatch(path, glob)})

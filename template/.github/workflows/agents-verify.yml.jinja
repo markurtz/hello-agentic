@@ -7,7 +7,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- for b in enabled_blocks %}{% for name in block(b).system %}{% if name not in system %}{% set _ = system.append(name) %}{% endif %}{% endfor %}{% endfor %}
 # The agent-ready check (README badge): in a bare Ubuntu container, follow
 # AGENTS.md's setup section, run every documented verb and check the agent files
-# are current (mise run agents:verify). Weekly, and when a template update lands.
+# are current (mise run agents:verify), and lint the agent files with agnix.
+# Weekly, and when a template update lands.
 # The workflow name is the badge text.
 name: agent-ready
 
@@ -68,4 +69,25 @@ jobs:
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 
-{{ ci.failure_notice(["verify"]) }}
+  # agnix (A21) lints every agent file (AGENTS.md, skills, hooks, MCP and provider
+  # settings) and posts its findings to code scanning.
+  agnix:
+    name: agent-ready | agnix
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.setup(tools="github:agent-sh/agnix") }}
+      - name: Lint the agent files
+        run: agnix --config .config/agnix.toml --format sarif . > agnix.sarif
+      - if: always() && hashFiles('agnix.sarif') != ''
+        uses: {{ ci.uses.codeql_upload }}
+        with:
+          sarif_file: agnix.sarif
+          category: agnix
+
+{{ ci.failure_notice(["verify", "agnix"]) }}

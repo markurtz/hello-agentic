@@ -2,12 +2,17 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-#MISE description="Run an agent hook from .agents/hooks/ at the repo root (for providers that start hooks elsewhere)"
+#MISE description="Run an agent hook: every provider's hook line is `mise run agents:hook <name>`"
 #MISE hide=true
 #
-# Antigravity does not document the folder it starts hook commands in. mise finds
+# The hook lines providers store (and fingerprint: Codex and Gemini ask to trust
+# a changed one again) never change; the scripts in .agents/hooks/ do. mise finds
 # this task from any folder below the repo and runs it at the root, with the
-# hook event still on stdin: `mise run --quiet agents:hook format-edited --antigravity`.
+# hook event still on stdin.
+#   session-start      mise run setup, quietly (setup_on_start)
+#   guard              .agents/hooks/guard.py: refuses writes to protected paths
+#   format-edited      .agents/hooks/format-edited.py: formats the edited file
+#   check-before-stop  .agents/hooks/check-before-stop.py: reports failing checks
 set -euo pipefail
 name=${1:?usage: agents:hook <hook-name> [args...]}
 shift
@@ -15,6 +20,14 @@ case $name in
 	*[!a-z0-9-]*)
 		echo "agents:hook: bad hook name: $name" >&2
 		exit 2
+		;;
+	session-start)
+		# Setup output would land in the agent's context; only a failure is shown.
+		if ! log=$(mise run --quiet setup 2>&1 </dev/null); then
+			printf '%s\n' "$log" | tail -n 40 >&2
+			echo "agents:hook: mise run setup failed; run it and fix the errors before you start" >&2
+		fi
+		exit 0
 		;;
 esac
 exec python ".agents/hooks/$name.py" "$@"

@@ -205,7 +205,13 @@ class TestAgentChangelog:
         push = outputs["push-to-pull-request-branch"]
         assert push["required-title-prefix"] == "release: "
         assert push["allowed-files"] == ["CHANGELOG.md"]
-        assert set(outputs) == {"push-to-pull-request-branch", "add-comment"}
+        assert set(outputs) == {
+            "push-to-pull-request-branch",
+            "add-comment",
+            "threat-detection",
+        }
+        assert outputs["threat-detection"] is True
+        assert push["max"] == 1
         assert data["permissions"]["contents"] == "read"
         assert "Deprecated" in prompt
         assert "Migrations" in prompt

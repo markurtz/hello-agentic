@@ -5,7 +5,8 @@
 # Agents: the single source for every agent file
 # ==============================================================================
 # `mise run agents:gen` writes AGENTS.md, the provider files (CLAUDE.md,
-# .claude/, .codex/, .cursor/, GEMINI.md) and docs/community/agents/ from this file.
+# GEMINI.md, .claude/, .codex/, .cursor/, .gemini/, .github/hooks/, .mcp.json)
+# and docs/community/agents/ from this file.
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
@@ -24,8 +25,27 @@ gemini = true
 
 # The engine CI agent jobs run (claude, codex or copilot). `mise run gen`
 # writes it and [limits] into .github/workflows/agent-*.md and recompiles them.
+# The model is gh-aw's choice unless the GH_AW_MODEL_AGENT_<ENGINE> repository
+# variable names one (GH_AW_MODEL_AGENT_CLAUDE, for example).
 [engine]
 default = "claude"
+
+# More engines for agent-issue: each extra engine gets its own compiled copy
+# (agent-issue-<engine>.md) that the `agent:<engine>` label starts. Every engine
+# needs its own API key in the agents environment (SECRETS.md).
+[ci]
+engines = ["claude"]
+
+# How AI-assisted commits are marked. The trailer reads
+# `Assisted-by: <Tool>:<model-id>`; set trailer = "none" to ask for no trailer.
+[disclosure]
+trailer = "Assisted-by"
+format = "<Tool>:<model-id>"
+
+# How Claude Code finds .agents/skills/: "link" (a .claude/skills folder link) or
+# "plugin" (an in-repo plugin marketplace in .agents/.claude-plugin/, no link).
+[skills]
+claude = "link"
 
 # Work intake channels. review: on-request | always | never.
 [intake]
@@ -47,10 +67,14 @@ max_turns = 25
 max_ai_credits = 200
 max_daily_ai_credits = 500
 
-# Hooks rendered for every provider that supports them.
+# Hooks rendered for every provider that supports them. Each runs
+# `mise run agents:hook <name>`, so a template update changes the scripts in
+# .agents/hooks/ and not the hook lines providers ask you to trust again.
+# guard blocks agent writes to [protected] paths; check_before_stop only reports.
 [hooks]
 setup_on_start = true
 format_on_edit = true
+guard = true
 check_before_stop = false
 
 # Paths agents never write without a person: CODEOWNERS, the protected-paths PR
@@ -75,6 +99,7 @@ paths = [
   ".config/osv-scanner.toml",
   ".config/trivy.yaml",
   ".config/zizmor.yml",
+  ".config/agnix.toml",
   ".pre-commit-config.yaml",
   ".config/actionlint.yaml",
   "mise.toml",
@@ -91,13 +116,36 @@ paths = [
   "REUSE.toml",
   "LICENSES/**",
 ]
+# Agent instructions and configuration: agents may change these (agents:gen
+# rewrites several), but a pull request that does goes to a maintainer, like the
+# paths above (CODEOWNERS and needs-human). Local agents are not blocked.
+review = [
+  "AGENTS.md",
+  "**/AGENTS.md",
+  "CLAUDE.md",
+  "GEMINI.md",
+  ".agents/**",
+  ".claude/**",
+  ".codex/**",
+  ".cursor/**",
+  ".gemini/**",
+  ".github/hooks/**",
+  ".github/copilot-instructions.md",
+  ".mcp.json",
+  ".devcontainer/**",
+]
 
-# MCP servers for every agent. None by default; none that need a secret.
-# GitMCP serves this repository's docs and code to agents, with no account:
-# [mcp.servers.gitmcp]
-# url = "https://gitmcp.io/markurtz/minimal-example"
-# A local server instead:
+# MCP servers for every agent, written to .mcp.json, .cursor/mcp.json,
+# .gemini/settings.json, .agents/mcp_config.json and .codex/config.toml. None by
+# default. agents:verify rejects literal secrets (use "${VAR}" references),
+# unpinned packages (@latest, npx -y without a version) and SSE transports.
+# A docs-search server: remote, Streamable HTTP, no OAuth. Context7's index is
+# community-submitted, so it stays opt-in:
+# [mcp.servers.context7]
+# type = "http"
+# url = "https://mcp.context7.com/mcp"
+# A local server, pinned:
 # [mcp.servers.fetch]
 # command = "uvx"
-# args = ["mcp-server-fetch"]
+# args = ["mcp-server-fetch==2025.4.7"]
 [mcp.servers]

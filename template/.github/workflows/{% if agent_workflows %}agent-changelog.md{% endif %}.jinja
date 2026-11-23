@@ -28,7 +28,10 @@ concurrency:
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
+  # gh-aw's threat detection reviews the agent's output before any of it is applied.
+  threat-detection: true
   push-to-pull-request-branch:
+    max: 1
     target: triggering
     # The one file this job may change.
     allowed-files: ["CHANGELOG.md"]

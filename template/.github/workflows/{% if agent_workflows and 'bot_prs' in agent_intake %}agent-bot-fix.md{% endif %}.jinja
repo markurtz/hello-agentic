@@ -33,7 +33,10 @@ checkout:
   fetch: ["*"]
   fetch-depth: 0
 safe-outputs:
+  # gh-aw's threat detection reviews the agent's output before any of it is applied.
+  threat-detection: true
   push-to-pull-request-branch:
+    max: 1
     target: "*"
     # Every Renovate pull request carries deps (renovate.json5).
     required-labels: [deps]

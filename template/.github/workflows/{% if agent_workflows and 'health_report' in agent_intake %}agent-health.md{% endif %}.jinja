@@ -18,6 +18,8 @@ permissions:
   actions: read
 {{ agents.common(write=false) }}
 safe-outputs:
+  # gh-aw's threat detection reviews the agent's output before any of it is applied.
+  threat-detection: true
   create-issue:
     max: 1
     title-prefix: "Health report: "

@@ -8,8 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 Agent hook: format the file an agent just edited (format_on_edit).
 
 Providers call this after a file edit with a JSON event on stdin. The edited
-path is read from the first key that holds one (Claude: ``tool_input.file_path``;
-Antigravity: ``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the command-line arguments, and passed to
+path is read from the first key that holds one (Claude, Codex and Gemini:
+``tool_input.file_path``; Copilot: ``toolArgs``; Antigravity:
+``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the command-line arguments, and passed to
 ``mise run format``, which runs only the formatter for that file's type.
 
 The hook never blocks the agent: formatting problems are reported on stderr
@@ -107,6 +108,13 @@ def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[
     :returns: Forward-slash paths that exist and lie inside the root.
     """
     candidates = list(argv)
+    # Copilot sends the tool's arguments as a JSON string.
+    args = event.get("toolArgs") if isinstance(event, dict) else None
+    if isinstance(args, str):
+        try:
+            event = {**event, "tool_input": json.loads(args)}
+        except json.JSONDecodeError:
+            pass
     for keys in PATH_KEYS:
         value = event
         for key in keys:

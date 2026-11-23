@@ -429,73 +429,54 @@ class TestStopHook:
         return stop
 
     @pytest.mark.smoke
-    def test_claude_blocks_with_exit_2(
+    def test_claude_gets_a_system_message(
         self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """Claude gets exit 2 and the output on stderr."""
-        assert failing.main([]) == failing.BLOCK
-        assert "lint failed" in capsys.readouterr().err
+        """Claude and Codex get the output as a systemMessage, and may stop."""
+        assert failing.main([]) == 0
+        assert "lint failed" in json.loads(capsys.readouterr().out)["systemMessage"]
 
     @pytest.mark.sanity
     def test_claude_loop_guard(
-        self, failing: ModuleType, monkeypatch: pytest.MonkeyPatch
+        self,
+        failing: ModuleType,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
     ) -> None:
-        """A Claude event with stop_hook_active lets the agent stop."""
+        """A Claude event with stop_hook_active skips the checks."""
         monkeypatch.setattr(
             failing.sys, "stdin", io.StringIO('{"stop_hook_active": true}')
         )
         assert failing.main([]) == 0
+        assert failing.calls == []
+        assert capsys.readouterr().out == ""
 
     @pytest.mark.sanity
-    def test_cursor_followup(
+    def test_cursor_reads_stderr(
         self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """Cursor gets a followup_message on stdout."""
+        """Cursor gets the output on stderr and no follow-up, so it never loops."""
         assert failing.main(["--cursor"]) == 0
-        assert "lint failed" in json.loads(capsys.readouterr().out)["followup_message"]
+        captured = capsys.readouterr()
+        assert "lint failed" in captured.err
+        assert captured.out == ""
 
     @pytest.mark.regression
-    def test_antigravity_continue_then_stop(
+    def test_antigravity_always_stops(
         self, failing: ModuleType, capsys: pytest.CaptureFixture[str]
     ) -> None:
-        """Antigravity is sent back MAX_RETRIES times, then allowed to stop."""
-        for _ in range(failing.MAX_RETRIES):
+        """Antigravity is told to stop, with the failure as the reason."""
+        for _ in range(3):
             assert failing.main(["--antigravity"]) == 0
-            assert json.loads(capsys.readouterr().out)["decision"] == "continue"
-        assert failing.main(["--antigravity"]) == 0
-        assert json.loads(capsys.readouterr().out)["decision"] == "stop"
-        assert not list(Path.cwd().parent.glob(".git/" + failing.COUNTER))
+            reply = json.loads(capsys.readouterr().out)
+            assert reply["decision"] == "stop"
+            assert "lint failed" in reply["reason"]
 
     @pytest.mark.regression
     def test_checks_run_at_the_root(self, failing: ModuleType) -> None:
         """A hook started in .agents/ still runs check:fast at the repo root."""
         failing.main([])
         assert Path(failing.calls[0]["cwd"]).resolve() == Path.cwd().parent.resolve()
-
-    @pytest.mark.regression
-    def test_worktree_counter(
-        self,
-        failing: ModuleType,
-        monkeypatch: pytest.MonkeyPatch,
-        capsys: pytest.CaptureFixture[str],
-    ) -> None:
-        """In a worktree (.git is a file) the count lives in the main git folder."""
-        repo = Path.cwd().parent
-        git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
-        subprocess.run(
-            [*git, "commit", "--quiet", "--allow-empty", "-m", "x"], check=True
-        )
-        tree = repo.parent / f"{repo.name}-tree"
-        subprocess.run([*git, "worktree", "add", "--quiet", str(tree)], check=True)
-        monkeypatch.chdir(tree)
-        for _ in range(failing.MAX_RETRIES):
-            failing.main(["--antigravity"])
-        assert (repo / ".git" / failing.COUNTER).read_text(encoding="utf-8") == str(
-            failing.MAX_RETRIES
-        )
-        capsys.readouterr()
-        failing.main(["--antigravity"])
-        assert json.loads(capsys.readouterr().out)["decision"] == "stop"
 
     @pytest.mark.sanity
     @pytest.mark.parametrize(
@@ -521,9 +502,19 @@ class TestAntigravityFiles:
     def test_hooks_by_name_then_event(self, scripts: dict[str, ModuleType]) -> None:
         """Each hook is keyed by name, then event, and runs the shared scripts."""
         config = scripts["agents"].antigravity_hook_config(
-            {"setup_on_start": True, "format_on_edit": True, "check_before_stop": True}
+            {
+                "setup_on_start": True,
+                "format_on_edit": True,
+                "guard": True,
+                "check_before_stop": True,
+            }
         )
-        assert set(config) == {"setup-on-start", "format-on-edit", "check-before-stop"}
+        assert set(config) == {
+            "setup-on-start",
+            "guard",
+            "format-on-edit",
+            "check-before-stop",
+        }
         edit = config["format-on-edit"]["PostToolUse"][0]
         assert "replace_file_content" in edit["matcher"]
         assert edit["hooks"][0]["command"].startswith("mise run --quiet agents:hook ")

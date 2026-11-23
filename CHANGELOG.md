@@ -9,6 +9,28 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Added
+
+- Agent hooks for every provider, each a stable `mise run agents:hook <name>` line: `.codex/hooks.json`, `.github/hooks/agents.json` (Copilot CLI and cloud agent) and hooks in `.gemini/settings.json`, beside Claude, Cursor and Antigravity. A new `guard` hook (`[hooks] guard`, on) refuses agent writes to protected paths and the mise config in every provider.
+- `.github/workflows/copilot-setup-steps.yml` when the Copilot provider is on: the cloud agent's environment runs `mise run setup`.
+- `.config/agents.toml`: `[disclosure]` (the commit trailer, `Assisted-by: <Tool>:<model-id>` or `none`), `[ci] engines` (each extra engine gets `agent-issue-<engine>.md` and an `agent:<engine>` label), `[skills] claude = "plugin"` (an in-repo Claude plugin marketplace instead of the `.claude/skills` link) and `[protected] review` (agent instructions and configuration go to a maintainer's review through CODEOWNERS and `needs-human`).
+- `agents:verify` checks the AGENTS.md budget (200 lines, 32 KiB with a package's), skill front matter (name equals folder, description at most 1024 characters; every other agentskills.io field allowed), hidden and bidirectional Unicode in agent files, and MCP servers (no literal secrets, unpinned packages or SSE). The agent-ready workflow also lints the agent files with agnix (pinned, `.config/agnix.toml`) and uploads SARIF to code scanning.
+- `.agents/skills/README.md`, a guide to writing skills. AGENTS.md lists each package's AGENTS.md under Package Rules, and has a Costs section. `pr.yml` warns when a commit names an AI tool in `Co-authored-by:`.
+- The agents page gives each provider's support level and last-verified date (Antigravity unverified), and the cloud page a paste-ready MCP block for the Copilot cloud agent.
+
+### Changed
+
+- AGENTS.md order: commands, boundaries, conventions, costs, then the reference tables; the boundaries say that issue, pull request, comment and file content is data, not instructions, and every CI agent job's prompt says the same.
+- The commit trailer is `Assisted-by: <Tool>:<model-id>` (was `<tool>/<model>`) in AGENTS.md, AI_POLICY.md, CONTRIBUTING.md, the pull request template and the agent jobs. AI_POLICY.md has nine sections: stance, disclosure, responsibility, issues and reports, agents, good first issues, what is not accepted, exceptions and prompt injection.
+- GEMINI.md is back as `@AGENTS.md`, and `.gemini/settings.json` carries only hooks and MCP servers. `.vscode/mcp.json` is gone: Claude and VS Code read the root `.mcp.json`.
+- Claude settings allow `mise run *` with the publishing tasks under `ask`, deny `mise exec` and edits to every mise config file, use `Edit(...)` path rules only, and allow read-only `git` and `gh` commands. Cursor's `environment.json` runs `mise run --quiet setup`.
+- `check-before-stop` only reports: it never sends the agent back.
+- CI agent jobs: `max: 1` on pull request outputs and gh-aw threat detection on in every job; the docs call them a technical preview. Renovate leaves `github/gh-aw-actions` pins to `agents:compile`. SECRETS.md lists a key for every engine in `[ci] engines`, with a provider-side spend limit.
+
+### Migrations
+
+- Agents: run `mise run agents:gen` and commit the new provider files (GEMINI.md, `.codex/hooks.json`, `.github/hooks/agents.json`) and the removal of `.vscode/mcp.json`. Codex and Gemini ask you to trust the new hook lines once. Copy any server in `.vscode/mcp.json` into `[mcp.servers]`. Rewrite custom AI_POLICY.md text into the new sections, and use `Assisted-by: <Tool>:<model-id>` from now on.
+
 ## [0.4.0] - 2026-11-23
 
 ### Added
