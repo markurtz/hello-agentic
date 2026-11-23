@@ -29,6 +29,7 @@ Standard library only.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -38,19 +39,47 @@ import tomllib
 from pathlib import Path
 from typing import Annotated, Any
 
-__all__ = ["BLOCK", "MISE_CONFIG", "PATH_KEYS", "WRITERS", "blocked", "main", "matches", "writes", "written_paths"]
+__all__ = [
+    "BLOCK",
+    "MAX_DEPTH",
+    "MISE_CONFIG",
+    "PATH_KEYS",
+    "WRITERS",
+    "blocked",
+    "main",
+    "matches",
+    "writes",
+    "written_paths",
+]
 
 BLOCK: Annotated[int, "Exit code that refuses the tool call."] = 2
+MAX_DEPTH: Annotated[int, "How deep into the event the path search goes."] = 6
 PATH_KEYS: Annotated[
     frozenset[str],
     "Keys of a tool's input that name a file it writes.",
 ] = frozenset(
-    {"file_path", "path", "filePath", "notebook_path", "target_file", "TargetFile", "AbsolutePath", "filename"}
+    {
+        "file_path",
+        "path",
+        "filePath",
+        "notebook_path",
+        "target_file",
+        "TargetFile",
+        "AbsolutePath",
+        "filename",
+    }
 )
 MISE_CONFIG: Annotated[
     tuple[str, ...],
     "mise config files: agents may run any task, so they never edit what a task runs.",
-] = ("mise.toml", "mise.local.toml", ".mise.toml", ".config/mise.toml", ".config/mise/**", ".mise/**")
+] = (
+    "mise.toml",
+    "mise.local.toml",
+    ".mise.toml",
+    ".config/mise.toml",
+    ".config/mise/**",
+    ".mise/**",
+)
 WRITERS: Annotated[
     tuple[str, ...],
     "Words in a tool's name that mark it as one that writes files.",
@@ -58,7 +87,9 @@ WRITERS: Annotated[
 PATCH_FILE: Annotated[
     re.Pattern[str],
     "A file header of an apply_patch patch.",
-] = re.compile(r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", re.MULTILINE)
+] = re.compile(
+    r"^\*\*\* (?:Add|Update|Delete) File: (.+)$|^\*\*\* Move to: (.+)$", re.MULTILINE
+)
 
 
 def main(argv: list[str]) -> int:
@@ -85,10 +116,20 @@ def main(argv: list[str]) -> int:
         "Stop and say what change is needed instead."
     )
     if "--copilot" in argv:
-        sys.stdout.write(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}) + "\n")
+        sys.stdout.write(
+            json.dumps(
+                {"permissionDecision": "deny", "permissionDecisionReason": reason}
+            )
+            + "\n"
+        )
         return 0
     if "--cursor" in argv:
-        sys.stdout.write(json.dumps({"permission": "deny", "user_message": reason, "agent_message": reason}) + "\n")
+        sys.stdout.write(
+            json.dumps(
+                {"permission": "deny", "user_message": reason, "agent_message": reason}
+            )
+            + "\n"
+        )
     sys.stderr.write(reason + "\n")
     return BLOCK
 
@@ -120,17 +161,15 @@ def written_paths(event: Any) -> list[str]:
     found: list[str] = []
 
     def walk(value: Any, depth: int = 0) -> None:
-        if depth > 6:
+        if depth > MAX_DEPTH:
             return
         if isinstance(value, dict):
             for key, item in value.items():
                 if key in PATH_KEYS and isinstance(item, str) and item:
                     found.append(item)
                 elif key == "toolArgs" and isinstance(item, str):
-                    try:
+                    with contextlib.suppress(json.JSONDecodeError):
                         walk(json.loads(item), depth + 1)
-                    except json.JSONDecodeError:
-                        pass
                 elif isinstance(item, str) and "*** Begin Patch" in item:
                     found.extend(a or b for a, b in PATCH_FILE.findall(item))
                 else:
@@ -154,7 +193,7 @@ def blocked(paths: list[str], root: Path, globs: list[str]) -> list[str]:
     """
     hits = []
     for raw in paths:
-        path = Path(raw) if os.path.isabs(raw) else root / raw
+        path = Path(raw) if Path(raw).is_absolute() else root / raw
         try:
             relative = path.resolve().relative_to(root.resolve()).as_posix()
         except ValueError:
@@ -197,18 +236,23 @@ def matches(path: str, glob: str) -> bool:
 
 
 def _protected(root: Path) -> list[str]:
-    """The protected globs: ``[protected] paths`` plus the mise config files."""
+    """Return the protected globs: ``[protected] paths`` plus the mise config files."""
     try:
-        config = tomllib.loads((root / ".config/agents.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads(
+            (root / ".config/agents.toml").read_text(encoding="utf-8")
+        )
     except (OSError, tomllib.TOMLDecodeError):
         config = {}
     return [*config.get("protected", {}).get("paths", []), *MISE_CONFIG]
 
 
 def _root(event: Any) -> Path:
-    """The repo the agent works in: the event's ``cwd`` or the current folder, at its git top level."""
+    """Return the repo the agent works in: the event's ``cwd`` or the current folder, at its git top level."""
     start = Path.cwd()
-    for value in (os.environ.get("CLAUDE_PROJECT_DIR"), event.get("cwd") if isinstance(event, dict) else None):
+    for value in (
+        os.environ.get("CLAUDE_PROJECT_DIR"),
+        event.get("cwd") if isinstance(event, dict) else None,
+    ):
         if isinstance(value, str) and value and Path(value).is_dir():
             start = Path(value)
             break

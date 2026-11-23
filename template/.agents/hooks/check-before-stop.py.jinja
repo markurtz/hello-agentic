@@ -94,7 +94,7 @@ def _interrupted(event: dict[str, Any]) -> bool:
 
 
 def _root() -> Path:
-    """The repo's top folder, or the current folder outside git."""
+    """Return the repo's top folder, or the current folder outside git."""
     result = subprocess.run(
         ["git", "rev-parse", "--show-toplevel"],
         capture_output=True,

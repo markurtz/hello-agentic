@@ -18,6 +18,7 @@ JSON reply (``{}``) Antigravity expects on stdout. Standard library only.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import subprocess
@@ -109,10 +110,8 @@ def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[
     # Copilot sends the tool's arguments as a JSON string.
     args = event.get("toolArgs") if isinstance(event, dict) else None
     if isinstance(args, str):
-        try:
+        with contextlib.suppress(json.JSONDecodeError):
             event = {**event, "tool_input": json.loads(args)}
-        except json.JSONDecodeError:
-            pass
     for keys in PATH_KEYS:
         value = event
         for key in keys:
