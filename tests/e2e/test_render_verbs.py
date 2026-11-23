@@ -107,7 +107,7 @@ class TestDerivedFiles:
     )
     REPO_FILES = (
         ".github/CODEOWNERS",
-        ".github/dependabot.yml",
+        ".github/renovate.json5",
         ".github/labeler.yml",
         ".github/filters.yml",
         "SECRETS.md",

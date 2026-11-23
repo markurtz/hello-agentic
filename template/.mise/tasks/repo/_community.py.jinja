@@ -456,7 +456,9 @@ def _stale_days(path: Path) -> dict[str, int]:
     text = path.read_text(encoding="utf-8") if path.is_file() else ""
     defaults = {"issue-stale": 365, "issue-close": 14, "pr-stale": 60, "pr-close": 14}
     found = {key: re.search(rf"days-before-{key}:\s*(\d+)", text) for key in defaults}
-    return {key: int(match[1]) if match else defaults[key] for key, match in found.items()}
+    return {
+        key: int(match[1]) if match else defaults[key] for key, match in found.items()
+    }
 
 
 def _cell(text: str) -> str:
