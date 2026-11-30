@@ -4,46 +4,76 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ python
 {%- set dist_name = slug | replace('-', '_') %}
-{#- Workspace apps (api) are members no extra pulls in, so sync installs every member. -#}
-{%- set sync = "uv sync --locked --all-extras" ~ (" --all-packages" if 'api' in enabled_blocks else "") %}
-# python:format and python:lint are file tasks in .mise/tasks/python/. Test tasks
+{%- set py_dir = block_folders['python'] %}
+{%- set py_prefix = '' if py_dir == '.' else py_dir ~ '/' %}
+{%- set workspace = py_dir != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks %}
+{%- set all_pkg = ' --all-packages' if workspace else '' %}
+{#- Virtual workspace or workspace apps (api) need --all-packages so uv installs every member. -#}
+{%- set sync = "uv sync --locked --all-extras" ~ all_pkg %}
+# python:format and python:lint are file tasks in .config/mise/tasks/python/. Test tasks
 # pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
 # CI sets UV_PYTHON to run the same tasks on each matrix version.
 [tasks."python:setup"]
-description = "Install the Python environment from uv.lock (all extras and dependency groups{{ ', every workspace member' if 'api' in enabled_blocks }})"
-{%- if 'python-ext' in enabled_blocks %}
-# uv sync compiles the binding; in a parallel `mise run setup` it waits for the toolchain.
-wait_for = ["rust:setup"]
-{%- endif %}
+description = "Install the Python environment from uv.lock (all extras and dependency groups{{ ', every workspace member' if workspace }})"
+# Wait for core:setup (`mise install`) before running uv sync in parallel `mise run setup`.
+wait_for = {{ (["core:setup", "rust:setup"] if 'python-ext' in enabled_blocks else ["core:setup"]) | toml_value }}
 run = "{{ sync }}"
 
 [tasks."python:types"]
-description = "Type check src/ and tests/ with ty (PYTHON_TYPES=mypy swaps it)"
-run = """
-if [ "${PYTHON_TYPES:-ty}" = "mypy" ]; then
-  uv run --quiet --with mypy mypy
-else
-  uv run --quiet ty check
-fi
-"""
+description = "Type check {{ py_prefix }}src/ and {{ py_prefix }}tests/ with ty"
+run = "uv run{{ all_pkg }} --quiet ty check"
 
 [tasks."python:test-unit"]
-description = "Unit tests (tests/unit)"
+description = "Unit tests ({{ py_prefix }}tests/unit); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/unit "$@"'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run{{ all_pkg }} pytest {{ py_prefix }}tests/unit "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
 
 [tasks."python:test-int"]
-description = "Integration tests (tests/integration)"
+description = "Integration tests ({{ py_prefix }}tests/integration); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/integration "$@"'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-int: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run{{ all_pkg }} pytest {{ py_prefix }}tests/integration "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
 
 [tasks."python:test-e2e"]
-description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
+description = "End-to-end tests against the installed package ({{ py_prefix }}tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
 set -eu
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(smoke and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "((smoke or not regression) and not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
 if [ -n "${PYTHON_WHEEL:-}" ]; then
   # CI tests the wheel the build stage made: install it over the editable copy and
   # keep uv from syncing the editable copy back before pytest runs. A missing or
@@ -54,17 +84,18 @@ if [ -n "${PYTHON_WHEEL:-}" ]; then
   fi
   {{ sync | replace("uv sync", "uv sync --quiet") }}
   uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
-  uv run --no-sync pytest tests/e2e "$@"
+  uv run --no-sync pytest {{ py_prefix }}tests/e2e "$@" || rc=$?
 else
-  uv run pytest tests/e2e "$@"
+  uv run{{ all_pkg }} pytest {{ py_prefix }}tests/e2e "$@" || rc=$?
 fi
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 """
 
 [tasks."python:test-docs"]
 description = "Run the Python code samples in the READMEs and docs/ with Sybil"
 run = """
 # Exit code 5 means no samples were found, which is not a failure.
-uv run pytest -p no:cacheprovider --no-header -n 0 README.md{% if 'python-ext' in enabled_blocks %} crates/python-ext/README.md{% endif %}{% if 'docs' in enabled_blocks %} docs{% endif %} || [ $? -eq 5 ]
+uv run{{ all_pkg }} pytest -p no:cacheprovider --no-header -n 0 README.md{% if py_dir != '.' %} {{ py_dir }}/README.md{% endif %}{% if 'python-ext' in enabled_blocks %} crates/python-ext/README.md{% endif %}{% if 'docs' in enabled_blocks %} docs{% endif %} || [ $? -eq 5 ]
 """
 
 [tasks."python:cov"]
@@ -73,16 +104,16 @@ run = """
 set -e
 mkdir -p coverage
 rm -f coverage/python-diff.json coverage/python-diff.md
-uv run pytest tests/unit tests/integration --cov --cov-report=term \
+uv run{{ all_pkg }} pytest {{ py_prefix }}tests/unit {{ py_prefix }}tests/integration{% if 'api' in enabled_blocks %} apps/api/tests{% endif %}{% if 'python-ext' in enabled_blocks %} crates/python-ext/tests{% endif %} --cov --cov-report=term \
   --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
   --cov-report=markdown:coverage/python.md
 if [ -n "${COVERAGE_BASE:-}" ]; then
   # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
-  uv run diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  uv run{{ all_pkg }} diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
     --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
 fi
 # Plain numbers for the PR report, which trusts nothing else from a PR run.
-uv run python - <<'PY'
+uv run{{ all_pkg }} python - <<'PY'
 import json, pathlib, subprocess, sys
 total = float(subprocess.run([sys.executable, "-m", "coverage", "report", "--format=total", "--precision=1", "--fail-under=0"], capture_output=True, text=True, check=True).stdout)
 diff = pathlib.Path("coverage/python-diff.json")
@@ -92,12 +123,111 @@ pathlib.Path("coverage/python.json").write_text(json.dumps(summary) + "\\n", enc
 PY
 """
 
+[tasks."python:security"]
+description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist"
+run = """
+#!/usr/bin/env bash
+set -eu
+if [ ! -d .venv ]; then
+  echo "-- python: security skipped, run mise run python:setup first"
+  exit 0
+fi
+if ! command -v pip-licenses >/dev/null 2>&1; then
+  echo "-- python: security skipped, pip-licenses is not installed (run mise run setup)"
+  exit 0
+fi
+py=.venv/bin/python
+[ -x "$py" ] || py=.venv/Scripts/python.exe
+if [ ! -x "$py" ]; then
+  echo "-- python: security skipped, no Python interpreter in .venv"
+  exit 0
+fi
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+uv export --quiet --frozen --no-dev --all-extras {{ all_pkg | trim }} {{ '--no-hashes ' if true }}--no-emit-workspace \\
+  --format requirements-txt --output-file "$scratch/requirements.txt"
+if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
+  echo "-- python: checked 0 runtime packages (0 license warnings)"
+  exit 0
+fi
+pip-licenses --python "$py" --from=mixed --format=json >"$scratch/licenses.json"
+REQ_FILE="$scratch/requirements.txt" LIC_FILE="$scratch/licenses.json" \\
+  uv run --no-project --quiet python - <<'PY'
+import json, os, pathlib, re, sys
+
+ALLOWED = {
+    "apache-2.0",
+    "apache-2.0 with llvm-exception",
+    "apache software license",
+    "apache 2.0",
+    "mit",
+    "mit license",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "bsd license",
+    "isc",
+    "isc license (iscl)",
+    "unicode-3.0",
+    "unicode-dfs-2016",
+    "cc0-1.0",
+    "cc0 1.0 universal (cc0 1.0) public domain dedication",
+    "zlib",
+    "zlib/libpng license",
+    "mpl-2.0",
+    "mozilla public license 2.0 (mpl 2.0)",
+}
+
+def canon(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+def allowed(expr: str) -> bool:
+    for part in (p.strip() for p in expr.split(";") if p.strip()):
+        # Split top-level OR branches; require at least one branch whose AND terms are all allowed.
+        branches = re.split(r"\\s+OR\\s+", part)
+        ok = False
+        for br in branches:
+            raw_terms = [t.strip(" \t") for t in re.split(r"\\s+AND\\s+", br) if t.strip(" \t")]
+            terms = []
+            for t in raw_terms:
+                if t.lower() in ALLOWED:
+                    terms.append(t)
+                    continue
+                while t.startswith("(") and t.endswith(")"):
+                    t = t[1:-1].strip()
+                terms.append(t)
+            if terms and all(t.lower() in ALLOWED for t in terms):
+                ok = True
+                break
+        if not ok:
+            return False
+    return bool(expr.strip())
+
+runtime = set()
+for line in pathlib.Path(os.environ["REQ_FILE"]).read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if not s or s.startswith(("#", "-")):
+        continue
+    pkg = re.split(r"[=<>!~\\[@;\\s]", s, maxsplit=1)[0]
+    if pkg:
+        runtime.add(canon(pkg))
+
+pkgs = [p for p in json.loads(pathlib.Path(os.environ["LIC_FILE"]).read_text(encoding="utf-8")) if canon(p["Name"]) in runtime]
+warnings = [p for p in pkgs if not allowed(p.get("License", ""))]
+for p in warnings:
+    msg = f"python:security: {p['Name']} {p['Version']} uses non-allowlisted license '{p.get('License', 'UNKNOWN')}'"
+    sys.stderr.write(f"warning: {msg}\\n")
+    if os.environ.get("CI") == "true":
+        sys.stdout.write(f"::warning::{msg}\\n")
+print(f"-- python: checked {len(pkgs)} runtime packages ({len(warnings)} license warnings)")
+PY
+"""
+
 [tasks."python:build"]
 description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
 run = """
 set -eu
 rm -f dist/{{ dist_name }}-*.whl dist/{{ dist_name }}-*.tar.gz
-uv build --quiet --out-dir dist
+uv build --quiet {{ '--package ' ~ slug ~ ' ' if py_dir != '.' else '' }}--out-dir dist
 twine check --strict dist/{{ dist_name }}-*
 check-wheel-contents dist/{{ dist_name }}-*.whl
 pydistcheck dist/{{ dist_name }}-*.whl

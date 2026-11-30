@@ -6,7 +6,7 @@ description: Add, change or retire a runnable example under examples/. Use when 
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 -->
 
 # Add an Example
@@ -33,8 +33,8 @@ mise run check
 
 | Surface | Files | Runs as |
 | :------ | :---- | :------ |
-| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 | `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
+| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 
 ## Retiring an Example
 

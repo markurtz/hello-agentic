@@ -29,10 +29,71 @@ dir = "packages/client"
 run = "pnpm exec tsc --noEmit"
 
 [tasks."contract:test-unit"]
-description = "Unit tests of the client with Vitest, answered by MSW"
+description = "Unit tests of the client with Vitest, answered by MSW; TEST_CADENCE=pr|main|nightly|weekly filters by tag"
+depends = ["contract:gen"]
+usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
+dir = "packages/client"
+run = """
+set -e
+eval "set -- ${usage_args:-}"
+pattern=""
+case "${TEST_CADENCE:-}" in
+  pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
+  main) pattern='(?!.*@(on_nightly|on_weekly)\\b)^.*$|@(on_pr|on_main)\\b' ;;
+  nightly) pattern='(?!.*@on_weekly\\b)^.*$|@(on_pr|on_main|on_nightly)\\b' ;;
+  weekly|all|"") ;;
+  *) echo "contract:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- vitest run --passWithNoTests "$@"
+if [ -n "$pattern" ]; then
+  set -- "$@" -t "$pattern"
+fi
+pnpm exec "$@"
+"""
+
+[tasks."contract:cov"]
+description = "Unit tests with V8 coverage into coverage/contract.{lcov,json}; COVERAGE_BASE=<ref> adds diff coverage"
 depends = ["contract:gen"]
 dir = "packages/client"
-run = "pnpm exec vitest run"
+run = """
+set -e
+rm -f ../../coverage/contract-diff.json ../../coverage/contract-diff.md
+pnpm exec vitest run --coverage --passWithNoTests
+(
+  cd ../..
+  mkdir -p coverage
+  uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+src = pathlib.Path("packages/client/coverage/lcov.info")
+lines = []
+if src.is_file():
+    for line in src.read_text(encoding="utf-8").splitlines():
+        if line.startswith("SF:") and not line.startswith("SF:packages/client/"):
+            sf = line[3:].lstrip("./")
+            line = f"SF:packages/client/{sf}"
+        lines.append(line)
+pathlib.Path("coverage/contract.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
+PY
+  if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/contract.lcov ]; then
+    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+      --format json:coverage/contract-diff.json,markdown:coverage/contract-diff.md --quiet
+  fi
+  uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+summary_path = pathlib.Path("packages/client/coverage/coverage-summary.json")
+total = 0.0
+if summary_path.is_file():
+    total = float(json.loads(summary_path.read_text(encoding="utf-8")).get("total", {}).get("lines", {}).get("pct", 0.0))
+out = {"total": round(total, 1)}
+diff = pathlib.Path("coverage/contract-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    out["diff"] = changed.get("total_percent_covered")
+    out["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/contract.json").write_text(json.dumps(out) + "\\n", encoding="utf-8")
+PY
+)
+"""
 
 [tasks."contract:build"]
 description = "Generate the client and compile it into packages/client/dist/ (JavaScript and declarations)"

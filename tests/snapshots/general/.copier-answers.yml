@@ -10,6 +10,8 @@ agent_intake:
 - form
 - label
 - ci_failure
+- changelog
+- docs_sync
 agent_review: never
 author_email: ''
 author_name: Mark Kurtz
@@ -17,6 +19,7 @@ bestpractices_id: ''
 blocks:
 - docs
 conduct_contact: ''
+dependency_updater: renovate
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license
 disclosure_days: 90
 docs_analytics: false

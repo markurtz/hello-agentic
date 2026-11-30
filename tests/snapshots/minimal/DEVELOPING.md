@@ -1,11 +1,9 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
--->
+--># Developing `minimal-example`
 
-# Developing `minimal-example`
-
-This guide is for working on minimal-example itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
+This guide is for working on minimal-example itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
 ## Prerequisites
 
@@ -21,10 +19,12 @@ Every tool this repository uses is pinned and installed by [mise](https://mise.j
 ```bash
 git clone https://github.com/markurtz/minimal-example.git
 cd minimal-example
-mise trust          # allow this repository's mise.toml
+mise trust          # allow this repository's .config/mise/config.toml
 mise run setup      # install the pinned tools and the git hooks; never prompts
 mise run check      # the local gate: it should pass on a fresh clone
 ```
+
+Required SDKs and tools are pinned in `.config/mise/conf.d/` (checksum-locked in `.config/mise/mise.lock`), and library dependencies are pinned in each ecosystem's lockfile.
 
 > [!TIP]
 > **Local environment variables**: copy `.env.example` to `.env` (it is gitignored) to set optional switches such as `CHANGED_ONLY=1`. mise loads `.env` for every task. The keys are listed under [Environment](#environment).
@@ -35,7 +35,7 @@ Open the folder in an editor with Dev Containers support, such as [VS Code](http
 
 ### Cloud Agents
 
-Cloud agent sandboxes run the same `mise run setup`; AGENTS.md has the one-line bootstrap for a sandbox without mise. Windows is not tested: use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
+Cloud agent sandboxes run the same `mise run setup`; [AGENTS.md](AGENTS.md) has the one-line bootstrap for a sandbox without mise.
 
 ## Everyday Verbs
 
@@ -53,8 +53,8 @@ The repository is composed of **blocks**: each block owns a folder, its tool pin
 
 Key locations:
 
-- `mise.toml`: settings, `[env]` and the verb registry.
-- `.mise/tasks/<block>/`: file tasks, such as `.mise/tasks/core/lint`.
+- `.config/mise/config.toml`: settings, `[env]` and the verb registry.
+- `.config/mise/tasks/<block>/`: file tasks, such as `.config/mise/tasks/core/lint`.
 - `.config/`: tool configuration (`rumdl.toml`, `yamllint.yaml`, `typos.toml`, `gitleaks.toml`, ...) and the inputs of the generated files (`blocks.toml`, `agents.toml`, `community.toml`, `readme.toml`).
 - `.github/`: workflows, issue forms, the PR template, `CODEOWNERS` and the Renovate config.
 
@@ -63,11 +63,13 @@ Key locations:
 <!-- >>> template:env -->
 <!-- <<< template:env -->
 
+`.config/mise/config.toml` enables top-level `redactions` for credential-shaped keys (`*_TOKEN`, `*_SECRET`, `*_KEY`, `*_PASSWORD`, `DATABASE_URL`) so values loaded from `.env` are masked in `mise run` task output while boolean switches stay readable.
+
 ## Quality Checks
 
-- **Formatting:** [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [taplo](https://taplo.tamasfe.dev/) for TOML and [shfmt](https://github.com/mvdan/sh) for shell, plus each block's own formatter. `mise run format` rewrites files; `mise run format --check` only reports.
-- **Linting:** rumdl, [yamllint](https://yamllint.readthedocs.io/), taplo, [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [reuse](https://reuse.software) for SPDX headers and [lychee](https://lychee.cli.rs) for links (local links on every run; external links weekly in CI, or with `LINKS_OFFLINE=0`).
-- **Security:** [gitleaks](https://github.com/gitleaks/gitleaks), [OSV-Scanner](https://google.github.io/osv-scanner/), [Trivy](https://trivy.dev/) and [zizmor](https://docs.zizmor.sh/) through `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network.
+- **Formatting:** [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [tombi](https://tombi-toml.github.io/tombi/) for TOML, [oxfmt](https://oxc.rs/docs/guide/usage/formatter) for JSON/JSONC/JSON5 and [shfmt](https://github.com/mvdan/sh) for shell, plus each block's own formatter. `mise run format` rewrites files; `mise run format --check` only reports.
+- **Linting:** rumdl, [yamllint](https://yamllint.readthedocs.io/), tombi, [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [jactionlint](https://github.com/jdx/jactionlint), [reuse](https://reuse.software) for SPDX headers and [lychee](https://lychee.cli.rs) for links (local links offline on every `mise run lint`; external links weekly in CI, or with `mise run core:test-int`).
+- **Security:** [gitleaks](https://github.com/gitleaks/gitleaks), [osv-scanner](https://google.github.io/osv-scanner/), [trivy](https://trivy.dev/) and [zizmor](https://docs.zizmor.sh/) through `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network.
 
 ## Testing
 
@@ -88,30 +90,30 @@ Running a suite without filters runs every pathway.
 
 ### Examples
 
-`examples/manifest.toml` lists every example under `examples/`, with its surfaces, services and whether it needs the network. `mise run example <topic>` runs one (`--surface` picks a leg) and `mise run test-examples` runs them all; `mise run test-e2e` includes them, and CI runs them against the built wheel. Examples that need the network run in the weekly workflow (`mise run test-examples --network`). `examples/CONTRIBUTING.md` says what makes a good example, and `mise run gen` checks the manifest and rewrites the index in `examples/README.md`.
+`examples/manifest.toml` lists every example under `examples/`, with its surfaces, services and whether it needs the network. `mise run example <topic>` runs one (`--surface` picks a leg) and `mise run test-examples` runs them all; `mise run test-e2e` includes them, and CI runs them against the built artifacts. Examples that need the network run in the weekly workflow (`mise run test-examples --network`). `examples/CONTRIBUTING.md` says what makes a good example, and `mise run gen` checks the manifest and rewrites the index in `examples/README.md`.
 
 ## Continuous Integration
 
-The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes, the pull request title check included. The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
+The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. The `main` ruleset requires `ci-ok` (covering every job in `pr.yml` and `ci.yml`) and `pr | hygiene` (from `.github/workflows/pr-hygiene.yml`, so title and PR body edits turn green without restarting CI). The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
 
 <!-- >>> template:ci -->
 <!-- <<< template:ci -->
 
 ## Dependency Policy
 
-- **Updates:** Renovate runs as a workflow in this repository (`renovate.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (3 for a patch, 14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
-- **Template updates** arrive the same way: Renovate's copier manager opens a pull request when markurtz/template releases.
+- **Updates:** Renovate runs as a workflow in this repository (`dependencies.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
+- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/template releases.
 - **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
-- **Vulnerabilities** in dependencies are found by OSV-Scanner on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
+- **Vulnerabilities** in dependencies are found by `osv-scanner` on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
 
 ## Git Hooks
 
-`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. Set `CORE_HOOKS=pre-commit` to use [pre-commit](https://pre-commit.com) instead; both read the same file.
+`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run --all-files`).
 
 ## Updating from the Template
 
-This repository was generated from [markurtz/template](https://github.com/markurtz/template). The answers used are recorded in `.copier-answers.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. A weekly workflow opens a `copier update` pull request; to do the same by hand:
+This repository was generated from [markurtz/template](https://github.com/markurtz/template). The answers used are recorded in `.copier-answers.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. Renovate's `copier` manager (`dependencies.yml`) opens a pull request when a new template release ships; to update by hand:
 
 ```bash
 mise run template:update            # latest release; conflicts stay as inline markers
@@ -127,7 +129,7 @@ If this repository was created with GitHub's **Use this template**, run `mise ru
 
 Releases start from a tag `vX.Y.Z` on `main`:
 
-1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a `## [X.Y.Z]` section in a pull request, and merge it.
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a `## [X.Y.Z] - YYYY-MM-DD` section, stamp `version` and `date-released` in `CITATION.cff`, run `mise run repo:gen`, and merge the pull request.
 1. Run the `release-manual` workflow (Actions, then Run workflow) with the version. It checks the changelog section with `mise run release:verify` and tags `main` as the bots app. The `release-tags` ruleset lets only the bots app and admins create `v*` tags, so an admin can also push the tag by hand.
 
 Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
@@ -141,7 +143,7 @@ People never edit released changelog sections, create `v*` tags outside these wo
 - **A tool is missing or the wrong version:** run `mise install`, then `mise doctor`. Make sure mise is [activated](https://mise.jdx.dev/getting-started.html#activate-mise) in your shell, so the pinned tools come first on your `PATH`.
 - **`mise run check` says a generated file is out of date:** run `mise run gen` and commit the result. Never edit a file or region marked as generated.
 - **A git hook fails on commit:** run the command it names (usually `mise run format` or `mise run check:fast`), stage the fixes and commit again.
-- **Link check failures:** `LINKS_OFFLINE=1 mise run lint` checks local links only. Fix local links; for an external one that is down, wait for the weekly run before adding it to `.config/lychee.toml`.
+- **Link check failures:** `mise run lint` and `LINKS_OFFLINE=1 mise run core:test-int` check local links only; `mise run core:test-int` checks external links too. Fix local links; for an external one that is down, wait for the weekly run before adding it to `.config/lychee.toml`.
 
 ## Package Notes
 

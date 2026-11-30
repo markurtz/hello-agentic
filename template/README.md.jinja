@@ -8,6 +8,7 @@ update never merges generated text.
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
 {%- set minimal = enabled_blocks | reject('equalto', 'core') | list | length == 0 %}
+{%- set effective_primary = primary if size == 'polyglot' else (size if size in ['python', 'rust', 'web'] else 'python') %}
 
 <!-- >>> template:header -->
 <!-- <<< template:header -->
@@ -26,7 +27,7 @@ update never merges generated text.
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
 `{{ project_name }}`: {{ description }}.
-{%- if 'python' in enabled_blocks %}
+{%- if effective_primary == 'python' and 'python' in enabled_blocks %}
 
 <!-- >>> template:demo -->
 ## Example
@@ -45,6 +46,39 @@ from {{ package_name }} import analyze
 stats = analyze("the cat and the hat", top=1)
 assert stats.words == 5
 assert stats.top_words == [("the", 2)]
+```
+<!-- <<< template:demo -->
+{%- elif effective_primary == 'rust' and 'rust' in enabled_blocks %}
+
+<!-- >>> template:demo -->
+## Example
+
+Count the words in a text from Rust (this sample runs as a doctest with `mise run rust:test-unit`):
+
+```rust
+let stats = {{ core_lib }}::analyze("the cat and the hat", 10);
+assert_eq!(stats.words, 5);
+assert_eq!(stats.top_words[0], ("the".to_string(), 2));
+```
+{%- if 'cli' in enabled_blocks %}
+
+Or run the command line from the workspace:
+
+```bash
+cargo run -p {{ cli_crate }} -- stats README.md --top 5
+```
+{%- endif %}
+<!-- <<< template:demo -->
+{%- elif effective_primary == 'web' and 'web' in enabled_blocks %}
+
+<!-- >>> template:demo -->
+## Example
+
+Start the local development server or build the static site:
+
+```bash
+mise run web:serve   # dev server with live reload
+mise run web:build   # static site in out/
 ```
 <!-- <<< template:demo -->
 {%- endif %}

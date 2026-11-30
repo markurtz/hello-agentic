@@ -3,8 +3,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
-# Vale prose checks for `mise run docs:prose` (warnings only for now).
-# Docs: https://vale.sh/docs/vale-ini
+# Vale prose checks for `mise run docs:prose` (errors fail; warnings report).
+# Docs: https://docs.vale.sh/vale-ini
 # The built-in Vale style needs no download: spelling, repeated words and
 # the accepted and rejected terms of the project vocabulary.
 StylesPath = vale/styles
@@ -16,5 +16,5 @@ Vocab = Project
 BasedOnStyles = Vale
 
 # Generated pages (docs:gen, agents:gen, rustdoc and TypeDoc): fix their sources instead.
-[docs/{reference,packages,examples,api,community/agents}/**.md]
+[docs/{reference,examples,api,project/agents}/**.md]
 BasedOnStyles =

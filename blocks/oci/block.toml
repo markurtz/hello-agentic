@@ -14,7 +14,6 @@ verbs = ["lint", "format", "security", "build", "test-e2e"]
 hosts = ["dhi.io", "ghcr.io"]
 paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]
 owners = "@{owner}"
-swap = {}
 ignore = []
 
 [[secrets]]
@@ -68,3 +67,6 @@ optional = false
 # Editor recommendations, merged into .vscode/ and the devcontainer.
 [editor]
 extensions = ["docker.docker", "exiasr.hadolint"]
+
+[editor.settings]
+"hadolint.cliOptions" = ["--no-color", "--config", ".config/hadolint.yaml"]

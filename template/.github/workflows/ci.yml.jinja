@@ -4,8 +4,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # The stage pipeline, called by pr, main and nightly so every event runs the
-# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
-# only when its paths or the shared config changed, unless `full` is set.
+# same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
+# `stage-*` gates that skip cleanly when all members are skipped and fail fast
+# when an earlier stage fails. A block's jobs run only when its paths or the
+# shared config changed, unless `full` is set.
 name: ci
 
 on:
@@ -23,6 +25,14 @@ on:
         description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
         type: string
         default: ""
+      coverage:
+        description: Run full-suite coverage jobs and upload coverage-* artifacts (nightly)
+        type: boolean
+        default: false
+      cadence:
+        description: "Test cadence: pr, main, nightly or weekly"
+        type: string
+        default: pr
 
 permissions: {}
 
@@ -48,29 +58,42 @@ jobs:
         uses: {{ ci.uses.paths_filter }}
         with:
           filters: .github/filters.yml
-{%- set ns = namespace(gate="changes", gates=[]) %}
-{%- for stage in ["quality", "functional", "integrity", "build", "e2e"] %}
-{%- set needs = ["changes"] if ns.gate == "changes" else ["changes", ns.gate] %}
+{%- set ns = namespace(gates=[]) %}
+{%- for stage in ["quality", "functional", "build", "e2e"] %}
+{%- set needs = ["changes"] + ns.gates %}
 {%- set jobs %}
 {%- for b in enabled_blocks %}{% include 'blocks/' ~ b ~ '/ci/' ~ stage ~ '.yml.jinja' ignore missing %}{% endfor %}
 {%- endset %}
 {%- if jobs | trim %}
+{%- set member_ids = jobs | job_ids %}
+{%- set prior_checks = ["needs.changes.result == 'success'"] %}
+{%- for g in ns.gates %}{% set _ = prior_checks.append("(needs." ~ g ~ ".result == 'success' || needs." ~ g ~ ".result == 'skipped')") %}{% endfor %}
+{%- set any_ran = [] %}
+{%- for mid in member_ids %}{% set _ = any_ran.append("needs." ~ mid ~ ".result != 'skipped'") %}{% endfor %}
+{%- set gate_if = "!cancelled() && " ~ (prior_checks | join(" && ")) ~ " && (" ~ (any_ran | join(" || ")) ~ ")" %}
 
   # ---------------------------------------------------------------- {{ stage }}
 {{ jobs.strip('\n') }}
 
   stage-{{ stage }}:
     name: stage | {{ stage }}
-    if: always()
-    needs: {{ (needs + (jobs | job_ids)) | tojson }}
-    runs-on: {{ ci.runner.linux }}
+    if: {{ ci.gh(gate_if) }}
+    needs: {{ (needs + member_ids) | tojson }}
+    runs-on: {{ ci.runner.slim }}
     timeout-minutes: 5
     permissions: {}
     steps:
-{{ ci.harden() }}
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
       - name: Fail if any {{ stage }} job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
-{%- set ns.gate = "stage-" ~ stage %}
+{%- set ns.gates = ns.gates + ["stage-" ~ stage] %}
 {%- endif %}
 {%- endfor %}
+{%- if 'docs' in enabled_blocks %}
+{%- set needs = ["changes"] + ns.gates %}
+{%- set docs_job %}{% include 'blocks/docs/ci/docs.yml.jinja' %}{% endset %}
+
+  # ---------------------------------------------------------------- docs (post-e2e reports)
+{{ docs_job.strip('\n') }}
+{%- endif %}

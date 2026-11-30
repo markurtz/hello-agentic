@@ -17,23 +17,87 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ [ci.runner.linux, ci.runner['linux-arm'], ci.runner.macos, ci.runner.windows] | tojson }}' || inputs.matrix == 'os' && '{{ [ci.runner.linux, ci.runner.macos, ci.runner.windows] | tojson }}' || '{{ [ci.runner.linux] | tojson }}') {{ '}}' }}
     env:
       NEXTEST_PROFILE: ci
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="cargo-nextest") }}
+      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover") }}
 {{ ci.rust_setup() }}
       # Both tiers write target/nextest/ci/junit.xml: keep the unit run's copy, so
       # the flaky summary sees retries from both.
-      - shell: bash
+      - name: Run unit tests
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+          MATRIX_OS: {{ ci.gh("matrix.os") }}
         run: |
-          mise run rust:test-unit
-          cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "{{ ci.runner.linux }}" ]; then
+            mkdir -p coverage
+            filter=""
+            case "${TEST_CADENCE:-}" in
+              pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+              main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+              nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+              weekly|all|"") ;;
+              *) echo "rust-test: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+            esac
+            set -- --workspace --lib --bins --locked --no-tests=pass --lcov --output-path coverage/rust-diff.lcov
+            if [ -n "$filter" ]; then
+              set -- "$@" -E "$filter"
+            fi
+            cargo llvm-cov nextest "$@"
+            cargo test --workspace --doc --locked --quiet
+          else
+            mise run rust:test-unit
+          fi
+          if [ -f target/nextest/ci/junit.xml ]; then
+            cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          fi
+      - name: Check unit-test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == '{{ ci.runner.linux }}'
+        shell: bash
+        run: |
+          if [ -s coverage/rust-diff.lcov ]; then
+            diff-cover coverage/rust-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/rust-diff.md --quiet || true
+            if [ -s coverage/rust-diff.md ]; then
+              {
+                echo "### Changed-line unit coverage (rust)"
+                echo ""
+                cat coverage/rust-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - run: mise run rust:test-int
 {{ ci.flaky_summary("target/nextest/ci/junit-unit.xml target/nextest/ci/junit.xml") }}
+      - uses: {{ ci.uses.upload_artifact }}
+        if: failure()
+        with:
+          name: junit-rust-{{ ci.gh("matrix.os") }}
+          path: target/nextest/ci/junit*.xml
+          retention-days: 14
+          if-no-files-found: ignore
+{{ ci.report_step("functional", "rust-test", ci.gh("matrix.os")) }}
+
+  rust-compat:
+    name: minimum version | rust
+    if: {{ ci.when("rust") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.ci_setup(tools="github:taiki-e/cargo-hack") }}
+{{ ci.rust_setup(key="msrv") }}
+      - run: mise run rust:compat
+{{ ci.report_step("functional", "rust-compat") }}
 
   rust-cov:
     name: coverage | rust
-    if: {{ ci.when("rust") }}
+    if: {{ ci.when("rust", extra="inputs.coverage") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
@@ -41,20 +105,21 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       contents: read
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="uv cargo-nextest github:taiki-e/cargo-llvm-cov") }}
+      # Depth 2 keeps the PR merge commit's base parent when available.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover") }}
 {{ ci.rust_setup(key="cov") }}
       - run: mise run rust:cov
+        env:
+          COVERAGE_BASE: {{ ci.gh("github.event_name == 'pull_request' && 'HEAD^1' || ''") }}
       - name: Add the coverage summary to the job summary
         run: |-
           { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/rust-diff.md ]; then cat coverage/rust-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: coverage-rust
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
-      # unless a maintainer added the coverage:skip label to the pull request.
-      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
-        run: mise run core:coverage-baseline rust
+{{ ci.report_step("functional", "rust-cov") }}

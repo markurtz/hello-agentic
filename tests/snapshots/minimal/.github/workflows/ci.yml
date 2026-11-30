@@ -2,8 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # The stage pipeline, called by pr, main and nightly so every event runs the
-# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
-# only when its paths or the shared config changed, unless `full` is set.
+# same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
+# `stage-*` gates that skip cleanly when all members are skipped and fail fast
+# when an earlier stage fails. A block's jobs run only when its paths or the
+# shared config changed, unless `full` is set.
 name: ci
 
 on:
@@ -21,6 +23,14 @@ on:
         description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
         type: string
         default: ""
+      coverage:
+        description: Run full-suite coverage jobs and upload coverage-* artifacts (nightly)
+        type: boolean
+        default: false
+      cadence:
+        description: "Test cadence: pr, main, nightly or weekly"
+        type: string
+        default: pr
 
 permissions: {}
 
@@ -36,7 +46,7 @@ jobs:
       shared: ${{ steps.filter.outputs.shared }}
       core: ${{ steps.filter.outputs.core }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -61,18 +71,39 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
+      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - name: Record quality summary (core-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-quality
+          path: .reports/quality-core-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
@@ -83,72 +114,97 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run core:security
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
-
-  stage-quality:
-    name: stage | quality
-    if: always()
-    needs: ["changes", "core-quality", "core-security"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
+      - name: Verify the Actions lockfile against upstream
+        if: hashFiles('.github/workflows/actions.lock') != ''
+        run: mise run repo:lock-actions --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Record quality summary (core-security)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-security
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
-          egress-policy: audit
-      - name: Fail if any quality job or an earlier stage failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
+          name: report-quality-core-security
+          path: .reports/quality-core-security.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  # ---------------------------------------------------------------- integrity
   core-derived:
     name: derived files | core
     # Derived files read every block's sources, so any change can make them stale.
-    needs: ["changes", "stage-quality"]
+    needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Check AGENTS.md, provider files and repo plumbing are up to date
         run: mise run gen --check
+      - name: Record quality summary (core-derived)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-derived
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-derived
+          path: .reports/quality-core-derived.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  stage-integrity:
-    name: stage | integrity
-    if: always()
-    needs: ["changes", "stage-quality", "core-derived"]
-    runs-on: ubuntu-latest
+  stage-quality:
+    name: stage | quality
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.core-quality.result != 'skipped' || needs.core-security.result != 'skipped' || needs.core-derived.result != 'skipped') }}
+    needs: ["changes", "core-quality", "core-security", "core-derived"]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - name: Fail if any integrity job or an earlier stage failed
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
+      - name: Fail if any quality job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1

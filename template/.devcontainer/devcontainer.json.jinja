@@ -4,16 +4,33 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {#- No Dockerfile: the mise feature installs mise and `mise run setup` installs
     everything else, the same path as laptops and CI. -#}
-{%- set editor = editor_config(enabled_blocks) -%}
-{{ {
+{%- set editor = editor_config(enabled_blocks, block_folders) -%}
+{%- set features = {
+  "ghcr.io/devcontainers-extra/features/mise:1": {},
+  "ghcr.io/devcontainers/features/github-cli:1": {},
+} -%}
+{%- if 'rust' in enabled_blocks -%}
+{%- set _ = features.update({"ghcr.io/devcontainers/features/rust:1": {}}) -%}
+{%- endif -%}
+{%- if 'oci' in enabled_blocks or 'db' in enabled_blocks -%}
+{%- set _ = features.update({"ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}}) -%}
+{%- endif -%}
+{%- set ns = namespace(system=[]) -%}
+{%- for b in enabled_blocks if b != 'core' -%}
+{%- for pkg in block(b).system -%}
+{%- if pkg not in ns.system %}{% set ns.system = ns.system + [pkg] %}{% endif -%}
+{%- endfor -%}
+{%- endfor -%}
+{%- set config = {
   "name": slug,
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
-  "features": {
-    "ghcr.io/devcontainers-extra/features/mise:1": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {}
-  },
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
+  "features": features,
   "containerEnv": {"MISE_YES": "1", "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}"},
-  "postCreateCommand": "mise run setup",
+  "updateContentCommand": "mise run setup",
   "customizations": {"vscode": {"extensions": editor.extensions, "settings": editor.settings}},
-  "remoteUser": "vscode"
-} | tojson(indent=2) }}
+  "remoteUser": "vscode",
+} -%}
+{%- if ns.system -%}
+{%- set _ = config.update({"onCreateCommand": "set -e; sudo apt-get update; sudo apt-get install -y --no-install-recommends " ~ (ns.system | join(' '))}) -%}
+{%- endif -%}
+{{ config | json_doc }}

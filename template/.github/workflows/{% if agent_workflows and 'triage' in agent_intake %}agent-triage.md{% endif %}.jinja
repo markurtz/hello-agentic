@@ -12,19 +12,43 @@ on:
   schedule:
     - cron: "17 6 * * *"
   workflow_dispatch:
-permissions:
-  contents: read
-  issues: read
-  pull-requests: read
-  actions: read
+{{ agents.permissions() }}
 # One run at a time: a manual run never overlaps the daily one.
 concurrency:
   group: agent-triage
   cancel-in-progress: false
+  job-discriminator: "{{ ci.gh('github.run_id') }}"
+# Deterministic pre-check on ubuntu-slim: skip AI setup on days with no untriaged issues.
+jobs:
+  check:
+    needs: []
+    runs-on: {{ ci.runner.slim }}
+    permissions:
+      issues: read
+    outputs:
+      found: ${{ '{{' }} steps.scan.outputs.found {{ '}}' }}
+    steps:
+      - id: scan
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          REPO: {{ ci.gh("github.repository") }}
+        run: |
+          since=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
+          count=$(gh api "repos/$REPO/issues?state=open&sort=created&direction=desc&since=$since&per_page=50" \
+            --jq '[.[] | select(.pull_request == null) | select(([.labels[].name] | any(startswith("type:"))) | not)] | length')
+          if [ "${count:-0}" -gt 0 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+  activation:
+    needs: [check]
+    if: needs.check.outputs.found == 'true' || github.event_name == 'workflow_dispatch'
 {{ agents.common(write=false, integrity="none", setup=false) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
+  threat-detection:
+    continue-on-error: false
   add-labels:
     # A scheduled run has no triggering issue: the agent names each issue.
     target: "*"

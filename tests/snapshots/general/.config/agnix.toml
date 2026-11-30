@@ -4,8 +4,4 @@
 # agnix: the agent-file linter agents-verify.yml runs, with its findings in code
 # scanning. Options: https://github.com/agent-sh/agnix
 severity = "Warning"
-exclude = ["node_modules/**", ".git/**", "target/**", ".venv/**", "site/**"]
-
-[rules]
-# XP-008: CLAUDE.md is read by Claude Code only; Cursor reads AGENTS.md itself.
-disabled_rules = ["XP-008"]
+exclude = ["node_modules/**", ".git/**", "target/**", ".venv/**", "site/**", "docs/concepts/**"]

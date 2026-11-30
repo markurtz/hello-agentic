@@ -33,6 +33,13 @@ class TestMainCallback:
         assert result.exit_code == 0
         assert __version__ in result.output
 
+    @pytest.mark.sanity
+    def test_short_help(self, runner: CliRunner) -> None:
+        """-h lists the CLI commands."""
+        result = runner.invoke(cli.app, ["-h"])
+        assert result.exit_code == 0
+        assert "render" in result.output
+
 
 class TestRender:
     """Test suite for the render command."""
@@ -63,7 +70,7 @@ class TestMatrix:
         result = runner.invoke(cli.app, ["matrix", "full"])
         assert result.exit_code == 0, result.output
         assert "full-01" in result.output
-        assert "80 full cases" in result.output
+        assert "108 full cases" in result.output
 
     @pytest.mark.sanity
     def test_unknown_kind(self, runner: CliRunner) -> None:
@@ -114,6 +121,7 @@ class TestAdopt:
             cli.app, ["adopt", str(tmp_path), "--apply", "--out", str(tmp_path / "o")]
         )
         assert result.exit_code == 1
+        assert cli.err_console.stderr is True
         assert "commit or stash first" in result.output
 
     @pytest.mark.sanity

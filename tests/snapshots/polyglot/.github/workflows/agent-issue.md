@@ -15,9 +15,10 @@ permissions:
   actions: read
 concurrency:
   group: agent-issue-${{ github.event.issue.number }}
+  job-discriminator: "${{ github.event.issue.number || github.run_id }}"
   cancel-in-progress: false
 engine: claude
-# The engine's API key lives in the agents environment (SECRETS.md).
+# The engine's API key lives in the agents environment (.github/SECRETS.md).
 environment: agents
 # Strict mode: gh-aw refuses write permissions, unpinned actions and
 # wildcard network access, and agents-verify compiles with --strict.
@@ -64,7 +65,7 @@ tools:
 steps:
   # Read-only cache: the agent runs commands in the workspace before any
   # post-job cache save could run, so it must never write the shared cache.
-  - uses: ./.github/actions/setup
+  - uses: $/.github/actions/setup
     with:
       cache: read
   - name: Set up the repo (AGENTS.md)
@@ -72,6 +73,10 @@ steps:
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true
+  github-app:
+    client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
+    private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+    ignore-if-missing: true
   create-pull-request:
     max: 1
     draft: true
@@ -98,6 +103,6 @@ Make the change on a branch, with tests, then open one draft pull request that s
 - Read `AGENTS.md` first, then the skills in `.agents/skills/` that fit the task: `run-checks` always, and `write-tests`, `fix-ci` or a block's skill when they apply.
 - Change only what the task needs. Never change the protected paths listed in `.config/agents.toml` `[protected]`; if the task needs one changed, stop and say so in your output instead.
 - Run `mise run format`, then `mise run check`, and make it pass before any pull request or push. Never skip, disable or weaken a check or a test to get green.
-- End every commit message with an `Assisted-by: <Tool>:<model-id>` trailer naming the engine you run as and your model, as `AI_POLICY.md` asks. Never add `Co-authored-by:` or `Signed-off-by:`.
+- End every commit message with an `Assisted-by: <Tool>:<model-id>` trailer naming the engine you run as and your model, as `.github/AI_POLICY.md` asks. Never add `Co-authored-by:` or `Signed-off-by:`.
 - Fill the pull request template's "Agent Work" section: the task link, the commands you ran with their results, the files you touched and any open questions.
 - Finish with a short summary for the job summary: what you did, what you checked, and what is left.

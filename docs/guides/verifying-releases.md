@@ -14,16 +14,24 @@ Each markurtz/template release is built in GitHub Actions from a tag on `main`, 
 
 ## Release Assets
 
-The [GitHub release](https://github.com/markurtz/template/releases) lists every asset, an SPDX 3.0 SBOM for each one (`<asset>.spdx.json`) and a `SHA256SUMS` file. Each asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) signed by the release workflow. With the [GitHub CLI](https://cli.github.com):
+[GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock published release assets and the `vX.Y.Z` Git tag once published, so files cannot be swapped or deleted after release. Each [GitHub release](https://github.com/markurtz/template/releases) lists every asset, an SPDX 3.0 SBOM sidecar for every asset (`<asset>.spdx.json`), a release-wide SPDX 2.3 SBOM (`template-X.Y.Z-release-spdx2.spdx.json`), and a `SHA256SUMS` file covering all release files. Every built asset and `SHA256SUMS` carries a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), and both the source archive and every built release asset carry an attested SPDX 2.3 SBOM predicate. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
 gh release download --repo markurtz/template vX.Y.Z
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify <file> --repo markurtz/template
+gh attestation verify <file> --repo markurtz/template \
+  --signer-workflow markurtz/template/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
+  --deny-self-hosted-runners
+gh attestation verify <file> --repo markurtz/template \
+  --signer-workflow markurtz/template/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
+  --deny-self-hosted-runners \
+  --predicate-type https://spdx.dev/Document/v2.3
 ```
 
-`gh attestation verify` checks the signature and that the file was built by a workflow in `markurtz/template`; add `--signer-workflow markurtz/template/.github/workflows/release.yml` to also pin the workflow.
+`gh attestation verify` checks the Sigstore signature, the repository workflow (`--signer-workflow`), the release tag ref (`--source-ref`), and that the build ran on a GitHub-hosted runner (`--deny-self-hosted-runners`).
 
 ## Reporting a Problem
 
-If an asset fails verification, do not use it, and report it privately as described in the [security policy](../community/security.md).
+If an asset fails verification, do not use it, and report it privately as described in the [security policy](../project/security.md).

@@ -14,7 +14,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="cargo-dist") }}
+{{ ci.ci_setup(tools="uv cargo-dist") }}
 {{ ci.rust_setup(key="release") }}
-      # This runner's release archive; the release builds every target.
+      # This runner's release archive and release binary (Stage 4 tests cli-dist).
       - run: mise run cli:build
+      - name: Stage release binary for E2E verification
+        run: test -x target/release/{{ slug }} || cargo build --quiet --locked --release -p {{ cli_crate }}
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: cli-dist
+          path: target/release/{{ slug }}
+          retention-days: 1
+          if-no-files-found: error
+{{ ci.report_step("build", "cli-build") }}

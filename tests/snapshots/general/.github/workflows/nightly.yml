@@ -1,19 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# Nightly: the full stage set and a full-history secret scan, skipped when main
-# has not changed since the last successful nightly. Dispatch with force to run anyway.
-# The only nightly artifact is the GHCR `nightly` image tag: PyPI and npm get
-# releases and release candidates only.
+# Nightly: the full stage set across every supported OS and runtime, skipped
+# when the default branch has not changed since the last successful nightly.
+# Dispatch with force to run anyway. The only nightly artifact is the GHCR
+# `nightly` image tag: PyPI and npm get releases and release candidates only.
 name: nightly
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: Run even if main has not changed since the last successful nightly
+        description: Run even if the default branch has not changed since the last successful nightly
         type: boolean
         default: false
 
@@ -26,37 +26,45 @@ concurrency:
 jobs:
   freshness:
     name: nightly | freshness
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-slim
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       actions: read
     outputs:
       changed: ${{ steps.check.outputs.changed }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - name: Compare main with the last successful nightly
+      # ubuntu-slim API-only job holds no secrets or checkouts; omits egress firewall for speed.
+      - name: Compare default branch with the last successful nightly
         id: check
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           FORCE: ${{ inputs.force || false }}
         run: |
-          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main \
+          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$DEFAULT_BRANCH" \
             --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "$FORCE" = "true" ] || [ "$last" != "$GITHUB_SHA" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            decision="run"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main is unchanged since the last successful nightly; skipping"
+            decision="skip (unchanged)"
+            echo "::notice::$DEFAULT_BRANCH is unchanged since the last successful nightly; skipping"
           fi
+          {
+            echo "## Nightly Freshness Check"
+            echo "| Branch | HEAD | Last Green Nightly | Force | Decision |"
+            echo "| :--- | :--- | :--- | :--- | :--- |"
+            echo "| \`$DEFAULT_BRANCH\` | \`$GITHUB_SHA\` | \`${last:-none}\` | \`$FORCE\` | $decision |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ci:
     name: ci
     needs: [freshness]
     if: needs.freshness.outputs.changed == 'true'
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     permissions:
       contents: read
       pull-requests: read
@@ -64,34 +72,13 @@ jobs:
       full: true
       matrix: full
       cache: read
-
-  history:
-    name: security | core (full history)
-    needs: [freshness]
-    if: needs.freshness.outputs.changed == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: ./.github/actions/setup
-      # With the whole history checked out, gitleaks scans every commit.
-      - run: mise run core:security
-        env:
-          GH_TOKEN: ${{ github.token }}
+      coverage: true
+      cadence: nightly
 
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["freshness", "ci", "history"]
+    needs: ["freshness", "ci"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
@@ -103,14 +90,14 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/ci-failure
+      - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
           status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (needs.freshness.outputs.changed != 'true' && 'skipped' || 'success') }}

@@ -1,0 +1,12 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+title: "Support"
+description: "Where to ask questions, report issues, and get help with {{ project_name }}."
+---
+
+{{ spdx_html() }}
+
+{{ '{{' }} include_root(".github/SUPPORT.md", "project/support.md") {{ '}}' }}

@@ -6,12 +6,13 @@
 
 from __future__ import annotations
 
+import io
 from pathlib import Path
 
-import httpx
+import httpx2
 import pytest
-import respx
 
+from template_polyglot import sources
 from template_polyglot.sources import SourceError, read_source
 
 pytestmark = pytest.mark.unit
@@ -30,28 +31,91 @@ class TestReadSource:
         assert read_source(str(path)) == "héllo"
 
     @pytest.mark.smoke
-    @respx.mock
-    def test_url(self) -> None:
-        """A URL is fetched over HTTP; respx stands in for the network."""
-        respx.get(URL).mock(return_value=httpx.Response(200, text="remote"))
+    def test_stdin(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """'-' reads UTF-8 text from standard input."""
+        monkeypatch.setattr("sys.stdin", io.StringIO("from stdin"))
+        assert read_source("-") == "from stdin"
+
+    @pytest.mark.smoke
+    def test_url(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """A URL is fetched over HTTP; MockTransport stands in for the network."""
+        real_client = httpx2.Client
+        transport = httpx2.MockTransport(
+            lambda _request: httpx2.Response(200, text="remote")
+        )
+        monkeypatch.setattr(
+            sources.httpx2,
+            "Client",
+            lambda **kwargs: real_client(transport=transport, **kwargs),
+        )
         assert read_source(URL) == "remote"
 
     @pytest.mark.sanity
-    @respx.mock
     def test_given_client(self) -> None:
-        """A caller's client is used instead of a new one."""
-        route = respx.get(URL).mock(return_value=httpx.Response(200, text="x"))
-        with httpx.Client() as client:
+        """A caller's client is used instead of opening a new one."""
+        seen: list[str] = []
+
+        def handler(request: httpx2.Request) -> httpx2.Response:
+            seen.append(str(request.url))
+            return httpx2.Response(200, text="x")
+
+        with httpx2.Client(transport=httpx2.MockTransport(handler)) as client:
             assert read_source(URL, client=client) == "x"
-        assert route.called
+        assert seen == [URL]
 
     @pytest.mark.regression
-    @respx.mock
     def test_http_error(self) -> None:
         """An error status becomes a SourceError naming the URL."""
-        respx.get(URL).mock(return_value=httpx.Response(404))
-        with pytest.raises(SourceError, match=URL):
-            read_source(URL)
+        transport = httpx2.MockTransport(lambda _request: httpx2.Response(404))
+        with (
+            httpx2.Client(transport=transport) as client,
+            pytest.raises(SourceError, match=URL),
+        ):
+            read_source(URL, client=client)
+
+    @pytest.mark.regression
+    def test_redirect_blocked_by_default(self) -> None:
+        """Redirects fail by default unless follow_redirects=True is passed."""
+
+        def handler(request: httpx2.Request) -> httpx2.Response:
+            if str(request.url) == URL:
+                return httpx2.Response(
+                    302, headers={"location": "https://example.com/final.txt"}
+                )
+            return httpx2.Response(200, text="redirected")
+
+        with (
+            httpx2.Client(transport=httpx2.MockTransport(handler)) as client,
+            pytest.raises(SourceError, match="302"),
+        ):
+            read_source(URL, client=client)
+
+    @pytest.mark.sanity
+    def test_redirect_opt_in(self) -> None:
+        """Passing follow_redirects=True follows redirects explicitly."""
+
+        def handler(request: httpx2.Request) -> httpx2.Response:
+            if str(request.url) == URL:
+                return httpx2.Response(
+                    302, headers={"location": "https://example.com/final.txt"}
+                )
+            return httpx2.Response(200, text="redirected")
+
+        with httpx2.Client(transport=httpx2.MockTransport(handler)) as client:
+            result = read_source(URL, client=client, follow_redirects=True)
+        assert result == "redirected"
+
+    @pytest.mark.regression
+    def test_max_bytes_exceeded(self) -> None:
+        """Responses larger than max_bytes stop streaming with SourceError."""
+        transport = httpx2.MockTransport(
+            lambda _request: httpx2.Response(200, text="0123456789abcdef")
+        )
+        with (
+            httpx2.Client(transport=transport) as client,
+            pytest.raises(SourceError, match="exceeds 8 bytes"),
+        ):
+            read_source(URL, client=client, max_bytes=8)
 
     @pytest.mark.regression
     def test_missing_file(self, tmp_path: Path) -> None:

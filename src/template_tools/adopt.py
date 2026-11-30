@@ -51,7 +51,7 @@ from typing import Annotated, Any
 import yaml
 from copier import run_copy
 
-from extensions.blocks import SIZE_CHOICES, size_choices
+from extensions.blocks import SIZE_CHOICES
 from extensions.versions import PYTHON_VERSIONS
 from template_tools.codemods import convert_loguru
 from template_tools.migrations import steps
@@ -106,8 +106,16 @@ LEGACY_PATHS: Annotated[
         ".config/yamllint.yaml",
         "tool configs live in .config/",
     ),
-    "taplo.toml": ("replace", ".config/taplo.toml", "tool configs live in .config/"),
-    ".taplo.toml": ("replace", ".config/taplo.toml", "tool configs live in .config/"),
+    "taplo.toml": (
+        "replace",
+        ".config/tombi.toml",
+        "tombi replaces taplo; tool configs live in .config/",
+    ),
+    ".taplo.toml": (
+        "replace",
+        ".config/tombi.toml",
+        "tombi replaces taplo; tool configs live in .config/",
+    ),
     ".detect-secrets.scan.json": ("remove", None, "gitleaks replaces detect-secrets"),
     "cst.yaml": ("replace", ".config/cst.yaml", "port any custom structure tests"),
     ".devcontainer/Dockerfile": (
@@ -407,20 +415,31 @@ def _primary(repo: Path, stack: dict[str, str], *, python: bool) -> str:
     return "rust" if "rust" in stack else "web"
 
 
+def _pick_size(repo: Path, stack: dict[str, str], *, python: bool) -> tuple[str, str]:
+    """Choose the template size and explanation from files detected in the repo."""
+    extra = set(stack)
+    if not python and extra == {"rust"} and not (repo / "crates").is_dir():
+        return "rust", "root Cargo.toml present with no workspace crates"
+    if not python and extra == {"web"} and not (repo / "apps").is_dir():
+        return "web", "root web package.json present"
+    if stack:
+        return "polyglot", "Cargo.toml, a web or desktop app, or an API present"
+    if python:
+        return "python", "pyproject.toml present"
+    return "general", "no pyproject.toml, Cargo.toml or web app"
+
+
 def _infer_shape(repo: Path, found: _Answers) -> None:
     """Size, package, blocks and Python options, from the files present."""
-    python = (repo / "pyproject.toml").is_file()
+    python = (repo / "pyproject.toml").is_file() or (
+        repo / "packages/python/pyproject.toml"
+    ).is_file()
     stack = _polyglot_blocks(repo)
-    if stack:
-        size, why = "polyglot", "Cargo.toml, a web or desktop app, or an API present"
-    elif python:
-        size, why = "python", "pyproject.toml present"
-    else:
-        size, why = "general", "no pyproject.toml, Cargo.toml or web app"
+    size, why = _pick_size(repo, stack, python=python)
     found.put("size", size, why)
     primary = _primary(repo, stack, python=python)
-    if stack:
-        found.put("primary", primary, "the language at the repo root")
+    if size == "polyglot":
+        found.put("primary", primary, "the primary language")
     if python and (package := _package(repo)):
         prefix = "src/" if (repo / "src").is_dir() else ""
         found.put("package_name", package, f"{prefix}{package}/__init__.py")
@@ -443,13 +462,9 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         "files present (docs site, pyproject, Dockerfile, Cargo.toml, package.json, "
         "FastAPI, Alembic, Tauri, marimo)"
     )
-    if stack and not python:
-        # A Rust-first or web-first root offers fewer blocks in this release.
-        offered = set(size_choices("polyglot", primary))
-        dropped = [name for name in blocks if name not in offered]
-        blocks = [name for name in blocks if name in offered]
-        if dropped:
-            why += f"; {', '.join(dropped)} left off (needs the python primary)"
+    if size == "polyglot" and not python and "python-ext" in blocks:
+        blocks = [name for name in blocks if name != "python-ext"]
+        why += "; python-ext left off (requires the python block)"
     found.put("blocks", blocks, why)
     if "web" in stack:
         found.put(
@@ -860,7 +875,7 @@ def _strip_demo(render: Path) -> None:
     An adopted repo has its own code, so the demo would only add files to
     delete. The render's own strip script does the work, so the rules match.
     """
-    script = render / ".mise/tasks/template/strip"
+    script = render / ".config/mise/tasks/template/strip"
     if not script.is_file():
         return
     loader = importlib.machinery.SourceFileLoader("template_strip", str(script))

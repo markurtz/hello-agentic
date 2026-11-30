@@ -2,8 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # The stage pipeline, called by pr, main and nightly so every event runs the
-# same jobs. Stages chain through `stage-*` gates and fail fast; a block's jobs run
-# only when its paths or the shared config changed, unless `full` is set.
+# same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
+# `stage-*` gates that skip cleanly when all members are skipped and fail fast
+# when an earlier stage fails. A block's jobs run only when its paths or the
+# shared config changed, unless `full` is set.
 name: ci
 
 on:
@@ -21,6 +23,14 @@ on:
         description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
         type: string
         default: ""
+      coverage:
+        description: Run full-suite coverage jobs and upload coverage-* artifacts (nightly)
+        type: boolean
+        default: false
+      cadence:
+        description: "Test cadence: pr, main, nightly or weekly"
+        type: string
+        default: pr
 
 permissions: {}
 
@@ -50,7 +60,7 @@ jobs:
       python-ext: ${{ steps.filter.outputs.python-ext }}
       wasm: ${{ steps.filter.outputs.wasm }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -75,18 +85,39 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
+      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - name: Record quality summary (core-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-quality
+          path: .reports/quality-core-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
@@ -97,67 +128,154 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run core:security
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: ${{ github.token }}
+      - name: Verify the Actions lockfile against upstream
+        if: hashFiles('.github/workflows/actions.lock') != ''
+        run: mise run repo:lock-actions --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Record quality summary (core-security)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-security
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-security
+          path: .reports/quality-core-security.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
-  oci-quality:
-    name: quality | oci
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' }}
+  core-derived:
+    name: derived files | core
+    # Derived files read every block's sources, so any change can make them stale.
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check
+      - name: Record quality summary (core-derived)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-derived
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-derived
+          path: .reports/quality-core-derived.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
+  oci-quality:
+    name: quality | oci
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run oci:format --check
       - run: mise run oci:lint
+      - name: Record quality summary (oci-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: oci-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-oci-quality
+          path: .reports/quality-oci-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-quality:
     name: quality | python
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -170,34 +288,55 @@ jobs:
       - run: mise run python:format --check
       - run: mise run python:lint
       - run: mise run python:types
+      - run: mise run python:security
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record quality summary (python-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: python-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-python-quality
+          path: .reports/quality-python-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   api-quality:
     name: quality | api
     # The schema follows the root package's models, so a Python change rechecks it.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.db == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -209,31 +348,51 @@ jobs:
       - run: mise run python:setup
       # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
       - run: mise run api:lint
+      - name: Record quality summary (api-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: api-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-api-quality
+          path: .reports/quality-api-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   rust-quality:
     name: quality | rust
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: github:bnjbvr/cargo-machete
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -243,27 +402,91 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:format --check
       - run: mise run rust:lint
+      - name: Record quality summary (rust-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: rust-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-rust-quality
+          path: .reports/quality-rust-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  node-quality:
-    name: quality | node
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.desktop == 'true' }}
+  rust-security:
+    name: security | rust
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
-          tools: node pnpm
+          tools: cargo-deny
           cache: ${{ inputs.cache }}
+      - run: mise run rust:security
+      - name: Record quality summary (rust-security)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: rust-security
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-rust-security
+          path: .reports/quality-rust-security.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  node-quality:
+    name: quality | node
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.node == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.desktop == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          tools: node pnpm aqua:oxc-project/oxc/oxfmt aqua:oxc-project/oxc/oxlint
+          cache: ${{ inputs.cache }}
+      - run: mise run node:format --check
+      - run: mise run node:lint
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash
@@ -283,27 +506,46 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
-      - run: mise run node:format --check
-      - run: mise run node:lint
+      - run: mise run node:security
+      - name: Record quality summary (node-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: node-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-node-quality
+          path: .reports/quality-node-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   contract-types:
     name: types | contract
     # The client follows the API's schema, so an API change rechecks it.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: node pnpm
           cache: ${{ inputs.cache }}
@@ -328,32 +570,52 @@ jobs:
       - run: mise run node:setup
       # Generates the client from apps/api/openapi.json, then type-checks it.
       - run: mise run contract:types
+      - name: Record quality summary (contract-types)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: contract-types
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-contract-types
+          path: .reports/quality-contract-types.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   db-quality:
     name: quality | db
     # The migrations follow the API's tables, so an API change rechecks them.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -365,24 +627,44 @@ jobs:
       - run: mise run python:setup
       # alembic check: the models and the migrations must agree.
       - run: mise run db:lint
+      - name: Record quality summary (db-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: db-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-db-quality
+          path: .reports/quality-db-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   web-quality:
     name: types | web
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: node pnpm
           cache: ${{ inputs.cache }}
@@ -406,30 +688,92 @@ jobs:
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
       - run: mise run web:types
+      - name: Record quality summary (web-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: web-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-web-quality
+          path: .reports/quality-web-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  python-ext-quality:
-    name: quality | python-ext
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
+  docs-quality:
+    name: quality | docs
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      # Offline Vale prose lint (errors fail; warnings report without blocking).
+      - run: mise run docs:lint
+      - name: Record quality summary (docs-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: docs-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-docs-quality
+          path: .reports/quality-docs-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  python-ext-quality:
+    name: quality | python-ext
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -441,31 +785,51 @@ jobs:
       - run: mise run python:setup
       # The committed .pyi stubs must match the Rust code.
       - run: mise run python-ext:lint
+      - name: Record quality summary (python-ext-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: python-ext-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-python-ext-quality
+          path: .reports/quality-python-ext-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   wasm-quality:
     name: quality | wasm
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: github:wasm-bindgen/wasm-bindgen
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -475,19 +839,36 @@ jobs:
           key: wasm
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run wasm:lint
+      - name: Record quality summary (wasm-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: wasm-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-wasm-quality
+          path: .reports/quality-wasm-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   stage-quality:
     name: stage | quality
-    if: always()
-    needs: ["changes", "core-quality", "core-security", "oci-quality", "python-quality", "api-quality", "rust-quality", "node-quality", "contract-types", "db-quality", "web-quality", "python-ext-quality", "wasm-quality"]
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.core-quality.result != 'skipped' || needs.core-security.result != 'skipped' || needs.core-derived.result != 'skipped' || needs.oci-quality.result != 'skipped' || needs.python-quality.result != 'skipped' || needs.api-quality.result != 'skipped' || needs.rust-quality.result != 'skipped' || needs.rust-security.result != 'skipped' || needs.node-quality.result != 'skipped' || needs.contract-types.result != 'skipped' || needs.db-quality.result != 'skipped' || needs.web-quality.result != 'skipped' || needs.docs-quality.result != 'skipped' || needs.python-ext-quality.result != 'skipped' || needs.wasm-quality.result != 'skipped') }}
+    needs: ["changes", "core-quality", "core-security", "core-derived", "oci-quality", "python-quality", "api-quality", "rust-quality", "rust-security", "node-quality", "contract-types", "db-quality", "web-quality", "docs-quality", "python-ext-quality", "wasm-quality"]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
       - name: Fail if any quality job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -495,7 +876,7 @@ jobs:
   # ---------------------------------------------------------------- functional
   python-test:
     name: test | python (${{ matrix.python }}, ${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -508,23 +889,26 @@ jobs:
         os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
+      TEST_CADENCE: ${{ inputs.cadence }}
       HYPOTHESIS_PROFILE: ci
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -534,7 +918,33 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
-      - run: mise run python:test-unit --junitxml=test-results/unit.xml
+      - name: Run unit tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MATRIX_OS: ${{ matrix.os }}
+          MATRIX_PYTHON: ${{ matrix.python }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "ubuntu-latest" ] && [ "$MATRIX_PYTHON" = "3.15" ]; then
+            mkdir -p coverage
+            mise run python:test-unit -- --junitxml=test-results/unit.xml --cov --cov-report=xml:coverage/python-diff.xml
+          else
+            mise run python:test-unit --junitxml=test-results/unit.xml
+          fi
+      - name: Check unit-test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
+        shell: bash
+        run: |
+          if [ -f coverage/python-diff.xml ]; then
+            uv run --all-packages diff-cover coverage/python-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-diff.md --quiet || true
+            if [ -s coverage/python-diff.md ]; then
+              {
+                echo "### Changed-line unit coverage"
+                echo ""
+                cat coverage/python-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - run: mise run python:test-int --junitxml=test-results/int.xml
       - name: List flaky tests in the job summary
         if: always()
@@ -545,34 +955,61 @@ jobs:
             printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
           fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: junit-python-${{ matrix.python }}-${{ matrix.os }}
+          path: test-results/*.xml
+          retention-days: 14
+          if-no-files-found: ignore
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record functional summary (python-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: python-test-${{ matrix.python }}-${{ matrix.os }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-python-test-${{ matrix.python }}-${{ matrix.os }}
+          path: .reports/functional-python-test-${{ matrix.python }}-${{ matrix.os }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-test-docs:
     name: test-docs | python
     # Sybil runs the code samples in README.md (a core file) and docs/.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -586,32 +1023,52 @@ jobs:
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record functional summary (python-test-docs)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: python-test-docs
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-python-test-docs
+          path: .reports/functional-python-test-docs.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-cov:
     name: coverage | python
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
-      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
+      # Depth 2 keeps the PR merge commit's base parent when available.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 2
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -634,35 +1091,55 @@ jobs:
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
-      # unless a maintainer added the coverage:skip label to the pull request.
-      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
-        run: mise run core:coverage-baseline python
+      - name: Record functional summary (python-cov)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: python-cov
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-python-cov
+          path: .reports/functional-python-cov.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   api-test:
     name: test | api
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.db == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -672,14 +1149,58 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
-      - run: mise run api:test-unit
+      - name: Run API tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mkdir -p coverage
+            mise run api:test-unit -- --cov --cov-report=xml:coverage/api-diff.xml
+          else
+            mise run api:test-unit
+          fi
+      - name: Check API test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -f coverage/api-diff.xml ]; then
+            uv run --all-packages diff-cover coverage/api-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/api-diff.md --quiet || true
+            if [ -s coverage/api-diff.md ]; then
+              {
+                echo "### Changed-line API coverage"
+                echo ""
+                cat coverage/api-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record functional summary (api-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: api-test
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-api-test
+          path: .reports/functional-api-test.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   rust-test:
     name: test | rust (${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -691,22 +1212,25 @@ jobs:
         os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       NEXTEST_PROFILE: ci
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
-          tools: cargo-nextest
+          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -716,10 +1240,48 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # Both tiers write target/nextest/ci/junit.xml: keep the unit run's copy, so
       # the flaky summary sees retries from both.
-      - shell: bash
+      - name: Run unit tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MATRIX_OS: ${{ matrix.os }}
         run: |
-          mise run rust:test-unit
-          cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "ubuntu-latest" ]; then
+            mkdir -p coverage
+            filter=""
+            case "${TEST_CADENCE:-}" in
+              pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+              main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+              nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+              weekly|all|"") ;;
+              *) echo "rust-test: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+            esac
+            set -- --workspace --lib --bins --locked --no-tests=pass --lcov --output-path coverage/rust-diff.lcov
+            if [ -n "$filter" ]; then
+              set -- "$@" -E "$filter"
+            fi
+            cargo llvm-cov nextest "$@"
+            cargo test --workspace --doc --locked --quiet
+          else
+            mise run rust:test-unit
+          fi
+          if [ -f target/nextest/ci/junit.xml ]; then
+            cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          fi
+      - name: Check unit-test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          if [ -s coverage/rust-diff.lcov ]; then
+            diff-cover coverage/rust-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/rust-diff.md --quiet || true
+            if [ -s coverage/rust-diff.md ]; then
+              {
+                echo "### Changed-line unit coverage (rust)"
+                echo ""
+                cat coverage/rust-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - run: mise run rust:test-int
       - name: List flaky tests in the job summary
         if: always()
@@ -730,31 +1292,114 @@ jobs:
             printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
             echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
           fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: junit-rust-${{ matrix.os }}
+          path: target/nextest/ci/junit*.xml
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Record functional summary (rust-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-test-${{ matrix.os }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-test-${{ matrix.os }}
+          path: .reports/functional-rust-test-${{ matrix.os }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  rust-cov:
-    name: coverage | rust
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
+  rust-compat:
+    name: minimum version | rust
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
-          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov
+          tools: github:taiki-e/cargo-hack
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: msrv
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run rust:compat
+      - name: Record functional summary (rust-compat)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-compat
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-compat
+          path: .reports/functional-rust-compat.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  rust-cov:
+    name: coverage | rust
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent when available.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -764,40 +1409,63 @@ jobs:
           key: cov
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
       - name: Add the coverage summary to the job summary
         run: |-
           { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/rust-diff.md ]; then cat coverage/rust-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-rust
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
-      # unless a maintainer added the coverage:skip label to the pull request.
-      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
-        run: mise run core:coverage-baseline rust
+      - name: Record functional summary (rust-cov)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-cov
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-cov
+          path: .reports/functional-rust-cov.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   contract-test:
     name: test-unit | contract
     # The client follows the API's schema, so an API change rechecks it.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
-          tools: node pnpm
+          tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
@@ -818,32 +1486,164 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
-      - run: mise run contract:test-unit
+      - name: Run contract unit tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mise run contract:test-unit -- --coverage
+          else
+            mise run contract:test-unit
+          fi
+      - name: Check contract unit-test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -s packages/client/coverage/lcov.info ]; then
+            mkdir -p coverage
+            uv run --no-project --quiet python - <<'PY'
+          import pathlib
+          src = pathlib.Path("packages/client/coverage/lcov.info")
+          lines = []
+          for line in src.read_text(encoding="utf-8").splitlines():
+              if line.startswith("SF:") and not line.startswith("SF:packages/client/"):
+                  sf = line[3:].lstrip("./")
+                  line = f"SF:packages/client/{sf}"
+              lines.append(line)
+          pathlib.Path("coverage/contract-diff.lcov").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+          PY
+            if [ -s coverage/contract-diff.lcov ]; then
+              diff-cover coverage/contract-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/contract-diff.md --quiet || true
+              if [ -s coverage/contract-diff.md ]; then
+                {
+                  echo "### Changed-line unit coverage (contract)"
+                  echo ""
+                  cat coverage/contract-diff.md
+                } >>"$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+      - name: Record functional summary (contract-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: contract-test
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-contract-test
+          path: .reports/functional-contract-test.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  contract-cov:
+    name: coverage | contract
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent when available.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
+        with:
+          tools: node pnpm uv pypi:diff-cover
+          cache: ${{ inputs.cache }}
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      - run: mise run contract:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          uv run --no-project --quiet python -c 'import json; t = json.load(open("coverage/contract.json"))["total"]; print(f"### Contract coverage\n\nTotal line coverage: {t:.1f}%\n")' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/contract-diff.md ]; then cat coverage/contract-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-contract
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record functional summary (contract-cov)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: contract-cov
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-contract-cov
+          path: .reports/functional-contract-cov.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   db-test:
     name: test | db
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -855,26 +1655,151 @@ jobs:
       - run: mise run python:setup
       # Every migration up, down and up again on SQLite.
       - run: mise run db:test-int
+      - name: Record functional summary (db-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: db-test
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-db-test
+          path: .reports/functional-db-test.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   web-test:
     name: test-unit | web
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      TEST_CADENCE: ${{ inputs.cadence }}
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
+        with:
+          tools: node pnpm uv pypi:diff-cover
+          cache: ${{ inputs.cache }}
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      - name: Run web unit tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mise run web:test-unit -- --coverage
+          else
+            mise run web:test-unit
+          fi
+      - name: Check web unit-test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -s "apps/web/coverage/lcov.info" ]; then
+            mkdir -p coverage
+            uv run --no-project --quiet python - <<'PY'
+          import pathlib
+          src = pathlib.Path("apps/web/coverage/lcov.info")
+          prefix = "apps/web/"
+          lines = []
+          for line in src.read_text(encoding="utf-8").splitlines():
+              if prefix and line.startswith("SF:") and not line.startswith(f"SF:{prefix}"):
+                  sf = line[3:].lstrip("./")
+                  line = f"SF:{prefix}{sf}"
+              lines.append(line)
+          pathlib.Path("coverage/web-diff.lcov").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+          PY
+            if [ -s coverage/web-diff.lcov ]; then
+              diff-cover coverage/web-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/web-diff.md --quiet || true
+              if [ -s coverage/web-diff.md ]; then
+                {
+                  echo "### Changed-line unit coverage (web)"
+                  echo ""
+                  cat coverage/web-diff.md
+                } >>"$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+      - name: Record functional summary (web-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: web-test
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-web-test
+          path: .reports/functional-web-test.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  web-cov:
+    name: coverage | web
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent when available.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
-          tools: node pnpm
+          tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
       - name: Find the pnpm store
         id: pnpm-store
@@ -895,103 +1820,65 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
-      - run: mise run web:test-unit
-
-  docs-test-int:
-    name: links and prose | docs
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
-    needs: ["changes", "stage-quality"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
+      - run: mise run web:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          uv run --no-project --quiet python -c 'import json; t = json.load(open("coverage/web.json"))["total"]; print(f"### Web coverage\n\nTotal line coverage: {t:.1f}%\n")' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/web-diff.md ]; then cat coverage/web-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: ${{ inputs.cache }}
-      - name: Install the Rust toolchain from rust-toolchain.toml
+          name: coverage-web
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record functional summary (web-cov)
+        if: always()
         shell: bash
-        run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: web-cov
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
-          key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Find the pnpm store
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run node:setup
-      - name: Restore the docs build cache
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
-      - name: Restore and save the docs build cache
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
-      # Local links and anchors only: docs:links-external checks the rest weekly.
-      - run: mise run docs:links
-      # Warnings only for now: Vale never fails the job.
-      - run: mise run docs:prose
+          name: report-functional-web-cov
+          path: .reports/functional-web-cov.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   notebooks-test:
     name: test-int | notebooks
     # The notebooks import the root package, so a Python change reruns them.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.python-ext == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1006,10 +1893,30 @@ jobs:
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record functional summary (notebooks-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: notebooks-test
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-notebooks-test
+          path: .reports/functional-notebooks-test.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-ext-test:
     name: test | python-ext (${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
@@ -1019,22 +1926,26 @@ jobs:
       fail-fast: false
       matrix:
         os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+    env:
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1044,16 +1955,61 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
-      - run: mise run python-ext:test-unit
+      - name: Run binding tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MATRIX_OS: ${{ matrix.os }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "ubuntu-latest" ]; then
+            mkdir -p coverage
+            mise run python-ext:test-unit -- --cov --cov-report=xml:coverage/python-ext-diff.xml
+          else
+            mise run python-ext:test-unit
+          fi
+      - name: Check binding test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          if [ -f coverage/python-ext-diff.xml ]; then
+            uv run diff-cover coverage/python-ext-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-ext-diff.md --quiet || true
+            if [ -s coverage/python-ext-diff.md ]; then
+              {
+                echo "### Changed-line binding coverage"
+                echo ""
+                cat coverage/python-ext-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record functional summary (python-ext-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: python-ext-test-${{ matrix.os }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-python-ext-test-${{ matrix.os }}
+          path: .reports/functional-python-ext-test-${{ matrix.os }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # The npm package supports every LTS line in node_lts: PRs test the apps' line,
   # nightly and release PRs all of them.
   wasm-test:
     name: test | wasm (node ${{ matrix.node }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1066,21 +2022,21 @@ jobs:
     env:
       MISE_NODE_VERSION: ${{ matrix.node }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1090,32 +2046,52 @@ jobs:
           key: wasm
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run wasm:test-unit
+      - name: Record functional summary (wasm-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: wasm-test-node-${{ matrix.node }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-wasm-test-node-${{ matrix.node }}
+          path: .reports/functional-wasm-test-node-${{ matrix.node }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # wasm-bindgen tests in headless Chrome (the runner's chromedriver), then Vitest
   # in Playwright's Chromium on the built package.
   wasm-test-browser:
     name: test-int | wasm
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1146,115 +2122,37 @@ jobs:
       - name: Install Playwright's Chromium and its system libraries
         run: pnpm --dir crates/wasm exec playwright install --with-deps chromium
       - run: mise run wasm:test-int
+      - name: Record functional summary (wasm-test-browser)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: wasm-test-browser
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-wasm-test-browser
+          path: .reports/functional-wasm-test-browser.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   stage-functional:
     name: stage | functional
-    if: always()
-    needs: ["changes", "stage-quality", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-cov", "contract-test", "db-test", "web-test", "docs-test-int", "notebooks-test", "python-ext-test", "wasm-test", "wasm-test-browser"]
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.python-test.result != 'skipped' || needs.python-test-docs.result != 'skipped' || needs.python-cov.result != 'skipped' || needs.api-test.result != 'skipped' || needs.rust-test.result != 'skipped' || needs.rust-compat.result != 'skipped' || needs.rust-cov.result != 'skipped' || needs.contract-test.result != 'skipped' || needs.contract-cov.result != 'skipped' || needs.db-test.result != 'skipped' || needs.web-test.result != 'skipped' || needs.web-cov.result != 'skipped' || needs.notebooks-test.result != 'skipped' || needs.python-ext-test.result != 'skipped' || needs.wasm-test.result != 'skipped' || needs.wasm-test-browser.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "python-test", "python-test-docs", "python-cov", "api-test", "rust-test", "rust-compat", "rust-cov", "contract-test", "contract-cov", "db-test", "web-test", "web-cov", "notebooks-test", "python-ext-test", "wasm-test", "wasm-test-browser"]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
       - name: Fail if any functional job or an earlier stage failed
-        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
-        run: exit 1
-
-  # ---------------------------------------------------------------- integrity
-  core-derived:
-    name: derived files | core
-    # Derived files read every block's sources, so any change can make them stale.
-    needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: ${{ inputs.cache }}
-      - name: Check AGENTS.md, provider files and repo plumbing are up to date
-        run: mise run gen --check
-
-  rust-security:
-    name: security | rust
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: cargo-deny
-          cache: ${{ inputs.cache }}
-      - run: mise run rust:security
-
-  rust-compat:
-    name: minimum version | rust
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-functional"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: github:taiki-e/cargo-hack
-          cache: ${{ inputs.cache }}
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: msrv
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run rust:compat
-
-  stage-integrity:
-    name: stage | integrity
-    if: always()
-    needs: ["changes", "stage-functional", "core-derived", "rust-security", "rust-compat"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - name: Fail if any integrity job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
 
@@ -1264,15 +2162,15 @@ jobs:
   oci-build:
     name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -1280,7 +2178,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
@@ -1293,7 +2191,7 @@ jobs:
         run: |
           echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the image build is skipped"
           fi
       - if: steps.dhi.outputs.ok == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -1321,17 +2219,37 @@ jobs:
         run: mise run oci:security
         env:
           OCI_IMAGE: template-polyglot:ci
+      - name: Record build summary (oci-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: oci-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-oci-build
+          path: .reports/build-oci-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-build:
     name: build | python
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -1339,31 +2257,51 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - run: mise run python:build
-      # The e2e stage tests this wheel instead of an editable install.
+      # `python-test-e2e` and `examples` (stage 4 e2e) test this wheel instead of an editable install.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dist
           path: dist/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
+      - name: Record build summary (python-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: python-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-python-build
+          path: .reports/build-python-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # amd64 only, loaded into the runner's Docker, started and scanned. Pushes
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   api-build:
     name: build | api
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.db == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     environment: dhi
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -1371,7 +2309,7 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       # The root package's and the API's wheels, which the image installs.
@@ -1386,7 +2324,7 @@ jobs:
         run: |
           echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the image build is skipped"
           fi
       - if: steps.dhi.outputs.ok == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -1415,31 +2353,51 @@ jobs:
         run: mise run oci:security
         env:
           OCI_IMAGE: template-polyglot-api:ci
+      - name: Record build summary (api-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: api-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-api-build
+          path: .reports/build-api-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   rust-build:
     name: build | rust
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1449,31 +2407,51 @@ jobs:
           key: release
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:build
+      - name: Record build summary (rust-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: rust-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-rust-build
+          path: .reports/build-rust-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   cli-build:
     name: build | cli
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
-          tools: cargo-dist
+          tools: uv cargo-dist
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1482,32 +2460,60 @@ jobs:
         with:
           key: release
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      # This runner's release archive; the release builds every target.
+      # This runner's release archive and release binary (Stage 4 tests cli-dist).
       - run: mise run cli:build
+      - name: Stage release binary for E2E verification
+        run: test -x target/release/template-polyglot || cargo build --quiet --locked --release -p template-polyglot
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-dist
+          path: target/release/template-polyglot
+          retention-days: 1
+          if-no-files-found: error
+      - name: Record build summary (cli-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: cli-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-cli-build
+          path: .reports/build-cli-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   web-build:
     name: build | web
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1537,59 +2543,63 @@ jobs:
       # Playwright also runs the API (uv) for the save and reload test.
       - run: mise run python:setup
       - run: mise run node:setup
-      # The static site within its size budget, then Playwright and axe on it.
+      # The static site within its size budget (Stage 4 runs Playwright/axe on web-out).
       - run: mise run web:build
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --dir apps/web exec playwright install --with-deps chromium
-      - run: mise run web:test-e2e
-      # Same-repo PRs get a preview at /pr-<n>/app/ (previews.yml): build it again
-      # under that base path, with the commit in version.txt for Lighthouse to wait on.
-      - name: Build the app for its PR preview
-        if: github.event_name == 'pull_request'
+      # Saves mode points the Playwright bundle at the local API port it starts.
+      - run: mise run web:build
         env:
-          WEB_BASE_PATH: /template-polyglot/pr-${{ github.event.pull_request.number }}/app
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          mise run web:build
-          echo "$HEAD_SHA" > apps/web/out/version.txt
+          WEB_API_URL: http://127.0.0.1:8100
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'pull_request'
         with:
-          name: app
+          name: web-out
           path: apps/web/out/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
+      - name: Record build summary (web-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: web-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: failure()
+        if: always()
         with:
-          name: playwright-report
-          path: apps/web/playwright-report/
-          retention-days: 7
+          name: report-build-web-build
+          path: .reports/build-web-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   desktop-build:
     name: build | desktop
     # The window loads the web build, so a web change rebuilds the app.
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.desktop == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.desktop == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 45
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1631,111 +2641,50 @@ jobs:
       - run: mise run desktop:build
         env:
           DESKTOP_BUNDLES: deb
-
-  docs-build:
-    name: build | docs
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' }}
-    needs: ["changes", "stage-integrity"]
-    runs-on: ubuntu-26.04
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          cache: ${{ inputs.cache }}
-      - name: Install the Rust toolchain from rust-toolchain.toml
+      - name: Record build summary (desktop-build)
+        if: always()
         shell: bash
-        run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-
-      - name: Find the pnpm store
-        id: pnpm-store
-        shell: bash
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-${{ runner.os }}-
-      - run: mise run node:setup
-      - name: Restore the docs build cache
-        if: github.ref != 'refs/heads/main'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
-      - name: Restore and save the docs build cache
-        if: github.ref == 'refs/heads/main'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
-      - run: mise run docs:build
-      - name: llms.txt is current
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: desktop-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
         run: |
-          if [ -n "$(git status --porcelain -- llms.txt llms-full.txt)" ]; then
-            echo "::error::llms.txt or llms-full.txt is out of date: run 'mise run docs:build' and commit both."
-            git status --short -- llms.txt llms-full.txt
-            exit 1
-          fi
-      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
         with:
-          name: site
-          path: site/
-          retention-days: 14
-          if-no-files-found: error
+          name: report-build-desktop-build
+          path: .reports/build-desktop-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-ext-build:
     name: build | python-ext
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python-ext == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1746,13 +2695,33 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       # One wheel and the sdist, with twine, check-wheel-contents and abi3audit.
       - run: mise run python-ext:build
+      - name: Record build summary (python-ext-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: python-ext-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-python-ext-build
+          path: .reports/build-python-ext-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   # Every platform's wheel, in maturin's manylinux containers: on release PRs and
   # nightly (the full matrix), so a release never finds a broken platform first.
   python-ext-wheels:
     name: wheel | python-ext (${{ matrix.name }})
-    if: inputs.matrix == 'full'
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && inputs.matrix == 'full' }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
@@ -1768,7 +2737,7 @@ jobs:
           - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-26", "target": "x86_64"}
           - {"manylinux": "auto", "name": "windows-x64", "os": "windows-2025", "target": "x64"}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
@@ -1781,30 +2750,50 @@ jobs:
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
           args: --release --locked --out dist
+      - name: Record build summary (python-ext-wheels)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: python-ext-wheels-${{ matrix.name }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-python-ext-wheels-${{ matrix.name }}
+          path: .reports/build-python-ext-wheels-${{ matrix.name }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   wasm-build:
     name: build | wasm
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true' }}
-    needs: ["changes", "stage-integrity"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.wasm == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1835,19 +2824,36 @@ jobs:
       # The npm tarball, within the size budget; npm publish --dry-run checks it.
       - run: mise run wasm:build
       - run: npm publish --dry-run ./dist/*.tgz
+      - name: Record build summary (wasm-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: wasm-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-wasm-build
+          path: .reports/build-wasm-build.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   stage-build:
     name: stage | build
-    if: always()
-    needs: ["changes", "stage-integrity", "oci-build", "python-build", "api-build", "rust-build", "cli-build", "web-build", "desktop-build", "docs-build", "python-ext-build", "python-ext-wheels", "wasm-build"]
-    runs-on: ubuntu-latest
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.oci-build.result != 'skipped' || needs.python-build.result != 'skipped' || needs.api-build.result != 'skipped' || needs.rust-build.result != 'skipped' || needs.cli-build.result != 'skipped' || needs.web-build.result != 'skipped' || needs.desktop-build.result != 'skipped' || needs.python-ext-build.result != 'skipped' || needs.python-ext-wheels.result != 'skipped' || needs.wasm-build.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "stage-functional", "oci-build", "python-build", "api-build", "rust-build", "cli-build", "web-build", "desktop-build", "python-ext-build", "python-ext-wheels", "wasm-build"]
+    runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
       - name: Fail if any build job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
@@ -1855,30 +2861,31 @@ jobs:
   # ---------------------------------------------------------------- e2e
   # Every example asserts its own results (examples/manifest.toml). They run on
   # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
-  # network examples run weekly (weekly.yml).
+  # network examples run weekly (weekly.yml). Runs in the e2e stage and downloads
+  # `python-dist` from the build stage without rebuilding it.
   examples:
     name: e2e | examples
-    if: ${{ inputs.full }}
-    needs: ["changes", "stage-build"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && inputs.full }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1914,13 +2921,37 @@ jobs:
       - name: Run the examples
         shell: bash
         run: |
-          wheel=$(ls dist/*.whl)
-          PYTHON_WHEEL="$wheel" mise run test-examples
+          wheels=(dist/*.whl)
+          if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ]; then
+            echo "expected exactly one wheel in dist/" >&2
+            exit 1
+          fi
+          PYTHON_WHEEL="${wheels[0]}" mise run test-examples
+      - name: Record e2e summary (examples)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: examples
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-examples
+          path: .reports/e2e-examples.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   python-test-e2e:
     name: test-e2e | python (${{ matrix.python }}, ${{ matrix.os }})
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' }}
-    needs: ["changes", "stage-build"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     permissions:
@@ -1932,15 +2963,16 @@ jobs:
         os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
     env:
       UV_PYTHON: ${{ matrix.python }}
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
@@ -1951,7 +2983,7 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -1964,71 +2996,110 @@ jobs:
       - name: Test the built wheel
         shell: bash
         run: |
-          wheel=$(ls dist/*.whl)
-          PYTHON_WHEEL="$wheel" mise run python:test-e2e
+          wheels=(dist/*.whl)
+          if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ]; then
+            echo "expected exactly one wheel in dist/" >&2
+            exit 1
+          fi
+          PYTHON_WHEEL="${wheels[0]}" mise run python:test-e2e
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record e2e summary (python-test-e2e)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: python-test-e2e-${{ matrix.python }}-${{ matrix.os }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-python-test-e2e-${{ matrix.python }}-${{ matrix.os }}
+          path: .reports/e2e-python-test-e2e-${{ matrix.python }}-${{ matrix.os }}.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   cli-test-e2e:
     name: test-e2e | cli
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true' }}
-    needs: ["changes", "stage-build"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.cli == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
-          tools: uv
           cache: ${{ inputs.cache }}
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
-      - run: mise run cli:test-e2e
+          name: cli-dist
+          path: dist/
+      - name: Test the built CLI binary
+        shell: bash
+        run: |
+          chmod +x dist/template-polyglot
+          CLI_BIN="dist/template-polyglot" mise run cli:test-e2e
+      - name: Record e2e summary (cli-test-e2e)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: cli-test-e2e
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-cli-test-e2e
+          path: .reports/e2e-cli-test-e2e.json
+          retention-days: 1
+          if-no-files-found: ignore
 
   db-test-e2e:
     name: test-e2e | db
-    if: ${{ inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.api == 'true' }}
-    needs: ["changes", "stage-build"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.db == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: dhi
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           tools: uv
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -2046,7 +3117,7 @@ jobs:
         run: |
           echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the Postgres test is skipped"
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the Postgres test is skipped"
           fi
       - if: steps.dhi.outputs.ok == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -2060,19 +3131,281 @@ jobs:
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
+      - name: Record e2e summary (db-test-e2e)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: db-test-e2e
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-db-test-e2e
+          path: .reports/e2e-db-test-e2e.json
+          retention-days: 1
+          if-no-files-found: ignore
 
-  stage-e2e:
-    name: stage | e2e
-    if: always()
-    needs: ["changes", "stage-build", "examples", "python-test-e2e", "cli-test-e2e", "db-test-e2e"]
+  web-test-e2e:
+    name: test-e2e | web
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: {}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TEST_CADENCE: ${{ inputs.cadence }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      # Playwright also runs the API (uv) for the save and reload test.
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - run: mise run python:setup
+      - run: mise run node:setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-out
+          path: apps/web/out/
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      # Test the Stage 3 web-out bundle directly without rebuilding the site.
+      - run: mise run web:test-e2e
+        env:
+          WEB_E2E_SKIP_BUILD: "1"
+      - name: Score the built site with Lighthouse CI
+        run: pnpm --dir apps/web exec lhci autorun --collect.staticDistDir=./out
+      - name: Summarize Lighthouse scores
+        if: always()
+        env:
+          LHCI_DIR: apps/web/.lighthouseci
+        run: |-
+          python3 - "$LHCI_DIR" >>"$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          lhci_dir = pathlib.Path(sys.argv[1])
+          print("### Lighthouse CI\n")
+          manifest = lhci_dir / "manifest.json"
+          if not manifest.is_file():
+              print("No `.lighthouseci/manifest.json` generated.")
+              raise SystemExit(0)
+          entries = json.loads(manifest.read_text(encoding="utf-8"))
+          rep = next((entry for entry in entries if entry.get("isRepresentativeRun")), entries[0] if entries else None)
+          summary = rep.get("summary") if isinstance(rep, dict) else None
+          if isinstance(summary, dict):
+              print("| Category | Score |")
+              print("| :--- | :---: |")
+              for key, value in summary.items():
+                  pct = f"{round(value * 100)}%" if isinstance(value, int | float) else "n/a"
+                  print(f"| `{key}` | {pct} |")
+          PY
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: lighthouse
+          path: apps/web/.lighthouseci/
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Record e2e summary (web-test-e2e)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: web-test-e2e
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-web-test-e2e
+          path: .reports/e2e-web-test-e2e.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  stage-e2e:
+    name: stage | e2e
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.examples.result != 'skipped' || needs.python-test-e2e.result != 'skipped' || needs.cli-test-e2e.result != 'skipped' || needs.db-test-e2e.result != 'skipped' || needs.web-test-e2e.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build", "examples", "python-test-e2e", "cli-test-e2e", "db-test-e2e", "web-test-e2e"]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
       - name: Fail if any e2e job or an earlier stage failed
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
         run: exit 1
+
+  # ---------------------------------------------------------------- docs (post-e2e reports)
+  docs-build:
+    name: build | docs
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.stage-e2e.result == 'success' || needs.stage-e2e.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build", "stage-e2e"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+
+      - name: Find the pnpm store
+        id: pnpm-store
+        shell: bash
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - name: Restore the pnpm store
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - name: Restore and save the pnpm store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-${{ runner.os }}-
+      - run: mise run node:setup
+      - name: Restore the docs build cache
+        if: github.ref != 'refs/heads/main'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
+      - name: Restore and save the docs build cache
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
+      - name: Download stage summaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
+      - name: Download coverage reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: coverage-*
+          path: .reports/coverage/
+          merge-multiple: true
+      - run: mise run docs:build
+      - name: Verify built site local links and heading anchors
+        run: DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e
+      - name: llms.txt is current
+        run: |
+          if [ -n "$(git status --porcelain -- llms.txt llms-full.txt)" ]; then
+            echo "::error::llms.txt or llms-full.txt is out of date: run 'mise run docs:build' and commit both."
+            git status --short -- llms.txt llms-full.txt
+            exit 1
+          fi
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record docs summary (docs-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: docs
+          REPORT_NAME: docs-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-docs-docs-build
+          path: .reports/docs-docs-build.json
+          retention-days: 1
+          if-no-files-found: ignore

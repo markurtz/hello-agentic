@@ -1,0 +1,21 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the {{ project_name | e }} project
+-->
+<!-- Custom zero-SaaS analytics hook (provider = "custom"). No third-party script loads by default. -->
+<!--
+  Subscribe to Zensical's location$ stream to record page views with a self-hosted
+  endpoint (Plausible, Umami, GoatCounter, or a first-party worker):
+
+  <script>
+    location$.subscribe(function (url) {
+      if (typeof window.sendPageView === "function") {
+        window.sendPageView(url.pathname);
+      }
+    });
+  </script>
+-->

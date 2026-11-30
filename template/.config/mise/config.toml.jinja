@@ -1,0 +1,82 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
+# and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
+min_version = "2026.11.0"
+# Mask credential-shaped environment variables in `mise run` task output while
+# leaving boolean switches (CHANGED_ONLY, LINKS_OFFLINE, ...) readable.
+redactions = ["*_TOKEN", "*_SECRET", "*_KEY", "*_PASSWORD", "DATABASE_URL"]
+
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
+[env]
+_.file = ".env"
+{%- set _swap_items = [] -%}
+{%- for b in enabled_blocks %}{% for item in block(b).swap %}{% set _ = _swap_items.append(item) %}{% endfor %}{% endfor -%}
+{%- if _swap_items %}
+# Swaps for pre-1.0 tools: uncomment to run the fallback through the same verb.
+{%- endif %}
+{%- for b in enabled_blocks %}{% include 'blocks/' ~ b ~ '/env.toml.jinja' ignore missing %}{% endfor %}
+
+# ------------------------------------------------------------------ root verbs
+{%- for verb, help in root_verbs.items() %}
+{%- set owners = blocks | verb_blocks(verb) %}
+
+[tasks.{{ verb | toml_value }}]
+description = {{ help | toml_value }}
+{%- if verb == 'format' %}
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+# `--` ends the flags, so a file name never reads as one.
+{%- for b in owners %}
+mise run --quiet {{ b }}:format ${usage_check:+--check} ${1+--} "$@"
+{%- endfor %}
+"""
+{%- elif owners %}
+depends = {{ owners | map('regex_replace', '$', ':' ~ verb) | list | toml_value }}
+{%- else %}
+run = "echo '{{ verb }}: skipped, no enabled block has this verb'"
+{%- endif %}
+{%- endfor %}
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check and per-file lint on changed files, plus full-project types"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet examples:gen ${usage_check:+--check}
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+{%- for b in enabled_blocks %}
+{%- set fragment %}{% include 'blocks/' ~ b ~ '/mise.toml.jinja' ignore missing %}{% endset %}
+{%- if fragment | trim %}
+
+{{ fragment | trim }}
+{%- endif %}
+{%- endfor %}

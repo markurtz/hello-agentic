@@ -1,4 +1,6 @@
 ---
+title: "markurtz/template"
+description: "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 hide:
   - navigation
   - toc
@@ -13,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # markurtz/template
 
-**One copier generator for agentic-ready repos: general, Python and polyglot.**
+**One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot.**
 
 [Get Started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/markurtz/template){ .md-button }
@@ -43,6 +45,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     How blocks compose, how updates and migrations reach your repo, and how to add a block.
 
     [:octicons-arrow-right-24: Guides](guides/index.md)
+
+- :material-lightbulb-outline: **Concepts**
+
+    ---
+
+    How `markurtz/template` is designed and why each convention works the way it does.
+
+    [:octicons-arrow-right-24: Concepts](concepts/index.md)
 
 - :material-book-open-variant: **Reference**
 

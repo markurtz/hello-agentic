@@ -4,9 +4,15 @@
 # Answers for the owner's .github defaults repository (R11). `template-tools
 # defaults` renders defaults/ with them into .renders/github-defaults.
 owner: markurtz
+# Prefer a project alias mailbox over a personal email address. Leaving empty
+# asks reporters to reach out privately through your GitHub profile (ensure a
+# public contact method is visible on your profile).
 conduct_contact: ""
 security_contact: ""
 funding: ""
+# Set true for a GitHub organization to also render profile/README.md and
+# .github/DISCUSSION_TEMPLATE/q-and-a.yml.
+is_org: false
 response_days: 7
 ack_days: 7
 disclosure_days: 90

@@ -47,7 +47,7 @@ runs:
       run: |
         case "$MODE" in
           none | read | write) ;;
-          "") if [ "$REF" = refs/heads/main ]; then MODE=write; else MODE=read; fi ;;
+          "") if [ "$REF" = refs/heads/main ]; then MODE="write"; else MODE="read"; fi ;;
           *) echo "::error::cache must be none, read or write, not $MODE"; exit 1 ;;
         esac
         echo "mode=$MODE" >> "$GITHUB_OUTPUT"
@@ -57,6 +57,9 @@ runs:
       run: echo "MISE_TASK_RUN_AUTO_INSTALL=false" >> "$GITHUB_ENV" # zizmor: ignore[github-env]
     - name: Install tools with mise
       uses: {{ ci.uses.mise }}
+      env:
+        MISE_LOCKED: {{ ci.gh("hashFiles('.config/mise/mise.lock', 'mise.lock') != '' && 'true' || 'false'") }}
+        MISE_LOCKED_REQUIRE_CHECKSUM: {{ ci.gh("hashFiles('.config/mise/mise.lock', 'mise.lock') != '' && 'true' || 'false'") }}
       with:
         # The cache key includes these arguments, so a partial install has its own cache.
         install_args: {{ ci.gh("inputs.tools") }}

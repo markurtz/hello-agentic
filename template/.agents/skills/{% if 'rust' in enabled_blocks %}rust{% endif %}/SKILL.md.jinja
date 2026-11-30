@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set core_path = '' if core == '.' else core ~ '/' %}
 name: rust
 description: Conventions for the Cargo workspace{{ ', its bindings' if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list else '' }} and the MSRV. Use when you change Rust code or a Cargo.toml.
-paths: [{{ '"src/**", "tests/**", ' if core == '.' else '' }}"crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml"]
+paths: [{{ '"src/**", "tests/**", ' if core == '.' else '' }}"crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".config/deny.toml"]
 ---
 
 {{ managed_html() }}

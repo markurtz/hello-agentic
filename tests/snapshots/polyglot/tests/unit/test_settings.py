@@ -6,8 +6,11 @@
 from __future__ import annotations
 
 import os
+import re
+from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from template_polyglot.settings import ENV_PREFIX, LogLevel, Settings
 
@@ -44,3 +47,30 @@ class TestSettings:
         monkeypatch.setenv(f"{ENV_PREFIX}LOG_LEVEL", "loud")
         with pytest.raises(ValueError, match="log_level"):
             Settings(_env_file=None)
+
+    @pytest.mark.regression
+    def test_frozen(self) -> None:
+        """Settings instances are immutable after construction."""
+        settings = Settings(_env_file=None)
+        field_name = "log_level"
+        with pytest.raises(ValidationError):
+            setattr(settings, field_name, LogLevel.DEBUG)
+
+    @pytest.mark.sanity
+    def test_env_example_documents_all_fields(self) -> None:
+        """Every Settings field has a matching entry in the repository .env.example."""
+        root = next(
+            parent
+            for parent in Path(__file__).resolve().parents
+            if (parent / ".env.example").is_file()
+        )
+        documented = set(
+            re.findall(
+                r"^#?\s*([A-Z][A-Z0-9_]*)=",
+                (root / ".env.example").read_text(encoding="utf-8"),
+                re.MULTILINE,
+            )
+        )
+        expected = {f"{ENV_PREFIX}{name.upper()}" for name in Settings.model_fields}
+        missing = sorted(expected - documented)
+        assert not missing, f".env.example is missing settings keys: {missing}"

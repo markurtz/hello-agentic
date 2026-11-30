@@ -10,7 +10,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 .DS_Store
 .AppleDouble
 .LSOverride
+# macOS custom folder icons use "Icon\r"; on case-insensitive filesystems "Icon?"
+# also matches "icons/", so keep icons/ directories tracked.
 Icon?
+!icons/
 ._*
 .DocumentRevisions-V100
 .fseventsd
@@ -78,7 +81,7 @@ $RECYCLE.BIN/
 .idea_modules/
 cmake-build-*/
 .fleet/
-out/
+/out/
 
 # Vim / Neovim / Emacs
 [._]*.s[a-v][a-z]

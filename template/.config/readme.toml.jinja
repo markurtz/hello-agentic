@@ -18,10 +18,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Edit here, never inside a region. The sections outside the markers are yours.
 
 [readme]
-# Badge set: minimal, general, python or polyglot.
+# Badge set: minimal, general, python, rust, web or polyglot.
 size = {{ ('minimal' if enabled_blocks | reject('equalto', 'core') | list | length == 0 else size) | toml_value }}
 # The language whose install channel comes first: python, rust or web.
-primary = {{ primary | default('python') | toml_value }}
+primary = {{ (primary if size == 'polyglot' else (size if size in ['python', 'rust', 'web'] else 'python')) | toml_value }}
 # One line under the badges; empty for none. Drop it at 1.0.
 status = {{ ('' if enabled_blocks | reject('equalto', 'core') | list | length == 0 else 'Pre-1.0: the API may change between minor releases.') | toml_value }}
 # The OpenSSF Best Practices badge, once the project is registered at
@@ -29,6 +29,7 @@ status = {{ ('' if enabled_blocks | reject('equalto', 'core') | list | length ==
 bestpractices_id = {{ bestpractices_id | default('') | string | toml_value }}
 # Repo paths of the logo for light and dark backgrounds. With logo_light set the
 # header shows a <picture> (logo_dark defaults to it); empty shows the name.
+# PyPI strips <source> tags inside <picture>, so logo_light must stay legible on light backgrounds.
 logo_light = ""
 logo_dark = ""
 # Registries releases publish to (dry runs left out), and PyPI's index.

@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   desktop-build:
     name: build | desktop
     # The window loads the web build, so a web change rebuilds the app.
-    if: {{ ci.when("desktop", "web", "contract", "api") }}
+    if: {{ ci.when("desktop", "wasm", "contract", "api") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
@@ -29,3 +29,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run desktop:build
         env:
           DESKTOP_BUNDLES: deb
+{{ ci.report_step("build", "desktop-build") }}

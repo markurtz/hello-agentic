@@ -6,10 +6,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- if enabled_blocks | select('in', ['python', 'rust', 'node']) | list %}
   # Every example asserts its own results (examples/manifest.toml). They run on
   # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
-  # network examples run weekly (weekly.yml).
+  # network examples run weekly (weekly.yml). Runs in the e2e stage and downloads
+  # `python-dist` from the build stage without rebuilding it.
   examples:
     name: e2e | examples
-    if: {{ ci.gh("inputs.full") }}
+    if: {{ ci.gh(ci.guard_expr() ~ " && inputs.full") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
@@ -23,10 +24,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - name: Run the examples
         shell: bash
         run: |
-{%- if 'python' in enabled_blocks %}
-          wheel=$(ls dist/*.whl)
-          PYTHON_WHEEL="$wheel" mise run test-examples
+{%- if 'python' in enabled_blocks %}{% raw %}
+          wheels=(dist/*.whl)
+          if [ "${#wheels[@]}" -ne 1 ] || [ ! -f "${wheels[0]}" ]; then
+            echo "expected exactly one wheel in dist/" >&2
+            exit 1
+          fi
+          PYTHON_WHEEL="${wheels[0]}" mise run test-examples{% endraw %}
 {%- else %}
           mise run test-examples
 {%- endif %}
+{{ ci.report_step("e2e", "examples") }}
 {%- endif %}

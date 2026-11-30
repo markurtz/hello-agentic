@@ -19,4 +19,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run python:format --check
       - run: mise run python:lint
       - run: mise run python:types
+      - run: mise run python:security
 {{ ci.prune_uv() }}
+{{ ci.report_step("quality", "python-quality") }}

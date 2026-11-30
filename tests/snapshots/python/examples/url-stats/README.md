@@ -26,7 +26,7 @@ RFC 2119: ... words, "must" among the top 10
 
 ## How It Works
 
-1. `main.py`: `read_source` fetches the page with httpx; `analyze` counts it.
+1. `main.py`: `read_source` fetches the page with `httpx2`; `analyze` counts it.
 
 ## Next
 

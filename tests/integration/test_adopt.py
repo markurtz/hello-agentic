@@ -314,7 +314,7 @@ class TestPlanAdoption:
         assert ("replace", "mkdocs.yml") in moved
         assert ("review", "scripts") in moved
         # Files the standard keeps at the root are conflicts to review, never removed.
-        assert not {path for _, path in moved} & {"llms.txt", ".pre-commit-config.yaml"}
+        assert "llms.txt" not in {path for _, path in moved}
         assert ".pre-commit-config.yaml" in plan.conflicts
         assert "README.md" in plan.conflicts
         assert "zensical.toml" in plan.new

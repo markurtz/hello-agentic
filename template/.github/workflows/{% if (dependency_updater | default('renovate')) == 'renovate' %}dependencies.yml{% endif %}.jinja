@@ -1,0 +1,94 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+# Scheduled and dashboard-triggered dependency updates. Runs self-hosted Renovate
+# with the bots app token (no hosted app, no new account, no personal token) and
+# reads .github/renovate.json5 (written by `mise run repo:gen`). PRs open through
+# the app token so CI runs normally. Tick a box on the Dependency Dashboard issue to trigger now.
+name: dependencies
+
+on:
+  schedule:
+    - cron: "17 */4 * * *" # every 4 hours; the config's own schedule picks the day
+  workflow_dispatch:
+  issues:
+    types: [edited]
+
+permissions: {}
+
+# One run at a time, never cancelled: an updater run may be halfway through a branch.
+concurrency:
+  group: dependencies
+  cancel-in-progress: false
+
+jobs:
+  dependencies:
+    name: dependencies
+    # Needs the bots app (.github/SECRETS.md); until it exists the job is skipped. An issue
+    # edit runs it only for the Dependency Dashboard the bot opened: anyone can open
+    # an issue with that title, but only collaborators can edit the bot's issue.
+    if: >-
+      vars.BOTS_APP_CLIENT_ID != ''
+      && (github.event_name != 'issues'
+        || (github.event.issue.title == 'Dependency Dashboard' && github.event.issue.user.type == 'Bot'))
+    runs-on: {{ ci.pinned.linux }}
+    timeout-minutes: 30
+    cache-mode: read
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden(block=true, endpoints=ci.dependency_endpoints, disable_sudo=true) }}
+{{ ci.checkout() }}
+{{ ci.setup(cache="read") }}
+{%- if 'rust' in enabled_blocks %}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+{%- endif %}
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write', 'issues': 'write', 'workflows': 'write', 'checks': 'read', 'statuses': 'read', 'vulnerability-alerts': 'read'}) }}
+      - id: renovate
+        uses: {{ ci.uses.renovate }}
+        with:
+          token: {{ ci.gh("steps.bots.outputs.token") }}
+        env:
+          RENOVATE_REPOSITORIES: {{ ci.gh("github.repository") }}
+          RENOVATE_ONBOARDING: "false"
+          RENOVATE_REQUIRE_CONFIG: required
+          RENOVATE_CONFIG_VALIDATION_ERROR: "true"
+          RENOVATE_PLATFORM_COMMIT: enabled
+          # Use the repo's pinned mise tools from setup (including copier-template-extensions).
+          RENOVATE_BINARY_SOURCE: global
+          # The mise manager runs lock updates with allowedUnsafeExecutions: ["mise"], and
+          # postUpgradeTasks trusts mise configs before regenerating derived files.
+          RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '["mise"]'
+          RENOVATE_ALLOWED_COMMANDS: '["^mise (trust --all|run --quiet gen)$"]'
+          # copier update runs the template's tasks (scoped to matchManagers: ["copier"]).
+          RENOVATE_ALLOW_SCRIPTS: "true"
+{%- if 'oci' in enabled_blocks %}
+          # Docker Hardened Images need a login to read tags (.github/SECRETS.md).
+          RENOVATE_HOST_RULES: >-
+            [{"matchHost": "dhi.io", "hostType": "docker", "username": "{{ ci.gh("vars.DHI_USERNAME") }}", "password": "{{ ci.gh("secrets.DHI_TOKEN") }}"}]
+{%- endif %}
+          LOG_LEVEL: info
+      - name: Write dependency run summary
+        if: always()
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+          UPDATER_OUTCOME: {{ ci.gh("steps.renovate.outcome") }}
+          REPO_NAME: {{ ci.gh("github.repository") }}
+        run: |
+          bt='`'
+          {
+            printf '## Dependency Automation Run Summary\n\n'
+            printf '| Field | Value |\n| :--- | :--- |\n'
+            printf '| **Updater** | Self-hosted Renovate (%s%s/.github/renovate.json5%s) |\n' "$bt" "${REPO_NAME}" "$bt"
+            printf '| **Trigger** | %s%s%s |\n' "$bt" "${EVENT_NAME}" "$bt"
+            printf '| **Outcome** | %s%s%s |\n' "$bt" "${UPDATER_OUTCOME}" "$bt"
+            printf '| **Dashboard** | [Dependency Dashboard issues](https://github.com/%s/issues?q=is%%3Aissue+%%22Dependency+Dashboard%%22) |\n' "${REPO_NAME}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+{{ ci.failure_notice(["dependencies"], skip_if="github.event_name == 'issues'") }}

@@ -18,12 +18,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.rust_setup(key="python-ext") }}
       # One wheel and the sdist, with twine, check-wheel-contents and abi3audit.
       - run: mise run python-ext:build
+{{ ci.report_step("build", "python-ext-build") }}
 
   # Every platform's wheel, in maturin's manylinux containers: on release PRs and
   # nightly (the full matrix), so a release never finds a broken platform first.
   python-ext-wheels:
     name: wheel | python-ext ({{ ci.gh("matrix.name") }})
-    if: inputs.matrix == 'full'
+    if: {{ ci.gh(ci.guard_expr() ~ " && inputs.matrix == 'full'") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 45
@@ -45,3 +46,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           target: {{ ci.gh("matrix.target") }}
           manylinux: {{ ci.gh("matrix.manylinux") }}
           args: --release --locked --out dist
+{{ ci.report_step("build", "python-ext-wheels", ci.gh("matrix.name")) }}

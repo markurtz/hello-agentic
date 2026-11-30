@@ -3,9 +3,9 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Interim release path: the owner enters a version, the job checks that
+# Break-glass release path: the owner enters a version, the job checks that
 # CHANGELOG.md has its section, and tags main with the bots app token, which starts
-# release.yml. Retired once release-pr.yml is on.
+# release.yml. Kept permanently as a manual fallback alongside release-pr.yml.
 name: release-manual
 
 on:
@@ -33,7 +33,7 @@ jobs:
     permissions:
       contents: read
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
       - name: Check the version and its changelog section

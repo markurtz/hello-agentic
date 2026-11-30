@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   contract-types:
     name: types | contract
     # The client follows the API's schema, so an API change rechecks it.
-    if: {{ ci.when("contract", "api") }}
+    if: {{ ci.when("contract") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
@@ -20,3 +20,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run node:setup
       # Generates the client from apps/api/openapi.json, then type-checks it.
       - run: mise run contract:types
+{{ ci.report_step("quality", "contract-types") }}

@@ -42,11 +42,11 @@ secret_scanning_push_protection = "enabled"
 
 # ------------------------------------------------------------------ security
 # Each flag is its own endpoint under /repos/{repo}/.
-# Dependabot alerts stay on; Renovate opens the security PRs (renovate.yml), so
-# Dependabot security updates are off and never duplicate them.
+# Dependabot vulnerability alerts stay on; security update PRs stay off when
+# self-hosted Renovate opens them (dependencies.yml) or when updaters are disabled.
 [security]
 vulnerability_alerts = true
-automated_security_fixes = false
+automated_security_fixes = {{ 'true' if (dependency_updater | default('renovate')) == 'dependabot' else 'false' }}
 private_vulnerability_reporting = true
 immutable_releases = true
 
@@ -66,9 +66,12 @@ verified_allowed = true
 patterns_allowed = {{ ci.allowed_actions | toml_value }}
 
 # Only the events the workflows use may start a run; manual runs are for
-# admins, and discussion and pull_request_target events never run. repo:apply
-# prints these for Settings > Actions > Execution protections (no API yet):
-# evaluate first, then `--enforce`.
+# admins, and discussion and pull_request_target events never run (GitHub also
+# blocks pull_request_target by default in public repos from December 2, 2026).
+# repo:apply manages allowed_events through the Actions policies REST API
+# (2026-03-10, evaluate first, then `--enforce`) and prints the remaining
+# manual steps (workflow_dispatch actor restriction and Require workflow lockfile)
+# pending live 2026-03-10 rule schema verification.
 [actions.execution]
 mode = "evaluate"
 allowed_events = {{ ci.workflow_events | toml_value }}
@@ -93,7 +96,7 @@ path = "/"
 {%- endif %}
 
 # ------------------------------------------------------------------ bots app
-# The GitHub App that mints the bots token (SECRETS.md). Its slug lets the tag
+# The GitHub App that mints the bots token (.github/SECRETS.md). Its slug lets the tag
 # ruleset allow it to create release tags; set it once the app exists.
 [bots]
 app_slug = ""
@@ -101,10 +104,21 @@ app_slug = ""
 # ------------------------------------------------------------------ environments
 # reviewers pause deployments for approval; branches and tags limit what may deploy.
 [environments.release]
-# The maintainer answer: a user, or org/team for an organization (an organization
-# login alone cannot approve).
-reviewers = ["{{ maintainer | default(owner) }}"]
-prevent_self_review = false
+# Derived from maintainers with `release` access (fallback: lead maintainer; an
+# organization login alone cannot approve). Self-review is blocked in council
+# repos or whenever 2+ release reviewers exist.
+{%- set _release_reviewers = [] %}
+{%- for m in maintainers | default([]) %}
+{%- if 'release' in (m.access | default([])) %}
+{%- set _gh = (m.github | string).lstrip('@') %}
+{%- if _gh and _gh not in _release_reviewers %}{% set _ = _release_reviewers.append(_gh) %}{% endif %}
+{%- endif %}
+{%- endfor %}
+{%- if not _release_reviewers %}{% set _release_reviewers = [(maintainer | default(owner) | string).lstrip('@')] %}{% endif %}
+# >>> template:release-reviewers
+reviewers = {{ _release_reviewers | toml_value }}
+prevent_self_review = {{ 'true' if (governance_model | default('single') == 'council' or _release_reviewers | length > 1) else 'false' }}
+# <<< template:release-reviewers
 tags = ["v*"]
 {%- if 'pypi' in registries | default([]) %}
 
@@ -120,8 +134,7 @@ tags = ["v*"]
 {%- endif %}
 {%- if 'npm' in registries | default([]) and 'wasm' in enabled_blocks and not npm_dry_run | default(false) %}
 
-# npm trusted publishing names this environment; only release tags may use it. No
-# reviewers: the job only stages, and the maintainer approves on npmjs.com.
+# npm trusted publishing names this environment; only release tags may use it.
 [environments.npm]
 tags = ["v*"]
 {%- endif %}
@@ -157,18 +170,26 @@ branches = ["main"]
 {%- endif %}
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` is the one required check; it includes the title check. Admins may
-# bypass, for emergencies only. Loose mode: a PR need not be up to date with
-# main, because main.yml reruns everything after each merge and files ci-failure.
-# The merge_group trigger stays for a later move to an organization's merge queue.
+# `ci-ok` (pr.yml) and `pr | hygiene` (pr-hygiene.yml) are the two required checks
+# (pinned to GitHub Actions integration_id = 15368 in repo:apply), so editing a
+# PR title or body turns green without restarting the stage pipeline. Admins get
+# pull_request bypass mode on branch rulesets (preserving a PR audit trail even
+# in emergencies) and always bypass mode on tag rulesets. Loose mode: a PR need
+# not be up to date with main, because main.yml reruns everything after each
+# merge and files ci-failure. The merge_group trigger stays for a later move to
+# an organization's merge queue.
 [rulesets.main]
 target = "branch"
 include = ["~DEFAULT_BRANCH"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
+{%- if governance_model | default('single') == 'council' or (maintainers | default([]) | length > 1) %}
+pull_request = { required_approving_review_count = 1, dismiss_stale_reviews_on_push = true, require_code_owner_review = true, required_review_thread_resolution = true, allowed_merge_methods = ["squash"] }
+{%- else %}
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
+{%- endif %}
 
 [rulesets.release-branches]
 target = "branch"
@@ -178,9 +199,13 @@ include = ["refs/heads/release/*"]
 exclude = ["refs/heads/release/next"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
+{%- if governance_model | default('single') == 'council' or (maintainers | default([]) | length > 1) %}
+pull_request = { required_approving_review_count = 1, dismiss_stale_reviews_on_push = true, require_code_owner_review = true, required_review_thread_resolution = true, allowed_merge_methods = ["squash"] }
+{%- else %}
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
+{%- endif %}
 
 # Only the bots app creates, moves or deletes v* tags.
 # Admins may always tag, so the ruleset never locks the owner out before the bots
@@ -193,5 +218,5 @@ rules = ["creation", "update", "deletion"]
 
 # ------------------------------------------------------------------ labels
 # Generated by `mise run repo:gen`; edit the sources, not this section.
-# >>> repo:gen >>>
-# <<< repo:gen <<<
+# >>> template:repo-gen
+# <<< template:repo-gen

@@ -6,22 +6,16 @@ block:core:
       - any-glob-to-any-file:
           - ".github/**"
           - ".config/**"
-          - ".mise/tasks/core/**"
-          - ".mise/tasks/agents/**"
-          - ".mise/tasks/repo/**"
-          - ".mise/tasks/release/**"
-          - ".mise/tasks/template/**"
-          - ".mise/tasks/examples/**"
+          - ".pre-commit-config.yaml"
           - "examples/manifest.toml"
           - "examples/*.md"
-          - "mise.toml"
           - "*.md"
 block:docs:
   - changed-files:
       - any-glob-to-any-file:
           - "docs/**"
           - "zensical.toml"
-          - ".mise/tasks/docs/**"
+          - ".config/mise/tasks/docs/**"
           - ".config/vale.ini"
           - ".config/vale/**"
           - "blocks/**"
@@ -36,7 +30,7 @@ block:python:
           - "pyproject.toml"
           - "uv.lock"
           - ".python-version"
-          - ".mise/tasks/python/**"
+          - ".config/mise/tasks/python/**"
           - "copier.yml"
           - "template/**"
           - "blocks/**"

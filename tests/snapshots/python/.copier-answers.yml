@@ -10,6 +10,8 @@ agent_intake:
 - form
 - label
 - ci_failure
+- changelog
+- docs_sync
 agent_review: never
 author_email: ''
 author_name: Mark Kurtz
@@ -19,6 +21,7 @@ blocks:
 - python
 - oci
 conduct_contact: ''
+dependency_updater: renovate
 description: Python package template with uv, ruff, ty, pytest and a Zensical docs
     site
 disclosure_days: 90

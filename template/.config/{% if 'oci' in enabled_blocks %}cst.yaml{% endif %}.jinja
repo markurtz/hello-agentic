@@ -25,8 +25,9 @@ fileExistenceTests:
   - name: the runtime image has no shell
     path: /bin/sh
     shouldExist: false
-{%- if 'python' not in enabled_blocks %}
+  - name: the license ships with the image
+    path: /usr/share/doc/{{ slug }}/LICENSE
+    shouldExist: true
   - name: the notices ship with the image
     path: /usr/share/doc/{{ slug }}/NOTICE
     shouldExist: true
-{%- endif %}

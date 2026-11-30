@@ -1,7 +1,0 @@
-{#
-SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
--#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
-
-{{ '{{' }} include_root("MAINTAINERS.md", "community/maintainers.md") {{ '}}' }}

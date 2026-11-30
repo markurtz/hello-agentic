@@ -1,0 +1,10 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+# Managed by copier.
+# Hold newly published crates for 7 days (Cargo RFC 3923), matching dependency automation cooldowns.
+[registry]
+global-min-publish-age = "7 days"

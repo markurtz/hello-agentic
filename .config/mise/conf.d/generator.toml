@@ -4,8 +4,8 @@
 # ==============================================================================
 # Generator-only tasks
 # ==============================================================================
-# The generator is a render of its own template (`mise run self`), so mise.toml,
-# .mise/tasks/ and the other conf.d files come from the render and every verb
+# The generator is a render of its own template (`mise run self`), so .config/mise/config.toml,
+# .config/mise/tasks/ and the other conf.d files come from the render and every verb
 # (setup, format, lint, check, test-int, ...) works as in any python-size repo.
 # This file is project-owned: it adds the tasks only a generator needs. Tool
 # pins live in the rendered conf.d files; bump them in blocks/*/tools.toml.jinja.

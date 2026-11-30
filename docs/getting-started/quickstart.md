@@ -1,3 +1,8 @@
+---
+title: "Quick Start"
+description: "Render a new repository with copier or initialize from a showcase repo and run the first checks."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
@@ -44,4 +49,4 @@ Both paths end with a `.copier-answers.yml`, so `copier update` keeps working.
 
 ## Set up GitHub
 
-Push the repo, then follow [GitHub Setup and Releasing](../guides/github-setup.md): `mise run repo:apply` applies the settings, and the bots app and the secrets in `SECRETS.md` turn on publishing, the weekly update PRs and the CI agent jobs. Until then those jobs skip with a notice. [Troubleshooting](../guides/troubleshooting.md) covers the common snags.
+Push the repo, then follow [GitHub Setup and Releasing](../guides/github-setup.md): `mise run repo:apply` applies the settings, and the bots app and the secrets in `.github/SECRETS.md` turn on publishing, the weekly update PRs and the CI agent jobs. Until then those jobs skip with a notice. [Troubleshooting](../guides/troubleshooting.md) covers the common snags.

@@ -9,10 +9,6 @@ rules:
       policies:
         # Every action is pinned to a full commit SHA, local actions excepted.
         "*": hash-pin
-  # actionlint 1.7 rejects the `$/` self-repository syntax this rule suggests;
-  # keep `./.github/actions/...` until actionlint supports it.
-  self-repository:
-    disable: true
   # gh-aw's compiled agent jobs start on comments (issue_comment), pull requests
   # or another workflow's run (workflow_run). Comment jobs let only admin,
   # maintainer and write roles through; workflow_run jobs take only this repo's runs.
@@ -22,6 +18,9 @@ rules:
       - agent-changelog.lock.yml
       - agent-ci-fix.lock.yml
       - agent-issue.lock.yml
+      - agent-issue-claude.lock.yml
+      - agent-issue-codex.lock.yml
+      - agent-issue-copilot.lock.yml
       - agent-pr.lock.yml
       - agent-review.lock.yml
   # gh-aw installs the engine's CLI with a pinned `npm install -g` in each
@@ -31,8 +30,12 @@ rules:
       - agent-bot-fix.lock.yml
       - agent-changelog.lock.yml
       - agent-ci-fix.lock.yml
+      - agent-docs-sync.lock.yml
       - agent-health.lock.yml
       - agent-issue.lock.yml
+      - agent-issue-claude.lock.yml
+      - agent-issue-codex.lock.yml
+      - agent-issue-copilot.lock.yml
       - agent-pr.lock.yml
       - agent-review.lock.yml
       - agent-triage.lock.yml

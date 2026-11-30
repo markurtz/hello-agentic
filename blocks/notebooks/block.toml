@@ -14,6 +14,8 @@ ecosystems = []
 verbs = ["lint", "test-int"]
 paths = ["notebooks/**"]
 owners = "@{owner}"
-swap = {}
 # marimo's per-notebook caches and exports, never committed.
 ignore = ["/notebooks/__marimo__/"]
+
+[editor]
+extensions = ["marimo-team.vscode-marimo"]

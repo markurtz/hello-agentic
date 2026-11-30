@@ -8,7 +8,7 @@
 # version from git tags so releases never edit this file (A2.8, A4.11).
 
 [build-system]
-requires = ["hatchling>=1.27", "gitversioned>=0.3.1"]
+requires = ["hatchling>=1.33", "gitversioned>=0.3.1"]
 build-backend = "hatchling.build"
 
 
@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 [project]
 name = "template-tools"
 dynamic = ["version"]
-description = "One copier generator for agentic-ready repos: general, Python and polyglot."
+description = "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -41,7 +41,7 @@ classifiers = [
   "Environment :: Console",
   "Intended Audience :: Developers",
   "Operating System :: OS Independent",
-  "Private :: Do Not Upload",                           # the generator ships as a copier template, not a PyPI package
+  "Private :: Do Not Upload", # the generator ships as a copier template, not a PyPI package
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3 :: Only",
   "Programming Language :: Python :: 3.11",
@@ -54,12 +54,12 @@ classifiers = [
   "Typing :: Typed",
 ]
 dependencies = [
-  "copier>=9.19",                      # renders and updates repos from template/
+  "copier>=9.19.1", # renders and updates repos from template/
   "copier-template-extensions>=0.3.4", # loads extensions/*.py by path (_jinja_extensions)
   "jinja2>=3.1",
-  "pyyaml>=6.0.2",                     # example answers files
-  "rich>=14.0",                        # CLI output
-  "typer>=0.20",                       # CLI (A1.4)
+  "pyyaml>=6.0.2", # example answers files
+  "rich>=14.0", # CLI output
+  "typer>=0.20", # CLI (A1.4)
 ]
 
 [project.scripts]
@@ -81,29 +81,31 @@ Changelog = "https://github.com/markurtz/template/blob/main/CHANGELOG.md"
 
 [dependency-groups]
 test = [
-  "pytest>=9.0.3,<10",
+  # Pending pytest-xdist fix for pytest >=9.2 loadgroup (pytest-dev/pytest-xdist#1388).
+  "pytest>=9.0.3,<9.2",
   "pytest-cov>=7.1.0,<8",
-  "pytest-mock>=3.15.1,<4",
+  "pytest-mock>=3.17,<4",
   "pytest-xdist>=3.8,<4",
-  "reuse>=6.3,<7",          # REUSE compliance of every render
-  "diff-cover>=11.0,<12",   # coverage of the changed lines (python:cov)
+  "reuse>=6.3,<7", # REUSE compliance of every render
+  "diff-cover>=11.0,<12", # coverage of the changed lines (python:cov)
+  "sybil>=10.1,<11", # Python code samples in README.md and docs/
 ]
 lint = [
   "ruff>=0.17,<1",
   "ty>=0.0.107",
-  # Swap for ty: uncomment and set PYTHON_TYPES=mypy in mise.toml.
-  # "mypy>=2.4,<3",
 ]
 docs = [
   # Zensical ships native macros and llms.txt support; gen-files is not
   # supported, so generated pages come from macros in docs/.scripts/macros.py.
-  "zensical>=0.1.3",
+  "zensical>=0.1.2",
   "mkdocstrings-python>=2.0", # Python API reference pages
 ]
 dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
 
 [tool.uv]
 default-groups = ["dev"]
+# Hold newly published packages for 7 days, matching dependency automation cooldowns.
+exclude-newer = "7 days"
 
 
 # ==============================================================================
@@ -117,6 +119,20 @@ source = "gitversioned"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/template_tools", "extensions"]
+
+[tool.check-wheel-contents]
+# The generator wheel ships both template_tools and the copier Jinja extensions package.
+ignore = ["W009"]
+
+[tool.pydistcheck]
+# The generator sdist carries Copier's Jinja template files (spaces and long
+# conditional filenames), both .yaml and .yml configs, and .gitignore.
+ignore = [
+  "mixed-file-extensions",
+  "path-contains-spaces",
+  "path-too-long",
+  "unexpected-files",
+]
 
 [tool.hatch.build.targets.sdist]
 exclude = [".renders", "tests/snapshots", "site"]
@@ -133,9 +149,9 @@ target-version = "py311"
 # The agent hooks run on any Python 3.11+, whatever the package supports.
 per-file-target-version = { ".agents/hooks/*.py" = "py311" }
 extend-exclude = [
-  ".renders",        # throwaway renders
-  "blocks",          # Jinja fragments, not Python
-  "template",        # Jinja templates, not Python
+  ".renders", # throwaway renders
+  "blocks", # Jinja fragments, not Python
+  "template", # Jinja templates, not Python
   "tests/snapshots", # committed renders, checked by their own tools
 ]
 
@@ -149,24 +165,23 @@ select = [
   # Rules reference: https://docs.astral.sh/ruff/rules/
 
   # Code Style / Formatting
-  "E",   # pycodestyle errors: PEP 8 spacing, indentation and line length
-  "W",   # pycodestyle warnings: whitespace and blank-line conventions
-  "A",   # flake8-builtins: no shadowing of Python built-in names
-  "C",   # conventions: comprehension and complexity style
+  "E", # pycodestyle errors: PEP 8 spacing, indentation and line length
+  "W", # pycodestyle warnings: whitespace and blank-line conventions
+  "A", # flake8-builtins: no shadowing of Python built-in names
   "COM", # flake8-commas: consistent trailing commas
   "ERA", # eradicate: no commented-out code
-  "I",   # isort: sorted, grouped imports
+  "I", # isort: sorted, grouped imports
   "ICN", # flake8-import-conventions: standard import aliases
-  "N",   # pep8-naming: PEP 8 names for classes, functions and variables
-  "PT",  # flake8-pytest-style: pytest best practices
+  "N", # pep8-naming: PEP 8 names for classes, functions and variables
+  "PT", # flake8-pytest-style: pytest best practices
   "PTH", # flake8-use-pathlib: pathlib over os.path
-  "Q",   # flake8-quotes: consistent quotes
-  "TC",  # flake8-type-checking: type-only imports under TYPE_CHECKING
+  "Q", # flake8-quotes: consistent quotes
+  "TC", # flake8-type-checking: type-only imports under TYPE_CHECKING
   "TID", # flake8-tidy-imports: no relative parent imports
   "RUF", # Ruff-specific rules, including sorted __all__ (RUF022)
 
   # Code Structure / Complexity
-  "C4",  # flake8-comprehensions: simpler list, set and dict comprehensions
+  "C4", # flake8-comprehensions: simpler list, set and dict comprehensions
   "C90", # mccabe: cyclomatic complexity limit
   "ISC", # flake8-implicit-str-concat: no accidental string concatenation
   "PIE", # flake8-pie: misc. unnecessary code
@@ -174,83 +189,81 @@ select = [
   "SIM", # flake8-simplify: simpler expressions
 
   # Code Security / Bug Prevention
-  "ARG",   # flake8-unused-arguments: no unused arguments
+  "ARG", # flake8-unused-arguments: no unused arguments
   "ASYNC", # flake8-async: correct async patterns
-  "B",     # flake8-bugbear: likely bugs and design problems
-  "BLE",   # flake8-blind-except: no bare `except Exception`
-  "F",     # Pyflakes: unused imports, undefined names
-  "INP",   # flake8-no-pep420: packages need __init__.py
-  "PGH",   # pygrep-hooks: no blanket type: ignore / noqa
-  "PL",    # Pylint: broad correctness and convention checks
-  "RSE",   # flake8-raise: correct raise statements
-  "S",     # flake8-bandit: security issues (A1.4 requires the S rules)
-  "SLF",   # flake8-self: no private member access across objects
-  "T10",   # flake8-debugger: no debugger calls
-  "T20",   # flake8-print: no print statements
-  "TRY",   # tryceratops: exception-handling best practices
-  "UP",    # pyupgrade: modern syntax for the minimum Python
-  "YTT",   # flake8-2020: sys.version misuse
+  "B", # flake8-bugbear: likely bugs and design problems
+  "BLE", # flake8-blind-except: no bare `except Exception`
+  "F", # Pyflakes: unused imports, undefined names
+  "INP", # flake8-no-pep420: packages need __init__.py
+  "PGH", # pygrep-hooks: no blanket type: ignore / noqa
+  "PL", # Pylint: broad correctness and convention checks
+  "RSE", # flake8-raise: correct raise statements
+  "S", # flake8-bandit: security issues (A1.4 requires the S rules)
+  "SLF", # flake8-self: no private member access across objects
+  "T10", # flake8-debugger: no debugger calls
+  "T20", # flake8-print: no print statements
+  "TRY", # tryceratops: exception-handling best practices
+  "UP", # pyupgrade: modern syntax for the minimum Python
+  "YTT", # flake8-2020: sys.version misuse
 
   # Code Documentation
-  "D",   # pydocstyle: module, class and function docstrings
+  "D", # pydocstyle: module, class and function docstrings
   "FIX", # flake8-fixme: no FIXME/XXX left behind (TODO allowed, see ignore)
 ]
 ignore = [
-  "COM812",  # conflicts with the formatter's trailing-comma handling
-  "ISC001",  # conflicts with the formatter's string handling
-  "D105",    # magic methods are documented by their protocol
-  "D107",    # __init__ is documented on the class
-  "D203",    # one-blank-line-before-class conflicts with D211
-  "D213",    # multi-line summary on the second line conflicts with D212
-  "FIX002",  # TODO comments are allowed; they track deferred work
+  "COM812", # conflicts with the formatter's trailing-comma handling
+  "ISC001", # conflicts with the formatter's string handling
+  "D105", # magic methods are documented by their protocol
+  "D107", # __init__ is documented on the class
+  "FIX002", # TODO comments are allowed; they track deferred work
   "PLR0913", # explicit keyword-only parameters are preferred over option objects
-  "RET505",  # allow `else` after `return` for readability
-  "S603",    # subprocess calls use fixed argument lists, never a shell
-  "S607",    # tools (git, mise, copier) are resolved from PATH on purpose
-  "TC001",   # keep first-party imports at module level even when only used in hints
-  "TC002",   # same for third-party imports (pydantic, typer and pytest read hints at runtime)
-  "TC003",   # same for standard-library imports
-  "TRY003",  # short messages at the raise site read better than exception subclasses
+  "RET505", # allow `else` after `return` for readability
+  "S603", # subprocess calls use fixed argument lists, never a shell
+  "S607", # tools (git, mise, copier) are resolved from PATH on purpose
+  "TC001", # keep first-party imports at module level even when only used in hints
+  "TC002", # same for third-party imports (pydantic, typer and pytest read hints at runtime)
+  "TC003", # same for standard-library imports
+  "TRY003", # short messages at the raise site read better than exception subclasses
 ]
 
 [tool.ruff.lint.extend-per-file-ignores]
 "tests/**/*.py" = [
-  "S101",    # asserts are the point of tests
-  "ARG",     # fixtures are often requested only for their side effects
-  "D",       # test names and class docstrings carry the documentation
+  "S101", # asserts are the point of tests
+  "ARG", # fixtures are often requested only for their side effects
+  "D", # test names and class docstrings carry the documentation
   "PLR2004", # magic values are expected in assertions
-  "SLF001",  # tests may reach into private helpers
-  "INP001",  # test folders are not packages
+  "SLF001", # tests may reach into private helpers
+  "INP001", # test folders are not packages
 ]
 # Files the template manages, whose long header line keeps E501 off: the agent
 # hooks and the docs build macros.
 # The README and community modules repo:gen loads: long Markdown sentences.
-".mise/tasks/repo/_*.py" = [
+".config/mise/tasks/repo/_*.py" = [
   "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
 ]
 # The examples runner the example, test-examples and examples:gen tasks load.
-".mise/tasks/examples/_*.py" = [
-  "INP001",  # loaded by path from the tasks beside it, not a package
+".config/mise/tasks/examples/_*.py" = [
+  "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
-  "T201",    # the tasks report on stdout
-  "S602",    # cli.md transcripts are shell commands from the repo itself
-  "S603",    # fixed tool commands, never user input
-  "S607",    # uv, cargo, pnpm and docker come from mise and PATH
-  "SIM112",  # mise passes usage flags as lowercase usage_* variables
-  "C901",    # one branch per surface
+  "T201", # the tasks report on stdout
+  "S602", # cli.md transcripts are shell commands from the repo itself
+  "S603", # fixed tool commands, never user input
+  "S607", # uv, cargo, pnpm and docker come from mise and PATH
+  "SIM112", # mise passes usage flags as lowercase usage_* variables
+  "C901", # one branch per surface
   "PLR0911",
   "PLR0912",
 ]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
   "E501",
-  "S603",   # runs fixed formatter commands, never a shell
-  "S607",   # formatters are resolved from PATH (mise)
+  "S603", # runs fixed formatter commands, never a shell
+  "S607", # formatters are resolved from PATH (mise)
 ]
 "docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
-  "T201",   # build scripts may print progress
+  "T201", # build scripts may print progress
   "E501",
 ]
 
@@ -282,13 +295,26 @@ python-version = "3.11"
 # Tiers live in folders (tests/unit, tests/integration, tests/e2e, plus the
 # generator's tests/renders and tests/matrix) and carry a
 # tier marker; every test also carries one intent marker (smoke, sanity or
-# regression), matching the other repos of the standard.
+# regression) and optional cadence override (on_pr, on_main, on_nightly,
+# on_weekly), matching the other repos of the standard.
 
-[tool.pytest.ini_options]
+[tool.pytest]
+minversion = "9.0"
+strict = true
 testpaths = ["tests"]
-addopts = "-n auto --strict-markers --strict-config -ra"
+norecursedirs = [
+  ".*",
+  "blocks",
+  "build",
+  "defaults",
+  "dist",
+  "node_modules",
+  "site",
+  "snapshots",
+  "template",
+]
+addopts = ["-n", "auto", "-ra"]
 log_level = "WARNING"
-xfail_strict = true
 filterwarnings = [
   "error",
   # copier warns when it renders uncommitted template changes; expected in local runs.
@@ -300,9 +326,13 @@ markers = [
   "e2e: tests the installed template-tools package (a built wheel in CI)",
   "renders: renders the template and runs the render's own mise verbs",
   "matrix: renders each matrix case and runs its own setup and check",
-  "smoke: quick tests of basic functionality",
-  "sanity: detailed tests that major functions work correctly",
-  "regression: tests that guard against known bugs returning",
+  "smoke: fast critical-path proof that core entrypoints and contracts initialize and succeed",
+  "sanity: core behavior, contracts, validation errors, and primary workflows",
+  "regression: exhaustive edge cases, cross-version/OS checks, and fixed-bug guards",
+  "on_pr: override cadence to run on PR, main, nightly, and weekly",
+  "on_main: override cadence to run on main, nightly, and weekly",
+  "on_nightly: override cadence to run on nightly and weekly",
+  "on_weekly: override cadence to run on weekly only",
 ]
 
 

@@ -1,0 +1,1686 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
+# and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
+min_version = "2026.11.0"
+# Mask credential-shaped environment variables in `mise run` task output while
+# leaving boolean switches (CHANGED_ONLY, LINKS_OFFLINE, ...) readable.
+redactions = ["*_TOKEN", "*_SECRET", "*_KEY", "*_PASSWORD", "DATABASE_URL"]
+
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
+[env]
+_.file = ".env"
+# OCI_PLATFORMS = "linux/amd64,linux/arm64"  # oci: platforms for oci:build (default: this machine's)
+
+# python-ext: pyo3 builds against the project's own Python (python:setup makes
+# .venv), never whichever python3 comes first on PATH.
+PYO3_PYTHON = "{{ config_root }}/.venv/{% if os() == 'windows' %}Scripts/python.exe{% else %}bin/python{% endif %}"
+
+# WASM_SIZE_BUDGET = "131072"  # wasm: the largest .wasm file wasm:build accepts, in bytes
+
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup", "python:setup", "api:setup", "rust:setup", "node:setup", "contract:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet oci:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet python:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet rust:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet node:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet desktop:format ${usage_check:+--check} ${1+--} "$@"
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint", "oci:lint", "python:lint", "api:lint", "rust:lint", "node:lint", "db:lint", "desktop:lint", "docs:lint", "notebooks:lint", "python-ext:lint", "wasm:lint"]
+
+[tasks."types"]
+description = "Type checking"
+depends = ["python:types", "contract:types", "web:types"]
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security", "oci:security", "python:security", "rust:security", "node:security", "desktop:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+depends = ["python:test-unit", "api:test-unit", "rust:test-unit", "contract:test-unit", "web:test-unit", "desktop:test-unit", "python-ext:test-unit", "wasm:test-unit"]
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int", "python:test-int", "rust:test-int", "db:test-int", "notebooks:test-int", "wasm:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["core:test-e2e", "oci:test-e2e", "python:test-e2e", "api:test-e2e", "cli:test-e2e", "db:test-e2e", "web:test-e2e", "docs:test-e2e"]
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+depends = ["python:test-docs"]
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+depends = ["python:cov", "rust:cov", "contract:cov", "web:cov"]
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+depends = ["oci:build", "python:build", "api:build", "rust:build", "cli:build", "contract:build", "web:build", "desktop:build", "docs:build", "python-ext:build", "wasm:build"]
+
+[tasks."docs"]
+description = "Build API reference for each block"
+depends = ["python:docs", "rust:docs", "web:docs"]
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+depends = ["rust:compat"]
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check and per-file lint on changed files, plus full-project types"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet examples:gen ${usage_check:+--check}
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = [
+  "if [ -f .config/mise/mise.lock ] || [ -f mise.lock ]; then mise install --locked --quiet; else mise install --quiet; fi",
+  "mise run --quiet hooks:install",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
+
+[tasks."core:hooks"]
+description = "Install git hooks (the hooks verb; same as hooks:install)"
+depends = ["hooks:install"]
+
+[tasks."hooks:install"]
+description = "Install the git pre-commit hook, which runs hooks:run on each commit"
+# Mise writes the hook, so it runs the repo's pinned tools from .config/mise/.
+run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
+
+[tasks."hooks:run"]
+description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
+run = """
+if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
+  prek run --all-files "$@"
+else
+  prek run "$@"
+fi
+"""
+
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
+# core:format, core:lint, core:security and core:test-int are file tasks in .config/mise/tasks/core/.
+
+# ------------------------------------------------------------------ oci
+# Tasks that need Docker skip with a note when no Docker daemon answers, so setup
+# and check work in a bare container. Images build from Docker Hardened Images on
+# dhi.io: run `docker login dhi.io` once with a Docker account.
+[tasks."oci:lint"]
+description = "Lint the Dockerfile with hadolint and the compose files with dclint"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml Dockerfile
+dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+if docker compose version >/dev/null 2>&1; then
+  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+else
+  echo "-- oci: docker compose config skipped (no docker compose)"
+fi
+"""
+
+[tasks."oci:format"]
+description = "Format the compose files with dclint (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
+'''
+run = """
+eval "set -- ${usage_files:-}"
+if [ "$#" -gt 0 ]; then
+  compose=0
+  for file in "$@"; do
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml) compose=1 ;; esac
+  done
+  [ "$compose" = 1 ] || exit 0
+fi
+if [ "${usage_check:-false}" = "true" ]; then
+  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+else
+  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+fi
+"""
+
+[tasks."oci:build"]
+description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
+# The image installs the wheel python:build checked, over the locked dependencies,
+# and this machine's compiled core from python-ext:build.
+depends = ["python:build", "python-ext:build"]
+run = """
+#!/usr/bin/env bash
+set -e
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- oci: build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- oci: build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (no Docker daemon)"; fi
+  exit 0
+fi
+# Without a dhi.io login the base images cannot be read: say so instead of failing.
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info 2>/dev/null | grep -q snapshotter; then
+  echo "-- oci: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- oci: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
+  --tag "${OCI_IMAGE:-template-polyglot:local}" .
+"""
+
+[tasks."oci:test-e2e"]
+description = "Run container-structure-test against the built image (oci:build first)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-polyglot:local}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: structure test skipped ($image is not built; run mise run oci:build)"; fi
+  exit 0
+fi
+container-structure-test test --image "$image" --config .config/cst.yaml
+"""
+
+[tasks."oci:security"]
+description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-polyglot:local}
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: image scan skipped ($image is not built; run mise run oci:build)"; fi
+  exit 0
+fi
+trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
+"""
+
+# ------------------------------------------------------------------ python
+# python:format and python:lint are file tasks in .config/mise/tasks/python/. Test tasks
+# pass extra arguments to pytest: `mise run python:test-unit -- -m smoke`.
+# CI sets UV_PYTHON to run the same tasks on each matrix version.
+[tasks."python:setup"]
+description = "Install the Python environment from uv.lock (all extras and dependency groups, every workspace member)"
+# Wait for core:setup (`mise install`) before running uv sync in parallel `mise run setup`.
+wait_for = ["core:setup", "rust:setup"]
+run = "uv sync --locked --all-extras --all-packages"
+
+[tasks."python:types"]
+description = "Type check src/ and tests/ with ty"
+run = "uv run --all-packages --quiet ty check"
+
+[tasks."python:test-unit"]
+description = "Unit tests (tests/unit); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run --all-packages pytest tests/unit "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
+
+[tasks."python:test-int"]
+description = "Integration tests (tests/integration); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-int: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run --all-packages pytest tests/integration "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
+
+[tasks."python:test-e2e"]
+description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(smoke and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "((smoke or not regression) and not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+if [ -n "${PYTHON_WHEEL:-}" ]; then
+  # CI tests the wheel the build stage made: install it over the editable copy and
+  # keep uv from syncing the editable copy back before pytest runs. A missing or
+  # failed install stops here, so the editable copy is never tested in its place.
+  if [ ! -f "$PYTHON_WHEEL" ]; then
+    echo "python:test-e2e: PYTHON_WHEEL=$PYTHON_WHEEL is not a file" >&2
+    exit 1
+  fi
+  uv sync --quiet --locked --all-extras --all-packages
+  uv pip install --quiet --reinstall --no-deps "$PYTHON_WHEEL"
+  uv run --no-sync pytest tests/e2e "$@" || rc=$?
+else
+  uv run --all-packages pytest tests/e2e "$@" || rc=$?
+fi
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
+
+[tasks."python:test-docs"]
+description = "Run the Python code samples in the READMEs and docs/ with Sybil"
+run = """
+# Exit code 5 means no samples were found, which is not a failure.
+uv run --all-packages pytest -p no:cacheprovider --no-header -n 0 README.md crates/python-ext/README.md docs || [ $? -eq 5 ]
+"""
+
+[tasks."python:cov"]
+description = "Unit and integration tests with branch coverage into coverage/; COVERAGE_BASE=<ref> adds coverage of the lines changed since it"
+run = """
+set -e
+mkdir -p coverage
+rm -f coverage/python-diff.json coverage/python-diff.md
+uv run --all-packages pytest tests/unit tests/integration apps/api/tests crates/python-ext/tests --cov --cov-report=term \
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+  --cov-report=markdown:coverage/python.md
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
+  uv run --all-packages diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
+fi
+# Plain numbers for the PR report, which trusts nothing else from a PR run.
+uv run --all-packages python - <<'PY'
+import json, pathlib, subprocess, sys
+total = float(subprocess.run([sys.executable, "-m", "coverage", "report", "--format=total", "--precision=1", "--fail-under=0"], capture_output=True, text=True, check=True).stdout)
+diff = pathlib.Path("coverage/python-diff.json")
+changed = json.loads(diff.read_text(encoding="utf-8")) if diff.is_file() else {}
+summary = {"total": total, "diff": changed.get("total_percent_covered"), "diff_lines": changed.get("total_num_lines")}
+pathlib.Path("coverage/python.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
+"""
+
+[tasks."python:security"]
+description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist"
+run = """
+#!/usr/bin/env bash
+set -eu
+if [ ! -d .venv ]; then
+  echo "-- python: security skipped, run mise run python:setup first"
+  exit 0
+fi
+if ! command -v pip-licenses >/dev/null 2>&1; then
+  echo "-- python: security skipped, pip-licenses is not installed (run mise run setup)"
+  exit 0
+fi
+py=.venv/bin/python
+[ -x "$py" ] || py=.venv/Scripts/python.exe
+if [ ! -x "$py" ]; then
+  echo "-- python: security skipped, no Python interpreter in .venv"
+  exit 0
+fi
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+uv export --quiet --frozen --no-dev --all-extras --all-packages --no-hashes --no-emit-workspace \\
+  --format requirements-txt --output-file "$scratch/requirements.txt"
+if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
+  echo "-- python: checked 0 runtime packages (0 license warnings)"
+  exit 0
+fi
+pip-licenses --python "$py" --from=mixed --format=json >"$scratch/licenses.json"
+REQ_FILE="$scratch/requirements.txt" LIC_FILE="$scratch/licenses.json" \\
+  uv run --no-project --quiet python - <<'PY'
+import json, os, pathlib, re, sys
+
+ALLOWED = {
+    "apache-2.0",
+    "apache-2.0 with llvm-exception",
+    "apache software license",
+    "apache 2.0",
+    "mit",
+    "mit license",
+    "bsd-2-clause",
+    "bsd-3-clause",
+    "bsd license",
+    "isc",
+    "isc license (iscl)",
+    "unicode-3.0",
+    "unicode-dfs-2016",
+    "cc0-1.0",
+    "cc0 1.0 universal (cc0 1.0) public domain dedication",
+    "zlib",
+    "zlib/libpng license",
+    "mpl-2.0",
+    "mozilla public license 2.0 (mpl 2.0)",
+}
+
+def canon(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+def allowed(expr: str) -> bool:
+    for part in (p.strip() for p in expr.split(";") if p.strip()):
+        # Split top-level OR branches; require at least one branch whose AND terms are all allowed.
+        branches = re.split(r"\\s+OR\\s+", part)
+        ok = False
+        for br in branches:
+            raw_terms = [t.strip(" \t") for t in re.split(r"\\s+AND\\s+", br) if t.strip(" \t")]
+            terms = []
+            for t in raw_terms:
+                if t.lower() in ALLOWED:
+                    terms.append(t)
+                    continue
+                while t.startswith("(") and t.endswith(")"):
+                    t = t[1:-1].strip()
+                terms.append(t)
+            if terms and all(t.lower() in ALLOWED for t in terms):
+                ok = True
+                break
+        if not ok:
+            return False
+    return bool(expr.strip())
+
+runtime = set()
+for line in pathlib.Path(os.environ["REQ_FILE"]).read_text(encoding="utf-8").splitlines():
+    s = line.strip()
+    if not s or s.startswith(("#", "-")):
+        continue
+    pkg = re.split(r"[=<>!~\\[@;\\s]", s, maxsplit=1)[0]
+    if pkg:
+        runtime.add(canon(pkg))
+
+pkgs = [p for p in json.loads(pathlib.Path(os.environ["LIC_FILE"]).read_text(encoding="utf-8")) if canon(p["Name"]) in runtime]
+warnings = [p for p in pkgs if not allowed(p.get("License", ""))]
+for p in warnings:
+    msg = f"python:security: {p['Name']} {p['Version']} uses non-allowlisted license '{p.get('License', 'UNKNOWN')}'"
+    sys.stderr.write(f"warning: {msg}\\n")
+    if os.environ.get("CI") == "true":
+        sys.stdout.write(f"::warning::{msg}\\n")
+print(f"-- python: checked {len(pkgs)} runtime packages ({len(warnings)} license warnings)")
+PY
+"""
+
+[tasks."python:build"]
+description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
+run = """
+set -eu
+rm -f dist/template_polyglot-*.whl dist/template_polyglot-*.tar.gz
+uv build --quiet --out-dir dist
+twine check --strict dist/template_polyglot-*
+check-wheel-contents dist/template_polyglot-*.whl
+pydistcheck dist/template_polyglot-*.whl
+# hatchling always ships .gitignore in the sdist, so that one check is off for it.
+pydistcheck --ignore unexpected-files dist/template_polyglot-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/template_polyglot-*.whl template-polyglot --version
+"""
+
+# ------------------------------------------------------------------ api
+# The API is a uv workspace member, so `uv sync` (python:setup) installs it
+# editable next to the root package. It ships only as an image.
+[tasks."api:openapi"]
+description = "Write the API's OpenAPI schema to apps/api/openapi.json (--check fails if it is out of date)"
+usage = 'flag "--check" help="Fail if the committed schema differs instead of writing it"'
+run = """
+set -e
+schema=apps/api/openapi.json
+fresh=$(uv run --all-packages --quiet python -m template_polyglot_api.openapi)
+if [ -n "${usage_check:-}" ]; then
+  if [ "$fresh" != "$(cat "$schema" 2>/dev/null)" ]; then
+    echo "api:openapi: $schema is out of date; run mise run api:openapi" >&2
+    exit 1
+  fi
+  exit 0
+fi
+printf '%s\\n' "$fresh" > "$schema"
+"""
+
+[tasks."api:setup"]
+description = "Write apps/api/openapi.json if the repo has none yet (a fresh render)"
+depends = ["python:setup"]
+run = "if [ ! -f apps/api/openapi.json ]; then mise run --quiet api:openapi; fi"
+
+[tasks."api:lint"]
+description = "Lint the API's Dockerfile with hadolint and check that openapi.json matches the app"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml apps/api/Dockerfile
+mise run --quiet api:openapi --check
+"""
+
+[tasks."api:test-unit"]
+description = "Tests of the API through its ASGI app (apps/api/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "api:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run --all-packages pytest apps/api/tests "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
+
+[tasks."api:serve"]
+description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
+# From apps/api, like db:upgrade, so both open the same SQLite file by default.
+dir = "apps/api"
+run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8000}"
+
+[tasks."api:build"]
+description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
+depends = ["python:build"]
+run = """
+#!/usr/bin/env bash
+set -e
+# release:build skips it: the API ships as an image only, built by the ghcr job.
+if [ "${API_BUILD:-}" = "skip" ]; then
+  echo "-- api: build skipped (API_BUILD=skip)"
+  exit 0
+fi
+rm -f dist/template_polyglot_api-*.whl
+uv build --quiet --package template-polyglot-api --wheel --out-dir dist
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- api: image build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- api: image build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (no Docker daemon)"; fi
+  exit 0
+fi
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' apps/api/Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::api: image build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info 2>/dev/null | grep -q snapshotter; then
+  echo "-- api: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- api: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
+  --file apps/api/Dockerfile --tag "${API_IMAGE:-template-polyglot-api:local}" .
+"""
+
+[tasks."api:test-e2e"]
+description = "Start the built API image and check /health and the schema it serves (api:build first)"
+run = """
+set -e
+image=${API_IMAGE:-template-polyglot-api:local}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- api: e2e skipped ($image is not built; run mise run api:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
+  exit 0
+fi
+container=$(docker run --detach --rm --read-only --cap-drop ALL --publish 127.0.0.1::8000 "$image")
+trap 'docker stop "$container" >/dev/null' EXIT
+port=$(docker port "$container" 8000/tcp | head -n 1 | sed 's/.*://')
+for _ in $(seq 1 30); do
+  if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then break; fi
+  sleep 1
+done
+curl --silent --fail --show-error "http://127.0.0.1:$port/health"
+echo
+served=$(curl --silent --fail --show-error "http://127.0.0.1:$port/openapi.json")
+uv run --no-project --quiet python -c 'import json, sys; assert json.loads(sys.argv[1]) == json.load(open("apps/api/openapi.json")), "the image serves another schema"' "$served"
+"""
+
+# ------------------------------------------------------------------ rust
+# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
+# rustup installs the toolchain rust-toolchain.toml names on first use.
+[tasks."rust:setup"]
+description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+run = """
+set -e
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+  exit 1
+fi
+rustup toolchain install --no-self-update
+# A fresh render has no Cargo.lock yet: fetch writes it.
+if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
+"""
+
+[tasks."rust:format"]
+description = "Format the Rust code with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
+'''
+run = """
+set -e
+eval "set -- ${usage_files:-}"
+# Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+cargo fmt --all ${usage_check:+-- --check}
+"""
+
+[tasks."rust:lint"]
+description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
+run = """
+set -e
+cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
+cargo machete
+"""
+
+[tasks."rust:test-unit"]
+description = "Unit tests (in-module) and doctests with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
+run = """
+set -e
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --lib --bins --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
+cargo test --workspace --doc --locked --quiet
+"""
+
+[tasks."rust:test-int"]
+description = "Integration tests (each crate's tests/) with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+run = """
+set -e
+if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
+  echo "rust:test-int: skipped, no crate has integration tests"
+  exit 0
+fi
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-int: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --test '*' --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
+"""
+
+[tasks."rust:cov"]
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov); COVERAGE_BASE=<ref> adds diff coverage"
+run = """
+set -e
+mkdir -p coverage
+rm -f coverage/rust-diff.json coverage/rust-diff.md
+cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
+cargo llvm-cov report --summary-only | tee coverage/rust.txt
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    --format json:coverage/rust-diff.json,markdown:coverage/rust-diff.md --quiet
+fi
+# The total line coverage as {"total": <percent>}, for the PR report comment.
+cargo llvm-cov report --json --summary-only --output-path coverage/rust-llvm.json
+uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+totals = json.loads(pathlib.Path("coverage/rust-llvm.json").read_text(encoding="utf-8"))["data"][0]["totals"]["lines"]
+summary = {"total": round(totals["percent"], 1)}
+diff = pathlib.Path("coverage/rust-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    summary["diff"] = changed.get("total_percent_covered")
+    summary["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/rust.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
+"""
+
+[tasks."rust:fuzz"]
+description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
+dir = "crates/core"
+run = """
+set -e
+if [ ! -d fuzz/fuzz_targets ]; then
+  echo "rust:fuzz: skipped, crates/core/fuzz has no targets"
+  exit 0
+fi
+if ! command -v cargo-fuzz >/dev/null 2>&1; then
+  echo "rust:fuzz: cargo-fuzz is not installed (mise installs it on Linux; elsewhere: cargo install cargo-fuzz)" >&2
+  exit 1
+fi
+rustup toolchain install nightly --profile minimal --no-self-update
+# The cargo-fuzz release binary is built for musl and defaults to that target.
+host=$(rustc +nightly -vV | sed -n 's/^host: //p')
+for target in $(cargo +nightly fuzz list); do
+  cargo +nightly fuzz run --target "$host" "$target" -- -max_total_time="${FUZZ_SECONDS:-60}"
+done
+"""
+
+[tasks."rust:bench"]
+description = "Run the criterion benchmarks (each crate's benches/); reports go to target/criterion/"
+run = """
+if ! ls benches/*.rs crates/*/benches/*.rs >/dev/null 2>&1; then
+  echo "rust:bench: skipped, no crate has benchmarks"
+  exit 0
+fi
+cargo bench --workspace --locked --bench '*'
+"""
+
+[tasks."rust:security"]
+description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+run = """
+set -e
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --config .config/deny.toml --all-features check bans licenses sources
+else
+  cargo deny --config .config/deny.toml --all-features check
+fi
+"""
+
+[tasks."rust:build"]
+description = "Build every crate in release mode, then package and verify the publishable ones (cargo publish --dry-run)"
+run = """
+set -e
+cargo build --workspace --release --locked
+# Builds each crate from its packaged files, as crates.io would; crates with
+# publish = false (the Python binding) are skipped.
+cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+# Each published crate carries its README, license and attribution notice.
+for manifest in Cargo.toml crates/*/Cargo.toml; do
+  [ -f "$manifest" ] && grep -q '^\\[package\\]' "$manifest" || continue
+  if grep -qE '^publish *= *false' "$manifest"; then continue; fi
+  listed=$(cargo package --list --allow-dirty --locked --manifest-path "$manifest")
+  for file in README.md LICENSE NOTICE; do
+    if ! printf '%s\n' "$listed" | grep -qx "$file"; then
+      echo "rust:build: $manifest does not package $file" >&2
+      exit 1
+    fi
+  done
+done
+"""
+
+[tasks."rust:docs"]
+description = "Write the crates' rustdoc HTML into docs/api/rust/, which the docs site serves at /api/rust/"
+run = """
+set -e
+if [ ! -f zensical.toml ]; then
+  echo "-- rust: docs skipped, the docs block is off"
+  exit 0
+fi
+cargo doc --workspace --no-deps --locked --quiet
+rm -rf docs/api/rust && mkdir -p docs/api
+cp -R target/doc docs/api/rust
+"""
+
+[tasks."rust:compat"]
+description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
+run = """
+set -e
+msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
+rustup toolchain install "$msrv" --profile minimal --no-self-update
+cargo hack check --rust-version --workspace --all-targets --locked
+"""
+
+[tasks."rust:semver"]
+description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
+run = "cargo semver-checks --workspace"
+
+# ------------------------------------------------------------------ cli
+# The CLI crate builds and tests with the rest of the workspace (rust:*); these
+# tasks cover its release binary.
+[tasks."cli:test-e2e"]
+description = "Run the release CLI binary on a sample text"
+run = """
+set -eu
+bin="${CLI_BIN:-target/release/template-polyglot}"
+if [ -z "${CLI_BIN:-}" ]; then
+  cargo build --quiet --locked --release -p template-polyglot
+fi
+printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"' # template:demo
+"$bin" --version
+"""
+
+[tasks."cli:build"]
+description = "Build this platform's release archive with dist into target/distrib/"
+run = """
+set -eu
+if [ "${CLI_BUILD:-}" = "skip" ]; then
+  echo "-- cli: build skipped (CLI_BUILD=skip)"
+  exit 0
+fi
+# This machine's target only: dist does not cross-compile. CI builds each target.
+host=$(rustc -vV | sed -n 's/^host: //p')
+dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
+"""
+
+# ------------------------------------------------------------------ node
+# One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
+# node:format and node:lint (.config/mise/tasks/node/) cover all their files.
+[tasks."node:setup"]
+description = "Install the workspace's npm packages from pnpm-lock.yaml"
+# Wait for core:setup (`mise install`) before running pnpm in parallel `mise run setup`.
+wait_for = ["core:setup"]
+run = """
+set -e
+# A fresh render has no lockfile yet: the first install writes it.
+if [ -f pnpm-lock.yaml ]; then
+  pnpm install --frozen-lockfile --silent
+else
+  pnpm install --silent
+fi
+"""
+
+[tasks."node:security"]
+description = "Warn on runtime JavaScript dependency licenses outside the Apache-2.0 allowlist"
+run = """
+#!/usr/bin/env bash
+set -eu
+if [ ! -f pnpm-lock.yaml ] || [ ! -d node_modules ]; then
+  echo "-- node: security skipped, run mise run node:setup first"
+  exit 0
+fi
+pnpm licenses list --prod --recursive --json | node -e '
+const fs = require("fs");
+const allowedSet = new Set([
+  "apache-2.0",
+  "apache-2.0 with llvm-exception",
+  "mit",
+  "bsd-2-clause",
+  "bsd-3-clause",
+  "isc",
+  "unicode-3.0",
+  "unicode-dfs-2016",
+  "cc0-1.0",
+  "zlib",
+  "mpl-2.0",
+]);
+function isAllowed(expr) {
+  const s = String(expr || "").trim();
+  if (!s) return false;
+  const branches = s.split(/\\s+OR\\s+/);
+  return branches.some((br) => {
+    const terms = br.split(/\\s+AND\\s+/).map((t) => t.replace(/^[(\\s]+|[)\\s]+$/g, "").toLowerCase()).filter(Boolean);
+    return terms.length > 0 && terms.every((t) => allowedSet.has(t));
+  });
+}
+const raw = fs.readFileSync(0, "utf8").trim() || "{}";
+const data = JSON.parse(raw);
+let checked = 0;
+let warns = 0;
+for (const [lic, entries] of Object.entries(data)) {
+  const list = Array.isArray(entries) ? entries : [];
+  checked += list.length;
+  if (!isAllowed(lic)) {
+    for (const pkg of list) {
+      warns += 1;
+      const ver = Array.isArray(pkg.versions) ? pkg.versions.join(",") : (pkg.version || "");
+      const msg = `node:security: ${pkg.name}@${ver} uses non-allowlisted license ${JSON.stringify(lic)}`;
+      console.error(`warning: ${msg}`);
+      if (process.env.CI === "true") console.log(`::warning::${msg}`);
+    }
+  }
+}
+console.log(`-- node: checked ${checked} runtime packages (${warns} license warnings)`);
+'
+"""
+
+# ------------------------------------------------------------------ contract
+# Hey API writes packages/client/src/generated/ from the committed, drift-checked
+# apps/api/openapi.json on every setup and build, so the client cannot fall behind
+# the schema and is never committed. Apps import the compiled dist/, so their
+# stricter TypeScript settings never check the generated code.
+[tasks."contract:gen"]
+description = "Write the client in packages/client/src/generated/ from apps/api/openapi.json"
+dir = "packages/client"
+# Skipped while the client is newer than the schema, so parallel checks (lint
+# reads the client while types runs this) never see it half written.
+sources = ["../../apps/api/openapi.json", "openapi-ts.config.ts"]
+outputs = ["src/generated/sdk.gen.ts"]
+run = "pnpm exec openapi-ts --file openapi-ts.config.ts --silent --no-log-file"
+
+[tasks."contract:setup"]
+description = "Generate and compile the client for the apps that import it"
+# The schema comes from api:setup on a fresh clone.
+depends = ["node:setup", "api:setup"]
+run = "mise run --quiet contract:build"
+
+[tasks."contract:types"]
+description = "Type-check the client and its tests (tsc, strict)"
+depends = ["contract:gen"]
+dir = "packages/client"
+run = "pnpm exec tsc --noEmit"
+
+[tasks."contract:test-unit"]
+description = "Unit tests of the client with Vitest, answered by MSW; TEST_CADENCE=pr|main|nightly|weekly filters by tag"
+depends = ["contract:gen"]
+usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
+dir = "packages/client"
+run = """
+set -e
+eval "set -- ${usage_args:-}"
+pattern=""
+case "${TEST_CADENCE:-}" in
+  pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
+  main) pattern='(?!.*@(on_nightly|on_weekly)\\b)^.*$|@(on_pr|on_main)\\b' ;;
+  nightly) pattern='(?!.*@on_weekly\\b)^.*$|@(on_pr|on_main|on_nightly)\\b' ;;
+  weekly|all|"") ;;
+  *) echo "contract:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- vitest run --passWithNoTests "$@"
+if [ -n "$pattern" ]; then
+  set -- "$@" -t "$pattern"
+fi
+pnpm exec "$@"
+"""
+
+[tasks."contract:cov"]
+description = "Unit tests with V8 coverage into coverage/contract.{lcov,json}; COVERAGE_BASE=<ref> adds diff coverage"
+depends = ["contract:gen"]
+dir = "packages/client"
+run = """
+set -e
+rm -f ../../coverage/contract-diff.json ../../coverage/contract-diff.md
+pnpm exec vitest run --coverage --passWithNoTests
+(
+  cd ../..
+  mkdir -p coverage
+  uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+src = pathlib.Path("packages/client/coverage/lcov.info")
+lines = []
+if src.is_file():
+    for line in src.read_text(encoding="utf-8").splitlines():
+        if line.startswith("SF:") and not line.startswith("SF:packages/client/"):
+            sf = line[3:].lstrip("./")
+            line = f"SF:packages/client/{sf}"
+        lines.append(line)
+pathlib.Path("coverage/contract.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
+PY
+  if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/contract.lcov ]; then
+    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+      --format json:coverage/contract-diff.json,markdown:coverage/contract-diff.md --quiet
+  fi
+  uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+summary_path = pathlib.Path("packages/client/coverage/coverage-summary.json")
+total = 0.0
+if summary_path.is_file():
+    total = float(json.loads(summary_path.read_text(encoding="utf-8")).get("total", {}).get("lines", {}).get("pct", 0.0))
+out = {"total": round(total, 1)}
+diff = pathlib.Path("coverage/contract-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    out["diff"] = changed.get("total_percent_covered")
+    out["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/contract.json").write_text(json.dumps(out) + "\\n", encoding="utf-8")
+PY
+)
+"""
+
+[tasks."contract:build"]
+description = "Generate the client and compile it into packages/client/dist/ (JavaScript and declarations)"
+# A dependency, not a nested mise run, so one run generates the client only once.
+depends = ["contract:gen"]
+dir = "packages/client"
+run = "pnpm exec tsc --project tsconfig.build.json"
+
+# ------------------------------------------------------------------ db
+# Alembic runs in apps/api (alembic.ini) against DATABASE_URL. The checks below use
+# a throwaway SQLite file, or a throwaway Postgres container for db:test-e2e.
+[tasks."db:revision"]
+description = "Write a migration for the model changes since the last one (alembic revision --autogenerate)"
+usage = 'arg "<message>" help="What the migration does, such as add the tags table"'
+dir = "apps/api"
+run = 'uv run --all-packages alembic revision --autogenerate -m "$usage_message"'
+
+[tasks."db:upgrade"]
+description = "Apply every migration to DATABASE_URL (alembic upgrade head)"
+dir = "apps/api"
+run = "uv run --all-packages alembic upgrade head"
+
+[tasks."db:lint"]
+description = "Fail when the models and the migrations differ (alembic check, on a throwaway SQLite database)"
+dir = "apps/api"
+run = """
+set -e
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export DATABASE_URL="sqlite:///$scratch/check.db"
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
+"""
+
+[tasks."db:test-int"]
+description = "Apply every migration up, all the way down and up again on a throwaway SQLite database"
+dir = "apps/api"
+run = """
+set -e
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+export DATABASE_URL="sqlite:///$scratch/roundtrip.db"
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic downgrade base
+uv run --all-packages --quiet alembic upgrade head
+"""
+
+[tasks."db:test-e2e"]
+description = "Apply every migration up and down on a throwaway Postgres container (DB_IMAGE)"
+dir = "apps/api"
+run = """
+set -e
+image=${DB_IMAGE:-dhi.io/postgres:19}
+if ! docker info >/dev/null 2>&1; then
+  echo "-- db: e2e skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::db: e2e skipped (no Docker daemon)"; fi
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$image" >/dev/null 2>&1; then
+  # CI runs this only with credentials, so a failed pull there is a failure.
+  if [ "${CI:-}" = "true" ]; then
+    echo "db: cannot pull $image" >&2
+    exit 1
+  fi
+  echo "-- db: e2e skipped (cannot pull $image; for dhi.io run docker login dhi.io)"
+  exit 0
+fi
+container=$(docker run --detach --rm --env POSTGRES_PASSWORD=e2e --env POSTGRES_USER=e2e \\
+  --env POSTGRES_DB=e2e --publish 127.0.0.1::5432 "$image")
+trap 'docker stop "$container" >/dev/null' EXIT
+port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
+export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
+for _ in $(seq 1 30); do
+  if uv run --all-packages --quiet python -c 'import os, sqlalchemy; sqlalchemy.create_engine(os.environ["DATABASE_URL"]).connect().close()' 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+uv run --all-packages --quiet alembic upgrade head
+uv run --all-packages --quiet alembic check
+uv run --all-packages --quiet alembic downgrade base
+"""
+
+# ------------------------------------------------------------------ web
+# The Next.js app in apps/web/, a static site. node:format and
+# node:lint cover its files; these tasks run there with the workspace's packages.
+[tasks."web:serve"]
+description = "Run the app's dev server with live reload"
+dir = "apps/web"
+run = "pnpm exec next dev"
+
+[tasks."web:types"]
+description = "Type-check the app (tsc, strict, after next typegen)"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+pnpm exec next typegen
+pnpm exec tsc --noEmit
+"""
+
+[tasks."web:test-unit"]
+description = "Unit and component tests with Vitest and Testing Library (jsdom; MSW blocks real requests); TEST_CADENCE filters by tag"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
+dir = "apps/web"
+run = """
+set -e
+eval "set -- ${usage_args:-}"
+pattern=""
+case "${TEST_CADENCE:-}" in
+  pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
+  main) pattern='(?!.*@(on_nightly|on_weekly)\\b)^.*$|@(on_pr|on_main)\\b' ;;
+  nightly) pattern='(?!.*@on_weekly\\b)^.*$|@(on_pr|on_main|on_nightly)\\b' ;;
+  weekly|all|"") ;;
+  *) echo "web:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- vitest run --passWithNoTests "$@"
+if [ -n "$pattern" ]; then
+  set -- "$@" -t "$pattern"
+fi
+pnpm exec "$@"
+"""
+
+[tasks."web:cov"]
+description = "Unit tests with V8 coverage into coverage/web.{lcov,json}; COVERAGE_BASE=<ref> adds diff coverage"
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+rm -f "../../coverage/web-diff.json" "../../coverage/web-diff.md"
+pnpm exec vitest run --coverage --passWithNoTests
+(
+  cd "../.."
+  mkdir -p coverage
+  uv run --no-project --quiet python - <<'PY'
+import pathlib
+src = pathlib.Path("apps/web/coverage/lcov.info")
+prefix = "apps/web/"
+lines = []
+if src.is_file():
+    for line in src.read_text(encoding="utf-8").splitlines():
+        if prefix and line.startswith("SF:") and not line.startswith(f"SF:{prefix}"):
+            sf = line[3:].lstrip("./")
+            line = f"SF:{prefix}{sf}"
+        lines.append(line)
+pathlib.Path("coverage/web.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
+PY
+  if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/web.lcov ]; then
+    diff-cover coverage/web.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+      --format json:coverage/web-diff.json,markdown:coverage/web-diff.md --quiet
+  fi
+  uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+summary_path = pathlib.Path("apps/web/coverage/coverage-summary.json")
+total = 0.0
+if summary_path.is_file():
+    total = float(json.loads(summary_path.read_text(encoding="utf-8")).get("total", {}).get("lines", {}).get("pct", 0.0))
+out = {"total": round(total, 1)}
+diff = pathlib.Path("coverage/web-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    out["diff"] = changed.get("total_percent_covered")
+    out["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/web.json").write_text(json.dumps(out) + "\\n", encoding="utf-8")
+PY
+)
+"""
+
+[tasks."web:build"]
+description = "Build the static site into apps/web/out/ and check its size budget (size-limit)"
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+# WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
+# WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
+pnpm exec next build
+# A site with no JavaScript (an Astro site after template:strip) has nothing to budget.
+if [ -n "$(find out -name '*.js' -print -quit)" ]; then
+  pnpm exec size-limit
+else
+  echo "-- web: no JavaScript in out/, size budget skipped"
+fi
+"""
+
+[tasks."web:test-e2e"]
+description = "Browser tests on the built site with Playwright, including axe accessibility scans, against a live API; TEST_CADENCE filters by tag"
+# The client builds in this run; the nested build skips it (--skip-deps).
+depends = ["contract:build"]
+dir = "apps/web"
+run = """
+set -e
+if [ "${WEB_E2E_SKIP_BUILD:-}" != "1" ]; then
+  # Built against the API that Playwright starts (playwright.config.ts) on this port.
+  WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet --skip-deps web:build
+fi
+pnpm exec playwright install chromium
+pattern=""
+case "${TEST_CADENCE:-}" in
+  pr) pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
+  main) pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b' ;;
+  nightly) pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b' ;;
+  weekly|all|"") ;;
+  *) echo "web:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- playwright test --pass-with-no-tests
+if [ -n "$pattern" ]; then
+  set -- "$@" --grep "$pattern"
+fi
+pnpm exec "$@"
+"""
+
+
+[tasks."web:docs"]
+description = "Write the TypeDoc HTML of apps/web/src/lib/ into docs/api/ts/, which the docs site serves at /api/ts/"
+# The app imports the API client's compiled dist/.
+depends = ["contract:build"]
+dir = "apps/web"
+run = "pnpm exec typedoc --logLevel Warn"
+
+[tasks."web:deploy"]
+description = "Build the site for GitHub Pages and copy it to app/ on the gh-pages branch (--push publishes it)"
+usage = 'flag "--push" help="Push gh-pages to origin; without it the commit stays local"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/docs/_pages.sh
+WEB_BASE_PATH=/template-polyglot/app mise run --quiet web:build
+pages_open
+rm -rf "$PAGES_DIR/app"
+cp -R apps/web/out "$PAGES_DIR/app"
+pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:-false}"
+"""
+
+# ------------------------------------------------------------------ desktop
+# Tauri around the web app's static build (apps/web/out). src-tauri is its own
+# Cargo workspace; its tasks pass --manifest-path, and --locked once Cargo.lock exists.
+[tasks."desktop:serve"]
+description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
+dir = "apps/desktop"
+run = "pnpm exec tauri dev"
+
+[tasks."desktop:format"]
+description = "Format the desktop crate with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Report unformatted files instead of rewriting them"
+arg "[files]..." help="Run only when one is a .rs file of the app; rustfmt formats the whole app crate" var=#true
+'''
+run = """
+set -e
+eval "set -- ${usage_files:-}"
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    case "$file" in apps/desktop/*.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}
+"""
+
+[tasks."desktop:lint"]
+description = "Lint the desktop crate with clippy (pedantic, warnings fail)"
+# generate_context! embeds the web build, so it must exist first.
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/desktop/_cargo.sh
+cargo clippy ${cargo_args[@]+"${cargo_args[@]}"} --all-targets -- -D warnings
+"""
+
+[tasks."desktop:test-unit"]
+description = "Unit tests of the desktop crate (cargo test)"
+depends = ["desktop:web"]
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/desktop/_cargo.sh
+cargo test ${cargo_args[@]+"${cargo_args[@]}"}
+"""
+
+[tasks."desktop:web"]
+description = "Build the web app for the desktop window when apps/web/out is missing"
+hide = true
+# The client builds here, in this run, so the nested build below never
+# regenerates it while this run's other client tasks read it.
+depends = ["contract:build"]
+# next build rewrites .next/types, which web:types reads: in one run (check),
+# build only after the type check is done.
+wait_for = ["web:types"]
+run = "if [ ! -f apps/web/out/index.html ]; then mise run --quiet --skip-deps web:build; fi"
+
+[tasks."desktop:security"]
+description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+# src-tauri is its own workspace, so rust:security never sees its dependencies;
+# .config/deny.toml applies to both.
+run = """
+set -e
+manifest=apps/desktop/src-tauri/Cargo.toml
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check bans licenses sources
+else
+  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check
+fi
+"""
+
+[tasks."desktop:build"]
+description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"
+# The web build runs here, in this run, so it never races the one release:build
+# runs; tauri's beforeBuildCommand then finds it and builds nothing.
+depends = ["web:build"]
+dir = "apps/desktop"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+# release:build skips it: the desktop job builds the installers on each OS.
+if [ "${DESKTOP_BUILD:-}" = "skip" ]; then
+  echo "-- desktop: build skipped (DESKTOP_BUILD=skip)"
+  exit 0
+fi
+args=(--ci)
+if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
+pnpm exec tauri build ${args[@]+"${args[@]}"}
+"""
+
+# ------------------------------------------------------------------ docs
+# Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
+# reference builds with the same locked versions everywhere.
+[tasks."docs:build"]
+description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
+# docs:gen writes the generated pages (after every block's `docs` generator).
+depends = ["docs:gen"]
+# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
+# the repo rather than the site; CI fails when they drift from the build. Their
+# links point at /latest/, since Pages serve each version in its own folder.
+run = [
+  "uv run --quiet zensical build --clean --strict",
+  '''for file in llms.txt llms-full.txt; do sed 's|https://markurtz\.github\.io/template\-polyglot/|https://markurtz.github.io/template-polyglot/latest/|g' "site/$file" >"$file"; done''',
+]
+sources = ["docs/**", "zensical.toml", "*.md", ".github/*.md", ".env.example"]
+outputs = { auto = true }
+
+[tasks."docs:serve"]
+description = "Serve the docs site locally with live reload"
+depends = ["docs:gen"]
+run = "uv run --quiet zensical serve"
+
+[tasks."docs:links"]
+description = "Check every local link and anchor in the built site (offline, so it never flakes)"
+depends = ["docs:build"]
+# Pages serve the site under /template-polyglot/, so root-relative links carry that prefix.
+run = '''
+# rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
+lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
+  --exclude-path site/api --remap "^file://$PWD/site/template\-polyglot/? file://$PWD/site/" 'site/**/*.html'
+'''
+
+[tasks."docs:links-external"]
+description = "Check the built site's external links (weekly; only 404 and 410 fail, results cached for 7 days)"
+depends = ["docs:build"]
+# GITHUB_TOKEN raises GitHub's rate limit. 403 and 429 mean "ask again later", not broken.
+# Keep the site link cache in .cache/lychee-site.cache so it never collides with root .lycheecache.
+run = """
+mkdir -p .cache
+lychee --config .config/lychee.toml --cache --cache-file .cache/lychee-site.cache --max-cache-age 7d --no-progress \\
+  --accept 100..=403,405..=409,411..=599 --exclude ^file:// --exclude-path site/api 'site/**/*.html'
+"""
+
+[tasks."docs:prose"]
+description = "Check docs and community prose with Vale and the project vocabulary (errors fail; warnings report)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+targets=(docs/ README.md)
+for path in .github/ACCESSIBILITY.md .github/AI_POLICY.md .github/CODE_OF_CONDUCT.md .github/CONTRIBUTING.md .github/SECURITY.md .github/SUPPORT.md GOVERNANCE.md MAINTAINERS.md; do
+  if [ -f "$path" ]; then targets+=("$path"); fi
+done
+vale --config .config/vale.ini ${targets[@]+"${targets[@]}"}
+"""
+
+[tasks."docs:lint"]
+description = "Lint documentation prose (Vale; errors fail, warnings report)"
+depends = ["docs:prose"]
+
+[tasks."docs:test-e2e"]
+description = "Build the site and verify local links and heading anchors (DOCS_E2E_SKIP_BUILD=1 reuses site/)"
+run = """
+set -e
+if [ "${DOCS_E2E_SKIP_BUILD:-}" != "1" ]; then
+  mise run --quiet docs:build
+fi
+mise run --quiet --skip-deps docs:links
+"""
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit.
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_aliases:-}"
+requirements=""
+worktree=""
+cleanup() {
+  if [ -n "$requirements" ]; then rm -f "$requirements"; fi
+  if [ -n "$worktree" ]; then git worktree remove --force "$worktree" 2>/dev/null || rm -rf "$worktree"; git worktree prune; fi
+}
+trap cleanup EXIT
+# Start from origin's gh-pages, so mike adds to what is published. Only a missing
+# remote branch starts a new one: a failed fetch stops here, so a push can never
+# replace the published site.
+if git remote get-url origin >/dev/null 2>&1; then
+  status=0
+  git ls-remote --exit-code --heads origin gh-pages >/dev/null || status=$?
+  if [ "$status" = 0 ]; then
+    git fetch --quiet origin gh-pages:gh-pages
+  elif [ "$status" != 2 ]; then
+    echo "docs:deploy: cannot read gh-pages from origin (exit $status)" >&2
+    exit 1
+  fi
+fi
+mise run --quiet docs:gen
+# mike builds the site itself, so it gets the docs group exactly as locked.
+requirements=$(mktemp)
+uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \\
+  --update-aliases "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \\
+    "${usage_default:-$usage_version}"
+fi
+# mike builds each version with its own folder in the links. Only /latest/ and
+# /dev/ publish llms.txt and the Markdown page copies, so agents read the
+# current docs; older versions keep only their HTML.
+worktree=$(mktemp -d)
+git worktree add --quiet "$worktree" gh-pages
+uv run --no-project --quiet python - "$worktree" <<'PY'
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+worktree = Path(sys.argv[1])
+git = ["git", "-C", str(worktree)]
+versions = json.loads(subprocess.run([*git, "show", "HEAD:versions.json"], capture_output=True, text=True, check=True).stdout)
+old = [entry["version"] for entry in versions if entry["version"] != "dev" and "latest" not in entry.get("aliases", [])]
+for folder in old:
+    tracked = subprocess.run([*git, "ls-files", "-z", "--", folder], capture_output=True, text=True, check=True).stdout
+    drop = [path for path in tracked.split("\\0") if path and (path.rsplit("/", 1)[-1] in ("llms.txt", "llms-full.txt") or path.endswith(".md"))]
+    if drop:
+        subprocess.run([*git, "rm", "--quiet", "--", *drop], check=True)
+PY
+if ! git -C "$worktree" diff --cached --quiet; then
+  git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
+fi
+if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
+"""
+
+# ------------------------------------------------------------------ notebooks
+# Each notebook in notebooks/ is a marimo app: a plain Python file, so ruff and
+# git diff read it like any module.
+[tasks."notebooks:serve"]
+description = "Open the notebooks in marimo's editor (marimo edit)"
+run = "uv run marimo edit notebooks"
+
+[tasks."notebooks:lint"]
+description = "Check every notebook's structure with marimo check (cycles, redefinitions, format)"
+run = "uv run marimo check --strict notebooks"
+
+[tasks."notebooks:test-int"]
+description = "Run every notebook top to bottom, headless; a cell that raises fails the task"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+# Every notebook, nested ones too; an empty folder is not an error.
+found=0
+while IFS= read -r notebook; do
+  found=1
+  echo "-- notebooks: $notebook"
+  uv run --quiet python "$notebook"
+done < <(find notebooks -name '*.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+if [ "$found" = 0 ]; then
+  echo "-- notebooks: no notebooks in notebooks/"
+fi
+"""
+
+# ------------------------------------------------------------------ python-ext
+# The binding is a uv workspace member, so `uv sync` (python:setup) builds and
+# installs it editable; Rust changes rebuild on the next `uv run`.
+[tasks."python-ext:stubs"]
+description = "Regenerate the binding's .pyi stubs with pyo3-stub-gen (--check fails if they are out of date)"
+usage = 'flag "--check" help="Fail if the committed stubs differ instead of writing them"'
+run = """
+set -e
+stubs=crates/python-ext/python/template_polyglot_core/_native/__init__.pyi
+# pyo3 builds against .venv's Python (PYO3_PYTHON), so make it before setup has.
+uv venv --quiet --allow-existing
+if [ -z "${usage_check:-}" ]; then
+  cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+  # ruff format owns the layout, so a fresh stub matches the committed one.
+  uv run --quiet ruff format --quiet "$stubs"
+  exit 0
+fi
+# --check generates into a scratch folder and never writes the committed stub,
+# which format, lint and types read at the same time under `mise run check`.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
+fresh="$scratch/template_polyglot_core/_native/__init__.pyi"
+# pyo3-stub-gen writes nothing for an empty module, and then leaves the
+# committed stub alone too, so there is nothing to compare.
+if [ ! -f "$fresh" ]; then
+  exit 0
+fi
+# --stdin-filename gives the fresh stub the committed one's ruff settings.
+uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
+  <"$fresh" >"$scratch/formatted.pyi"
+if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
+  echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
+  exit 1
+fi
+"""
+
+[tasks."python-ext:lint"]
+description = "Check that the committed .pyi stubs match the Rust code"
+run = "mise run --quiet python-ext:stubs --check"
+
+[tasks."python-ext:test-unit"]
+description = "Tests of the compiled binding (crates/python-ext/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python-ext:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run pytest crates/python-ext/tests "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
+
+[tasks."python-ext:build"]
+description = "Build the release abi3 wheel and sdist into dist/ with maturin, and check them"
+run = """
+set -eu
+if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
+  echo "-- python-ext: build skipped (PYTHON_EXT_BUILD=skip)"
+  exit 0
+fi
+rm -f dist/template_polyglot_core-*
+maturin build --release --locked --manifest-path crates/python-ext/Cargo.toml --out dist
+maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
+twine check --strict dist/template_polyglot_core-*
+check-wheel-contents dist/template_polyglot_core-*.whl
+abi3audit --strict --summary dist/template_polyglot_core-*.whl
+# Import only: the demo functions are gone after template:strip.
+uv run --quiet --isolated --no-project --with dist/template_polyglot_core-*.whl \\
+  python -c "import template_polyglot_core"
+"""
+
+# ------------------------------------------------------------------ wasm
+# The binding builds natively with the rest of the workspace (rust:*); these tasks
+# cover the wasm32 build, its tests in Node and a browser, and the npm package.
+[tasks."wasm:lint"]
+description = "Lint the binding for wasm32 with clippy, and check the wasm-bindgen CLI matches the crate"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole crate" var=#true'
+run = """
+set -eu
+cargo clippy -p template-polyglot-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
+crate=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+cli=$(wasm-bindgen --version | awk '{ print $2 }')
+if [ "$crate" != "$cli" ]; then
+  echo "wasm:lint: Cargo.lock has wasm-bindgen $crate but the CLI is $cli; bump both together" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:test-unit"]
+description = "Run the binding's wasm-bindgen tests on wasm32 in Node"
+dir = "crates/wasm"
+run = "wasm-pack test --node --mode no-install -- --locked"
+
+[tasks."wasm:test-int"]
+description = "Run the wasm-bindgen tests in headless Chrome, then the Vitest browser tests on the built package"
+run = """
+set -eu
+# wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
+# CHROMEDRIVER picks one that matches the installed Chrome). The tests themselves
+# run in Node by default: WASM_BINDGEN_USE_BROWSER moves them into the browser.
+if [ -n "${CHROMEDRIVER:-}" ]; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --chromedriver "$CHROMEDRIVER" --mode no-install -- --locked)
+elif command -v chromedriver >/dev/null 2>&1; then
+  (cd crates/wasm && WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome --mode no-install -- --locked)
+elif [ "${CI:-}" = "true" ]; then
+  # GitHub's runners ship chromedriver: without it CI would pass with no browser tests.
+  echo "wasm: no chromedriver on this CI runner (set CHROMEDRIVER)" >&2
+  exit 1
+else
+  echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
+fi
+mise run --quiet wasm:pkg
+pnpm --dir crates/wasm exec playwright install chromium
+pnpm --dir crates/wasm exec vitest run
+"""
+
+[tasks."wasm:pkg"]
+description = "Build the npm package's files into crates/wasm/pkg/ (wasm-pack, then wasm-opt -Oz) and check the size budget"
+hide = true
+dir = "crates/wasm"
+run = """
+set -eu
+# --no-pack: crates/wasm/package.json is the package's manifest, not a generated one.
+wasm-pack --quiet build --release --target web --out-dir pkg --out-name index --no-pack --mode no-install -- --locked
+# The features rustc turns on for wasm32 by default, all in Baseline browsers.
+wasm-opt -Oz --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue pkg/index_bg.wasm -o pkg/index_bg.wasm
+size=$(wc -c <pkg/index_bg.wasm | tr -d ' ')
+budget=${WASM_SIZE_BUDGET:-131072}
+echo "-- wasm: pkg/index_bg.wasm is $size bytes (budget $budget)"
+if [ "$size" -gt "$budget" ]; then
+  echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in .config/mise/config.toml only on purpose" >&2
+  exit 1
+fi
+"""
+
+[tasks."wasm:build"]
+description = "Build the npm package into dist/ (npm pack) within the size budget"
+run = """
+set -eu
+mise run --quiet wasm:pkg
+mkdir -p dist
+pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
+# The published npm tarball must carry its README, license and attribution notice.
+for tarball in dist/*.tgz; do
+  contents=$(tar -tzf "$tarball")
+  for file in package/README.md package/LICENSE package/NOTICE; do
+    if ! printf '%s\n' "$contents" | grep -qx "$file"; then
+      echo "wasm:build: $tarball has no $file" >&2
+      exit 1
+    fi
+  done
+done
+"""

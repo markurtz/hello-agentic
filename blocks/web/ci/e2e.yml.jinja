@@ -1,0 +1,80 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+{%- set web = block_folders['web'] %}
+{%- set web_out = (web ~ '/' ~ 'out') | relpath %}
+  web-test-e2e:
+    name: test-e2e | web
+    if: {{ ci.when("web", "wasm", "contract", "api") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.ci_setup() }}
+{{ ci.pnpm_cache() }}
+{%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
+      # Playwright also runs the API (uv) for the save and reload test.
+{{ ci.python_setup() }}
+{%- endif %}
+      - run: mise run node:setup
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: web-out
+          path: {{ web_out }}/
+      - name: Install Playwright's Chromium and its system libraries
+        run: pnpm --dir {{ web }} exec playwright install --with-deps chromium
+      # Test the Stage 3 web-out bundle directly without rebuilding the site.
+      - run: mise run web:test-e2e
+        env:
+          WEB_E2E_SKIP_BUILD: "1"
+      - name: Score the built site with Lighthouse CI
+        run: pnpm --dir {{ web }} exec lhci autorun --collect.staticDistDir=./out
+      - name: Summarize Lighthouse scores
+        if: always()
+        env:
+          LHCI_DIR: {{ '.lighthouseci' if web == '.' else web ~ '/.lighthouseci' }}
+        run: |-
+          python3 - "$LHCI_DIR" >>"$GITHUB_STEP_SUMMARY" <<'PY'
+          import json
+          import pathlib
+          import sys
+
+          lhci_dir = pathlib.Path(sys.argv[1])
+          print("### Lighthouse CI\n")
+          manifest = lhci_dir / "manifest.json"
+          if not manifest.is_file():
+              print("No `.lighthouseci/manifest.json` generated.")
+              raise SystemExit(0)
+          entries = json.loads(manifest.read_text(encoding="utf-8"))
+          rep = next((entry for entry in entries if entry.get("isRepresentativeRun")), entries[0] if entries else None)
+          summary = rep.get("summary") if isinstance(rep, dict) else None
+          if isinstance(summary, dict):
+              print("| Category | Score |")
+              print("| :--- | :---: |")
+              for key, value in summary.items():
+                  pct = f"{round(value * 100)}%" if isinstance(value, int | float) else "n/a"
+                  print(f"| `{key}` | {pct} |")
+          PY
+      - uses: {{ ci.uses.upload_artifact }}
+        if: failure()
+        with:
+          name: playwright-report
+          path: {{ ('playwright-report' if web == '.' else web ~ '/playwright-report') }}/
+          retention-days: 14
+          if-no-files-found: ignore
+      - uses: {{ ci.uses.upload_artifact }}
+        if: always()
+        with:
+          name: lighthouse
+          path: {{ ('.lighthouseci' if web == '.' else web ~ '/.lighthouseci') }}/
+          retention-days: 14
+          if-no-files-found: ignore
+{{ ci.report_step("e2e", "web-test-e2e") }}

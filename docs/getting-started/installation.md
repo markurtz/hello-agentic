@@ -1,3 +1,8 @@
+---
+title: "Installation"
+description: "Install mise, uv, and copier with the extension loader to render and develop template repositories."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
@@ -10,9 +15,9 @@ Install mise first: it installs uv, and uv installs copier with the extension lo
 ## Prerequisites
 
 - git
-- For the rust, cli, python-ext, wasm and desktop blocks: [rustup](https://rustup.rs), which installs the toolchain each repo pins.
-- For the desktop block on Linux: the webview libraries (`libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev`).
-- For the oci and db blocks: Docker, and a free Docker account for `docker login dhi.io` (the images are Docker Hardened Images). Without the login, image builds skip with a notice.
+- For the `rust`, `cli`, `python-ext`, `wasm` and `desktop` blocks: [rustup](https://rustup.rs), which installs the toolchain each repo pins.
+- For the `desktop` block on Linux: the webview libraries (`libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev`).
+- For the `oci` and `db` blocks: Docker, and a free Docker account for `docker login dhi.io` (the images are Docker Hardened Images). Without the login, image builds skip with a notice.
 
 ## mise
 
@@ -20,7 +25,7 @@ Install mise first: it installs uv, and uv installs copier with the extension lo
 curl https://mise.run | sh
 ```
 
-See the [mise docs](https://mise.jdx.dev/getting-started.html) for shell activation and other installers. Every other tool (uv, prek, rumdl, taplo, gitleaks and so on) is pinned per repo and installed by `mise run setup`.
+See the [mise docs](https://mise.jdx.dev/getting-started.html) for shell activation and other installers. Every other tool (uv, prek, rumdl, tombi, oxfmt, gitleaks and so on) is pinned per repo and installed by `mise run setup`.
 
 ## copier
 
@@ -29,8 +34,8 @@ mise use --global uv
 uv tool install copier --with copier-template-extensions
 ```
 
-!!! note "Why the extension loader"
-    The template loads its own Jinja extensions from `extensions/` by file path. copier does not do that on its own, so [copier-template-extensions](https://github.com/copier-org/copier-template-extensions) is installed alongside it.
+> [!NOTE]
+> **Why the extension loader:** The template loads its own Jinja extensions from `extensions/` by file path. Copier does not do that on its own, so [copier-template-extensions](https://github.com/copier-org/copier-template-extensions) is installed alongside it.
 
 ## Trusting the template
 

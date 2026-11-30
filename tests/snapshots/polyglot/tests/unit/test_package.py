@@ -26,4 +26,4 @@ class TestPackage:
     def test_library_logging_is_silent(self) -> None:
         """Importing the package attaches only a NullHandler."""
         handlers = logging.getLogger("template_polyglot").handlers
-        assert any(isinstance(handler, logging.NullHandler) for handler in handlers)
+        assert [type(handler) for handler in handlers] == [logging.NullHandler]

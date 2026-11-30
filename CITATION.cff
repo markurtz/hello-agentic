@@ -7,7 +7,7 @@ cff-version: 1.2.0
 title: "markurtz/template: agentic-ready repo templates"
 message: "If you use this software, please cite it as below."
 type: software
-abstract: "One copier generator for agentic-ready repos: general, Python and polyglot."
+abstract: "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 license: Apache-2.0
 authors:
   - given-names: "Mark"

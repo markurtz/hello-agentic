@@ -12,8 +12,9 @@ like in the tool's input (Claude, Codex, Gemini, Cursor, Antigravity), the
 patch (Codex). A path that matches ``[protected] paths`` in
 ``.config/agents.toml`` or a mise config file is refused:
 
-- Claude, Codex, Gemini and Antigravity (``--antigravity``) read exit code 2
-  and the reason on stderr.
+- Claude, Codex and Gemini read exit code 2 and the reason on stderr.
+- Antigravity (``--antigravity``) reads ``{"decision": "deny", "reason": ...}``
+  on stdout (exit code 0).
 - Copilot (``--copilot``) reads ``{"permissionDecision": "deny", ...}`` on stdout.
 - Cursor (``--cursor``) reads ``{"permission": "deny", ...}`` on stdout, and
   exit code 2.
@@ -64,7 +65,13 @@ PATH_KEYS: Annotated[
         "target_file",
         "TargetFile",
         "AbsolutePath",
+        "Path",
         "filename",
+        "destination",
+        "new_path",
+        "dest",
+        "old_path",
+        "source",
     }
 )
 MISE_CONFIG: Annotated[
@@ -113,13 +120,27 @@ def main(argv: list[str]) -> int:
     if not writes(event):
         return 0
     root = _root(event)
-    hits = blocked(written_paths(event), root, _protected(root), base=_cwd(event))
+    try:
+        globs = _protected(root)
+    except RuntimeError as error:
+        return _deny(
+            argv, f"{error}; refusing write until .config/agents.toml is valid."
+        )
+    hits = blocked(written_paths(event), root, globs, base=_cwd(event))
     if not hits:
         return 0
     reason = (
         f"{', '.join(hits)} is protected (.config/agents.toml [protected]): a maintainer changes it. "
         "Stop and say what change is needed instead."
     )
+    return _deny(argv, reason)
+
+
+def _deny(argv: list[str], reason: str) -> int:
+    """Emit the provider-appropriate deny response and return its exit code."""
+    if "--antigravity" in argv:
+        sys.stdout.write(json.dumps({"decision": "deny", "reason": reason}) + "\n")
+        return 0
     if "--copilot" in argv:
         sys.stdout.write(
             json.dumps(
@@ -247,12 +268,21 @@ def matches(path: str, glob: str) -> bool:
 
 def _protected(root: Path) -> list[str]:
     """Return the protected globs: ``[protected] paths`` plus the mise config files."""
+    config_path = root / ".config/agents.toml"
     try:
-        config = tomllib.loads(
-            (root / ".config/agents.toml").read_text(encoding="utf-8")
-        )
-    except (OSError, tomllib.TOMLDecodeError):
-        config = {}
+        text = config_path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        if config_path.is_symlink():
+            raise RuntimeError(
+                "cannot read .config/agents.toml: broken symlink"
+            ) from None
+        return list(MISE_CONFIG)
+    except OSError as error:
+        raise RuntimeError(f"cannot read .config/agents.toml: {error}") from error
+    try:
+        config = tomllib.loads(text)
+    except tomllib.TOMLDecodeError as error:
+        raise RuntimeError(f"cannot parse .config/agents.toml: {error}") from error
     return [*config.get("protected", {}).get("paths", []), *MISE_CONFIG]
 
 

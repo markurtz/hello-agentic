@@ -1,0 +1,46 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{{ spdx_html() }}
+{%- set published = 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' %}
+
+# {{ slug }}
+
+{{ description }}
+
+{{ pkg.badges('pypi', slug, published) }}
+
+Python package of {{ pkg.project_link() }}.
+
+## Installation
+
+```bash
+uv add {{ slug }}
+```
+
+<!-- >>> template:demo -->
+## Usage
+
+Count the words of a text (this sample runs under `mise run python:test-docs`):
+
+```python
+from {{ package_name }} import analyze
+
+stats = analyze("the cat and the hat", 10)
+assert stats.words == 5
+assert stats.top_words[0] == ("the", 2)
+```
+<!-- <<< template:demo -->
+
+{{ pkg.more() }}
+
+## Development
+
+```bash
+mise run python:test-unit  # unit tests
+mise run python:test-int   # integration and CLI tests
+mise run python:cov        # branch coverage into coverage/python.lcov
+```
+
+{{ pkg.license() }}

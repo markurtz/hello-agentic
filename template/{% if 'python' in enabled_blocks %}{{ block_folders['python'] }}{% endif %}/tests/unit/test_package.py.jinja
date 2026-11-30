@@ -1,0 +1,32 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
+
+"""Unit tests for the package root (src/{{ package_name }}/__init__.py)."""
+
+from __future__ import annotations
+
+import logging
+
+import pytest
+
+import {{ package_name }}
+
+pytestmark = pytest.mark.unit
+
+
+class TestPackage:
+    """Test suite for the package root."""
+
+    @pytest.mark.smoke
+    def test_version(self) -> None:
+        """The version is a non-empty string stamped at build time."""
+        assert len({{ package_name }}.__version__) > 0
+
+    @pytest.mark.sanity
+    def test_library_logging_is_silent(self) -> None:
+        """Importing the package attaches only a NullHandler."""
+        handlers = logging.getLogger({{ package_name | tojson }}).handlers
+        assert [type(handler) for handler in handlers] == [logging.NullHandler]

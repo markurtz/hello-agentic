@@ -25,13 +25,17 @@ Example:
 
 from __future__ import annotations
 
+import json
 import re
+import shlex
 import shutil
 from pathlib import Path
 from typing import Annotated
 
 __all__ = [
     "PIN_FLOORS",
+    "migrate_pypi_pins",
+    "migrate_taplo_to_tombi",
     "move_tests_python",
     "parse_version",
     "raise_pin",
@@ -164,6 +168,119 @@ def _merge(source: Path, target: Path, root: Path) -> list[str]:
                 f"kept {entry.relative_to(root)}:"
                 f" {destination.relative_to(root)} already exists"
             )
+    return changes
+
+
+_PIPX_KEY_RE = re.compile(r'^(\s*)"pipx:([^"]+)"(\s*=)', re.MULTILINE)
+_UVX_ARGS_RE = re.compile(r'uvx_args\s*=\s*"([^"\\]*(?:\\.[^"\\]*)*)"')
+
+
+def _parse_with_only(raw_args: str) -> list[str] | None:
+    """Extract packages when *raw_args* consists solely of ``--with`` flags."""
+    try:
+        parts = shlex.split(raw_args)
+    except ValueError:
+        return None
+    packages: list[str] = []
+    index = 0
+    while index < len(parts):
+        part = parts[index]
+        if part == "--with" and index + 1 < len(parts):
+            packages.append(parts[index + 1])
+            index += 2
+        elif part.startswith("--with=") and part.removeprefix("--with="):
+            packages.append(part.removeprefix("--with="))
+            index += 1
+        else:
+            return None
+    return packages or None
+
+
+def migrate_pypi_pins(root: Path) -> list[str]:
+    """
+    Upgrade legacy ``pipx:`` keys and ``uvx_args`` options in ``conf.d/*.toml``.
+
+    Rewrites line-leading ``"pipx:<tool>"`` keys to ``"pypi:<tool>"`` and
+    converts ``uvx_args = "--with ..."`` inside inline tables to lockable
+    ``with = [...]`` arrays. Any ``uvx_args`` containing flags other than
+    ``--with`` is left untouched and reported.
+
+    :param root: The repo root.
+    :returns: One line per updated or kept item.
+    """
+    conf_d = root / ".config" / "mise" / "conf.d"
+    if not conf_d.is_dir():
+        return []
+    changes: list[str] = []
+    for path in sorted(conf_d.glob("*.toml")):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root).as_posix()
+        text = path.read_text(encoding="utf-8")
+        pipx_count = 0
+
+        def _replace_pipx(match: re.Match[str]) -> str:
+            nonlocal pipx_count
+            pipx_count += 1
+            return f'{match.group(1)}"pypi:{match.group(2)}"{match.group(3)}'
+
+        updated = _PIPX_KEY_RE.sub(_replace_pipx, text)
+        with_count = 0
+        kept_count = 0
+
+        def _replace_uvx(match: re.Match[str]) -> str:
+            nonlocal with_count, kept_count
+            packages = _parse_with_only(match.group(1))
+            if packages is None:
+                kept_count += 1
+                return match.group(0)
+            with_count += 1
+            formatted = ", ".join(json.dumps(pkg) for pkg in packages)
+            return f"with = [{formatted}]"
+
+        updated = _UVX_ARGS_RE.sub(_replace_uvx, updated)
+        if updated != text:
+            path.write_text(updated, encoding="utf-8")
+        if pipx_count:
+            changes.append(f"renamed {pipx_count} pipx: pin(s) to pypi: in {relative}")
+        if with_count:
+            changes.append(
+                f"converted {with_count} uvx_args option(s)"
+                f" to with = [...] in {relative}"
+            )
+        if kept_count:
+            changes.append(f"kept uvx_args in {relative}: unrecognized flags")
+    return changes
+
+
+_TAPLO_PIN_RE = re.compile(r'^(\s*)taplo\s*=\s*"[^"]*"([ \t]*(?:#.*)?)$', re.MULTILINE)
+
+
+def migrate_taplo_to_tombi(root: Path) -> list[str]:
+    """
+    Replace legacy ``taplo`` pin and config with ``tombi`` when updating.
+
+    Rewrites line-leading ``taplo = "..."`` in ``.config/mise/conf.d/core.toml``
+    to ``tombi = "1.11.3"`` and removes an obsolete ``.config/taplo.toml`` if
+    present.
+
+    :param root: The repo root.
+    :returns: One line per change made.
+    """
+    changes: list[str] = []
+    core = root / ".config" / "mise" / "conf.d" / "core.toml"
+    if core.is_file():
+        text = core.read_text(encoding="utf-8")
+        updated, count = _TAPLO_PIN_RE.subn(r'\1tombi = "1.11.3"\2', text)
+        if count:
+            core.write_text(updated, encoding="utf-8")
+            changes.append(
+                "replaced taplo pin with tombi in .config/mise/conf.d/core.toml"
+            )
+    legacy = root / ".config" / "taplo.toml"
+    if legacy.is_file():
+        legacy.unlink()
+        changes.append("removed obsolete .config/taplo.toml")
     return changes
 
 

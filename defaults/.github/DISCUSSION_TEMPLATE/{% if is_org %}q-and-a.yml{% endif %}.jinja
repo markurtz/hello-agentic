@@ -1,0 +1,35 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
+# {{ generated }}
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask a question about a {{ owner }} repository. Check the repository's README and documentation first, and never post security vulnerabilities here — see our [Security Policy](https://github.com/{{ owner }}/.github/blob/main/SECURITY.md) instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Search before asking
+      options:
+        - label: I have checked the repository's documentation and existing discussions.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and what have you tried so far?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Versions, configuration, or output that help explain the question.
+      render: text
+    validations:
+      required: false

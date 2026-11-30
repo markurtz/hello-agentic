@@ -17,4 +17,4 @@ mise run web:build      # the static site in out/, within its size-limit budget
 mise run web:test-e2e   # Playwright with axe on the built site
 ```
 
-The size budget is the `size-limit` entry in `package.json`. On pull requests, Lighthouse CI scores the preview deployment (`lighthouserc.json`).
+The size budget is the `size-limit` entry in `package.json`. In CI, `web-test-e2e` runs Lighthouse CI against the built static site (`lighthouserc.json`).

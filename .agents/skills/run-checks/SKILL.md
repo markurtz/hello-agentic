@@ -6,7 +6,7 @@ description: Run the repository's checks in the right order and read each tool's
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 -->
 
 # Run Checks
@@ -20,7 +20,7 @@ Every check is a mise verb, the same locally and in CI. Run them from the reposi
 1. `mise run security` when you changed dependencies, workflows, Dockerfiles or anything that could hold a secret.
 1. `mise run test-int` when you changed links, docs or behavior that crosses modules.
 
-While iterating, `CHANGED_ONLY=1 mise run check:fast` limits format, lint and types to the files you changed.
+While iterating, `mise run check:fast` runs format checks and per-file linters on changed files plus full-project type checks.
 
 ## Reading Failures
 
@@ -28,10 +28,11 @@ While iterating, `CHANGED_ONLY=1 mise run check:fast` limits format, lint and ty
 | :------------ | :--- | :-- |
 | `-- core: markdown` | rumdl | `mise run format`, then fix the rule named in the message (for example MD057, a broken relative link) |
 | `-- core: yaml` | yamlfmt, yamllint | `mise run format`; yamllint messages name the line and rule |
-| `-- core: toml` | taplo | `mise run format`; lint errors are syntax errors |
+| `-- core: toml` | tombi | `mise run format`; lint errors are TOML syntax or schema errors |
+| `-- core: json` | oxfmt | `mise run format`; if a generated file changed, update its generator (`mise run gen`) |
 | `-- core: shell` | shfmt, ShellCheck | `mise run format`; ShellCheck codes (SC2086, ...) link to their wiki page |
 | `-- core: spelling` | typos | Fix the word, or add a real project word to `.config/typos.toml` under `[default.extend-words]` |
-| `-- core: workflows` | actionlint, zizmor | Fix the workflow; never disable a zizmor rule without a comment saying why |
+| `-- core: workflows` | jactionlint, zizmor | Fix the workflow; never disable a zizmor rule without a comment saying why |
 | `-- core: licensing` | reuse | Add the two-line SPDX header to the new file, or an entry in `REUSE.toml` for formats without comments |
 | `gen --check` | agents:gen, repo:gen | Run `mise run gen` and commit the result; never edit generated files by hand |
 

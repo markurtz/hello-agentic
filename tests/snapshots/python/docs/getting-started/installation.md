@@ -21,8 +21,7 @@ To change template-python itself you need [Git](https://git-scm.com/) and [mise]
 ```bash
 git clone https://github.com/markurtz/template-python.git
 cd template-python
-mise trust && mise install
-mise run setup
+mise trust && mise run setup
 ```
 
-`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/template-python/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../community/developing.md) covers the rest.
+`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/template-python/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../project/developing.md) covers the rest.

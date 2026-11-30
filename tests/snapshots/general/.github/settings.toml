@@ -39,8 +39,8 @@ secret_scanning_push_protection = "enabled"
 
 # ------------------------------------------------------------------ security
 # Each flag is its own endpoint under /repos/{repo}/.
-# Dependabot alerts stay on; Renovate opens the security PRs (renovate.yml), so
-# Dependabot security updates are off and never duplicate them.
+# Dependabot vulnerability alerts stay on; security update PRs stay off when
+# self-hosted Renovate opens them (dependencies.yml) or when updaters are disabled.
 [security]
 vulnerability_alerts = true
 automated_security_fixes = false
@@ -60,15 +60,18 @@ sha_pinning_required = true
 [actions.selected]
 github_owned_allowed = true
 verified_allowed = true
-patterns_allowed = ["amannn/action-semantic-pull-request@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "re-actors/alls-green@*", "renovatebot/github-action@*", "step-security/harden-runner@*"]
+patterns_allowed = ["amannn/action-semantic-pull-request@*", "bullfrogsec/bullfrog@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "re-actors/alls-green@*", "renovatebot/github-action@*"]
 
 # Only the events the workflows use may start a run; manual runs are for
-# admins, and discussion and pull_request_target events never run. repo:apply
-# prints these for Settings > Actions > Execution protections (no API yet):
-# evaluate first, then `--enforce`.
+# admins, and discussion and pull_request_target events never run (GitHub also
+# blocks pull_request_target by default in public repos from December 2, 2026).
+# repo:apply manages allowed_events through the Actions policies REST API
+# (2026-03-10, evaluate first, then `--enforce`) and prints the remaining
+# manual steps (workflow_dispatch actor restriction and Require workflow lockfile)
+# pending live 2026-03-10 rule schema verification.
 [actions.execution]
 mode = "evaluate"
-allowed_events = ["merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues", "issue_comment", "pull_request_review_comment"]
+allowed_events = ["branch_protection_rule", "merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues", "issue_comment", "pull_request_review_comment"]
 workflow_dispatch = "admins"
 denied_events = ["discussion", "discussion_comment", "pull_request_target"]
 
@@ -88,7 +91,7 @@ branch = "gh-pages"
 path = "/"
 
 # ------------------------------------------------------------------ bots app
-# The GitHub App that mints the bots token (SECRETS.md). Its slug lets the tag
+# The GitHub App that mints the bots token (.github/SECRETS.md). Its slug lets the tag
 # ruleset allow it to create release tags; set it once the app exists.
 [bots]
 app_slug = ""
@@ -96,10 +99,13 @@ app_slug = ""
 # ------------------------------------------------------------------ environments
 # reviewers pause deployments for approval; branches and tags limit what may deploy.
 [environments.release]
-# The maintainer answer: a user, or org/team for an organization (an organization
-# login alone cannot approve).
+# Derived from maintainers with `release` access (fallback: lead maintainer; an
+# organization login alone cannot approve). Self-review is blocked in council
+# repos or whenever 2+ release reviewers exist.
+# >>> template:release-reviewers
 reviewers = ["markurtz"]
 prevent_self_review = false
+# <<< template:release-reviewers
 tags = ["v*"]
 
 [environments.pages]
@@ -116,16 +122,20 @@ branches = ["main"]
 [environments.agents]
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` is the one required check; it includes the title check. Admins may
-# bypass, for emergencies only. Loose mode: a PR need not be up to date with
-# main, because main.yml reruns everything after each merge and files ci-failure.
-# The merge_group trigger stays for a later move to an organization's merge queue.
+# `ci-ok` (pr.yml) and `pr | hygiene` (pr-hygiene.yml) are the two required checks
+# (pinned to GitHub Actions integration_id = 15368 in repo:apply), so editing a
+# PR title or body turns green without restarting the stage pipeline. Admins get
+# pull_request bypass mode on branch rulesets (preserving a PR audit trail even
+# in emergencies) and always bypass mode on tag rulesets. Loose mode: a PR need
+# not be up to date with main, because main.yml reruns everything after each
+# merge and files ci-failure. The merge_group trigger stays for a later move to
+# an organization's merge queue.
 [rulesets.main]
 target = "branch"
 include = ["~DEFAULT_BRANCH"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
@@ -137,7 +147,7 @@ include = ["refs/heads/release/*"]
 exclude = ["refs/heads/release/next"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
@@ -152,5 +162,5 @@ rules = ["creation", "update", "deletion"]
 
 # ------------------------------------------------------------------ labels
 # Generated by `mise run repo:gen`; edit the sources, not this section.
-# >>> repo:gen >>>
-# <<< repo:gen <<<
+# >>> template:repo-gen
+# <<< template:repo-gen

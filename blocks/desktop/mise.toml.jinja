@@ -38,7 +38,7 @@ depends = ["desktop:web"]
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-source .mise/tasks/desktop/_cargo.sh
+source .config/mise/tasks/desktop/_cargo.sh
 cargo clippy ${cargo_args[@]+"${cargo_args[@]}"} --all-targets -- -D warnings
 """
 
@@ -48,7 +48,7 @@ depends = ["desktop:web"]
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-source .mise/tasks/desktop/_cargo.sh
+source .config/mise/tasks/desktop/_cargo.sh
 cargo test ${cargo_args[@]+"${cargo_args[@]}"}
 """
 
@@ -67,15 +67,15 @@ run = "if [ ! -f {{ web_out }}/index.html ]; then mise run --quiet --skip-deps w
 
 [tasks."desktop:security"]
 description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
-# src-tauri is its own workspace, so rust:security never sees its dependencies; the
-# root deny.toml applies to both.
+# src-tauri is its own workspace, so rust:security never sees its dependencies;
+# .config/deny.toml applies to both.
 run = """
 set -e
 manifest=apps/desktop/src-tauri/Cargo.toml
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
-  cargo deny --manifest-path "$manifest" --all-features check bans licenses sources
+  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check bans licenses sources
 else
-  cargo deny --manifest-path "$manifest" --all-features check
+  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check
 fi
 """
 

@@ -6,8 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # PR report: after each pr.yml run, labels the PR by path, labels protected-path
 # changes needs-human and upserts one report comment. It has a write token, so
 # it runs only the default branch's code: the PR, its files and the protected list
-# come from the API and main's .config/agents.toml. The only things it reads from
-# the PR run are coverage percentages, which it checks are numbers.
+# come from the API and main's .config/agents.toml.
 name: pr-report
 
 on:
@@ -22,23 +21,24 @@ permissions: {}
 jobs:
   report:
     name: pr | report
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
     # One report at a time per PR branch; a newer run's report replaces an older one.
     concurrency:
       group: pr-report-{{ ci.gh("github.event.workflow_run.head_repository.full_name") }}-{{ ci.gh("github.event.workflow_run.head_branch") }}
       cancel-in-progress: true
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       actions: read
       contents: read
       issues: write
       pull-requests: write
     steps:
-{{ ci.harden() }}
+{{ ci.harden(block=true, disable_sudo=true) }}
 {{ ci.checkout(ref=ci.gh("github.event.repository.default_branch")) }}
       - id: meta
-        uses: ./.github/actions/pr-info
+        uses: $/.github/actions/pr-info
         with:
           token: {{ ci.gh("github.token") }}
       - name: Label by path
@@ -46,27 +46,16 @@ jobs:
         uses: {{ ci.uses.labeler }}
         with:
           pr-number: {{ ci.gh("steps.meta.outputs.number") }}
-{%- if 'python' in enabled_blocks or 'rust' in enabled_blocks %}
-      # Only numbers are read from these files: the PR run wrote them, so the script
-      # parses each value as a percentage and drops anything else.
-      - name: Download the coverage summaries
-        if: steps.meta.outputs.number && steps.meta.outputs.has-coverage == 'true'
-        uses: {{ ci.uses.download_artifact }}
-        with:
-          pattern: coverage-*
-          # Outside the workspace: the PR's files never land in main's checkout.
-          path: {{ ci.gh("runner.temp") }}/pr-coverage
-          run-id: {{ ci.gh("github.event.workflow_run.id") }}
-          github-token: {{ ci.gh("github.token") }}
-{%- endif %}
+          sync-labels: true
       - name: Upsert the report comment
         if: steps.meta.outputs.number
         uses: {{ ci.uses.github_script }}
         env:
           PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
           SAME_REPO: {{ ci.gh("steps.meta.outputs.same-repo") }}
+          AUTHOR_IS_BOT: {{ ci.gh("steps.meta.outputs.author-is-bot") }}
+          HAS_PREVIEW_LABEL: {{ ci.gh("steps.meta.outputs.has-preview-label") }}
           HAS_SITE: {{ ci.gh("steps.meta.outputs.has-site") }}
-          HAS_APP: {{ ci.gh("steps.meta.outputs.has-app") }}
           PROTECTED: {{ ci.gh("steps.meta.outputs.protected") }}
           CONCLUSION: {{ ci.gh("github.event.workflow_run.conclusion") }}
           RUN_URL: {{ ci.gh("github.event.workflow_run.html_url") }}
@@ -78,44 +67,17 @@ jobs:
             const lines = [marker, "### PR report", ""];
             lines.push(`- **CI:** [${process.env.CONCLUSION}](${process.env.RUN_URL})`);
 {%- if 'docs' in enabled_blocks and pages %}
+            const previewAllowed = process.env.SAME_REPO === "true" && (process.env.AUTHOR_IS_BOT !== "true" || process.env.HAS_PREVIEW_LABEL === "true");
             if (process.env.HAS_SITE !== "true") {
               lines.push("- **Docs preview:** none for this run (the docs did not change, or the build did not finish).");
-            } else if (process.env.SAME_REPO === "true") {
+            } else if (previewAllowed) {
               lines.push(`- **Docs preview:** {{ links.docs }}/pr-${issue_number}/ (deployed by previews.yml)`);
             } else {
-              lines.push(`- **Docs preview:** fork PRs get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
+              lines.push(`- **Docs preview:** fork PRs and bot PRs without the \`preview\` label get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
             }
-{%- if 'web' in enabled_blocks %}
-            if (process.env.HAS_APP === "true" && process.env.SAME_REPO === "true") {
-              lines.push(`- **App preview:** {{ links.docs }}/pr-${issue_number}/app/ (deployed by previews.yml)`);
-            }
-{%- endif %}
 {%- elif 'docs' in enabled_blocks %}
             if (process.env.HAS_SITE === "true") {
               lines.push(`- **Docs:** the built site is the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
-            }
-{%- endif %}
-{%- if 'python' in enabled_blocks or 'rust' in enabled_blocks %}
-            const fs = require("node:fs");
-            const percent = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? `${value.toFixed(1)}%` : null);
-            const dir = `${process.env.RUNNER_TEMP}/pr-coverage`;
-            const reports = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /^coverage-[a-z0-9-]+$/.test(name)).sort() : [];
-            for (const name of reports) {
-              const block = name.slice("coverage-".length);
-              let summary = {};
-              try {
-                summary = JSON.parse(fs.readFileSync(`${dir}/${name}/${block}.json`, "utf8"));
-              } catch {
-                continue;
-              }
-              const total = percent(summary.total);
-              if (!total) continue;
-              const changed = Number.isInteger(summary.diff_lines) ? summary.diff_lines : 0;
-              const diff = changed > 0 && percent(summary.diff) ? `, ${percent(summary.diff)} of ${changed} changed lines` : "";
-              lines.push(`- **Coverage (${block}):** ${total} overall${diff}`);
-            }
-            if (!reports.length) {
-              lines.push(`- **Coverage:** none for this run (the code did not change, or the coverage job did not finish).`);
             }
 {%- endif %}
             if (protectedPaths.length) {

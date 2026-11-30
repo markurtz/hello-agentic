@@ -15,11 +15,13 @@ description = "HTTP API of template-polyglot"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Mark Kurtz" }]
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
   "template-polyglot",
   "fastapi>=0.165,<1",
+  "pydantic-settings>=2.16",
   "uvicorn>=0.54,<1",
   # The database (db block): SQLModel tables, Alembic migrations, the Postgres driver.
   "sqlmodel>=0.0.50,<0.1",

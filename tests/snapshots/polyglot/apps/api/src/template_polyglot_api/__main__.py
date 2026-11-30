@@ -9,19 +9,20 @@ Start it with ``template-polyglot-api`` or ``python -m template_polyglot_api``.
 
 from __future__ import annotations
 
-import os
-
 import uvicorn
+
+from template_polyglot_api.settings import ApiSettings
 
 __all__ = ["main"]
 
 
 def main() -> None:
     """Serve the app on API_HOST and API_PORT (default 127.0.0.1:8000)."""
+    settings = ApiSettings()
     uvicorn.run(
         "template_polyglot_api:app",
-        host=os.environ.get("API_HOST", "127.0.0.1"),
-        port=int(os.environ.get("API_PORT", "8000")),
+        host=settings.host,
+        port=settings.port,
         proxy_headers=True,
     )
 

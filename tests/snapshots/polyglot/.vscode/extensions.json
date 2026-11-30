@@ -2,9 +2,10 @@
   "recommendations": [
     "editorconfig.editorconfig",
     "hverlin.mise-vscode",
-    "tamasfe.even-better-toml",
+    "tombi-toml.tombi",
     "redhat.vscode-yaml",
     "rvben.rumdl",
+    "oxc.oxc-vscode",
     "timonwong.shellcheck",
     "mkhl.shfmt",
     "tekumara.typos-vscode",
@@ -15,6 +16,6 @@
     "charliermarsh.ruff",
     "astral-sh.ty",
     "rust-lang.rust-analyzer",
-    "oxc.oxc-vscode"
+    "marimo-team.vscode-marimo"
   ]
 }

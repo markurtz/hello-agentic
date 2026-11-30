@@ -86,6 +86,35 @@ class TestSelfFiles:
         assert files["README.md"] == selfhost.Seed("# Readme\n")
         assert "src/pkg/stats.py" not in files
 
+    @pytest.mark.regression
+    def test_html_managed_line_rewritten(
+        self, render: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """HTML comment headers from managed_html() also rewrite for self-hosting."""
+        lic = "-".join(("SPDX", "License", "Identifier")) + ": Apache-2.0"
+        copy = "-".join(("SPDX", "FileCopyrightText")) + ": Copyright contributors to"
+        (render / "guide.md").write_text(
+            "<!--\n"
+            f"{lic}\n"
+            f"{copy} the template project\n"
+            "Managed by markurtz/template (version in .copier-answers.yml)"
+            " — local edits are kept by copier update but may conflict\n"
+            "-->\n"
+            "# Guide\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(selfhost, "SELF_HOSTED", {})
+        files = selfhost.self_files(render)
+        assert files["guide.md"] == (
+            "<!--\n"
+            f"{lic}\n"
+            f"{copy} the markurtz/template project\n"
+            "Managed by markurtz/template (its own render): change the template,"
+            " then run `mise run self`.\n"
+            "-->\n"
+            "# Guide\n"
+        )
+
 
 class TestManaged:
     """managed tells the render's files from the generator's own."""
@@ -95,17 +124,25 @@ class TestManaged:
         ("path", "expected"),
         [
             (".github/workflows/pr.yml", True),
-            ("mise.toml", True),
+            (".config/mise/config.toml", True),
             ("README.md", False),
             ("docs/index.md", False),
             ("docs/.scripts/macros.py", True),
             (".config/mise/conf.d/generator.toml", False),
             (".config/mise/conf.d/core.toml", True),
+            (".github/settings.toml", True),
         ],
     )
     def test_paths(self, path: str, expected: bool) -> None:
         """Each path lands on the side its glob says."""
         assert selfhost.managed(path) is expected
+
+    @pytest.mark.sanity
+    def test_settings_overlay(self) -> None:
+        """Root .github/settings.toml uses the SELF_HOSTED overlay."""
+        assert ".github/settings.toml" not in selfhost.PROJECT_OWNED
+        overlay = selfhost.SELF_HOSTED[".github/settings.toml"]
+        assert overlay.extend["local_workflows"] == ("generator.yml",)
 
 
 class TestSelfHost:
@@ -117,7 +154,9 @@ class TestSelfHost:
         render = tmp_path / "render"
         render.mkdir()
         (render / "a.md").write_text(
-            "top\n<!-- >>> repo:gen -->\n<!-- <<< repo:gen -->\nend\n", encoding="utf-8"
+            "top\n<!-- >>> template:repo-gen -->\n"
+            "<!-- <<< template:repo-gen -->\nend\n",
+            encoding="utf-8",
         )
         (render / "run").write_text("#!/bin/sh\n", encoding="utf-8")
         (render / "run").chmod(0o755)
@@ -149,7 +188,11 @@ class TestSelfHost:
         root = tmp_path / "root"
         root.mkdir()
         selfhost.self_host(root=root)
-        filled = "top\n<!-- >>> repo:gen -->\nmade by gen\n<!-- <<< repo:gen -->\nend\n"
+        filled = (
+            "top\n<!-- >>> template:repo-gen -->\n"
+            "made by gen\n"
+            "<!-- <<< template:repo-gen -->\nend\n"
+        )
         (root / "a.md").write_text(filled, encoding="utf-8")
         (root / "README.md").write_text("our own words\n", encoding="utf-8")
         assert selfhost.self_host(check=True, root=root) == []
@@ -160,3 +203,45 @@ class TestSelfHost:
         selfhost.self_host(root=root)
         assert (root / "a.md").read_text(encoding="utf-8") == filled
         assert (root / "README.md").read_text(encoding="utf-8") == "our own words\n"
+
+    @pytest.mark.regression
+    def test_prose_marker_mentions_not_treated_as_region(
+        self, render: Path, tmp_path: Path
+    ) -> None:
+        """Docstrings or regexes naming >>>/<<< markers still update on self."""
+        (render / "script.py").write_text(
+            '"""\nUses ``<!-- >>> template:<name> -->``.\n"""\n'
+            "X = 2\n"
+            'RE = r"<!-- <<< template:{name} -->"\n',
+            encoding="utf-8",
+        )
+        root = tmp_path / "root"
+        root.mkdir()
+        selfhost.self_host(root=root)
+        (root / "script.py").write_text(
+            (render / "script.py")
+            .read_text(encoding="utf-8")
+            .replace("X = 2", "X = 1"),
+            encoding="utf-8",
+        )
+        assert selfhost.self_host(check=True, root=root) == [
+            "script.py differs from the render"
+        ]
+        selfhost.self_host(root=root)
+        assert "X = 2" in (root / "script.py").read_text(encoding="utf-8")
+
+    @pytest.mark.sanity
+    def test_hash_region_kept(self, render: Path, tmp_path: Path) -> None:
+        """Hash-commented # >>> template:repo-gen regions are preserved by self."""
+        (render / "cfg.toml").write_text(
+            "top = 1\n# >>> template:repo-gen\n# <<< template:repo-gen\n",
+            encoding="utf-8",
+        )
+        root = tmp_path / "root"
+        root.mkdir()
+        selfhost.self_host(root=root)
+        filled = (
+            "top = 1\n# >>> template:repo-gen\nname = 'x'\n# <<< template:repo-gen\n"
+        )
+        (root / "cfg.toml").write_text(filled, encoding="utf-8")
+        assert selfhost.self_host(check=True, root=root) == []

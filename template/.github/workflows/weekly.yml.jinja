@@ -5,13 +5,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
 # Weekly: each swap tool through its verb, the full link check (root
 # Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
-# The mise bump and copier update PRs live in maintenance.yml, so they run
+# Dependency, mise and copier update PRs live in dependencies.yml (or Dependabot), so they run
 # even when this workflow fails.
 name: weekly
 
 on:
   schedule:
-    - cron: "0 7 * * 0"
+    - cron: "29 7 * * 0"
   workflow_dispatch:
 
 permissions: {}
@@ -21,6 +21,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+{%- set swap_items = [] -%}
+{%- for b in enabled_blocks %}{% for item in block(b).swap %}{% set _ = swap_items.append(item) %}{% endfor %}{% endfor -%}
+{%- if swap_items %}
   swaps:
     name: swap | {{ ci.gh("matrix.name") }}
     runs-on: {{ ci.runner.linux }}
@@ -31,31 +34,28 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: pre-commit for prek
-            variable: CORE_HOOKS
-            value: pre-commit
-            task: hooks:run
-          - name: mdformat for rumdl
-            variable: CORE_MARKDOWN
-            value: mdformat
-            task: core:format
-{%- if 'python' in enabled_blocks %}
-          - name: mypy for ty
-            variable: PYTHON_TYPES
-            value: mypy
-            task: python:types
-{%- endif %}
+{%- for item in swap_items %}
+          - name: {{ item.fallback }} for {{ item.default }}
+            variable: {{ item.env }}
+            value: {{ item.fallback }}
+            task: {{ item.task }}
+{%- endfor %}
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
       # The fallback must still run through the same verb; its output is not compared.
       - name: Run {{ ci.gh("matrix.task") }} with {{ ci.gh("matrix.variable") }}={{ ci.gh("matrix.value") }}
+        shell: bash
         env:
           SWAP_VARIABLE: {{ ci.gh("matrix.variable") }}
           SWAP_VALUE: {{ ci.gh("matrix.value") }}
           SWAP_TASK: {{ ci.gh("matrix.task") }}
-        run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
+        run: |
+          env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
+          echo "- Swap passed: \`$SWAP_VARIABLE=$SWAP_VALUE mise run $SWAP_TASK\`" >> "$GITHUB_STEP_SUMMARY"
+
+{%- endif %}
 
   links:
     name: links | full check
@@ -69,15 +69,21 @@ jobs:
 {{ ci.setup() }}
       # No cache restore: every link, external ones included, is checked again.
       # `mise run lint` checks the local ones on every pull request.
-      - run: mise run core:test-int
+      - run: |
+          mise run core:test-int
+          echo "- \`mise run core:test-int\` (fresh external links): passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- if 'docs' in enabled_blocks %}
 {{ ci.docs_setup() }}
-{{ ci.main_cache("link check cache", ".lycheecache", "lychee-site-" ~ ci.gh("github.run_id"), "lychee-site-") }}
+{{ ci.main_cache("link check cache", ".cache/lychee-site.cache", "lychee-site-" ~ ci.gh("github.run_id"), "lychee-site-") }}
       # The built site's external links: results stay cached for 7 days, and only
       # 404 and 410 fail. A failure opens or updates the ci-failure issue.
-      - run: mise run docs:links-external
+      - run: |
+          mise run docs:links-external
+          echo "- \`mise run docs:links-external\`: passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- endif %}
@@ -97,7 +103,10 @@ jobs:
 {{ ci.examples_setup(wheel=false) }}
       # Every example, the network = true ones too. An example whose env keys
       # (from .env.example) have no repo variable or secret here is skipped.
-      - run: mise run test-examples --network
+      - run: |
+          mise run test-examples --network
+          echo "- \`mise run test-examples --network\`: passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
 {%- endif %}
 
 {%- if 'rust' in enabled_blocks and fuzzing | default(false) %}
@@ -113,38 +122,101 @@ jobs:
 {{ ci.checkout() }}
 {{ ci.setup(tools="github:rust-fuzz/cargo-fuzz") }}
 {{ ci.rust_setup(cache=false) }}
+{{ ci.main_cache("fuzz corpus", ((block_folders['rust'] ~ '/') if block_folders['rust'] != '.' else '') ~ "fuzz/corpus", "fuzz-corpus-" ~ ci.gh("github.run_id"), "fuzz-corpus-") }}
       # Five minutes per target; a crash fails the job and uploads its input.
       - run: mise run rust:fuzz
         env:
           FUZZ_SECONDS: "300"
+      - if: always()
+        shell: bash
+        run: |
+          echo "- \`mise run rust:fuzz\` (\`FUZZ_SECONDS=300\`): ${{ '{{' }} job.status {{ '}}' }}" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the crashing inputs
         if: failure()
         uses: {{ ci.uses.upload_artifact }}
         with:
           name: fuzz-artifacts
           path: {{ (block_folders['rust'] ~ '/') if block_folders['rust'] != '.' else '' }}fuzz/artifacts/
+          retention-days: 14
           if-no-files-found: ignore
 {%- endif %}
 
-  settings-drift:
-    name: settings | drift
-    # Needs the bots app (SECRETS.md); until it exists the job is skipped.
-    if: vars.BOTS_APP_CLIENT_ID != ''
+{%- set _weekly_tests = enabled_blocks | select('in', ['python', 'api', 'python-ext', 'rust', 'web', 'contract']) | list %}
+{%- if _weekly_tests %}
+
+  tests:
+    name: weekly | tests (on_weekly included)
     runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 10
-    environment: bots
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
-{{ ci.bots_token({'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'variables': 'read', 'pages': 'read', 'issues': 'write'}) }}
+{%- if 'rust' in enabled_blocks and 'python-ext' not in enabled_blocks %}
+{{ ci.rust_setup() }}
+{%- endif %}
+{%- if enabled_blocks | select('in', ['python', 'api', 'python-ext']) | list %}
+{{ ci.python_setup() }}
+{%- endif %}
+{%- if enabled_blocks | select('in', ['web', 'contract']) | list %}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+{%- endif %}
+      # Full weekly superset including tests marked on_weekly; links are verified by the links job.
+      - name: Run unit and integration suites at weekly cadence
+        shell: bash
+        env:
+          TEST_CADENCE: weekly
+          LINKS_OFFLINE: "1"
+        run: |
+{%- if 'python' in enabled_blocks %}
+          mise run python:test-unit
+          mise run python:test-int
+{%- endif %}
+{%- if 'api' in enabled_blocks %}
+          mise run api:test-unit
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
+          mise run python-ext:test-unit
+{%- endif %}
+{%- if 'rust' in enabled_blocks %}
+          mise run rust:test-unit
+          mise run rust:test-int
+{%- endif %}
+{%- if 'web' in enabled_blocks %}
+          mise run web:test-unit
+{%- endif %}
+{%- if 'contract' in enabled_blocks %}
+          mise run contract:test-unit
+{%- endif %}
+          echo "- \`TEST_CADENCE=weekly\` suites: passed" >> "$GITHUB_STEP_SUMMARY"
+{%- endif %}
+
+  settings-drift:
+    name: settings | drift
+    # Needs the bots app (.github/SECRETS.md); until it exists the job is skipped.
+    if: vars.BOTS_APP_CLIENT_ID != ''
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    cache-mode: none
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
+{{ ci.checkout() }}
+{{ ci.setup(cache="none") }}
+{{ ci.bots_token({'actions': 'read', 'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'pages': 'read', 'issues': 'write'}) }}
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
       # It also flags registry tokens, self-hosted runners, workflow files the
       # template does not generate and actions on node20 or older.
-      - run: mise run repo:apply --check --issue
+      - run: |
+          mise run repo:apply --check --issue
+          echo "- \`mise run repo:apply --check --issue\`: no drift remaining" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
 
-{{ ci.failure_notice(["swaps", "links"] + (["examples"] if enabled_blocks | select('in', ['python', 'rust', 'node']) | list else []) + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + ["settings-drift"]) }}
+{{ ci.failure_notice((["swaps"] if swap_items else []) + ["links"] + (["examples"] if enabled_blocks | select('in', ['python', 'rust', 'node']) | list else []) + (["fuzz"] if 'rust' in enabled_blocks and fuzzing | default(false) else []) + (["tests"] if _weekly_tests else []) + ["settings-drift"]) }}

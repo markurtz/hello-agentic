@@ -33,8 +33,8 @@ mise run check
 
 | Surface | Files | Runs as |
 | :------ | :---- | :------ |
-| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 | `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
+| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 | `notebook` | `notebook.py`, a marimo notebook | `uv run python notebook.py` |
 | `rust` | `rust/Cargo.toml` (package `example-<topic>`, `publish = false`) and `rust/src/main.rs`, with `"examples/*/rust"` in the root workspace `members` | `cargo run -p example-<topic>` |
 | `ts` | `ts/package.json` (private) and `ts/main.ts` | `pnpm run start` |

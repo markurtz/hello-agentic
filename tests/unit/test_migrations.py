@@ -134,6 +134,82 @@ class TestMoveTestsPython:
         assert steps.move_tests_python(tmp_path) == []
 
 
+class TestMigratePypiPins:
+    """Test suite for migrate_pypi_pins."""
+
+    @pytest.mark.smoke
+    def test_rewrites_pipx_and_uvx_args(self, tmp_path: Path) -> None:
+        """Legacy pipx: keys and --with uvx_args upgrade cleanly."""
+        content = (
+            '"pipx:reuse" = { version = "6.3.0",'
+            ' uvx_args = "--with charset-normalizer" }\n'
+            '"pipx:yamllint" = "1.38.0"\n'
+            '"pypi:extra" = { version = "1.0",'
+            ' uvx_args = "--with=pkg1 --with pkg2" }\n'
+        )
+        path = _pins(tmp_path, "core", content)
+        changes = steps.migrate_pypi_pins(tmp_path)
+        assert path.read_text(encoding="utf-8") == (
+            '"pypi:reuse" = { version = "6.3.0", with = ["charset-normalizer"] }\n'
+            '"pypi:yamllint" = "1.38.0"\n'
+            '"pypi:extra" = { version = "1.0", with = ["pkg1", "pkg2"] }\n'
+        )
+        assert any("renamed 2 pipx:" in line for line in changes)
+        assert any("converted 2 uvx_args" in line for line in changes)
+
+    @pytest.mark.sanity
+    def test_keeps_unrecognized_uvx_args(self, tmp_path: Path) -> None:
+        """Non---with uvx_args flags stay untouched and are reported."""
+        content = (
+            '"pypi:custom" = { version = "1.0",'
+            ' uvx_args = "--python 3.12 --with pkg" }\n'
+        )
+        path = _pins(tmp_path, "core", content)
+        changes = steps.migrate_pypi_pins(tmp_path)
+        assert 'uvx_args = "--python 3.12 --with pkg"' in path.read_text(
+            encoding="utf-8"
+        )
+        assert changes == [
+            "kept uvx_args in .config/mise/conf.d/core.toml: unrecognized flags"
+        ]
+
+    @pytest.mark.regression
+    def test_missing_dir_and_idempotent(self, tmp_path: Path) -> None:
+        """Missing conf.d does nothing, and a second run makes no edits."""
+        assert steps.migrate_pypi_pins(tmp_path) == []
+        content = (
+            '"pipx:validate-pyproject" = { version = "0.27",'
+            ' uvx_args = "--with packaging" }\n'
+        )
+        _pins(tmp_path, "python", content)
+        assert steps.migrate_pypi_pins(tmp_path)
+        assert steps.migrate_pypi_pins(tmp_path) == []
+
+
+class TestMigrateTaploToTombi:
+    """Test suite for migrate_taplo_to_tombi."""
+
+    @pytest.mark.smoke
+    def test_replaces_pin_and_removes_legacy_config(self, tmp_path: Path) -> None:
+        """Upgrades taplo pin in core.toml and deletes obsolete .config/taplo.toml."""
+        path = _pins(tmp_path, "core", 'rumdl = "0.3.5"\ntaplo = "0.10.0"\n')
+        legacy = tmp_path / ".config/taplo.toml"
+        legacy.write_text('include = ["**/*.toml"]\n', encoding="utf-8")
+        changes = steps.migrate_taplo_to_tombi(tmp_path)
+        assert path.read_text(encoding="utf-8") == 'rumdl = "0.3.5"\ntombi = "1.11.3"\n'
+        assert not legacy.exists()
+        assert changes == [
+            "replaced taplo pin with tombi in .config/mise/conf.d/core.toml",
+            "removed obsolete .config/taplo.toml",
+        ]
+
+    @pytest.mark.regression
+    def test_idempotent(self, tmp_path: Path) -> None:
+        """A second run after migration does nothing."""
+        _pins(tmp_path, "core", 'tombi = "1.11.3"\n')
+        assert steps.migrate_taplo_to_tombi(tmp_path) == []
+
+
 class TestRunScript:
     """Test suite for run.py, the entry point copier calls."""
 
@@ -150,6 +226,41 @@ class TestRunScript:
         )
         assert result.returncode == 0, result.stderr
         assert "migration raise-pins: raised uv" in result.stdout
+
+    @pytest.mark.sanity
+    def test_runs_migrate_pypi_pins(self, tmp_path: Path) -> None:
+        """run.py executes migrate-pypi-pins cleanly outside the package."""
+        content = (
+            '"pipx:copier" = { version = "9.19.1",'
+            ' uvx_args = "--with copier-template-extensions==0.3.4" }\n'
+        )
+        _pins(tmp_path, "core", content)
+        result = subprocess.run(
+            [sys.executable, "-I", str(RUN), "migrate-pypi-pins"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert "migration migrate-pypi-pins: renamed 1 pipx:" in result.stdout
+        assert "migration migrate-pypi-pins: converted 1 uvx_args" in result.stdout
+
+    @pytest.mark.sanity
+    def test_runs_migrate_taplo_to_tombi(self, tmp_path: Path) -> None:
+        """run.py executes migrate-taplo-to-tombi cleanly outside the package."""
+        _pins(tmp_path, "core", 'taplo = "0.10.0"\n')
+        (tmp_path / ".config/taplo.toml").write_text("", encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, "-I", str(RUN), "migrate-taplo-to-tombi"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert "migration migrate-taplo-to-tombi: replaced taplo pin" in result.stdout
+        assert "migration migrate-taplo-to-tombi: removed obsolete" in result.stdout
 
     @pytest.mark.sanity
     def test_unknown_step(self, tmp_path: Path) -> None:

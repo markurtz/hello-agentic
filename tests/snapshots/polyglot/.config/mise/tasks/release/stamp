@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Write a release tag's version into the Cargo workspace (Cargo.toml and Cargo.lock) and the npm packages, in the working tree only"
+#USAGE arg "<tag>" help="The tag, such as v1.2.0 or v1.2.0-rc.1"
+#
+# The Python package takes its version from the tag (gitversioned), but cargo and
+# maturin read the version from Cargo.toml (and npm from package.json), which stays at 0.0.0 between releases.
+# The release jobs run this before they build or publish; nothing is committed.
+# Release jobs that skip mise run it directly: .config/mise/tasks/release/stamp <tag>.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+tag=${usage_tag:-${1:?usage: release:stamp <tag>}}
+version=$(release_version "$tag")
+# The version in [workspace.package] (or [package] for a single crate), wherever
+# it sits in the table; path dependencies name the same version inline, so path
+# and published builds agree.
+awk -v version="$version" '
+	/^\[/ { section = $0 }
+	(section == "[workspace.package]" || section == "[package]") && /^version[ \t]*=/ {
+		print "version = \"" version "\""; next
+	}
+	/^[^ ]+ = \{ path = "[^"]*", version = "/ { sub(/version = "[^"]*"/, "version = \"" version "\"") }
+	{ print }
+' Cargo.toml >Cargo.toml.stamp
+mv Cargo.toml.stamp Cargo.toml
+# Refresh only the workspace's own entries in Cargo.lock.
+cargo update --workspace --quiet
+printf '%s\n' "-- release: Cargo workspace at $version"
+# The desktop app's own Cargo workspace (apps/desktop/src-tauri); Tauri names the
+# installers after this version.
+desktop=apps/desktop/src-tauri
+awk -v version="$version" '
+	/^\[/ { section = $0 }
+	section == "[package]" && /^version[ \t]*=/ { print "version = \"" version "\""; next }
+	{ print }
+' "$desktop/Cargo.toml" >"$desktop/Cargo.toml.stamp"
+mv "$desktop/Cargo.toml.stamp" "$desktop/Cargo.toml"
+if [ -f "$desktop/Cargo.lock" ]; then
+	cargo update --manifest-path "$desktop/Cargo.toml" --workspace --quiet
+fi
+printf '%s\n' "-- release: $desktop at $version"
+# The npm package (crates/wasm); npm takes its version from package.json only.
+# awk, not node: the release jobs that stamp (wheels, cli, crates) install no Node.
+# The top-level "version" key is the first one indented by two spaces.
+awk -v version="$version" '
+	!done && /^  "version": / { sub(/"version": "[^"]*"/, "\"version\": \"" version "\""); done = 1 }
+	{ print }
+' crates/wasm/package.json >crates/wasm/package.json.stamp
+mv crates/wasm/package.json.stamp crates/wasm/package.json
+printf '%s\n' "-- release: crates/wasm/package.json at $version"

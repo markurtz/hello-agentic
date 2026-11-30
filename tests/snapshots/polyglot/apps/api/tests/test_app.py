@@ -6,18 +6,21 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 from sqlalchemy.pool import StaticPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from template_polyglot import __version__
-from template_polyglot_api import API_VERSION, app
+from template_polyglot_api import API_VERSION, ApiSettings, app, cors_origins
 from template_polyglot_api.db import get_session
 from template_polyglot_api.openapi import schema_json
+from template_polyglot_api.settings import API_ENV_PREFIX
 
 pytestmark = pytest.mark.unit
 
@@ -59,6 +62,50 @@ class TestService:
         served = json.loads(schema_json())
         assert json.loads(SCHEMA.read_text(encoding="utf-8")) == served
         assert served["info"]["version"] == API_VERSION
+
+
+class TestApiSettings:
+    """Test suite for ApiSettings."""
+
+    @pytest.mark.smoke
+    def test_defaults(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """With no API_* env vars, ApiSettings uses safe loopback defaults."""
+        for key in [key for key in os.environ if key.startswith(API_ENV_PREFIX)]:
+            monkeypatch.delenv(key)
+        settings = ApiSettings(_env_file=None)
+        assert settings.host == "127.0.0.1"
+        assert settings.port == 8000
+        assert settings.cors_origins == ()
+
+    @pytest.mark.sanity
+    def test_env_and_comma_cors_origins(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """API_* env vars bind host, port, and comma-separated CORS origins."""
+        monkeypatch.setenv("API_HOST", "127.0.0.2")
+        monkeypatch.setenv("API_PORT", "9000")
+        monkeypatch.setenv(
+            "API_CORS_ORIGINS", "http://127.0.0.1:3000, https://example.com"
+        )
+        settings = ApiSettings(_env_file=None)
+        assert settings.host == "127.0.0.2"
+        assert settings.port == 9000
+        assert settings.cors_origins == (
+            "http://127.0.0.1:3000",
+            "https://example.com",
+        )
+        assert cors_origins() == ["http://127.0.0.1:3000", "https://example.com"]
+
+    @pytest.mark.regression
+    def test_invalid_port_and_frozen(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """Out-of-range ports fail validation and instances are immutable."""
+        monkeypatch.setenv("API_PORT", "70000")
+        with pytest.raises(ValidationError, match="port"):
+            ApiSettings(_env_file=None)
+        settings = ApiSettings(_env_file=None, port=8000)
+        field_name = "port"
+        with pytest.raises(ValidationError):
+            setattr(settings, field_name, 8080)
 
 
 # >>> template:demo

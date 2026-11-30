@@ -6,14 +6,14 @@ description: Diagnose and fix a failing CI job by reproducing it locally with th
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 -->
 
 # Fix CI
 
-1. **Find the failing job.** The `ci-ok` check fails when any job fails; open the first failing job, not `ci-ok`.
+1. **Find the failing job.** The `ci-ok` (or `pr | hygiene`) check fails when any job fails; open the first failing job, not `ci-ok`.
 1. **Read the log from the first error.** Later errors are often consequences of the first one.
-1. **Reproduce locally.** Every CI step is a mise task. Run the same task: for example `mise run core:lint` for `core / quality`.
+1. **Reproduce locally.** Every CI step is a mise task. Run the same task: for example `mise run core:lint` for `quality | core`.
 1. **Fix the cause**, then run `mise run check` and the task that failed.
 1. **Explain** in the pull request or the `ci-failure` issue what failed, why, and what you changed.
 

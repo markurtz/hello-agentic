@@ -35,7 +35,66 @@ class TestLoadBlocks:
         (tmp_path / "solo" / "block.toml").write_text('name = "solo"\nkind = "lib"\n')
         info = blocks.load_blocks.__wrapped__(tmp_path)["solo"]
         assert info["requires"] == info["uses"] == info["verbs"] == info["paths"] == []
-        assert info["swap"] == {}
+        assert info["swap"] == []
+        assert info["owners"] == "@{owner}"
+
+    @pytest.mark.sanity
+    def test_loads_structured_swaps(self, tmp_path: Path) -> None:
+        """Blocks declaring fallback tools expose structured [[swap]] tables."""
+        metadata = blocks.load_blocks()
+        assert metadata["core"]["swap"] == []
+        assert metadata["python"]["swap"] == []
+        assert metadata["node"]["swap"] == []
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\n'
+            '[[swap]]\ndefault = "ty"\nfallback = "mypy"\n'
+            'env = "TOOL_SWAP"\ntask = "alpha:types"\n'
+        )
+        custom = blocks.load_blocks.__wrapped__(tmp_path)
+        assert custom["alpha"]["swap"] == [
+            {
+                "default": "ty",
+                "fallback": "mypy",
+                "env": "TOOL_SWAP",
+                "task": "alpha:types",
+            }
+        ]
+
+    @pytest.mark.sanity
+    def test_rejects_unknown_key(self, tmp_path: Path) -> None:
+        """An unrecognized top-level key in block.toml is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\nextra = true\n'
+        )
+        with pytest.raises(blocks.BlockError, match="unknown keys"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+
+    @pytest.mark.sanity
+    def test_rejects_invalid_swap(self, tmp_path: Path) -> None:
+        """A [[swap]] entry missing required fields is rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\n[[swap]]\ndefault = "a"\n'
+        )
+        with pytest.raises(blocks.BlockError, match=r"\[\[swap\]\]"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+
+    @pytest.mark.sanity
+    def test_rejects_invalid_field_types_and_root(self, tmp_path: Path) -> None:
+        """Wrong field types and unknown [root] keys are rejected."""
+        (tmp_path / "alpha").mkdir()
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\nverbs = "lint"\n'
+        )
+        with pytest.raises(blocks.BlockError, match="list of strings"):
+            blocks.load_blocks.__wrapped__(tmp_path)
+        (tmp_path / "alpha" / "block.toml").write_text(
+            'name = "alpha"\nkind = "lib"\n[root]\nbad = []\n'
+        )
+        with pytest.raises(blocks.BlockError, match=r"unknown \[root\] keys"):
+            blocks.load_blocks.__wrapped__(tmp_path)
 
     @pytest.mark.sanity
     def test_rejects_name_mismatch(self, tmp_path: Path) -> None:
@@ -101,6 +160,18 @@ class TestOrderBlocks:
         """The same selection always gives the same order."""
         assert blocks.order_blocks(["docs"]) == blocks.order_blocks(["docs", "docs"])
 
+    @pytest.mark.sanity
+    def test_rejects_dependency_cycle(self, mocker: MockerFixture) -> None:
+        """A cycle in requires edges raises BlockError."""
+        fake = {
+            "core": {"requires": []},
+            "a": {"requires": ["b"]},
+            "b": {"requires": ["a"]},
+        }
+        mocker.patch.object(blocks, "load_blocks", return_value=fake)
+        with pytest.raises(blocks.BlockError, match="dependency cycle"):
+            blocks.order_blocks(["a"])
+
 
 class TestBlockErrors:
     """Test suite for block_errors."""
@@ -117,10 +188,16 @@ class TestBlockErrors:
         assert "not available yet" in blocks.block_errors(["docs"], "huge")
 
     @pytest.mark.sanity
-    def test_polyglot_needs_its_root_package(self) -> None:
-        """A Python-first polyglot repo cannot drop the python block."""
-        assert blocks.block_errors(["docs", "python"], "polyglot") == ""
-        assert "needs the python block" in blocks.block_errors(["docs"], "polyglot")
+    def test_polyglot_needs_its_primary_block(self) -> None:
+        """A polyglot repo requires its chosen primary block."""
+        assert blocks.block_errors(["docs", "python"], "polyglot", "python") == ""
+        assert "needs the python block" in blocks.block_errors(
+            ["docs"], "polyglot", "python"
+        )
+        assert "needs the rust block" in blocks.block_errors(
+            ["docs", "python"], "polyglot", "rust"
+        )
+        assert blocks.block_errors(["docs", "python", "rust"], "polyglot", "rust") == ""
 
     @pytest.mark.regression
     def test_internal_blocks_come_on_with_their_users(self) -> None:
@@ -144,9 +221,33 @@ class TestBlockFolder:
         assert blocks.block_folder("docs") == "docs"
 
     @pytest.mark.sanity
-    def test_primary_sits_at_root(self) -> None:
-        """The primary block always resolves to the root."""
-        assert blocks.block_folder("docs", primary="docs") == "."
+    def test_single_package_sits_at_root_polyglot_roots_primary(self) -> None:
+        """Root the primary block across sizes; secondary blocks use workspaces."""
+        assert blocks.block_folder("python", size="python") == "."
+        assert blocks.block_folder("rust", size="rust") == "."
+        assert blocks.block_folder("web", size="web") == "."
+        assert blocks.block_folder("python", size="polyglot", primary="python") == "."
+        assert (
+            blocks.block_folder("rust", size="polyglot", primary="python")
+            == "crates/core"
+        )
+        assert (
+            blocks.block_folder("web", size="polyglot", primary="python") == "apps/web"
+        )
+        assert blocks.block_folder("rust", size="polyglot", primary="rust") == "."
+        assert (
+            blocks.block_folder("python", size="polyglot", primary="rust")
+            == "packages/python"
+        )
+        assert blocks.block_folder("web", size="polyglot", primary="rust") == "apps/web"
+        assert blocks.block_folder("web", size="polyglot", primary="web") == "."
+        assert (
+            blocks.block_folder("python", size="polyglot", primary="web")
+            == "packages/python"
+        )
+        assert (
+            blocks.block_folder("rust", size="polyglot", primary="web") == "crates/core"
+        )
 
 
 class TestVerbBlocks:
@@ -155,9 +256,11 @@ class TestVerbBlocks:
     @pytest.mark.smoke
     def test_owners_per_verb(self) -> None:
         """Only blocks that declare a verb own it."""
-        assert blocks.verb_blocks(["docs"], "lint") == ["core"]
+        assert blocks.verb_blocks(["docs"], "lint") == ["core", "docs"]
         assert blocks.verb_blocks(["docs"], "build") == ["docs"]
         assert blocks.verb_blocks(["docs"], "types") == []
+        assert blocks.verb_blocks(["docs"], "test-e2e") == ["core", "docs"]
+        assert blocks.verb_blocks(["docs"], "test-int") == ["core"]
 
 
 class TestEditorConfig:
@@ -165,10 +268,25 @@ class TestEditorConfig:
 
     @pytest.mark.smoke
     def test_core_recommendations(self) -> None:
-        """Core alone recommends mise and turns on format on save."""
+        """Core alone recommends mise, IDE parity keys and format on save."""
         editor = blocks.editor_config([])
         assert "hverlin.mise-vscode" in editor["extensions"]
         assert editor["settings"]["editor.formatOnSave"] is True
+        assert editor["settings"]["typos.config"] == ".config/typos.toml"
+        assert editor["settings"]["shellcheck.customArgs"] == ["--external-sources"]
+
+    @pytest.mark.sanity
+    def test_polyglot_pytest_args_and_hadolint_config(self) -> None:
+        """Workspace python sets packages/python/tests and oci sets hadolint config."""
+        editor = blocks.editor_config(["python", "oci"], {"python": "packages/python"})
+        assert editor["settings"]["python.testing.pytestArgs"] == [
+            "packages/python/tests"
+        ]
+        assert editor["settings"]["hadolint.cliOptions"] == [
+            "--no-color",
+            "--config",
+            ".config/hadolint.yaml",
+        ]
 
     @pytest.mark.sanity
     def test_extensions_have_no_duplicates(self) -> None:
@@ -202,32 +320,35 @@ class TestSizeError:
     @pytest.mark.smoke
     def test_sizes(self) -> None:
         """Implemented sizes pass; later ones are refused by name."""
-        assert blocks.size_error("general") == ""
-        assert blocks.size_error("python") == ""
-        assert blocks.size_error("polyglot") == ""
+        for size in ("general", "python", "rust", "web", "polyglot"):
+            assert blocks.size_error(size) == ""
         assert "not available yet" in blocks.size_error("huge")
 
     @pytest.mark.sanity
     def test_primaries(self) -> None:
-        """Python-first, Rust-first and web-first roots render; others are refused."""
+        """Python, Rust and web primaries validate; others are refused."""
         for primary in ("python", "rust", "web"):
             assert blocks.primary_error(primary) == ""
         assert "not available yet" in blocks.primary_error("go")
 
     @pytest.mark.sanity
-    def test_rooted_primaries_offer_fewer_blocks(self) -> None:
-        """A Rust-first or web-first root offers no Python blocks and needs its own."""
-        rust = blocks.size_choices("polyglot", "rust")
-        assert "rust" in rust
-        assert not {"python", "oci", "python-ext", "api"} & set(rust)
-        assert blocks.block_errors(["rust", "cli"], "polyglot", "rust") == ""
-        assert "needs the python primary" in blocks.block_errors(
-            ["rust", "python-ext"], "polyglot", "rust"
-        )
-        assert "the web primary needs the web block" in blocks.block_errors(
-            ["rust"], "polyglot", "web"
-        )
-        assert "python" not in blocks.size_defaults("polyglot", "web")
+    def test_polyglot_offers_all_blocks_across_primaries(self) -> None:
+        """Polyglot uses virtual workspaces so all blocks work under any primary."""
+        for primary in ("python", "rust", "web"):
+            choices = blocks.size_choices("polyglot", primary)
+            assert {"python", "rust", "web", "oci", "api"} <= set(choices)
+        assert blocks.block_errors(["python", "rust", "cli"], "polyglot", "rust") == ""
+        assert blocks.block_errors(["rust"], "polyglot", "web") != ""
+
+    @pytest.mark.sanity
+    def test_single_package_rust_and_web_sizes(self) -> None:
+        """Single-package rust and web sizes require their own block."""
+        assert blocks.block_errors(["docs", "rust", "oci"], "rust") == ""
+        assert "needs the rust block" in blocks.block_errors(["docs"], "rust")
+        assert "not offered" in blocks.block_errors(["rust", "cli"], "rust")
+        assert blocks.block_errors(["docs", "web", "oci"], "web") == ""
+        assert "needs the web block" in blocks.block_errors(["docs"], "web")
+        assert "not offered" in blocks.block_errors(["web", "wasm"], "web")
 
 
 class TestSizeRequired:
@@ -243,3 +364,25 @@ class TestSizeRequired:
     def test_general_does_not_offer_python(self) -> None:
         """The general size refuses the python block (A3.10)."""
         assert "not offered" in blocks.block_errors(["python"], "general")
+
+
+class TestAgentWorkflows:
+    """Test suite for has_agent_workflows gate."""
+
+    @pytest.mark.smoke
+    def test_requires_ci_provider_and_ci_channel_or_review(self) -> None:
+        """Local-only providers or local-only intake disable CI agent workflows."""
+        assert (
+            blocks.has_agent_workflows(
+                ["antigravity", "cursor", "gemini"],
+                ["label", "ci_failure"],
+                "on-request",
+            )
+            is False
+        )
+        assert (
+            blocks.has_agent_workflows(["claude"], ["local", "form"], "never") is False
+        )
+        assert blocks.has_agent_workflows(["claude"], ["local"], "on-request") is True
+        assert blocks.has_agent_workflows(["codex"], ["docs_sync"], "never") is True
+        assert blocks.has_agent_workflows(["copilot"], ["changelog"], "never") is True

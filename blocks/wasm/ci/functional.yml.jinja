@@ -26,6 +26,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup(tools="node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen") }}
 {{ ci.rust_setup(key="wasm") }}
       - run: mise run wasm:test-unit
+{{ ci.report_step("functional", "wasm-test", "node-" ~ ci.gh("matrix.node")) }}
 
   # wasm-bindgen tests in headless Chrome (the runner's chromedriver), then Vitest
   # in Playwright's Chromium on the built package.
@@ -47,3 +48,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - name: Install Playwright's Chromium and its system libraries
         run: pnpm --dir crates/wasm exec playwright install --with-deps chromium
       - run: mise run wasm:test-int
+{{ ci.report_step("functional", "wasm-test-browser") }}

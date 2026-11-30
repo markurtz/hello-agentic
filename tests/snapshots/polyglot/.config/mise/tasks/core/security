@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Scan for secrets, vulnerable dependencies, risky configs and workflow issues"
+#
+# Scanners: gitleaks (git history, plus the changed and new files not yet committed),
+# mise audit (fails on fixable or high/critical advisories), osv-scanner (every lockfile), trivy config
+# (Dockerfiles, Kubernetes, Terraform, Helm) and zizmor (workflows; online audits need GH_TOKEN,
+# otherwise it runs offline). SECURITY_OFFLINE=1 skips the scanners that need the network.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_lib.sh
+source "$(dirname "$0")/_lib.sh"
+
+# Scan a copy of the files git lists (NUL-separated on stdin), so build output and
+# caches in ignored folders (target/, node_modules/, .next/) are left out.
+tree=$(mktemp -d)
+trap 'rm -rf "$tree"' EXIT
+copy_listed() {
+	while IFS= read -r -d '' path; do if [ -f "$path" ]; then printf '%s\0' "$path"; fi; done \
+		| tar --null -T - -cf - | tar -xf - -C "$tree"
+}
+if git rev-parse --verify --quiet HEAD >/dev/null; then
+	core_run "secrets" gitleaks git --config .config/gitleaks.toml --redact --no-banner .
+	# History misses what is not committed yet: staged, changed and new files.
+	git ls-files -z --modified --others --exclude-standard | copy_listed
+	git diff --cached --name-only -z --diff-filter=d | copy_listed
+	if [ -n "$(ls -A "$tree")" ]; then
+		core_run "secrets (uncommitted)" gitleaks dir --config .config/gitleaks.toml --redact --no-banner "$tree"
+	fi
+else
+	# No commits yet: the files git would commit.
+	git ls-files -z --cached --others --exclude-standard | copy_listed
+	core_run "secrets" gitleaks dir --config .config/gitleaks.toml --redact --no-banner "$tree"
+fi
+
+mise_audit_check() {
+	local audit_out="" audit_rc=0
+	audit_out=$(mise audit --json) || audit_rc=$?
+	if [ "$audit_rc" -eq 0 ] && [ -z "$audit_out" ]; then
+		return 0
+	fi
+	MISE_AUDIT_JSON="$audit_out" uv run --no-project --quiet python - "$audit_rc" <<'PY'
+import json
+import os
+import sys
+
+rc = int(sys.argv[1])
+raw = os.environ.get("MISE_AUDIT_JSON", "").strip()
+try:
+    data = json.loads(raw)
+except json.JSONDecodeError:
+    if raw:
+        sys.stderr.write(raw + "\n")
+    sys.exit(rc or 1)
+
+vulns = data.get("vulnerabilities") or []
+fatal = []
+warnings = []
+for vuln in vulns:
+    fixed = vuln.get("fixed") or []
+    sev = (vuln.get("severity") or "").lower()
+    if fixed or sev in ("high", "critical"):
+        fatal.append(vuln)
+    else:
+        warnings.append(vuln)
+
+for label, items in (("warning", warnings), ("error", fatal)):
+    for vuln in items:
+        fixed_str = ", ".join(vuln.get("fixed") or []) or "none"
+        sev_str = vuln.get("severity") or "-"
+        sys.stderr.write(
+            f"{label}: {vuln.get('tool')} {vuln.get('version')} {vuln.get('id')} "
+            f"(severity: {sev_str}, fixed: {fixed_str}) - {vuln.get('summary')}\n"
+        )
+
+sys.exit(1 if fatal or (rc != 0 and not vulns) else 0)
+PY
+}
+
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+	printf '%s\n' "-- core: tools, dependencies and configs skipped (SECURITY_OFFLINE=1)"
+else
+	core_run "tools" mise_audit_check
+	core_run "dependencies" osv-scanner scan source --recursive --allow-no-lockfiles \
+		--config .config/osv-scanner.toml .
+	core_run "configs" trivy config --config .config/trivy.yaml --exit-code 1 --quiet .
+fi
+
+if [ -d .github/workflows ]; then
+	if [ -n "${GH_TOKEN:-}" ] && [ "${SECURITY_OFFLINE:-0}" != "1" ]; then
+		core_run "workflows" zizmor --config .config/zizmor.yml .github
+	else
+		core_run "workflows (offline)" zizmor --offline --config .config/zizmor.yml .github
+	fi
+fi

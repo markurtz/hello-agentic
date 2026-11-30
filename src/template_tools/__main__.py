@@ -5,8 +5,8 @@
 Command line entry point for the generator's tooling.
 
 Run as ``uv run template-tools <command>`` or through the mise verbs in
-``mise.toml``. Commands stay thin: each one parses options and calls a function
-from the package, so the same behavior is available to tests and other tools.
+``.config/mise/config.toml``. Commands stay thin: each parses options and calls
+a function from the package, so the same behavior is available to tests and tools.
 
 Example:
     .. code-block:: bash
@@ -35,6 +35,7 @@ __all__ = [
     "adopt",
     "app",
     "defaults",
+    "err_console",
     "main",
     "main_callback",
     "matrix",
@@ -51,11 +52,16 @@ app: Annotated[
     help="Tooling for the markurtz/template copier generator.",
     no_args_is_help=True,
     add_completion=False,
+    context_settings={"help_option_names": ["-h", "--help"]},
 )
 console: Annotated[
     Console,
     "Console used for command output, so tests can capture it.",
 ] = Console()
+err_console: Annotated[
+    Console,
+    "Standard error console for failure messages.",
+] = Console(stderr=True)
 
 
 def main() -> None:
@@ -184,7 +190,7 @@ def adopt(
     try:
         log = apply_adoption(plan)
     except RuntimeError as error:
-        console.print(f"[red]template:adopt: {error}[/]")
+        err_console.print(f"[red]template:adopt: {error}[/]")
         raise typer.Exit(1) from error
     for line in log:
         console.print(line)

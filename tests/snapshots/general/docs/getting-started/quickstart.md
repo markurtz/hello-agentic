@@ -23,8 +23,7 @@ Get a working copy, run the standard checks and preview these docs.
 ```bash
 git clone https://github.com/markurtz/template-apache2.0.git
 cd template-apache2.0
-mise trust && mise install
-mise run setup
+mise trust && mise run setup
 ```
 
 ## Run the Checks
@@ -43,4 +42,4 @@ mise run docs:serve # serve this site with live reload
 ## Next Steps
 
 - Pick a [guide](../guides/index.md) for your next task.
-- Run `mise tasks` to list every task; the [Development Guide](../community/developing.md) explains each verb, the test tiers and the git hooks.
+- Run `mise tasks` to list every task; the [Development Guide](../project/developing.md) explains each verb, the test tiers and the git hooks.

@@ -11,15 +11,16 @@ on:
   schedule:
     - cron: "23 7 * * 1"
   workflow_dispatch:
-permissions:
-  contents: read
-  issues: read
-  pull-requests: read
-  actions: read
+{{ agents.permissions() }}
+concurrency:
+  group: agent-health
+  cancel-in-progress: false
+  job-discriminator: "{{ ci.gh('github.run_id') }}"
 {{ agents.common(write=false, actions=true) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
+  threat-detection:
+    continue-on-error: false
   create-issue:
     max: 1
     title-prefix: "Health report: "
@@ -29,12 +30,14 @@ safe-outputs:
 
 # Weekly health report
 
-Write one issue that summarizes this repository's health over the last 7 days, using the GitHub tools and the repository's own tasks:
+Write one issue that summarizes this repository's health over the last 7 days, using the GitHub tools (workflow conclusions, runs, PR/issue metadata) and the repository's own tasks:
 
-- Scheduled and main-branch workflows that failed, with links, and open `ci-failure` issues.
+- Scheduled and main-branch workflow runs that failed (status/conclusions and run links) and open `ci-failure` issues.
 - Pull requests open for more than 14 days without activity.
-- Dependency lag: open Renovate pull requests (dependencies, mise pins and template updates), and how old each is.
+- Dependency lag: open dependency update pull requests (Renovate or Dependabot: dependencies, mise pins and template updates), and how old each is.
 - Docs drift: `mise run gen --check` results, and docs pages that mention tasks or settings that no longer exist.
-- Agent job runs per workflow (`agent-*.lock.yml`) and how many succeeded.
+- Agent job runs per workflow (`agent-*.lock.yml`) and how many succeeded (inspecting workflow run conclusions and metadata via GitHub tools rather than raw job logs).
 
 Keep it short: one section per item, a table where it helps, and "nothing to report" for an empty section.
+
+{{ agents.readonly_rules() }}

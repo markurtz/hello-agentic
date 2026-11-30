@@ -46,4 +46,4 @@ mise run check
 1. Add a row to the **Example Index** above.
 1. Run `mise run snapshots`, then `mise run test-int`, and commit the new snapshot under `tests/snapshots/<name>/`.
 
-For more details, see the [Contributing Guide](https://github.com/markurtz/template/blob/main/CONTRIBUTING.md).
+For more details, see the [Contributing Guide](https://github.com/markurtz/template/blob/main/.github/CONTRIBUTING.md).

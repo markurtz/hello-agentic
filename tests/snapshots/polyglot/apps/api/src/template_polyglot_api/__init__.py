@@ -11,7 +11,6 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 
 from __future__ import annotations
 
-import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime  # template:demo
@@ -28,8 +27,16 @@ from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
 from template_polyglot_api import db
 from template_polyglot_api.db import Analysis, get_session  # template:demo
+from template_polyglot_api.settings import ApiSettings
 
-__all__ = ["API_VERSION", "Health", "app", "cors_origins", "create_app"]
+__all__ = [
+    "API_VERSION",
+    "ApiSettings",
+    "Health",
+    "app",
+    "cors_origins",
+    "create_app",
+]
 
 API_VERSION: Annotated[
     str,
@@ -104,8 +111,7 @@ def cors_origins() -> list[str]:
 
     :returns: The comma-separated origins, or none when the variable is unset.
     """
-    raw = os.environ.get("API_CORS_ORIGINS", "")
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    return list(ApiSettings().cors_origins)
 
 
 def _operation_id(route: APIRoute) -> str:

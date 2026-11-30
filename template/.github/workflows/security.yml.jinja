@@ -3,45 +3,66 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Security: CodeQL for the workflows, OpenSSF Scorecard, and the core security
-# verb (zizmor online, gitleaks over the full history) on main and weekly.
+# Security: CodeQL matrix (PR, main, weekly), OpenSSF Scorecard (main, ruleset
+# changes, weekly), and daily core:security (gitleaks over full history, mise
+# audit, osv-scanner, trivy config, zizmor).
 name: security
 
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**.md"
+      - "LICENSE"
+      - "LICENSES/**"
+  branch_protection_rule:
   schedule:
-    - cron: "0 5 * * 1"
+    - cron: "31 5 * * 1" # weekly: codeql, scorecard
+    - cron: "41 5 * * *" # daily: full-history and advisory scans
   workflow_dispatch:
 
 permissions: {}
 
 concurrency:
-  group: security-{{ ci.gh("github.ref") }}
-  cancel-in-progress: false
+  group: security-{{ ci.gh("github.event.pull_request.number || github.ref") }}
+  cancel-in-progress: {{ ci.gh("github.event_name == 'pull_request'") }}
 
 jobs:
   codeql:
-    name: security | codeql
+    name: security | codeql ({{ ci.gh("matrix.language") }})
+    if: github.event_name != 'branch_protection_rule' && (github.event_name != 'schedule' || github.event.schedule == '31 5 * * 1')
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 30
     permissions:
       actions: read
       contents: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: {{ (["actions"] + (["python"] if 'python' in enabled_blocks else []) + (["javascript-typescript"] if 'node' in enabled_blocks else []) + (["rust"] if 'rust' in enabled_blocks else [])) | tojson }}
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
       - uses: {{ ci.uses.codeql_init }}
         with:
-          # Workflows always, plus each language's source; none needs a build (build-mode none).
-          languages: {{ (["actions"] + (["python"] if 'python' in enabled_blocks else []) + (["javascript-typescript"] if 'node' in enabled_blocks else []) + (["rust"] if 'rust' in enabled_blocks else [])) | join(",") }}
+          languages: {{ ci.gh("matrix.language") }}
+          build-mode: none
       - uses: {{ ci.uses.codeql_analyze }}
+        with:
+          category: "/language:{{ ci.gh("matrix.language") }}"
+          # Fork PR tokens cannot upload SARIF; keep analysis failing cleanly without upload errors.
+          upload: {{ ci.gh("(github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'always' || 'never'") }}
 
   scorecard:
     name: security | scorecard
+    if: github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '31 5 * * 1')
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
+    cache-mode: none
     permissions:
       actions: read
       contents: read
@@ -62,6 +83,7 @@ jobs:
 
   scans:
     name: security | core (full history)
+    if: github.event_name != 'pull_request' && github.event_name != 'branch_protection_rule' && (github.event_name != 'schedule' || github.event.schedule == '41 5 * * *')
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
@@ -70,8 +92,17 @@ jobs:
 {{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup() }}
-      - run: mise run core:security
+      - name: Run full-history and advisory security scans
+        shell: bash
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
+        run: |
+          mise run core:security
+          {
+            echo "## Daily Security Scans"
+            echo "| Event | Ref | Scanners |"
+            echo "| :--- | :--- | :--- |"
+            echo "| \`$GITHUB_EVENT_NAME\` | \`$GITHUB_REF\` | \`gitleaks\`, \`mise audit\`, \`osv-scanner\`, \`trivy\`, \`zizmor\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
 {{ ci.failure_notice(["codeql", "scorecard", "scans"]) }}

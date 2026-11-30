@@ -92,13 +92,82 @@ class TestCoreVerbs:
         result = run("check")
         assert result.returncode == 0, _output(result)
 
+    @pytest.mark.regression
+    def test_lint_rejects_template_comments(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """core:lint fails when an unstripped TEMPLATE:* marker stays under docs/."""
+        if project.name != "general":
+            pytest.skip("one docs example is enough")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        page = repo / "docs/index.md"
+        original = page.read_text(encoding="utf-8")
+        marker = "<!-- " + "TEMPLATE: strip before committing -->\n"
+        page.write_text(original + "\n" + marker, encoding="utf-8")
+        bad = run("core:lint")
+        assert bad.returncode != 0, _output(bad)
+        assert "unstripped TEMPLATE comment" in _output(bad)
+        page.write_text(original, encoding="utf-8")
+        draft = repo / "docs/concepts/architecture/draft.md"
+        draft.parent.mkdir(parents=True, exist_ok=True)
+        header = "\n".join(
+            (
+                "<!--",
+                "-".join(("SPDX", "License", "Identifier")) + ": Apache-2.0",
+                "-".join(("SPDX", "FileCopyrightText")) + ": Copyright e2e",
+                "-->",
+            )
+        )
+        draft.write_text(f"{header}\n\n# Draft\n\n{marker}", encoding="utf-8")
+        untracked_bad = run("core:lint")
+        assert untracked_bad.returncode != 0, _output(untracked_bad)
+        assert "unstripped TEMPLATE comment" in _output(untracked_bad)
+        draft.unlink()
+        clean = run("core:lint")
+        assert clean.returncode == 0, _output(clean)
+
+    @pytest.mark.regression
+    def test_lint_rejects_stale_mise_lock(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """core:lint fails when .config/mise/mise.lock is out of date."""
+        if project.name != "python":
+            pytest.skip("one example is enough")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        subprocess.run(
+            [
+                "git",
+                "-c",
+                "user.name=test",
+                "-c",
+                "user.email=test@example.com",
+                "commit",
+                "-q",
+                "-m",
+                "init",
+            ],
+            cwd=repo,
+            check=True,
+        )
+        lockfile = repo / ".config/mise/mise.lock"
+        original = lockfile.read_text(encoding="utf-8") if lockfile.is_file() else None
+        lockfile.write_text("lockfile_version = 4\n", encoding="utf-8")
+        bad = run("core:lint", CHANGED_ONLY="1")
+        assert bad.returncode != 0, _output(bad)
+        assert "mise lockfile" in _output(bad)
+        if original is None:
+            lockfile.unlink()
+        else:
+            lockfile.write_text(original, encoding="utf-8")
+        clean = run("core:lint", CHANGED_ONLY="1")
+        assert clean.returncode == 0, _output(clean)
+
 
 class TestDerivedFiles:
     """agents:gen and repo:gen own their files and keep hand-written sections."""
 
     PROVIDER_FILES = (
         "AGENTS.md",
-        "CLAUDE.md",
         ".claude/settings.json",
         ".gemini/settings.json",
         ".agents/hooks.json",
@@ -110,7 +179,7 @@ class TestDerivedFiles:
         ".github/renovate.json5",
         ".github/labeler.yml",
         ".github/filters.yml",
-        "SECRETS.md",
+        ".github/SECRETS.md",
     )
 
     @pytest.mark.smoke
@@ -134,7 +203,7 @@ class TestDerivedFiles:
         assert ("```mermaid" in agents_md) is bool(edges)
         for edge in edges:
             assert edge in agents_md
-        page = project / "docs/community/agents/index.md"
+        page = project / "docs/project/agents/index.md"
         assert page.is_file() == ("docs" in blocks)
         assert not (project / "docs/reference/packages.md").exists()
 
@@ -171,7 +240,7 @@ class TestDerivedFiles:
 
     @pytest.mark.sanity
     def test_repo_files(self, project: Path) -> None:
-        """repo:gen writes CODEOWNERS, Dependabot, labels, filters and SECRETS.md."""
+        """repo:gen writes CODEOWNERS, Dependabot, labels, filters and SECRETS."""
         for path in self.REPO_FILES:
             assert (project / path).is_file(), path
         settings = (project / ".github/settings.toml").read_text(encoding="utf-8")
@@ -200,19 +269,125 @@ class TestDocsVerbs:
 
     @pytest.mark.sanity
     def test_build_and_links(self, project: Path, run: Runner) -> None:
-        """docs:test-int builds the site and checks its local links and anchors."""
+        """docs:test-e2e builds the site and checks its local links and anchors."""
         if not (project / "zensical.toml").is_file():
             pytest.skip("docs block is off for this example")
-        result = run("docs:test-int")
+        result = run("docs:test-e2e")
         assert result.returncode == 0, _output(result)
         assert (project / "site/llms.txt").is_file()
-        # Each page has a Markdown copy next to it, and the nav has every section.
-        assert (project / "site/use-with-ai/index.md").is_file()
+        assert not (project / "site/llms-full.txt").exists()
+        assert not (project / "llms.txt").exists()
+        assert not (project / "llms-full.txt").exists()
+        # Every section (including Home and Project) has a Markdown copy alongside the 7 tabs.
+        assert (project / "site/index.md").is_file()
+        assert (project / "site/concepts/index.md").is_file()
         assert (project / "site/concepts/index.html").is_file()
+        assert (project / "site/project/index.md").is_file()
+        assert (project / "site/project/index.html").is_file()
+        assert (project / "site/project/agents/index.html").is_file()
+        for agent_doc in ("index.md", "cloud.md", "scheduled.md"):
+            text = (project / "docs/project/agents" / agent_doc).read_text(
+                encoding="utf-8"
+            )
+            assert text.startswith("---\n"), agent_doc
+            head = text.split("\n---\n", 1)[0]
+            assert "\ntitle:" in head, agent_doc
+            assert "\ndescription:" in head, agent_doc
+        assert not (project / "site/community").exists()
+        assert not (project / "site/use-with-ai").exists()
+        if (project / "apps/api").is_dir():
+            assert (project / "site/guides/deploy/index.html").is_file()
+            assert (project / "site/reference/packages/index.html").is_file()
         if (project / "pyproject.toml").is_file():
             assert any((project / "site/reference/python").rglob("index.html"))
-        prose = run("docs:prose")
+        prose = run("docs:lint")
         assert prose.returncode == 0, _output(prose)
+
+    @pytest.mark.regression
+    def test_opt_ins_build_and_links(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """Blog, roadmap, adopters and errors pages build cleanly with valid links."""
+        if project.name != "general":
+            pytest.skip("one docs example is enough")
+        repo = tmp_path / "opt-ins"
+        render_example(
+            "general",
+            destination=repo,
+            skip_tasks=True,
+            overrides={
+                "docs_blog": True,
+                "roadmap": True,
+                "docs_errors_page": True,
+            },
+        )
+        env = {**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"}
+        for command in (
+            ["git", "init", "-q", "-b", "main"],
+            [mise, "trust", "--quiet", "."],
+            [mise, "run", "--quiet", "gen"],
+        ):
+            subprocess.run(command, cwd=repo, env=env, check=True)
+        result = subprocess.run(
+            [mise, "run", "--quiet", "docs:test-e2e"],
+            cwd=repo,
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, _output(result)
+        for page in (
+            "site/blog/index.html",
+            "site/project/roadmap/index.html",
+            "site/project/adopters/index.html",
+            "site/reference/errors/index.html",
+        ):
+            assert (repo / page).is_file(), page
+
+    @pytest.mark.regression
+    def test_llms_txt_optional_includes_nested_concepts(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """Nested concepts/*/*.md get Markdown sidecars and list under Optional."""
+        if project.name != "general":
+            pytest.skip("one docs example is enough")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        nested = repo / "docs/concepts/architecture/sample-deep-dive.md"
+        nested.parent.mkdir(parents=True, exist_ok=True)
+        header = "\n".join(
+            (
+                "<!--",
+                "-".join(("SPDX", "License", "Identifier")) + ": Apache-2.0",
+                "-".join(("SPDX", "FileCopyrightText")) + ": Copyright e2e",
+                "-->",
+            )
+        )
+        nested.write_text(
+            f"{header}\n\n"
+            "# Sample Deep Dive\n\n"
+            "NESTEDCONCEPTSENTINEL42\n\n"
+            "> [!NOTE]\n"
+            "> Nested GFM alert body.\n",
+            encoding="utf-8",
+        )
+        result = run("docs:test-e2e")
+        assert result.returncode == 0, _output(result)
+        html = (
+            repo / "site/concepts/architecture/sample-deep-dive/index.html"
+        ).read_text(encoding="utf-8")
+        assert 'class="admonition note"' in html
+        assert "Nested GFM alert body." in html
+        assert 'rel="alternate" type="text/markdown"' in html
+        assert not (repo / "site/llms-full.txt").exists()
+        assert (repo / "site/concepts/architecture/sample-deep-dive/index.md").is_file()
+        llms_txt = (repo / "site/llms.txt").read_text(encoding="utf-8")
+        assert "concepts/index.md" in llms_txt
+        before_opt, sep, after_opt = llms_txt.partition("## Optional")
+        assert sep == "## Optional"
+        assert "sample-deep-dive" not in before_opt
+        assert "sample-deep-dive" in after_opt
+        assert llms_txt.count("concepts/index.md") == 1
 
     @pytest.mark.regression
     def test_build_without_pages(
@@ -332,8 +507,40 @@ class TestRepoTasks:
         """A version without a CHANGELOG.md section is refused, as is a bad tag."""
         missing = run("release:verify", "v9.9.9")
         assert missing.returncode != 0
-        assert 'no "## [9.9.9]" section' in _output(missing)
+        assert 'no "## [9.9.9] - YYYY-MM-DD" section' in _output(missing)
         assert run("release:verify", "9.9").returncode != 0
+
+    @pytest.mark.regression
+    def test_release_verify_requires_date(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """Undated CHANGELOG headings fail release:verify whereas dated ones pass."""
+        if project.name != "general":
+            pytest.skip("one example is enough")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        changelog = repo / "CHANGELOG.md"
+        original = changelog.read_text(encoding="utf-8")
+        changelog.write_text(
+            original.replace(
+                "## [Unreleased]",
+                "## [9.9.9]\n\n### Added\n\n- Entry.\n\n## [Unreleased]",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        undated = run("release:verify", "v9.9.9")
+        assert undated.returncode != 0, _output(undated)
+        assert 'no "## [9.9.9] - YYYY-MM-DD" section' in _output(undated)
+        changelog.write_text(
+            original.replace(
+                "## [Unreleased]",
+                "## [9.9.9] - 2026-11-29\n\n### Added\n\n- Entry.\n\n## [Unreleased]",
+                1,
+            ),
+            encoding="utf-8",
+        )
+        dated = run("release:verify", "v9.9.9")
+        assert dated.returncode == 0, _output(dated)
 
 
 class TestDocsPreviews:
@@ -342,7 +549,7 @@ class TestDocsPreviews:
     @pytest.mark.regression
     def test_preview_and_prune(self, project: Path, tmp_path: Path, mise: str) -> None:
         """docs:preview adds pr-<n>/ and docs:prune --pr removes it again."""
-        if not (project / ".mise/tasks/docs/preview").is_file():
+        if not (project / ".config/mise/tasks/docs/preview").is_file():
             pytest.skip("docs block is off for this example")
         # A scratch copy, so the gh-pages branch never reaches the shared render.
         project, run = _scratch_copy(project, tmp_path, mise)
@@ -356,6 +563,17 @@ class TestDocsPreviews:
             result = run("docs:preview", number, **env)
             assert result.returncode == 0, _output(result)
         assert {"pr-7", "pr-8"} <= _pages_tree(project)
+        preview_html = subprocess.run(
+            ["git", "show", "gh-pages:pr-7/index.html"],
+            cwd=project,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+        assert '<meta name="robots" content="noindex, nofollow">' in preview_html
+        assert '<meta name="robots" content="noindex, nofollow">' not in (
+            project / "site/index.html"
+        ).read_text(encoding="utf-8")
         assert run("docs:prune", "--pr", "7", **env).returncode == 0
         assert "pr-7" not in _pages_tree(project)
         assert "pr-8" in _pages_tree(project)
@@ -366,7 +584,7 @@ class TestDocsPreviews:
     @pytest.mark.regression
     def test_preview_needs_a_built_site(self, project: Path, run: Runner) -> None:
         """--site pointing at a missing folder fails instead of publishing nothing."""
-        if not (project / ".mise/tasks/docs/preview").is_file():
+        if not (project / ".config/mise/tasks/docs/preview").is_file():
             pytest.skip("docs block is off for this example")
         result = run("docs:preview", "3", "--site", str(project / "no-such-site"))
         assert result.returncode != 0, _output(result)
@@ -593,6 +811,7 @@ class TestPythonVerbs:
             "python:test-e2e",
             "python:test-docs",
             "python:cov",
+            "python:security",
             "python:build",
         ],
     )
@@ -657,7 +876,7 @@ class TestPythonRelease:
         assert [name for name in names if name.endswith("-0.1.0-source.tar.gz")], names
         assert [name for name in names if name.endswith("-0.1.0.tar.gz")], names
         notices = (repo / "dist/THIRD_PARTY_LICENSES.txt").read_text(encoding="utf-8")
-        assert "httpx" in notices
+        assert "httpx2" in notices
         result = run("python:test-e2e", PYTHON_WHEEL=str(repo / "dist" / wheels[0]))
         assert result.returncode == 0, _output(result)
 
@@ -694,7 +913,7 @@ class TestTemplateStrip:
     @pytest.mark.sanity
     def test_strip_then_check(self, project: Path, tmp_path: Path, mise: str) -> None:
         """Demo files go, marked lines go, and check and the test tiers pass."""
-        if not (project / ".mise/tasks/template/strip").is_file():
+        if not (project / ".config/mise/tasks/template/strip").is_file():
             pytest.skip("this size ships no demo code")
         repo, run = _scratch_copy(project, tmp_path, mise)
         result = run("template:strip")

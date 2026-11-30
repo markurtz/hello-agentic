@@ -12,4 +12,4 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
 Concept pages explain how template-apache2.0 works and why it works that way. They have no steps; the [guides](../guides/index.md) do.
 
-- [Architecture](../community/architecture.md): how the repository is laid out and how a change flows through it.
+- [Architecture](../project/architecture.md): how the repository is laid out and how a change flows through it.

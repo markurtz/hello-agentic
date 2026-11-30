@@ -1,3 +1,8 @@
+---
+title: "Polyglot Repos"
+description: "Layout, primary selection, pinned toolchains, demo surfaces, releases, and matrix coverage for polyglot repos."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
@@ -5,44 +10,32 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Polyglot Repos
 
-The polyglot size puts more than one language in one repo. The primary language sits at the root, laid out as its own scaffolder makes it, and every other block takes a folder of its own.
+The polyglot size puts more than one language or deployable component in one repo. Single-package sizes (`python`, `rust`, `web`) keep their own package at the repo root. In `polyglot`, the chosen `primary` language stays at the repo root following its native root layout (`src/`/`tests/` + `pyproject.toml`, `Cargo.toml`, or `package.json`), while secondary packages, crates, and apps live in virtual workspace folders.
 
 ## Layout
 
 | Folder | Holds | Blocks |
 | :-- | :-- | :-- |
-| `.` | The primary package: `pyproject.toml` and `src/` for a Python root, the core crate for a Rust root, the web app for a web root | python, rust or web |
-| `crates/` | The Cargo workspace's crates: `core` (unless it is the root), `cli`, `python-ext`, `wasm` | rust, cli, python-ext, wasm |
-| `apps/` | Deployable apps: `apps/web`, `apps/api` with its migrations, `apps/desktop` | web, api, db, desktop |
-| `notebooks/` | marimo notebooks over the primary package | notebooks |
-| `packages/` | Shared libraries that are not the primary package: `packages/client` | contract |
+| `.` | Primary package (`python`, `rust`, or `web` at root), workspace coordinators, and repo configuration | `core`, `node`, primary block |
+| `packages/` | Shared libraries and workspaces: `packages/python` (when `python` is non-primary), `packages/client` | `python`, `contract` |
+| `crates/` | Cargo workspace crates: `core` (when `rust` is non-primary), `cli`, `python-ext`, `wasm` | `rust`, `cli`, `python-ext`, `wasm` |
+| `apps/` | Deployable apps: `apps/web` (when `web` is non-primary), `apps/api` with its migrations, `apps/desktop` | `web`, `api`, `db`, `desktop` |
+| `notebooks/` | marimo notebooks over the Python package | `notebooks` |
 
-The rust block's `crates/core` holds the logic, and the other crates only wrap it. The python-ext binding is a uv workspace member, and the root package imports it when the binding is installed, falling back to pure Python when it is not. The wasm crate is also the npm package. The api app is a second uv workspace member with its own image, and the db block adds its tables, Alembic migrations and a Postgres compose service. The contract block generates a typed TypeScript client from the API's `openapi.json` into `packages/client`, which the web app uses to save analyses. The desktop block wraps the web build in Tauri; its crate is a Cargo workspace of its own, so only its jobs install the Linux webview libraries. The web app is a pnpm workspace member and reads its versions from the catalog in `pnpm-workspace.yaml`. The `node` block holds that workspace, oxlint and oxfmt. It turns on by itself when wasm or web is on and is never offered.
+The `rust` block sits at `.` when `rust` is primary and in `crates/core` otherwise, while the other crates wrap it. The `python` block sits at `.` when `python` is primary (both single-package `python` and `polyglot` with `primary = "python"`), and moves to `packages/python` as a virtual workspace member when another language leads; `python-ext` is a uv workspace member that imports it when built. The `wasm` crate is also the npm package. The `api` app is a uv workspace member with its own image, and the `db` block adds its tables, Alembic migrations and a Postgres compose service. The `contract` block generates a typed TypeScript client from the API's `openapi.json` into `packages/client`, which the web app uses to save analyses. The `desktop` block wraps the web build in Tauri; its crate is a Cargo workspace of its own, so only its jobs install the Linux webview libraries. The `web` app sits at `.` when `web` is primary and in `apps/web` otherwise, reading its versions from the catalog in `pnpm-workspace.yaml`. While `core` provides `oxfmt` for JSON/JSONC/JSON5 across every repo, the `node` block manages the pnpm workspace and adds `oxlint` alongside `oxfmt` for JavaScript and TypeScript. It turns on by itself when `wasm` or `web` is on and is never offered.
 
 ## Choosing the primary
 
-The `primary` question picks the package at the root:
+In `polyglot`, `primary` chooses which language leads at the repo root (`.`), controls README install channel ordering and primary metadata, and sets which language block is required (`python`, `rust`, or `web`). Pick by what the repo leads with, or start from `size = "rust"` / `size = "web"` when building a single-package repo:
 
-| Primary | Root | Moves | Offers |
+| Target | Primary / Size | Where packages live | Offers |
 | :-- | :-- | :-- | :-- |
-| python | the Python package, as in the python size | nothing | every block |
-| rust | the core crate: the root `Cargo.toml` is both the workspace and the package, named `<slug>` | the CLI crate becomes `<slug>-cli` (its binary keeps `<slug>`) | docs, rust, cli, wasm, web, desktop |
-| web | the web app: its `package.json` is also the pnpm workspace root, and its tests stay in `tests/` and `e2e/` | `crates/core` keeps its place | docs, web, rust, cli, wasm, desktop |
+| A polyglot repo leading with Python (or with API + Postgres + notebooks) | `size = "polyglot"`, `primary = "python"` | `.` (`src/`, `tests/`), `crates/*`, `apps/*` | every block |
+| A polyglot repo leading with Rust (crates, wasm, optional CLI/web/desktop/Python) | `size = "polyglot"`, `primary = "rust"` | `.` (`src/`, `tests/`), `crates/*`, `apps/*`, `packages/python` | every block |
+| A polyglot repo leading with the web app, alongside crates or services | `size = "polyglot"`, `primary = "web"` | `.` (`src/`, `tests/`, `e2e/`), `crates/*`, `apps/api`, `packages/python` | every block |
+| A single-package Rust or web repo with no sibling packages | `size = "rust"` or `size = "web"` | `.` | `docs`, self, `oci` |
 
-The Python package and the blocks built on it (python-ext, api, db, contract, notebooks and oci) need the Python root in this release.
-
-Pick by what the repo must ship, not by which language holds the most code:
-
-| You are building | Primary | Why |
-| :-- | :-- | :-- |
-| A Python library or CLI, with or without a Rust core for speed | python | python-ext, notebooks and oci all build on the Python package |
-| A web app with an HTTP API and a database (for example Next.js, FastAPI and Postgres) | python | api, db and contract need the Python root; the web app sits in `apps/web` |
-| A Rust library or CLI published to crates.io, with optional wasm and a web or desktop front end | rust | the root crate is what users install, and no Python is needed |
-| A web app first, with Rust crates (wasm) beside it and no Python | web | the root `package.json` is the app and the pnpm workspace |
-
-When in doubt, take python: it offers every block. A container image (oci) for a Rust or web root is not offered yet. `template:adopt` picks the primary from what the repo's root holds; for a Rust root it leaves a binary in `src/main.rs` for review, since the root crate becomes the library and the command line lives in `crates/cli`.
-
-`mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `docs/reference/packages.md`.
+`mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `DEVELOPING.md` (`docs/project/developing.md#repository-layout`).
 
 ## Toolchains
 
@@ -74,4 +67,4 @@ One tag releases every package at the tag's version. `release:stamp` writes the 
 
 ## Render matrix
 
-The matrix's `stack` factor adds the polyglot blocks to pairwise and full coverage: `crates` (rust, cli, python-ext), `wasm-astro` (rust, wasm and an Astro app), `all` (every block with Next.js), `rust-first` (a Rust root with cli, wasm, web and desktop) and `web-first` (an Astro root with rust and wasm). The `every` registries value publishes to every registry the row's blocks can reach. Single-block polyglot renders, such as rust alone or Astro without docs, are integration variants in `tests/integration/conftest.py`.
+The matrix's `stack` factor adds the polyglot blocks to pairwise and full coverage: `crates` (`rust`, `cli`, `python-ext`), `wasm-astro` (`rust`, `wasm` and an Astro app), `all` (every block with Next.js), `rust-first` (a Rust root with `cli`, `wasm`, `web` and `desktop`) and `web-first` (an Astro root with `rust` and `wasm`). The `every` registries value publishes to every registry the row's blocks can reach. Single-block polyglot renders, such as `rust` alone or Astro without `docs`, are integration variants in `tests/integration/conftest.py`.

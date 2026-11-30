@@ -9,9 +9,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 description = "Run the release CLI binary on a sample text"
 run = """
 set -eu
-cargo build --quiet --locked --release -p {{ cli_crate }}
-printf 'the cat and the hat\\n' | target/release/{{ slug }} stats - --top 1 --json | grep -q '"the"' # template:demo
-target/release/{{ slug }} --version
+bin="${CLI_BIN:-target/release/{{ slug }}}"
+if [ -z "${CLI_BIN:-}" ]; then
+  cargo build --quiet --locked --release -p {{ cli_crate }}
+fi
+printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"' # template:demo
+"$bin" --version
 """
 
 [tasks."cli:build"]

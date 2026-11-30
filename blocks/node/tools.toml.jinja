@@ -4,10 +4,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # Node workspace pins. Written once by the template; Renovate's mise manager owns
 # them afterwards. Apps run on this Node line; published packages are also tested on the
-# other LTS lines in the node_lts answer. oxlint, oxfmt and the test tools are
-# devDependencies (pnpm-workspace.yaml catalog), so Renovate bumps them.
+# other LTS lines in the node_lts answer. oxlint is pinned here as a native Rust binary;
+# test frameworks and libraries live in pnpm-workspace.yaml's catalog.
 [tools]
 node = "{{ NODE_RELEASES[node_lts | default(NODE_LTS) | sort_versions | last] }}"
 pnpm = "12.21.0"
-# npm publishes the packages: 11.15 or newer for staged publishing and allow-git.
+# npm publishes the packages: 11.5.1 or newer for OIDC trusted publishing with provenance.
 "npm:npm" = "12.2.3"
+"aqua:oxc-project/oxc/oxlint" = "1.95.0"

@@ -1,0 +1,20 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  docs-quality:
+    name: quality | docs
+    if: {{ ci.when("docs", "core") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.ci_setup() }}
+      # Offline Vale prose lint (errors fail; warnings report without blocking).
+      - run: mise run docs:lint
+{{ ci.report_step("quality", "docs-quality") }}

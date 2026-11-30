@@ -12,7 +12,6 @@ uses = ["python", "db"]
 # uv reads the root lockfile (uv.lock); the API image (apps/api/Dockerfile) gets its own Docker updates.
 ecosystems = ["docker"]
 verbs = ["setup", "lint", "test-unit", "build", "test-e2e"]
-paths = ["apps/api/**", ".mise/tasks/api/**"]
+paths = ["apps/api/**", ".config/mise/tasks/api/**"]
 owners = "@{owner}"
-swap = {}
 ignore = []

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # cargo-about: the Rust half of THIRD_PARTY_LICENSES.txt (release:notices).
-# The accepted list matches deny.toml's allowlist; cargo-deny enforces it.
+# The accepted list matches .config/deny.toml's allowlist; cargo-deny enforces it.
 accepted = [
   "Apache-2.0",
   "Apache-2.0 WITH LLVM-exception",
@@ -11,6 +11,7 @@ accepted = [
   "BSD-3-Clause",
   "ISC",
   "Unicode-3.0",
+  # Matches .config/deny.toml; Unicode-DFS-2016 remains active on SPDX 3.29.0 for older crates.
   "Unicode-DFS-2016",
   "CC0-1.0",
   "Zlib",

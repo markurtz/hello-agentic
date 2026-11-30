@@ -9,6 +9,15 @@ All notable changes to the generator are listed here. Each release has a **Migra
 
 ## [Unreleased]
 
+### Migrations
+
+- Run `git rm -f llms.txt llms-full.txt` if present: `docs:build` now publishes index-only `llms.txt` and per-page `index.md` files strictly in `site/` / GitHub Pages (no root copies or `llms-full.txt`).
+- `CHANGELOG.md` is now checked by `rumdl` (un-excluded in `.config/rumdl.toml`); run `mise run format` after `copier update` to normalize blank lines around lists and headings.
+- Run `mise run repo:gen` after `copier update` to refresh `codemeta.json` (`CodeMeta 4.0`) and `publiccode.yml` (`publiccodeYmlVersion: "0"`), and ensure release headings in `CHANGELOG.md` use `## [X.Y.Z] - YYYY-MM-DD`.
+- Rename any `ignoreUntil` entries in `.config/osv-scanner.toml` to `effectiveUntil` (`osv-scanner v2.7.1` deprecation; `core:lint` now flags active `ignoreUntil` keys).
+- Remove any legacy `Third-party components` dependency list from `NOTICE` (Apache-2.0 Section 4(d) minimalism; `release:notices` and release SBOMs track runtime dependencies) and re-run `mise run repo:gen`.
+- Wrap `reviewers` and `prevent_self_review` under `[environments.release]` in `.github/settings.toml` with `# >>> template:release-reviewers` and `# <<< template:release-reviewers` if you want `mise run repo:gen` to keep release environment approvers synchronized with `.config/community.toml`.
+
 ## [0.6.1] - 2026-11-23
 
 ### Migrations
@@ -143,7 +152,6 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - CHANGELOG.md says it is generated, with Deprecated among its types and the release pull request as its "Unreleased" section. CITATION.cff notes that the release pull request stamps `version` and `date-released`.
 - AGENTS.md tells agents to add `Assisted-by:` and never `Signed-off-by:`. MAINTAINERS.md, CODE_OF_CONDUCT.md, `.config/community.toml` and the vulnerability form are protected paths.
 - The docs block drops the MkDocs fallback and the gen-files approach: generated pages come from `docs:gen` and api-autonav. `docs/.gen/` is now `docs/.scripts/`, the agent pages move from `docs/agents/` to `docs/community/agents/`, the changelog page to `docs/project/changelog.md`, and `docs/reference/packages.md` gives way to the generated `docs/packages/`. `docs:test-int` now runs `docs:links`; the CI job runs `docs:links` and `docs:prose`.
-
 - Agent defaults: the agent:ready label and CI-failure fixes are on, while mentions, reviews, bot-PR fixes, triage and the health report are opt-in.
 - Stale policy: issues go stale after a year and pull requests after 60 days, and only pull requests labelled `waiting-on-author` close.
 - Git hooks: `.config/pre-commit.yaml` moves to `.pre-commit-config.yaml`, and `mise run hooks:install` writes the hook with `mise generate git-pre-commit`; it runs `mise run hooks:run` (prek). Merge mode is loose: rulesets no longer require branches to be up to date with main.
@@ -357,6 +365,7 @@ All notable changes to the generator are listed here. Each release has a **Migra
 - Docs link checks resolve links to a folder's `index.html`, fragments included, so anchors into other pages are checked instead of failing.
 - The rendered docs macros leave links inside fenced code blocks alone; the generator's community pages rewrite their links for the site the same way, and its question reference lists choices and shows Jinja defaults as computed.
 - The generator's wheel no longer ships `LICENSES/Apache-2.0.txt` next to an identical `LICENSE`.
+
 ## [0.1.0] - 2026-11-21
 
 The first release: the generator skeleton and the general size (core and docs blocks).

@@ -1,0 +1,37 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx('#') }}
+# Discussion category form for Q&A (seeded so it is ready whenever GitHub Discussions are turned on).
+title: ""
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Ask a question about using `{{ project_name }}`. Check the [documentation]({{ links.docs if 'docs' in enabled_blocks else links.repo ~ '#readme' }}) first.
+
+        > [!IMPORTANT]
+        > Never post a security vulnerability here: report vulnerabilities privately from the Security tab instead.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Search before asking
+      options:
+        - label: I have checked the documentation and existing discussions.
+          required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to do, and what have you tried so far?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Versions, configuration or code that help explain the question.
+      render: text
+    validations:
+      required: false

@@ -9,7 +9,7 @@ folder = "."
 internal = true
 requires = ["core"]
 ecosystems = ["npm"]
-verbs = ["setup", "format", "lint"]
+verbs = ["setup", "format", "lint", "security"]
 # Node itself and the npm registry (pnpm).
 hosts = ["nodejs.org", "registry.npmjs.org"]
 paths = [
@@ -17,19 +17,17 @@ paths = [
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
   ".config/oxlintrc.json",
-  ".config/oxfmtrc.json",
-  ".mise/tasks/node/**",
+  ".config/mise/tasks/node/**",
 ]
 owners = "@{owner}"
-swap = { oxfmt = "prettier" }
 ignore = ["node_modules/"]
 
 [editor]
-extensions = ["oxc.oxc-vscode"]
+extensions = []
 
 [editor.settings]
-"oxc.fmt.configPath" = ".config/oxfmtrc.json"
 "oxc.configPath" = ".config/oxlintrc.json"
 "[javascript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
+"[javascriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
 "[typescript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
-"[json]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
+"[typescriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }

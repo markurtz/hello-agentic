@@ -18,20 +18,36 @@
 *.zip binary
 *.gz binary
 
+# Language-aware diff hunk headers.
+*.py diff=python
+*.rs diff=rust
+*.md diff=markdown
+*.sh diff=bash
+
 # Lockfiles and generated files collapse in reviews and are left out of language stats.
 *.lock linguist-generated=true
-uv.lock linguist-generated=true
-Cargo.lock linguist-generated=true
 pnpm-lock.yaml linguist-generated=true
-*.pyi linguist-generated=true
-SECRETS.md linguist-generated=true
-llms.txt linguist-generated=true
-llms-full.txt linguist-generated=true
+.config/mise/locks/** linguist-generated=true
+.github/SECRETS.md linguist-generated=true
 .copier-answers.yml linguist-generated=true
 codemeta.json linguist-generated=true
 publiccode.yml linguist-generated=true
 .github/security-insights.yml linguist-generated=true
 .config/blocks.toml linguist-generated=true
+# Derived agent provider configs (agents:gen); AGENTS.md stays visible in diffs.
+.claude/settings.json linguist-generated=true
+.codex/config.toml linguist-generated=true
+.codex/hooks.json linguist-generated=true
+.cursor/cli.json linguist-generated=true
+.cursor/environment.json linguist-generated=true
+.cursor/hooks.json linguist-generated=true
+.cursor/mcp.json linguist-generated=true
+.gemini/settings.json linguist-generated=true
+.github/hooks/agents.json linguist-generated=true
+.agents/hooks.json linguist-generated=true
+.agents/mcp_config.json linguist-generated=true
+.agents/.claude-plugin/*.json linguist-generated=true
+.mcp.json linguist-generated=true
 # Compiled agent workflows (agents:compile); gh-aw writes this line itself when missing.
 .github/workflows/*.lock.yml linguist-generated=true
 

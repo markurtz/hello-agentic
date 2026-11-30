@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Managed by markurtz/template (its own render): change the template, then run `mise run self`.
-# trivy: config scanning for Dockerfiles, compose files and IaC (mise run security).
+# trivy: config scanning for Dockerfiles, Kubernetes, Terraform and Helm (mise run security).
 # Workflows are zizmor's job. Docs: https://trivy.dev/latest/docs/references/configuration/config-file/
 severity:
   - HIGH

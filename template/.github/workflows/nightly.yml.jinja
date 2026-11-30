@@ -3,19 +3,19 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
-# Nightly: the full stage set and a full-history secret scan, skipped when main
-# has not changed since the last successful nightly. Dispatch with force to run anyway.
-# The only nightly artifact is the GHCR `nightly` image tag: PyPI and npm get
-# releases and release candidates only.
+# Nightly: the full stage set across every supported OS and runtime, skipped
+# when the default branch has not changed since the last successful nightly.
+# Dispatch with force to run anyway. The only nightly artifact is the GHCR
+# `nightly` image tag: PyPI and npm get releases and release candidates only.
 name: nightly
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    - cron: "23 6 * * *"
   workflow_dispatch:
     inputs:
       force:
-        description: Run even if main has not changed since the last successful nightly
+        description: Run even if the default branch has not changed since the last successful nightly
         type: boolean
         default: false
 
@@ -28,34 +28,45 @@ concurrency:
 jobs:
   freshness:
     name: nightly | freshness
-    runs-on: {{ ci.runner.linux }}
+    runs-on: {{ ci.runner.slim }}
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       actions: read
     outputs:
       changed: {{ ci.gh("steps.check.outputs.changed") }}
     steps:
-{{ ci.harden() }}
-      - name: Compare main with the last successful nightly
+      # ubuntu-slim API-only job holds no secrets or checkouts; omits egress firewall for speed.
+      - name: Compare default branch with the last successful nightly
         id: check
+        shell: bash
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
+          DEFAULT_BRANCH: {{ ci.gh("github.event.repository.default_branch") }}
           FORCE: {{ ci.gh("inputs.force || false") }}
         run: |
-          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch main \
+          last=$(gh run list -R "$GITHUB_REPOSITORY" --workflow nightly.yml --branch "$DEFAULT_BRANCH" \
             --status success --limit 1 --json headSha --jq '.[0].headSha // ""')
           if [ "$FORCE" = "true" ] || [ "$last" != "$GITHUB_SHA" ]; then
             echo "changed=true" >> "$GITHUB_OUTPUT"
+            decision="run"
           else
             echo "changed=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::main is unchanged since the last successful nightly; skipping"
+            decision="skip (unchanged)"
+            echo "::notice::$DEFAULT_BRANCH is unchanged since the last successful nightly; skipping"
           fi
+          {
+            echo "## Nightly Freshness Check"
+            echo "| Branch | HEAD | Last Green Nightly | Force | Decision |"
+            echo "| :--- | :--- | :--- | :--- | :--- |"
+            echo "| \`$DEFAULT_BRANCH\` | \`$GITHUB_SHA\` | \`${last:-none}\` | \`$FORCE\` | $decision |"
+          } >> "$GITHUB_STEP_SUMMARY"
 
   ci:
     name: ci
     needs: [freshness]
     if: needs.freshness.outputs.changed == 'true'
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
 {%- if 'oci' in enabled_blocks %}
     # oci-build's `dhi` environment secrets reach a called workflow only when the
     # caller passes its secrets on. ci.yml is this repo's own file; fork PRs get none.
@@ -68,25 +79,10 @@ jobs:
       full: true
       matrix: full
       cache: read
+      coverage: true
+      cadence: nightly
 
-  history:
-    name: security | core (full history)
-    needs: [freshness]
-    if: needs.freshness.outputs.changed == 'true'
-    runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    steps:
-{{ ci.harden() }}
-{{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
-      # With the whole history checked out, gitleaks scans every commit.
-      - run: mise run core:security
-        env:
-          GH_TOKEN: {{ ci.gh("github.token") }}
-
-{%- set needs = ["freshness", "ci", "history"] %}
+{%- set needs = ["freshness", "ci"] %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set needs = needs + ["image-nightly"] %}
 
@@ -103,8 +99,9 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("python-dist", ["type=raw,value=nightly"]) }}
 {%- if 'api' in enabled_blocks %}
 {%- set needs = needs + ["api-image-nightly"] %}
@@ -121,10 +118,75 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("", ["type=raw,value=nightly"], api=true) }}
 {%- endif %}
+{%- endif %}
+
+{%- set cov = enabled_blocks | select('in', ['python', 'rust', 'web', 'contract']) | list %}
+{%- if cov %}
+{%- set needs = needs + ["coverage-baseline"] %}
+
+  # Runs full-suite nightly coverage checks against .coverage-baseline.json,
+  # updates the baseline bidirectionally (>= 0.5-point deadband) via a bots app
+  # PR (auto-merged unless coverage dropped >0.5 points), and fails on regressions.
+  coverage-baseline:
+    name: coverage | baseline
+    needs: [freshness, ci]
+    if: needs.freshness.outputs.changed == 'true'
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    cache-mode: none
+    environment: bots
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
+{{ ci.checkout() }}
+{{ ci.setup(tools="uv", cache="none") }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: coverage-*
+          path: coverage/
+          merge-multiple: true
+      - name: Check regressions and update coverage baseline
+        id: cov
+        shell: bash
+        run: |
+          check_rc=0
+          mise run core:coverage-baseline {{ cov | join(' ') }} >"$RUNNER_TEMP/coverage-check.log" 2>&1 || check_rc=$?
+          cat "$RUNNER_TEMP/coverage-check.log"
+          mise run core:coverage-baseline --write {{ cov | join(' ') }} | tee "$RUNNER_TEMP/coverage-write.log"
+          {
+            echo "### Coverage baseline"
+            echo ""
+            cat "$RUNNER_TEMP/coverage-check.log"
+            cat "$RUNNER_TEMP/coverage-write.log"
+          } >>"$GITHUB_STEP_SUMMARY"
+          if [ "$check_rc" != "0" ]; then
+            echo "regressed=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "regressed=false" >>"$GITHUB_OUTPUT"
+          fi
+      - run: rm -rf coverage
+{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}, condition="vars.BOTS_APP_CLIENT_ID != ''") }}
+      - name: Open or update the baseline pull request
+        if: vars.BOTS_APP_CLIENT_ID != ''
+        env:
+          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+          BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
+          REGRESSED: {{ ci.gh("steps.cov.outputs.regressed") }}
+        run: |
+          if [ "$REGRESSED" = "true" ]; then
+            mise run repo:pr "chore(ci): update the coverage baseline"               "Nightly coverage on main after $GITHUB_SHA (dropped >0.5 points; review required)."               --branch bots/coverage-baseline
+          else
+            mise run repo:pr "chore(ci): update the coverage baseline"               "Nightly coverage on main after $GITHUB_SHA."               --branch bots/coverage-baseline --auto-merge
+          fi
+      - name: Fail if coverage dropped more than 0.5 points below baseline
+        if: steps.cov.outputs.regressed == 'true'
+        run: exit 1
 {%- endif %}
 
 {{ ci.failure_notice(needs, skip_if="needs.freshness.outputs.changed != 'true'") }}

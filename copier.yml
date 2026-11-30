@@ -4,7 +4,7 @@
 # markurtz/template: questions, validators and composition settings (A4.2).
 # Every question has a default: `copier copy --trust --defaults --data project_name=x <dir>` works.
 
-_min_copier_version: "9.19"
+_min_copier_version: "9.19.1"
 _subdirectory: template
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
@@ -16,7 +16,7 @@ _jinja_extensions:
   - extensions/versions.py:VersionsExtension
   - extensions/fmt.py:FmtExtension
 _skip_if_exists:
-  # Tool pins are written once; each repo's weekly `mise upgrade --bump` owns them (A4.9).
+  # Tool pins are written once; Renovate's mise manager owns them afterwards.
   - ".config/mise/conf.d/*.toml"
   # The project's own words for the prose check; the template only seeds it.
   - ".config/vale/styles/config/vocabularies/Project/accept.txt"
@@ -25,6 +25,12 @@ _skip_if_exists:
   # The project's own plans and users; the template only starts them.
   - "ROADMAP.md"
   - "ADOPTERS.md"
+  # The project's sponsorship platforms; the template only starts it.
+  - ".github/FUNDING.yml"
+  # Discussion category forms are seeded once and owned by the project.
+  - ".github/DISCUSSION_TEMPLATE/*"
+  # The project's release history; the template only starts it.
+  - "CHANGELOG.md"
 _exclude:
   - "copier.yml"
   - "~*"
@@ -41,6 +47,12 @@ _migrations:
       - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
       - raise-pins
       - move-tests-python
+      - migrate-pypi-pins
+  - version: v0.7.0
+    command:
+      - "{{ _copier_python }}"
+      - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
+      - migrate-taplo-to-tombi
 _tasks:
   - command: "git init --quiet --initial-branch=main"
     when: "{{ _copier_operation == 'copy' }}"
@@ -169,17 +181,19 @@ year:
 size:
   type: str
   help: Repo size
-  # Sizes from later phases show as disabled choices and are refused on --data too.
+  # Single-package sizes root their package; polyglot roots its primary package and places secondary packages in workspace folders.
   choices:
     general: general
     python: python
+    rust: rust
+    web: web
     polyglot: polyglot
   validator: "{{ size_error(size) }}"
   default: python
 
 primary:
   type: str
-  help: Block at the repo root (rust and web leave out the Python package and the blocks on it)
+  help: Primary language, placed at the repo root (non-primary packages live in workspace folders)
   choices: [python, rust, web]
   validator: "{{ primary_error(primary) }}"
   default: python
@@ -320,9 +334,18 @@ docs_errors_page:
 
 docs_analytics:
   type: bool
-  help: Count page views on the docs site with Google Analytics (the only provider Zensical supports)
+  help: Turn on page-view analytics on the docs site (Google Analytics 4 with consent banner, or a custom zero-SaaS override hook)
   default: false
   when: "{{ 'docs' in blocks }}"
+
+docs_analytics_provider:
+  type: str
+  help: Analytics provider ("google" for GA4 with a consent banner, or "custom" for a self-hosted override hook)
+  choices:
+    - google
+    - custom
+  default: google
+  when: "{{ 'docs' in blocks and docs_analytics }}"
 
 docs_analytics_property:
   type: str
@@ -330,12 +353,21 @@ docs_analytics_property:
   placeholder: G-XXXXXXXXXX
   default: ""
   validator: "{% if not (docs_analytics_property | regex_search('^G-[A-Z0-9]+$')) %}must be a measurement ID such as G-ABC123{% endif %}"
-  when: "{{ 'docs' in blocks and docs_analytics }}"
+  when: "{{ 'docs' in blocks and docs_analytics and docs_analytics_provider == 'google' }}"
 
 github_discussions:
   type: bool
   help: Turn on GitHub Discussions
   default: false
+
+dependency_updater:
+  type: str
+  help: Automated dependency updater
+  choices:
+    Self-hosted Renovate (mise, copier, derived-file tasks and cooldowns): renovate
+    GitHub Dependabot (native GitHub service, cooldowns and grouped PRs): dependabot
+    None (manage dependency updates manually): none
+  default: renovate
 
 bestpractices_id:
   type: str
@@ -346,14 +378,15 @@ bestpractices_id:
 
 # ---------------------------------------------------------------- Community (root docs)
 # These seed .config/community.toml, which `mise run repo:gen` reads to keep
-# MAINTAINERS, CODEOWNERS and the generated sections of CONTRIBUTING, SECURITY
-# and AI_POLICY current. Edit that file afterwards, not the answers.
+# MAINTAINERS, CODEOWNERS and the generated sections of GOVERNANCE,
+# CODE_OF_CONDUCT, CONTRIBUTING, SECURITY and AI_POLICY current. Edit that file
+# afterwards, not the answers.
 maintainers:
   type: yaml
   help: >-
-    Maintainers, lead first: a list of {name, github, areas, access}. areas are
-    block names or "all"; access lists the sensitive resources each one holds
-    (admin, release, secrets)
+    Maintainers, lead first: a list of {name, github, areas, access, affiliation}.
+    areas are block names or "all"; access lists the sensitive resources each one
+    holds (admin, release, secrets); affiliation is optional.
   default: |
     - name: {{ author_name | tojson }}
       github: {{ maintainer | tojson }}
@@ -411,7 +444,7 @@ preferred_citation:
     A paper to cite instead of the software, as a CITATION.cff preferred-citation
     mapping (type, title, authors, doi, year, ...); empty for none
   default: "{}"
-  validator: "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title')) %}must be a mapping with at least type and title{% endif %}"
+  validator: "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title') and preferred_citation.get('authors') is sequence and preferred_citation.get('authors') is not string and preferred_citation.get('authors') | length > 0) %}must be a mapping with at least type, title, and a non-empty authors list{% endif %}"
 
 # ---------------------------------------------------------------- Agents (A5.1)
 providers:
@@ -437,12 +470,15 @@ agent_intake:
     Mentions in issues and PRs: mention
     agent:ready label: label
     CI failure issues: ci_failure
-    Bot PRs (Renovate): bot_prs
+    Release changelog: changelog
+    Bot PRs (Renovate or Dependabot): bot_prs
+    Docs sync: docs_sync
     Issue triage: triage
     Weekly health report: health_report
-  # W6: issue work from the agent:ready label (draft PRs only) and CI-failure
-  # fixes are on; mentions, bot PRs, triage and the health report are opt-in.
-  default: '["local", "form", "label", "ci_failure"]'
+  # W6: issue work from the agent:ready label (draft PRs only), CI-failure fixes,
+  # release-PR changelog tidying and weekly docs sync are on; mentions, bot PRs,
+  # triage and the health report are opt-in.
+  default: '["local", "form", "label", "ci_failure", "changelog", "docs_sync"]'
 
 agent_review:
   type: str
@@ -469,4 +505,4 @@ agent_engine:
       value: copilot
       validator: "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
   default: "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}"
-  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list | length > 0)) }}"
+  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'changelog', 'bot_prs', 'docs_sync', 'triage', 'health_report']) | list | length > 0)) }}"

@@ -18,6 +18,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup() }}
       - run: mise run core:format --check
       - run: mise run core:lint
+      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+{{ ci.report_step("quality", "core-quality") }}
 
   # Secret and vulnerability scans run on every PR, whatever it changed.
   core-security:
@@ -35,3 +37,25 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         env:
           # zizmor's online audits and the scanners' API calls use the read-only token.
           GH_TOKEN: {{ ci.gh("github.token") }}
+      - name: Verify the Actions lockfile against upstream
+        if: hashFiles('.github/workflows/actions.lock') != ''
+        run: mise run repo:lock-actions --verify
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+{{ ci.report_step("quality", "core-security") }}
+
+  core-derived:
+    name: derived files | core
+    # Derived files read every block's sources, so any change can make them stale.
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.ci_setup() }}
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check
+{{ ci.report_step("quality", "core-derived") }}

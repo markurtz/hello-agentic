@@ -18,3 +18,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup() }}
       - run: mise run oci:format --check
       - run: mise run oci:lint
+{{ ci.report_step("quality", "oci-quality") }}

@@ -48,7 +48,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "steps",
         nargs="+",
-        choices=["raise-pins", "move-tests-python"],
+        choices=[
+            "raise-pins",
+            "move-tests-python",
+            "migrate-pypi-pins",
+            "migrate-taplo-to-tombi",
+        ],
         help="Steps to run, in order.",
     )
     parser.add_argument("--root", type=Path, default=Path.cwd(), help="The repo root.")
@@ -56,6 +61,8 @@ def main(argv: list[str] | None = None) -> int:
     actions = {
         "raise-pins": steps.raise_pins,
         "move-tests-python": steps.move_tests_python,
+        "migrate-pypi-pins": steps.migrate_pypi_pins,
+        "migrate-taplo-to-tombi": steps.migrate_taplo_to_tombi,
     }
     for name in args.steps:
         for line in actions[name](args.root):

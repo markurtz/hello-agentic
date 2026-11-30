@@ -1,0 +1,69 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/agents.jinja' as agents with context %}{% import 'includes/ci.jinja' as ci with context %}---
+# agent-docs-sync: weekly, opens one draft pull request when recent main commits
+# leave documentation drift, or does nothing when docs match code and tasks.
+# A deterministic check skips quiet weeks with no commits, and draft PRs carry
+# the `preview` label on Pages-enabled repos.
+# Source of agent-docs-sync.lock.yml: edit this file, then run `mise run agents:compile`.
+on:
+  # A fixed off-:00 cron: gh-aw's fuzzy hashes use the repo remote (drifting on renders/forks).
+  schedule:
+    - cron: "37 7 * * 3"
+  workflow_dispatch:
+{{ agents.permissions() }}
+concurrency:
+  group: agent-docs-sync
+  job-discriminator: {{ ci.gh("github.run_id") }}
+  cancel-in-progress: false
+# Deterministic pre-check on ubuntu-slim: skip AI setup on weeks with no commits.
+jobs:
+  check:
+    needs: []
+    runs-on: {{ ci.runner.slim }}
+    permissions:
+      contents: read
+    outputs:
+      found: {{ ci.gh("steps.scan.outputs.found") }}
+    steps:
+      - name: Check for default-branch commits in the last 7 days
+        id: scan
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          REPO: {{ ci.gh("github.repository") }}
+        run: |
+          since=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          count=$(gh api "repos/${REPO}/commits?since=${since}&per_page=1" --jq 'length')
+          if [ "${count:-0}" -gt 0 ]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+  activation:
+    needs: [check]
+    if: needs.check.outputs.found == 'true' || github.event_name == 'workflow_dispatch'
+{{ agents.common() }}
+safe-outputs:
+  # gh-aw's threat detection reviews the agent's output before any of it is applied.
+  threat-detection: true
+{{ agents.safe_outputs_app() }}
+  create-pull-request:
+    max: 1
+    draft: true
+    title-prefix: "docs: "
+    labels: [agent, "type:docs"{% if 'docs' in enabled_blocks and (pages | default(false)) %}, "preview"{% endif %}]
+    allowed-files: ["docs/**", "README.md", "examples/**/*.md"]
+    protected-files: fallback-to-issue
+---
+
+# Sync documentation with recent changes
+
+Review commits merged to the default branch over the last 7 days with git history (`git log --since='7 days ago'`), comparing code, tasks, config schemas and options against `docs/`, `README.md` and `examples/**/*.md`.
+
+If real documentation drift exists (changed flags, renamed tasks, removed options or stale examples), update the affected Markdown files following the `update-docs` skill: use portable Markdown, keep valid relative links and never leave `<!-- TEMPLATE:` markers. Do not make cosmetic edits, do not invent unreleased features and do not touch hand-written conceptual prose unnecessarily.
+
+Run `mise run format` and `mise run check`{% if 'docs' in enabled_blocks %}, plus `mise run docs:links`,{% endif %} before finishing, then open one draft pull request summarizing what changed and why. If documentation is already current, do nothing and exit cleanly.
+
+{{ agents.rules() }}

@@ -1,0 +1,43 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% import 'includes/ci.jinja' as ci with context %}
+  docs-build:
+    name: build | docs
+    if: {{ ci.when("docs", "python", "python-ext", "rust", "api", "web", "contract") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.pinned.linux }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+{{ ci.checkout() }}
+{{ ci.ci_setup() }}
+{{ ci.docs_setup() }}
+      - name: Download stage summaries
+        uses: {{ ci.uses.download_artifact }}
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
+      - name: Download coverage reports
+        uses: {{ ci.uses.download_artifact }}
+        continue-on-error: true
+        with:
+          pattern: coverage-*
+          path: .reports/coverage/
+          merge-multiple: true
+      - run: mise run docs:build
+      - name: Verify built site local links and heading anchors
+        run: DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: site
+          path: site/
+          retention-days: 14
+          if-no-files-found: error
+{{ ci.report_step("docs", "docs-build") }}

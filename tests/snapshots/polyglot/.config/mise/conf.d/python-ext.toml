@@ -7,4 +7,4 @@
 [tools]
 "github:PyO3/maturin" = "1.16.0"
 # Checks that the abi3 wheel uses only the stable Python ABI.
-"pipx:abi3audit" = "0.0.26"
+"pypi:abi3audit" = "0.0.26"

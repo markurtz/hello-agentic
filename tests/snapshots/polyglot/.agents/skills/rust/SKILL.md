@@ -1,7 +1,7 @@
 ---
 name: rust
 description: Conventions for the Cargo workspace, its bindings and the MSRV. Use when you change Rust code or a Cargo.toml.
-paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", "deny.toml"]
+paths: ["crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".config/deny.toml"]
 ---
 
 <!--

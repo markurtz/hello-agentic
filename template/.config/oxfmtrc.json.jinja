@@ -1,0 +1,11 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set ignore_patterns = ["**/pkg/**", "**/dist/**", "**/out/**", "**/.next/**", "**/.astro/**", "pnpm-lock.yaml"] -%}
+{%- if 'contract' in enabled_blocks %}{% set _ = ignore_patterns.insert(5, "packages/client/src/generated/**") %}{% endif -%}
+{%- set config = {
+  "printWidth": 100,
+  "ignorePatterns": ignore_patterns,
+} -%}
+{{ config | json_doc }}

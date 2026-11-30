@@ -38,6 +38,7 @@ LABEL org.opencontainers.image.source="https://github.com/markurtz/template-pyth
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+COPY LICENSE NOTICE /usr/share/doc/template-python/
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1

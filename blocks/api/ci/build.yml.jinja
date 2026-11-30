@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   # (multi-arch, with attestations) happen in main.yml and release.yml.
   api-build:
     name: build | api
-    if: {{ ci.when("api", "python", "python-ext") }}
+    if: {{ ci.when("api", "python-ext", "db") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
@@ -31,7 +31,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         run: |
           echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the image build is skipped"
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the image build is skipped"
           fi
       - if: steps.dhi.outputs.ok == 'true'
         uses: {{ ci.uses.docker_login }}
@@ -60,3 +60,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         run: mise run oci:security
         env:
           OCI_IMAGE: {{ image }}
+{{ ci.report_step("build", "api-build") }}

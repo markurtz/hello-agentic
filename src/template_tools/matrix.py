@@ -53,7 +53,7 @@ FACTORS: Annotated[
     dict[str, tuple[Any, ...]],
     "Matrix factors and their values. The first value of each factor is its default.",
 ] = {
-    "size": ("python", "general", "polyglot"),
+    "size": ("python", "general", "rust", "web", "polyglot"),
     "docs": (True, False),
     "oci": (True, False),
     "stack": ("none", "crates", "wasm-astro", "all", "rust-first", "web-first"),
@@ -129,8 +129,14 @@ def _blocks_of(row: Mapping[str, Any]) -> set[str]:
     blocks = set(STACKS[row["stack"]][0])
     blocks |= {"docs"} if row["docs"] else set()
     blocks |= {"oci"} if row["oci"] else set()
-    python = row["size"] != "general" and row["stack"] not in PRIMARIES
-    blocks |= {"python"} if python else set()
+    if row["size"] == "rust":
+        blocks.add("rust")
+    elif row["size"] == "web":
+        blocks.add("web")
+    elif row["size"] == "python" or (
+        row["size"] == "polyglot" and row["stack"] not in PRIMARIES
+    ):
+        blocks.add("python")
     return blocks
 
 
@@ -165,8 +171,6 @@ _RULES: Annotated[
     "stack": lambda row: (
         (row["stack"] == "none" or row["size"] == "polyglot")
         and (row["oci"] or "api" not in STACKS[row["stack"]][0])
-        # The oci block packages the Python package, so it needs the Python root.
-        and not (row["oci"] and row["stack"] in PRIMARIES)
     ),
     "registries": lambda row: (
         all(_NEEDS[registry] in _blocks_of(row) for registry in registries_for(row))
@@ -178,7 +182,7 @@ _RULES: Annotated[
     "python_versions": lambda row: (
         row["python_versions"] == "all" or "python" in _blocks_of(row)
     ),
-    "fuzzing": lambda row: not row["fuzzing"] or row["size"] != "general",
+    "fuzzing": lambda row: not row["fuzzing"] or row["size"] not in ("general", "web"),
     "pages": lambda row: row["pages"] or row["docs"],
 }
 
@@ -253,6 +257,29 @@ def _pairs(row: Mapping[str, Any]) -> frozenset[tuple[str, Any, str, Any]]:
     )
 
 
+def _blocks_for_case(
+    factors: Mapping[str, Any], *, python: bool
+) -> tuple[list[str], str | None]:
+    """Compute the enabled blocks and optional web framework for one matrix row."""
+    stack, framework = STACKS[factors["stack"]]
+    if factors["size"] == "rust":
+        extra: tuple[str, ...] = ("rust",)
+    elif factors["size"] == "web":
+        extra, framework = ("web",), "next"
+    else:
+        extra = stack
+    blocks = [
+        name
+        for name, on in (
+            ("docs", factors["docs"]),
+            ("python", python),
+            ("oci", factors["oci"]),
+        )
+        if on
+    ] + [b for b in extra if b not in {"docs", "python", "oci"}]
+    return blocks, framework
+
+
 def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     """
     Turn factor values into copier answers, starting from the size's example.
@@ -263,8 +290,12 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
     """
     if not is_legal(factors):
         raise ValueError(f"illegal matrix row: {dict(factors)}")
-    python = "python" in _blocks_of(factors)
-    answers = example_answers(factors["size"])
+    blocks_set = _blocks_of(factors)
+    python, rust = "python" in blocks_set, "rust" in blocks_set
+    base = "polyglot" if factors["size"] in ("rust", "web") else factors["size"]
+    answers = example_answers(base)
+    answers["size"] = factors["size"]
+    answers.pop("primary", None)
     for key in (
         "python_versions",
         "pypi_repository",
@@ -276,16 +307,7 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
         "node_lts",
     ):
         answers.pop(key, None)
-    stack, framework = STACKS[factors["stack"]]
-    blocks = [
-        name
-        for name, on in (
-            ("docs", factors["docs"]),
-            ("python", python),
-            ("oci", factors["oci"]),
-        )
-        if on
-    ] + stack
+    blocks, framework = _blocks_for_case(factors, python=python)
     providers, engine = PROVIDER_SETS[factors["providers"]]
     versions = {
         "all": list(PYTHON_VERSIONS),
@@ -307,15 +329,15 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
         answers["crates_dry_run"] = True
     if "npm" in answers["registries"]:
         answers["npm_dry_run"] = True
-    if factors["stack"] in PRIMARIES:
-        answers["primary"] = PRIMARIES[factors["stack"]]
+    if factors["size"] == "polyglot":
+        answers["primary"] = PRIMARIES.get(factors["stack"], "python")
     if framework:
         answers["web_framework"] = framework
     if python:
         answers["python_versions"] = versions
-    if python or "rust" in stack:
+    if python or rust:
         answers["fuzzing"] = factors["fuzzing"]
-    if "rust" in stack:
+    if rust:
         # Benchmarks ride on the fuzzing factor, so the matrix stays pairwise-small.
         answers["benchmarks"] = factors["fuzzing"]
     if factors["docs"]:

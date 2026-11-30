@@ -1,3 +1,8 @@
+---
+title: "Reference"
+description: "Generated catalogs for copier questions, blocks, verbs, configuration keys, CLI commands, and the Python API."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project

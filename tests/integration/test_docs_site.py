@@ -16,6 +16,7 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,8 +24,10 @@ import tomllib
 from pathlib import Path
 from typing import Any
 
+import markdown
 import pytest
 import yaml
+from zensical.config import parse_zensical_config
 
 from extensions.blocks import example_surfaces
 from template_tools.render import render_example
@@ -36,23 +39,20 @@ SECTIONS: tuple[str, ...] = (
     "Getting started",
     "Guides",
     "Concepts",
-    "Packages",
     "Examples",
     "Reference",
-    "Deploy",
-    "Use with AI",
-    "Blog",
     "Project",
-    "Community",
+    "Blog",
 )
 GENERATED: tuple[str, ...] = (
     "reference/configuration.md",
     "reference/cli.md",
     "reference/api.md",
     "reference/rust.md",
-    "packages/",
+    "reference/packages/",
     "examples/",
-    "community/agents/",
+    "project/agents/",
+    "project/reports/",
 )
 PACKAGE_KINDS = frozenset({"lib", "app", "crate"})
 
@@ -89,7 +89,7 @@ def _docs_gen(rendered: Path, tmp_path: Path) -> Path:
         rendered, copy, ignore=shutil.ignore_patterns("node_modules", ".venv")
     )
     subprocess.run(
-        [sys.executable, str(copy / ".mise/tasks/docs/gen")],
+        [sys.executable, str(copy / ".config/mise/tasks/docs/gen")],
         cwd=copy,
         check=True,
         capture_output=True,
@@ -119,9 +119,7 @@ class TestNav:
             "Guides",
             "Concepts",
             "Reference",
-            "Use with AI",
             "Project",
-            "Community",
         ):
             assert required in titles
 
@@ -146,10 +144,11 @@ class TestNav:
             for name, info in blocks.items()
             if info.get("kind") in PACKAGE_KINDS and info.get("folder", ".") != "."
         ]
-        assert ("Packages" in nav) == bool(packages)
-        assert ("Examples" in nav) == any(example_surfaces(list(blocks)).values())
-        assert ("Deploy" in nav) == ("api" in blocks)
+        guides = _pages(nav["Guides"])
         reference = _pages(nav["Reference"])
+        assert ("reference/packages/index.md" in reference) == bool(packages)
+        assert ("Examples" in nav) == any(example_surfaces(list(blocks)).values())
+        assert ("guides/deploy.md" in guides) == ("api" in blocks)
         for block, page in (
             ("python", "reference/cli.md"),
             ("api", "reference/api.md"),
@@ -187,25 +186,40 @@ class TestSiteConfig:
             "navigation.indexes",
             "navigation.tabs",
             "navigation.instant",
+            "navigation.instant.prefetch",
+            "navigation.instant.progress",
             "navigation.footer",
+            "navigation.path",
+            "navigation.sections",
+            "navigation.top",
+            "search.highlight",
             "search.suggest",
+            "toc.follow",
             "content.code.copy",
             "content.code.annotate",
             "content.action.edit",
             "content.action.view",
             "content.action.copy",
-            "content.tabs.link",
         }
     )
 
     @pytest.mark.smoke
     def test_features_and_plugins(self, rendered: Path) -> None:
-        """Every decided feature is on, plus privacy, social and redirects."""
+        """Every decided feature is on, plus branding, privacy, social and redirects."""
         _docs_only(rendered)
         config = _config(rendered)
+        assert config["theme"]["logo"] == "assets/favicon.svg"
+        assert config["theme"]["favicon"] == "assets/favicon.svg"
+        assert (rendered / "docs/assets/favicon.svg").is_file()
         assert set(config["theme"]["features"]) == self.FEATURES
         plugins = config["plugins"]
-        for name in ("macros", "git-revision-date-localized", "privacy", "social"):
+        for name in (
+            "macros",
+            "git-revision-date-localized",
+            "privacy",
+            "gh-admonitions",
+            "social",
+        ):
             assert name in plugins, name
         assert plugins["redirects"] == {"redirect_maps": {}}
         assert plugins["macros"]["module_name"] == "docs/.scripts/macros"
@@ -225,27 +239,38 @@ class TestSiteConfig:
         assert ("llmstxt" in plugins) == bool(answers.get("pages"))
         if "llmstxt" in plugins:
             sections = plugins["llmstxt"]["sections"]
-            assert {"Getting started", "Guides", "Concepts", "Reference"} <= set(
-                sections
-            )
-            assert plugins["llmstxt"]["full_output"] == "llms-full.txt"
+            assert "full_output" not in plugins["llmstxt"]
+            assert {
+                "Home",
+                "Getting started",
+                "Guides",
+                "Concepts",
+                "Reference",
+                "Optional",
+            } <= set(sections)
+            assert sections["Home"] == ["index.md"]
+            assert "concepts/index.md" in sections["Concepts"]
+            assert "concepts/*/*.md" in sections["Optional"]
+            assert "project/*.md" in sections["Optional"]
+            assert "index.md" in plugins["llmstxt"]["markdown_description"]
+            assert plugins["mike"] == {"canonical_version": "latest"}
 
     @pytest.mark.sanity
     def test_no_mkdocs_fallback(self, rendered: Path) -> None:
         """The docs block has no MkDocs swap, and docs:gen replaces gen-files."""
         _docs_only(rendered)
         docs = _blocks(rendered)["docs"]
-        assert docs.get("swap", {}) == {}
-        assert (rendered / ".mise/tasks/docs/gen").is_file()
-        assert os.access(rendered / ".mise/tasks/docs/gen", os.X_OK)
+        assert "swap" not in docs
+        assert (rendered / ".config/mise/tasks/docs/gen").is_file()
+        assert os.access(rendered / ".config/mise/tasks/docs/gen", os.X_OK)
 
     @pytest.mark.regression
     def test_gates(self, rendered: Path) -> None:
-        """docs:links, docs:links-external and docs:prose exist; Vale is pinned."""
+        """docs:links, docs:links-external, docs:prose, docs:lint, and docs:test-e2e."""
         _docs_only(rendered)
-        tasks = tomllib.loads((rendered / "mise.toml").read_text(encoding="utf-8"))[
-            "tasks"
-        ]
+        tasks = tomllib.loads(
+            (rendered / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )["tasks"]
         assert tasks["docs:build"]["depends"] == ["docs:gen"]
         build = tasks["docs:build"]["run"]
         assert "--strict" in (build if isinstance(build, str) else " ".join(build))
@@ -254,7 +279,11 @@ class TestSiteConfig:
         assert "--max-cache-age 7d" in external
         assert "405..=409,411..=599" in external
         assert "vale" in tasks["docs:prose"]["run"]
-        assert tasks["docs:test-int"]["depends"] == ["docs:links"]
+        assert tasks["docs:lint"]["depends"] == ["docs:prose"]
+        assert "docs:test-int" not in tasks
+        e2e = tasks["docs:test-e2e"]["run"]
+        assert "DOCS_E2E_SKIP_BUILD" in e2e
+        assert "--skip-deps docs:links" in e2e
         pins = tomllib.loads(
             (rendered / ".config/mise/conf.d/docs.toml").read_text(encoding="utf-8")
         )["tools"]
@@ -267,13 +296,59 @@ class TestSiteConfig:
         _docs_only(rendered)
         ignore = _blocks(rendered)["docs"]["ignore"]
         for path in (
-            "/docs/packages/",
+            "/docs/reference/packages/",
             "/docs/examples/",
             "/docs/api/",
             "/docs/reference/configuration.md",
             "/.cache/",
         ):
             assert path in ignore, path
+
+    @pytest.mark.regression
+    def test_lint_guards_template_comments(self, rendered: Path) -> None:
+        """core:lint rejects unstripped TEMPLATE:* comments left under docs/."""
+        lint = (rendered / ".config/mise/tasks/core/lint").read_text(encoding="utf-8")
+        assert 'template_marker="<!-- ""TEMPLATE:"' in lint
+        assert "--untracked" in lint
+        assert ":(glob)docs/**/*.md" in lint
+
+    @pytest.mark.regression
+    def test_hand_authored_docs_use_portable_markdown(self, rendered: Path) -> None:
+        """Rendered docs avoid generator-only syntax and HTML breaks in Mermaid."""
+        _docs_only(rendered)
+        non_portable = re.compile(r'^(?:!!!|\?\?\?)\s|^===\s+"|# \(\d+\)!', re.M)
+        mermaid = re.compile(r"```mermaid\n(.*?)```", re.S)
+        for path in sorted((rendered / "docs").rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            assert not non_portable.search(text), path.relative_to(rendered)
+            for block in mermaid.findall(text):
+                assert "<br" not in block, path.relative_to(rendered)
+
+    @pytest.mark.regression
+    def test_hand_authored_docs_have_frontmatter(self, rendered: Path) -> None:
+        """Rendered docs pages declare YAML title and description frontmatter."""
+        _docs_only(rendered)
+        for path in sorted((rendered / "docs").rglob("*.md")):
+            text = path.read_text(encoding="utf-8")
+            assert text.startswith("---\n"), path.relative_to(rendered)
+            head = text.split("\n---\n", 1)[0]
+            assert "\ntitle:" in head, path.relative_to(rendered)
+            assert "\ndescription:" in head, path.relative_to(rendered)
+
+    @pytest.mark.sanity
+    def test_install_tabs_uses_portable_headings(self, rendered: Path) -> None:
+        """install_tabs() emits standard ### headings rather than === content tabs."""
+        _docs_only(rendered)
+        spec = importlib.util.spec_from_file_location(
+            "rendered_macros", rendered / "docs/.scripts/macros.py"
+        )
+        assert spec is not None
+        assert spec.loader is not None
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        out = module.install_tabs()
+        assert "### From source" in out
+        assert '=== "' not in out
 
 
 class TestDocsGen:
@@ -288,10 +363,15 @@ class TestDocsGen:
             encoding="utf-8"
         )
         assert page.startswith("---\ntitle: ")
-        assert "| `CORE_HOOKS` |" in page
-        has_settings = (rendered / "src").is_dir() and any(
-            (rendered / "src").glob("*/settings.py")
+        assert "| `CHANGED_ONLY` |" in page
+        assert "| `CORE_HOOKS` |" not in page
+        blocks = _blocks(rendered)
+        py_src = (
+            rendered / blocks["python"]["folder"] / "src"
+            if "python" in blocks
+            else rendered / "src"
         )
+        has_settings = py_src.is_dir() and any(py_src.glob("*/settings.py"))
         assert ("::: " in page) == has_settings
 
     @pytest.mark.sanity
@@ -306,10 +386,14 @@ class TestDocsGen:
             if info.get("kind") in PACKAGE_KINDS and info.get("folder", ".") != "."
         ]
         for name in packages:
-            text = (rendered / f"docs/packages/{name}.md").read_text(encoding="utf-8")
+            text = (rendered / f"docs/reference/packages/{name}.md").read_text(
+                encoding="utf-8"
+            )
             assert text.startswith("---\ntitle: "), name
             assert "SPDX-License-Identifier" not in text, name
-        assert (rendered / "docs/packages/index.md").is_file() == bool(packages)
+        assert (rendered / "docs/reference/packages/index.md").is_file() == bool(
+            packages
+        )
         if (rendered / "examples").is_dir():
             index = (rendered / "docs/examples/index.md").read_text(encoding="utf-8")
             for readme in (rendered / "examples").glob("*/README.md"):
@@ -329,7 +413,7 @@ def docs_gen_module(tmp_path_factory: pytest.TempPathFactory) -> Any:
     sys.path.insert(0, str(root / "docs/.scripts"))
     try:
         loader = importlib.machinery.SourceFileLoader(
-            "docs_gen", str(root / ".mise/tasks/docs/gen")
+            "docs_gen", str(root / ".config/mise/tasks/docs/gen")
         )
         spec = importlib.util.spec_from_loader("docs_gen", loader)
         assert spec is not None
@@ -353,27 +437,33 @@ class TestAdaptReadme:
             '  <img alt="Logo" src="https://x/l.svg">\n'
             "</picture>\n"
         )
-        out = docs_gen_module.adapt_readme(text, "crates/core", "packages/rust.md")
+        out = docs_gen_module.adapt_readme(
+            text, "crates/core", "reference/packages/rust.md"
+        )
         assert "![Logo](https://x/l.svg#only-light)" in out
         assert "![Logo](https://x/d.svg#only-dark)" in out
 
     @pytest.mark.sanity
     def test_alert(self, docs_gen_module: Any) -> None:
-        """A GitHub alert becomes an admonition."""
+        """GitHub alerts stay portable GFM for Zensical's gh-admonitions plugin."""
         out = docs_gen_module.adapt_readme(
-            "> [!WARNING]\n> Mind the gap.\n", "x", "packages/x.md"
+            "> [!WARNING]\n> Mind the gap.\n", "x", "reference/packages/x.md"
         )
-        assert out.startswith("!!! warning\n\n    Mind the gap.")
+        assert out.startswith("> [!WARNING]\n> Mind the gap.")
+        assert (
+            docs_gen_module._summary(["> [!NOTE]", "> Heads up.", "", "Real summary."])
+            == "Real summary."
+        )
 
     @pytest.mark.regression
     def test_links(self, docs_gen_module: Any) -> None:
         """Root files with a site page link to it; other files link to GitHub."""
         out = docs_gen_module.adapt_readme(
-            "[c](../../CONTRIBUTING.md) [s](src/lib.rs) [x](https://e.com)\n",
+            "[c](../../.github/CONTRIBUTING.md) [s](src/lib.rs) [x](https://e.com)\n",
             "crates/core",
-            "packages/rust.md",
+            "reference/packages/rust.md",
         )
-        assert "[c](../community/contributing.md)" in out
+        assert "[c](../../project/contributing.md)" in out
         assert "/blob/main/crates/core/src/lib.rs)" in out
         assert "[x](https://e.com)" in out
 
@@ -400,12 +490,39 @@ class TestOptIns:
 
     @pytest.mark.sanity
     def test_pages_and_nav(self, opt_ins: Path) -> None:
-        """Blog, roadmap and errors pages render and sit in the nav."""
+        """Blog, roadmap, adopters and errors pages render and sit in the nav."""
         pages = _pages(_config(opt_ins)["nav"])
-        for page in ("blog/index.md", "project/roadmap.md", "reference/errors.md"):
+        for page in (
+            "blog/index.md",
+            "project/roadmap.md",
+            "project/adopters.md",
+            "reference/errors.md",
+        ):
             assert page in pages, page
             assert (opt_ins / "docs" / page).is_file(), page
         assert any((opt_ins / "docs/blog/posts").glob("*.md"))
+
+    @pytest.mark.sanity
+    def test_gh_admonitions_renders_all_gfm_alerts(self, opt_ins: Path) -> None:
+        """Zensical's gh-admonitions plugin renders all five GFM alert kinds."""
+        parsed = parse_zensical_config(str(opt_ins / "zensical.toml"))
+        md = markdown.Markdown(
+            extensions=parsed["markdown_extensions"],
+            extension_configs=parsed["mdx_configs"],
+        )
+        for kind, cls in (
+            ("NOTE", "note"),
+            ("TIP", "tip"),
+            ("IMPORTANT", "important"),
+            ("WARNING", "warning"),
+            ("CAUTION", "caution"),
+        ):
+            md.reset()
+            html = md.convert(f"> [!{kind}]\n> Alert body for {kind}.")
+            assert f'class="admonition {cls}"' in html, kind
+        md.reset()
+        legacy = md.convert("!!! note\n    Legacy admonition.")
+        assert 'class="admonition note"' in legacy
 
     @pytest.mark.sanity
     def test_plugins_and_analytics(self, opt_ins: Path) -> None:
@@ -417,6 +534,28 @@ class TestOptIns:
             "provider": "google",
             "property": "G-ABC123",
         }
+        assert config["extra"]["consent"]["actions"] == ["accept", "reject", "manage"]
+
+    @pytest.mark.sanity
+    def test_custom_analytics_provider(self, tmp_path: Path) -> None:
+        """Custom analytics disables consent and configures the overrides hook."""
+        custom = render_example(
+            "python",
+            destination=tmp_path / "custom-analytics",
+            skip_tasks=True,
+            overrides={
+                "docs_analytics": True,
+                "docs_analytics_provider": "custom",
+            },
+        )
+        config = _config(custom)
+        assert config["extra"]["analytics"] == {"provider": "custom"}
+        assert "consent" not in config["extra"]
+        assert config["theme"]["custom_dir"] == "docs/overrides"
+        assert "overrides/" in config["exclude_docs"]
+        hook = custom / "docs/overrides/partials/integrations/analytics/custom.html"
+        assert hook.is_file()
+        assert "location$.subscribe" in hook.read_text(encoding="utf-8")
 
     @pytest.mark.regression
     def test_off_by_default(self, rendered: Path) -> None:

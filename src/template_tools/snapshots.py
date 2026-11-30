@@ -9,10 +9,9 @@ example (post-render tasks skipped, so no derived files). A change to rendered
 output shows up as a diff of these files in review, and the integration tests
 fail until the snapshots are refreshed with ``mise run snapshots``.
 
-The template commit that rendered a tree appears in ``.copier-answers.yml`` and
-in every managed-file header, and the answers file also records where the
-generator was checked out. Both are replaced by fixed markers so snapshots only
-change when output does, on any machine.
+The template commit and generator checkout path appear in ``.copier-answers.yml``;
+both are replaced by fixed markers so snapshots only change when output does,
+on any machine.
 
 Example:
     .. code-block:: python

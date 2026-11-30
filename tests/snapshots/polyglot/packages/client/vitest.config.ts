@@ -10,5 +10,11 @@ export default defineConfig({
     environment: "node",
     globals: true,
     include: ["tests/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "lcov", "json-summary"],
+      reportsDirectory: "coverage",
+      exclude: ["src/generated/**", "dist/**", "tests/**"],
+    },
   },
 });

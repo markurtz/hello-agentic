@@ -11,7 +11,7 @@
 # Edit here, never inside a region. The sections outside the markers are yours.
 
 [readme]
-# Badge set: minimal, general, python or polyglot.
+# Badge set: minimal, general, python, rust, web or polyglot.
 size = "polyglot"
 # The language whose install channel comes first: python, rust or web.
 primary = "python"
@@ -22,6 +22,7 @@ status = "Pre-1.0: the API may change between minor releases."
 bestpractices_id = ""
 # Repo paths of the logo for light and dark backgrounds. With logo_light set the
 # header shows a <picture> (logo_dark defaults to it); empty shows the name.
+# PyPI strips <source> tags inside <picture>, so logo_light must stay legible on light backgrounds.
 logo_light = ""
 logo_dark = ""
 # Registries releases publish to (dry runs left out), and PyPI's index.

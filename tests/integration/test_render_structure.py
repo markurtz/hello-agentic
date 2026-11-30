@@ -17,7 +17,12 @@ import pytest
 import yaml
 
 from extensions import versions
-from template_tools.render import EXAMPLES_DIR, readme_module, readme_text
+from template_tools.render import (
+    EXAMPLES_DIR,
+    readme_module,
+    readme_text,
+    render_example,
+)
 from template_tools.snapshots import compare_snapshot
 
 pytestmark = pytest.mark.integration
@@ -64,7 +69,7 @@ class TestRenderedFiles:
         """mise only lists a file task whose file is executable."""
         tasks = [
             path
-            for path in (rendered / ".mise/tasks").rglob("*")
+            for path in (rendered / ".config/mise/tasks").rglob("*")
             if path.is_file() and path.read_bytes().startswith(b"#!")
         ]
         assert tasks
@@ -87,6 +92,39 @@ class TestRenderedFiles:
         """Every JSON file parses."""
         for path in _files(rendered, ".json"):
             json.loads(path.read_text(encoding="utf-8"))
+
+    @pytest.mark.regression
+    def test_managed_headers_omit_volatile_versions(self, rendered: Path) -> None:
+        """Managed headers point to .copier-answers.yml with no versions or dates."""
+        binary = {
+            ".png",
+            ".jpg",
+            ".jpeg",
+            ".gif",
+            ".ico",
+            ".icns",
+            ".webp",
+            ".pdf",
+            ".woff",
+            ".woff2",
+            ".zip",
+            ".gz",
+        }
+        version_or_date = re.compile(r"\bv?\d+\.\d+\.\d+\b|\b20\d{2}-\d{2}-\d{2}\b")
+        for path in rendered.rglob("*"):
+            if (
+                not path.is_file()
+                or ".git" in path.parts
+                or path.suffix.lower() in binary
+            ):
+                continue
+            head = path.read_text(encoding="utf-8", errors="ignore").splitlines()[:12]
+            for line in head:
+                if "Managed by markurtz/template" not in line:
+                    continue
+                rel = path.relative_to(rendered).as_posix()
+                assert "(version in .copier-answers.yml)" in line, rel
+                assert not version_or_date.search(line), f"{rel}: {line}"
 
 
 class TestReadmeStandard:
@@ -181,8 +219,10 @@ class TestBlockWiring:
         enabled = tomllib.loads(
             (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
         )
-        mise = tomllib.loads((rendered / "mise.toml").read_text(encoding="utf-8"))
-        tasks_dir = rendered / ".mise/tasks"
+        mise = tomllib.loads(
+            (rendered / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
+        tasks_dir = rendered / ".config/mise/tasks"
         file_tasks = (
             {
                 str(path.relative_to(tasks_dir)).replace("/", ":")
@@ -238,10 +278,22 @@ class TestLicensing:
     @pytest.mark.regression
     def test_headers_name_the_project(self, rendered: Path) -> None:
         """Rendered SPDX headers credit the rendered project, not the generator."""
-        header = (rendered / "mise.toml").read_text(encoding="utf-8").splitlines()[:2]
+        header = (
+            (rendered / ".config/mise/config.toml")
+            .read_text(encoding="utf-8")
+            .splitlines()[:2]
+        )
         assert header[0].endswith("Apache-2.0")
         assert header[0].startswith("# SPDX-License-Identifier")
         assert "markurtz/template project" not in header[1]
+
+    @pytest.mark.regression
+    def test_reuse_precedence_is_closest(self, rendered: Path) -> None:
+        """REUSE.toml uses closest precedence so per-file headers keep priority."""
+        reuse = tomllib.loads((rendered / "REUSE.toml").read_text(encoding="utf-8"))
+        annotations = reuse.get("annotations", [])
+        assert annotations
+        assert annotations[0].get("precedence") == "closest"
 
 
 class TestCoreBlock:
@@ -251,22 +303,23 @@ class TestCoreBlock:
         "README.md",
         "CHANGELOG.md",
         "CITATION.cff",
-        "CODE_OF_CONDUCT.md",
-        "CONTRIBUTING.md",
+        ".github/CODE_OF_CONDUCT.md",
+        ".github/CONTRIBUTING.md",
         "DEVELOPING.md",
-        "SECURITY.md",
-        "SUPPORT.md",
+        ".github/SECURITY.md",
+        ".github/SUPPORT.md",
         "GOVERNANCE.md",
         "MAINTAINERS.md",
-        "AI_POLICY.md",
-        "ACCESSIBILITY.md",
+        ".github/AI_POLICY.md",
+        ".github/ACCESSIBILITY.md",
     )
     TOOL_CONFIGS = (
         "gitleaks.toml",
         "lychee.toml",
         "osv-scanner.toml",
+        "oxfmtrc.json",
         "rumdl.toml",
-        "taplo.toml",
+        "tombi.toml",
         "trivy.yaml",
         "typos.toml",
         "yamlfmt.yaml",
@@ -282,7 +335,7 @@ class TestCoreBlock:
             # The Contributor Covenant keeps its own license (CC-BY-SA-4.0).
             tag = (
                 SPDX_LICENSE_TAG.replace("Apache-2.0", "CC-BY-SA-4.0")
-                if name == "CODE_OF_CONDUCT.md"
+                if name.endswith("CODE_OF_CONDUCT.md")
                 else SPDX_LICENSE_TAG
             )
             assert tag in text, name
@@ -290,18 +343,21 @@ class TestCoreBlock:
     @pytest.mark.smoke
     def test_tool_configs(self, rendered: Path) -> None:
         """Every core tool config renders under .config/."""
-        for name in self.TOOL_CONFIGS:
-            assert (rendered / ".config" / name).is_file(), name
+        assert (rendered / ".config/mise/conf.d/core.toml").is_file()
+        assert not (rendered / "mise.toml").exists()
+        assert not (rendered / ".mise").exists()
+        assert (rendered / ".pre-commit-config.yaml").is_file()
+        assert not (rendered / ".config/.pre-commit-config.yaml").exists()
 
     @pytest.mark.sanity
     def test_file_tasks_are_executable(self, rendered: Path) -> None:
         """Core file tasks keep their executable bit; the sourced helper does not."""
-        tasks = rendered / ".mise/tasks/core"
+        tasks = rendered / ".config/mise/tasks/core"
         for name in ("format", "lint", "security", "test-int"):
             assert (tasks / name).stat().st_mode & 0o111, name
             assert (tasks / name).read_text(encoding="utf-8").startswith("#!")
         assert not (tasks / "_lib.sh").stat().st_mode & 0o111
-        others = rendered / ".mise/tasks"
+        others = rendered / ".config/mise/tasks"
         for name in (
             "release/verify",
             "release/build",
@@ -315,12 +371,63 @@ class TestCoreBlock:
     @pytest.mark.sanity
     def test_issue_forms(self, rendered: Path) -> None:
         """Bug, feature and agent-task forms carry a name, description and body."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
         forms = rendered / ".github/ISSUE_TEMPLATE"
-        for name in ("bug_report.yml", "feature_request.yml", "agent-task.yml"):
+        for name in ("bug_report.yml", "feature_request.yml"):
             form = yaml.safe_load((forms / name).read_text(encoding="utf-8"))
             assert {"name", "description", "body"} <= form.keys(), name
+        bug = yaml.safe_load((forms / "bug_report.yml").read_text(encoding="utf-8"))
+        bug_fields = {item["id"]: item for item in bug["body"] if "id" in item}
+        assert bug_fields["logs"]["attributes"]["render"] == "shell"
+        assert bug_fields["screenshots"]["type"] == "textarea"
+        assert "render" not in bug_fields["screenshots"]["attributes"]
+        agent_task = forms / "agent-task.yml"
+        if "form" in answers.get("agent_intake", []):
+            form = yaml.safe_load(agent_task.read_text(encoding="utf-8"))
+            assert {"name", "description", "body"} <= form.keys()
+        else:
+            assert not agent_task.exists()
         config = yaml.safe_load((forms / "config.yml").read_text(encoding="utf-8"))
         assert config["blank_issues_enabled"] is False
+        pr_template = (rendered / ".github/PULL_REQUEST_TEMPLATE.md").read_text(
+            encoding="utf-8"
+        )
+        assert pr_template.startswith("<!--\nThanks for contributing")
+        assert SPDX_LICENSE_TAG not in pr_template
+        assert ".github/PULL_REQUEST_TEMPLATE.md" in (
+            rendered / "REUSE.toml"
+        ).read_text(encoding="utf-8")
+
+    @pytest.mark.regression
+    def test_agent_task_form_gated_by_intake(self, tmp_path: Path) -> None:
+        """agent_intake gates agent-task.yml and chooses the right CI trigger text."""
+        no_form = render_example(
+            "general",
+            destination=tmp_path / "no-form",
+            skip_tasks=True,
+            overrides={"agent_intake": ["local"]},
+        )
+        assert not (no_form / ".github/ISSUE_TEMPLATE/agent-task.yml").exists()
+        assert "Agent Task" not in (no_form / ".github/CONTRIBUTING.md").read_text(
+            encoding="utf-8"
+        )
+        assert "Agent Task" not in (no_form / ".github/SUPPORT.md").read_text(
+            encoding="utf-8"
+        )
+
+        mention_only = render_example(
+            "general",
+            destination=tmp_path / "mention-only",
+            skip_tasks=True,
+            overrides={"agent_intake": ["form", "mention"]},
+        )
+        form_text = (mention_only / ".github/ISSUE_TEMPLATE/agent-task.yml").read_text(
+            encoding="utf-8"
+        )
+        assert "`/agent`" in form_text
+        assert "agent:ready" not in form_text
 
     @pytest.mark.regression
     def test_questions_have_a_home(self, rendered: Path) -> None:
@@ -329,7 +436,7 @@ class TestCoreBlock:
             (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
         )
         question = rendered / ".github/ISSUE_TEMPLATE/question.yml"
-        support = (rendered / "SUPPORT.md").read_text(encoding="utf-8")
+        support = (rendered / ".github/SUPPORT.md").read_text(encoding="utf-8")
         if answers.get("github_discussions"):
             assert not question.exists()
             assert "/discussions/new" in support
@@ -340,16 +447,108 @@ class TestCoreBlock:
 
     @pytest.mark.sanity
     def test_editor_settings_merge_blocks(self, rendered: Path) -> None:
-        """VS Code and the devcontainer recommend the same extensions."""
+        """VS Code and devcontainer recommend the same extensions and hooks."""
         extensions = json.loads(
             (rendered / ".vscode/extensions.json").read_text(encoding="utf-8")
         )["recommendations"]
+        settings = json.loads(
+            (rendered / ".vscode/settings.json").read_text(encoding="utf-8")
+        )
         devcontainer = json.loads(
             (rendered / ".devcontainer/devcontainer.json").read_text(encoding="utf-8")
         )
         assert "hverlin.mise-vscode" in extensions
         assert devcontainer["customizations"]["vscode"]["extensions"] == extensions
-        assert devcontainer["postCreateCommand"] == "mise run setup"
+        assert (
+            devcontainer["image"] == "mcr.microsoft.com/devcontainers/base:ubuntu-26.04"
+        )
+        assert devcontainer["updateContentCommand"] == "mise run setup"
+        assert "postCreateCommand" not in devcontainer
+        assert settings["[markdown]"]["files.trimTrailingWhitespace"] is False
+        blocks = set(
+            tomllib.loads(
+                (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+            )
+        )
+        if "rust" in blocks:
+            assert "ghcr.io/devcontainers/features/rust:1" in devcontainer["features"]
+        else:
+            assert (
+                "ghcr.io/devcontainers/features/rust:1" not in devcontainer["features"]
+            )
+        if blocks & {"oci", "db"}:
+            assert (
+                "ghcr.io/devcontainers/features/docker-outside-of-docker:1"
+                in devcontainer["features"]
+            )
+        else:
+            assert (
+                "ghcr.io/devcontainers/features/docker-outside-of-docker:1"
+                not in devcontainer["features"]
+            )
+        if "notebooks" in blocks:
+            assert "marimo-team.vscode-marimo" in extensions
+        else:
+            assert "marimo-team.vscode-marimo" not in extensions
+        assert ("**/.venv" in settings.get("files.exclude", {})) == ("python" in blocks)
+        assert ("site" in settings.get("search.exclude", {})) == ("docs" in blocks)
+        if "python" in blocks:
+            assert (
+                settings["python.defaultInterpreterPath"] == "${workspaceFolder}/.venv"
+            )
+            assert "python.languageServer" not in settings
+        if "node" in blocks:
+            assert "[javascriptreact]" in settings
+            assert "[typescriptreact]" in settings
+        if blocks & {"rust", "desktop"}:
+            on_create = devcontainer.get("onCreateCommand", "")
+            assert "apt-get install -y" in on_create
+        else:
+            assert "onCreateCommand" not in devcontainer
+
+    @pytest.mark.sanity
+    def test_developing_and_mise_standards(self, rendered: Path) -> None:
+        """DEVELOPING.md and mise config enforce redaction and setup order."""
+        mise_cfg = tomllib.loads(
+            (rendered / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
+        assert "*_TOKEN" in mise_cfg["redactions"]
+        assert "DATABASE_URL" in mise_cfg["redactions"]
+        blocks = set(
+            tomllib.loads(
+                (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+            )
+        )
+        if "python" in blocks:
+            assert "core:setup" in mise_cfg["tasks"]["python:setup"]["wait_for"]
+        if "node" in blocks:
+            assert "core:setup" in mise_cfg["tasks"]["node:setup"]["wait_for"]
+        developing = (rendered / "DEVELOPING.md").read_text(encoding="utf-8")
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        updater = answers.get("dependency_updater", "renovate")
+        if updater == "renovate":
+            assert "dependencies.yml" in developing
+            assert "renovate.yml" not in developing
+            assert "Renovate's `copier` manager" in developing
+        elif updater == "dependabot":
+            assert ".github/dependabot.yml" in developing
+        assert "A weekly workflow opens" not in developing
+        assert ".pre-commit-config.yaml" in developing
+        assert ".config/.pre-commit-config.yaml" not in developing
+        cloud_section = developing.split("### Cloud Agents", 1)[1].split("## ", 1)[0]
+        assert "Windows is not tested" not in cloud_section
+        if "rust" in blocks:
+            assert "rustup" in developing
+        env_example = (rendered / ".env.example").read_text(encoding="utf-8")
+        assert "=# ---" not in env_example
+        assert "=linux/amd64# ---" not in env_example
+        agents_gen = (rendered / ".config/mise/tasks/agents/gen").read_text(
+            encoding="utf-8"
+        )
+        assert "[AGENTS.md]({folder}/AGENTS.md)" in agents_gen
+        assert "[README]({folder}/README.md)" in agents_gen
 
     @pytest.mark.regression
     def test_links_use_repo_name(self, rendered: Path) -> None:
@@ -359,6 +558,17 @@ class TestCoreBlock:
         )
         readme = (rendered / "README.md").read_text(encoding="utf-8")
         assert f"github.com/{answers['owner']}/{answers['repo_name']}" in readme
+
+    @pytest.mark.regression
+    def test_gitattributes_generated_rules(self, rendered: Path) -> None:
+        """Collapse OpenAPI specs when api is on and avoid lock duplicates."""
+        attrs = (rendered / ".gitattributes").read_text(encoding="utf-8")
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "uv.lock linguist-generated=true" not in attrs
+        assert "Cargo.lock linguist-generated=true" not in attrs
+        assert ("openapi.json linguist-generated=true" in attrs) == ("api" in blocks)
 
 
 class TestDocsBlock:
@@ -372,14 +582,13 @@ class TestDocsBlock:
         "guides/verifying-releases.md",
         "concepts/index.md",
         "reference/index.md",
-        "use-with-ai.md",
+        "project/index.md",
         "project/changelog.md",
         "project/upgrade.md",
         "project/versioning.md",
-        "community/index.md",
-        "community/architecture.md",
-        "community/contributing.md",
-        "community/ai-policy.md",
+        "project/architecture.md",
+        "project/contributing.md",
+        "project/ai-policy.md",
         "assets/logo-light.svg",
         "assets/logo-dark.svg",
         ".scripts/macros.py",
@@ -387,17 +596,19 @@ class TestDocsBlock:
 
     @pytest.mark.smoke
     def test_site_files_follow_the_block(self, rendered: Path) -> None:
-        """zensical.toml and docs/ exist exactly when the docs block is on."""
+        """zensical.toml and docs/index.md exist exactly when the docs block is on."""
         enabled = tomllib.loads(
             (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
         )
         assert (rendered / "zensical.toml").is_file() == ("docs" in enabled)
+        assert (rendered / "docs/index.md").is_file() == ("docs" in enabled)
+        assert (rendered / "DEVELOPING.md").is_file()
         assert (rendered / "docs").is_dir() == ("docs" in enabled)
 
     @pytest.mark.sanity
     def test_pages(self, rendered: Path) -> None:
         """Every standard page renders when the docs block is on."""
-        if not (rendered / "docs").is_dir():
+        if not (rendered / "zensical.toml").is_file():
             pytest.skip("docs block is off for this example")
         for page in self.PAGES:
             assert (rendered / "docs" / page).is_file(), page
@@ -405,15 +616,17 @@ class TestDocsBlock:
     @pytest.mark.regression
     def test_community_pages_cover_root_files(self, rendered: Path) -> None:
         """Every root file the macros map to a page has that page."""
-        if not (rendered / "docs").is_dir():
+        if not (rendered / "zensical.toml").is_file():
             pytest.skip("docs block is off for this example")
         macros = (rendered / "docs/.scripts/macros.py").read_text(encoding="utf-8")
-        pairs = re.findall(
-            r'"([A-Z_]+\.md)": "((?:community|project)/[a-z-]+\.md)"', macros
+        pattern = (
+            r'"((?:\.github/|docs/)?[A-Z_]+\.md)": '
+            r'"((?:community|project)/[a-z-]+\.md)"'
         )
+        pairs = re.findall(pattern, macros)
         assert pairs
-        for root_file, page in pairs:
-            if (rendered / root_file).is_file():
+        for repo_file, page in pairs:
+            if (rendered / repo_file).is_file():
                 assert (rendered / "docs" / page).is_file(), page
 
 
@@ -424,10 +637,8 @@ class TestPythonBlock:
         "pyproject.toml",
         ".python-version",
         "conftest.py",
-        "tests/README.md",
-        "tests/conftest.py",
-        ".mise/tasks/python/format",
-        ".mise/tasks/python/lint",
+        ".config/mise/tasks/python/format",
+        ".config/mise/tasks/python/lint",
         ".config/mise/conf.d/python.toml",
     )
 
@@ -439,14 +650,33 @@ class TestPythonBlock:
         )
         for path in self.FILES:
             assert (rendered / path).exists() == ("python" in enabled), path
-        # A Rust-first or web-first root keeps its own src/ at the root.
-        rooted = any(
-            info["folder"] == "."
-            for name, info in enabled.items()
-            if name in {"rust", "web"}
-        )
-        if not rooted:
-            assert (rendered / "src").is_dir() == ("python" in enabled)
+        if "python" in enabled:
+            py_dir = _folder(rendered, "python")
+            assert (py_dir / "tests/README.md").is_file()
+            assert (py_dir / "tests/conftest.py").is_file()
+            assert (py_dir / "src").is_dir()
+            if py_dir != rendered:
+                assert (py_dir / "pyproject.toml").is_file()
+                assert (py_dir / "README.md").is_file()
+                root_data = tomllib.loads(
+                    (rendered / "pyproject.toml").read_text(encoding="utf-8")
+                )
+                assert "project" not in root_data
+                assert (
+                    py_dir.relative_to(rendered).as_posix()
+                    in root_data["tool"]["uv"]["workspace"]["members"]
+                )
+            else:
+                assert not (rendered / "packages/python").exists()
+        else:
+            # A Rust or web single-package root keeps its own src/ at the root.
+            rooted = any(
+                info["folder"] == "."
+                for name, info in enabled.items()
+                if name in {"rust", "web"}
+            )
+            if not rooted:
+                assert not (rendered / "src").is_dir()
 
     @pytest.mark.sanity
     def test_pyproject_follows_the_answers(self, rendered: Path) -> None:
@@ -456,8 +686,9 @@ class TestPythonBlock:
         answers = yaml.safe_load(
             (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
         )
+        py_dir = _folder(rendered, "python")
         project = tomllib.loads(
-            (rendered / "pyproject.toml").read_text(encoding="utf-8")
+            (py_dir / "pyproject.toml").read_text(encoding="utf-8")
         )["project"]
         versions = sorted(
             answers["python_versions"], key=lambda v: tuple(map(int, v.split(".")))
@@ -471,17 +702,18 @@ class TestPythonBlock:
             )
         package = answers["package_name"]
         assert project["scripts"][answers["slug"]] == f"{package}.__main__:main"
-        assert (rendered / "src" / package / "__init__.py").is_file()
-        assert (rendered / "src" / package / "py.typed").is_file()
+        assert (py_dir / "src" / package / "__init__.py").is_file()
+        assert (py_dir / "src" / package / "py.typed").is_file()
 
     @pytest.mark.regression
     def test_tiers_carry_their_markers(self, rendered: Path) -> None:
         """Every test module sets its tier marker, and every test one intent marker."""
-        if not (rendered / "tests/unit").is_dir():
+        if not (rendered / "pyproject.toml").is_file():
             pytest.skip("python block is off for this example")
+        py_dir = _folder(rendered, "python")
         tiers = {"unit": "unit", "integration": "integration", "e2e": "e2e"}
         for folder, marker in tiers.items():
-            for module in (rendered / "tests" / folder).glob("test_*.py"):
+            for module in (py_dir / "tests" / folder).glob("test_*.py"):
                 text = module.read_text(encoding="utf-8")
                 assert f"pytestmark = pytest.mark.{marker}" in text, module
                 tests = len(re.findall(r"^    def test_", text, re.MULTILINE))
@@ -489,6 +721,28 @@ class TestPythonBlock:
                     re.findall(r"@pytest\.mark\.(smoke|sanity|regression)", text)
                 )
                 assert tests == intents, module
+
+    @pytest.mark.regression
+    def test_pytest_and_nextest_config(self, rendered: Path) -> None:
+        """Rendered pytest and nextest configs enforce markers and zero retries."""
+        if (rendered / "pyproject.toml").is_file():
+            raw_pyproject = (rendered / "pyproject.toml").read_text(encoding="utf-8")
+            pyproject = tomllib.loads(raw_pyproject)
+            assert "ini_options" not in pyproject.get("tool", {}).get("pytest", {})
+            pytest_cfg = pyproject["tool"]["pytest"]
+            assert pytest_cfg["minversion"] == "9.0"
+            assert any(
+                "pytest>=9.0.3,<9.2" in dep
+                for dep in pyproject["dependency-groups"]["test"]
+            )
+            markers = "\n".join(pytest_cfg["markers"])
+            for marker in ("on_pr", "on_main", "on_nightly", "on_weekly"):
+                assert marker in markers
+        if (rendered / ".config/nextest.toml").is_file():
+            nextest = tomllib.loads(
+                (rendered / ".config/nextest.toml").read_text(encoding="utf-8")
+            )
+            assert nextest["profile"]["ci"]["retries"] == 0
 
 
 class TestDocsReference:
@@ -504,15 +758,16 @@ class TestDocsReference:
             pytest.skip("needs the docs and python blocks")
         config = tomllib.loads((rendered / "zensical.toml").read_text(encoding="utf-8"))
         handler = config["project"]["plugins"]["mkdocstrings"]["handlers"]["python"]
-        assert handler["paths"] == ["src"]
+        py_prefix = _prefix(rendered, "python")
+        assert handler["paths"] == [f"{py_prefix}src"]
         extension = handler["options"]["extensions"][0]
         assert (rendered / extension.split(":")[0]).is_file()
-        assert (rendered / ".mise/tasks/python/docs").is_file()
+        assert (rendered / ".config/mise/tasks/python/docs").is_file()
         autonav = config["project"]["plugins"]["api-autonav"]
         package = yaml.safe_load(
             (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
         )["package_name"]
-        assert autonav["modules"] == [f"src/{package}"]
+        assert autonav["modules"] == [f"{py_prefix}src/{package}"]
         assert autonav["api_root_uri"] == "reference/python"
         assert autonav["exclude_private"] is True
         blocks = tomllib.loads(
@@ -610,7 +865,7 @@ class TestAgentSources:
     def test_gen_scripts_are_pep723(self, rendered: Path) -> None:
         """The gen and apply tasks are executable uv scripts with no dependencies."""
         for task in ("agents/gen", "repo/gen", "repo/apply"):
-            path = rendered / ".mise/tasks" / task
+            path = rendered / ".config/mise/tasks" / task
             text = path.read_text(encoding="utf-8")
             assert path.stat().st_mode & 0o111, task
             assert text.startswith("#!/usr/bin/env -S uv run --script")
@@ -624,6 +879,7 @@ class TestWorkflows:
     WORKFLOWS = (
         "ci.yml",
         "pr.yml",
+        "pr-hygiene.yml",
         "main.yml",
         "nightly.yml",
         "weekly.yml",
@@ -656,6 +912,7 @@ class TestWorkflows:
         workflows = rendered / ".github/workflows"
         for name in self.WORKFLOWS:
             assert (workflows / name).is_file(), name
+        assert not (workflows / "pr-title.yml").exists()
         answers = yaml.safe_load(
             (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
         )
@@ -697,7 +954,7 @@ class TestWorkflows:
                 ref = line.strip().removeprefix("- ").removeprefix("uses: ")
                 if not line.strip().removeprefix("- ").startswith("uses: "):
                     continue
-                if ref.startswith("./"):
+                if ref.startswith(("./", "$/")):
                     continue
                 assert self.PINNED.match(ref), f"{path.name}: {ref}"
 
@@ -710,23 +967,41 @@ class TestWorkflows:
 
     @pytest.mark.regression
     def test_stage_gates_chain(self, rendered: Path) -> None:
-        """Each stage gate needs every job of its stage and the gate before it."""
+        """Each stage gate chains prior gates and members on ubuntu-slim."""
         jobs = self._load(rendered / ".github/workflows/ci.yml")["jobs"]
         gates = [job_id for job_id in jobs if job_id.startswith("stage-")]
         assert gates[0] == "stage-quality"
-        previous = None
+        assert "stage-integrity" not in gates
+        allowed_order = [
+            g
+            for g in ("stage-quality", "stage-functional", "stage-build", "stage-e2e")
+            if g in gates
+        ]
+        assert gates == allowed_order
+        prior_gates: list[str] = []
+        seen_members: set[str] = set()
         for gate in gates:
+            assert jobs[gate]["runs-on"] == "ubuntu-slim", gate
+            assert jobs[gate]["if"] != "always()", gate
+            assert "!= 'skipped'" in jobs[gate]["if"], gate
             needs = set(jobs[gate]["needs"])
-            members = {
-                job_id
-                for job_id, job in jobs.items()
-                if not job_id.startswith("stage-")
-                and job_id != "changes"
-                and set(job.get("needs", [])) == {"changes", previous} - {None}
-            }
+            base = {"changes", *prior_gates}
+            assert base < needs, gate
+            members = needs - base
             assert members, gate
-            assert members | {"changes"} | ({previous} - {None}) == needs, gate
-            previous = gate
+            for member in members:
+                assert not member.startswith("stage-"), member
+                assert member != "changes", member
+                member_needs = set(jobs[member].get("needs", []))
+                assert base <= member_needs <= base | members, f"{gate}:{member}"
+            seen_members |= members
+            prior_gates.append(gate)
+        if "docs-build" in jobs:
+            assert set(jobs["docs-build"]["needs"]) == {"changes", *gates}
+        ignored = {"changes", *gates} | (
+            {"docs-build"} if "docs-build" in jobs else set()
+        )
+        assert seen_members == set(jobs) - ignored
 
     @pytest.mark.regression
     def test_filters_cover_every_block(self, rendered: Path) -> None:
@@ -825,15 +1100,29 @@ class TestOciBlock:
         assert ("image-dev" in main["jobs"]) is publishes
         assert ("ghcr" in release["jobs"]) is publishes
         if publishes:
-            assert release["jobs"]["ghcr"]["environment"] == "ghcr"
+            env = release["jobs"]["ghcr"]["environment"]
+            assert env["name"] == "ghcr"
+            assert "/pkgs/container/" in env["url"]
             tags = str(release["jobs"]["ghcr"]["steps"])
             assert "pattern={{major}}.{{minor}}" in tags
 
     @pytest.mark.regression
     def test_release_build_skips_images(self, oci: Path) -> None:
         """release:build builds packages only; the ghcr job builds the image."""
-        text = (oci / ".mise/tasks/release/build").read_text(encoding="utf-8")
+        text = (oci / ".config/mise/tasks/release/build").read_text(encoding="utf-8")
         assert re.search(r"^OCI_BUILD=skip .*mise run --quiet build$", text, re.M)
+
+    @pytest.mark.sanity
+    def test_runtime_ships_license_and_notice(self, oci: Path) -> None:
+        """Every OCI image copies LICENSE and NOTICE and verifies them via cst.yaml."""
+        dockerfile = (oci / "Dockerfile").read_text(encoding="utf-8")
+        runtime = dockerfile.split(" AS runtime", 1)[1]
+        assert "COPY" in runtime
+        assert "LICENSE NOTICE /usr/share/doc/" in runtime
+        cst = yaml.safe_load((oci / ".config/cst.yaml").read_text(encoding="utf-8"))
+        paths = {item["path"] for item in cst["fileExistenceTests"]}
+        assert any(p.endswith("/LICENSE") for p in paths), paths
+        assert any(p.endswith("/NOTICE") for p in paths), paths
 
 
 class TestRustBlock:
@@ -859,12 +1148,19 @@ class TestRustBlock:
         )
         assert workspace["workspace"]["resolver"] == "3"
         core_dir = _folder(rust, "rust")
+        assert (rust / ".config/deny.toml").is_file()
+        assert not (rust / "deny.toml").exists()
         if core_dir == rust:
             core = workspace
             assert core["package"]["name"] == answers["slug"]
             package = answers.get("package_name", answers["slug"].replace("-", "_"))
             assert core["lib"]["name"] == package
             assert not (rust / "crates/core").exists()
+            blocks = tomllib.loads(
+                (rust / ".config/blocks.toml").read_text(encoding="utf-8")
+            )
+            if not ({"cli", "python-ext", "wasm"} & set(blocks)):
+                assert not (rust / "crates").exists()
         else:
             assert "package" not in workspace
             # examples/*/rust: the examples' Rust legs (demo-marked).
@@ -912,7 +1208,7 @@ class TestRustBlock:
     @pytest.mark.regression
     def test_cargo_updates_run_at_the_root(self, rust: Path) -> None:
         """repo:gen turns on Renovate's cargo manager for the root workspace."""
-        text = (rust / ".mise/tasks/repo/gen").read_text(encoding="utf-8")
+        text = (rust / ".config/mise/tasks/repo/gen").read_text(encoding="utf-8")
         assert '"cargo": "cargo"' in text
         blocks = tomllib.loads(
             (rust / ".config/blocks.toml").read_text(encoding="utf-8")
@@ -927,6 +1223,13 @@ class TestRustBlock:
         )["jobs"]
         expected = {"rust-quality", "rust-test", "rust-cov", "rust-security"}
         assert expected | {"rust-compat", "rust-build"} <= set(jobs)
+
+    @pytest.mark.regression
+    def test_deny_and_about_allowlists_match(self, rust: Path) -> None:
+        """cargo-deny and cargo-about share the identical SPDX license allowlist."""
+        deny = tomllib.loads((rust / ".config/deny.toml").read_text(encoding="utf-8"))
+        about = tomllib.loads((rust / ".config/about.toml").read_text(encoding="utf-8"))
+        assert deny["licenses"]["allow"] == about["accepted"]
 
     @pytest.mark.regression
     def test_target_is_ignored_everywhere(self, rust: Path) -> None:
@@ -945,7 +1248,9 @@ class TestRustBlock:
         )
         core_dir = _folder(rust, "rust")
         core = tomllib.loads((core_dir / "Cargo.toml").read_text(encoding="utf-8"))
-        mise = tomllib.loads((rust / "mise.toml").read_text(encoding="utf-8"))
+        mise = tomllib.loads(
+            (rust / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
         on = bool(answers.get("benchmarks"))
         assert (core_dir / "benches/analyze.rs").is_file() is on
         assert ("rust:bench" in mise["tasks"]) is on
@@ -999,17 +1304,22 @@ class TestPythonExtBlock:
 
     @pytest.mark.smoke
     def test_binding_is_a_uv_workspace_member(self, ext: Path) -> None:
-        """The root pyproject lists the binding as member, source and fast extra."""
+        """Workspace pyproject lists the binding as member, source and fast extra."""
         root = tomllib.loads((ext / "pyproject.toml").read_text(encoding="utf-8"))
+        py_proj = tomllib.loads(
+            (_folder(ext, "python") / "pyproject.toml").read_text(encoding="utf-8")
+        )
         binding = tomllib.loads(
             (ext / "crates/python-ext/pyproject.toml").read_text(encoding="utf-8")
         )
         name = binding["project"]["name"]
-        assert name == f"{root['project']['name']}-core"
-        assert root["tool"]["uv"]["workspace"]["members"][0] == "crates/python-ext"
+        assert name == f"{py_proj['project']['name']}-core"
+        assert "crates/python-ext" in root["tool"]["uv"]["workspace"]["members"]
         assert root["tool"]["uv"]["sources"][name] == {"workspace": True}
-        assert root["project"]["optional-dependencies"]["fast"] == [name]
+        assert py_proj["project"]["optional-dependencies"]["fast"] == [name]
         assert binding["project"]["dependencies"] == []
+        assert binding["project"]["license"] == "Apache-2.0"
+        assert binding["project"]["license-files"] == ["LICENSE", "NOTICE"]
 
     @pytest.mark.sanity
     def test_abi3_floor_is_the_oldest_python(self, ext: Path) -> None:
@@ -1025,7 +1335,9 @@ class TestPythonExtBlock:
     @pytest.mark.regression
     def test_pyo3_builds_against_the_project_venv(self, ext: Path) -> None:
         """PYO3_PYTHON names .venv's Python, not the first python3 on PATH."""
-        mise = tomllib.loads((ext / "mise.toml").read_text(encoding="utf-8"))
+        mise = tomllib.loads(
+            (ext / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
         assert mise["env"]["PYO3_PYTHON"].startswith("{{ config_root }}/.venv/")
 
     @pytest.mark.regression
@@ -1072,7 +1384,7 @@ class TestCliBlock:
         answers = yaml.safe_load(
             (cli / ".copier-answers.yml").read_text(encoding="utf-8")
         )
-        rooted = answers.get("primary") == "rust"
+        rooted = _folder(cli, "rust") == cli
         name = f"{answers['slug']}-cli" if rooted else answers["slug"]
         assert crate["package"]["name"] == name
         assert crate["bin"] == [{"name": answers["slug"], "path": "src/main.rs"}]
@@ -1115,9 +1427,9 @@ class TestRustRelease:
     @pytest.mark.smoke
     def test_stamp_runs_before_the_build(self, rust: Path) -> None:
         """release:build stamps the tag's version before building anything."""
-        text = (rust / ".mise/tasks/release/build").read_text(encoding="utf-8")
+        text = (rust / ".config/mise/tasks/release/build").read_text(encoding="utf-8")
         assert text.index("release:stamp") < text.index("mise run --quiet build")
-        assert (rust / ".mise/tasks/release/stamp").stat().st_mode & 0o111
+        assert (rust / ".config/mise/tasks/release/stamp").stat().st_mode & 0o111
 
     @pytest.mark.regression
     def test_crates_job_follows_the_answers(self, rust: Path) -> None:
@@ -1292,7 +1604,7 @@ class TestWasmBlock:
             assert ("--dry-run" in steps) is dry
             assert ("id-token" in jobs["npm"]["permissions"]) is not dry
             assert "npm" in jobs["github-release"]["needs"]
-        stamp = (wasm / ".mise/tasks/release/stamp").read_text(encoding="utf-8")
+        stamp = (wasm / ".config/mise/tasks/release/stamp").read_text(encoding="utf-8")
         assert "crates/wasm/package.json" in stamp
 
 
@@ -1354,8 +1666,8 @@ class TestWebBlock:
         assert f"/{_prefix(web, 'web')}{out}/" in blocks["web"]["ignore"]
 
     @pytest.mark.regression
-    def test_pages_deploys_the_app_and_scores_previews(self, web: Path) -> None:
-        """With Pages, main deploys /app/ and PR previews run Lighthouse CI."""
+    def test_pages_deploys_the_app_and_scores_static_site(self, web: Path) -> None:
+        """With Pages, main deploys /app/ and CI scores static web-out."""
         answers = yaml.safe_load(
             (web / ".copier-answers.yml").read_text(encoding="utf-8")
         )
@@ -1364,15 +1676,17 @@ class TestWebBlock:
         assert previews.is_file() is pages
         main = (web / ".github/workflows/main.yml").read_text(encoding="utf-8")
         assert ("web:deploy --push" in main) is pages
+        ci_text = (web / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        assert "lhci autorun --collect.staticDistDir=./out" in ci_text
+        config = json.loads(
+            (_folder(web, "web") / "lighthouserc.json").read_text(encoding="utf-8")
+        )
+        # Reports stay in the run's artifacts, never on a public server.
+        assert config["ci"]["upload"]["target"] == "filesystem"
         if pages:
             text = previews.read_text(encoding="utf-8")
-            assert "web:preview" in text
-            assert "lhci autorun" in text
-            config = json.loads(
-                (_folder(web, "web") / "lighthouserc.json").read_text(encoding="utf-8")
-            )
-            # Reports stay in the run's artifacts, never on a public server.
-            assert config["ci"]["upload"]["target"] == "filesystem"
+            assert "web:preview" not in text
+            assert "lhci autorun" not in text
 
 
 class TestSettings:
@@ -1390,7 +1704,10 @@ class TestSettings:
         assert settings["repo"] == f"{answers['owner']}/{answers['repo_name']}"
         for area in ("repository", "security", "actions", "environments", "rulesets"):
             assert settings[area], area
-        assert settings["rulesets"]["main"]["required_status_checks"] == ["ci-ok"]
+        assert settings["rulesets"]["main"]["required_status_checks"] == [
+            "ci-ok",
+            "pr | hygiene",
+        ]
         assert settings["repository"]["allow_merge_commit"] is False
 
     @pytest.mark.regression
@@ -1436,14 +1753,14 @@ class TestShellPortability:
 
     BASH4_ONLY = re.compile(
         r"\b(mapfile|readarray|coproc)\b|declare -A|local -n|\$\{\w+(,,|\^\^)"
-        r"|&>>|\|&|(?<!\+)\"\$\{\w+\[@\]\}\""
+        r"|shopt\s+-s\s+globstar\b|&>>|\|&|(?<!\+)\"\$\{\w+\[@\]\}\""
     )
 
     @pytest.mark.sanity
     def test_no_bash4_constructs(self, rendered: Path) -> None:
         """No mapfile, associative arrays, case filters or bare empty-array use."""
         offenders = []
-        for path in (rendered / ".mise/tasks").rglob("*"):
+        for path in (rendered / ".config/mise/tasks").rglob("*"):
             if not path.is_file():
                 continue
             text = path.read_text(encoding="utf-8")
@@ -1461,7 +1778,7 @@ class TestShellPortability:
     @staticmethod
     def _inline_tasks(rendered: Path) -> dict[str, str]:
         files = [
-            rendered / "mise.toml",
+            rendered / ".config/mise/config.toml",
             *(rendered / ".config/mise/conf.d").glob("*.toml"),
         ]
         scripts = {}
@@ -1524,20 +1841,39 @@ class TestApiBlock:
             pytest.skip("api block is off for this example")
         return rendered
 
+    @pytest.mark.regression
+    def test_single_package_web_has_no_apps_dir(self, rendered: Path) -> None:
+        """G1: single-package web renders keep apps/ absent when api/desktop are off."""
+        enabled = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        if "web" not in enabled or _folder(rendered, "web") != rendered:
+            pytest.skip("single-package web size only")
+        assert (rendered / "package.json").is_file()
+        if not ({"api", "desktop"} & set(enabled)):
+            assert not (rendered / "apps").exists()
+
     @pytest.mark.smoke
     def test_workspace_member(self, api: Path) -> None:
-        """apps/api joins the uv workspace and depends on the root package."""
+        """apps/api joins the uv workspace and depends on the Python package."""
         root = tomllib.loads((api / "pyproject.toml").read_text(encoding="utf-8"))
         assert "apps/api" in root["tool"]["uv"]["workspace"]["members"]
         member = tomllib.loads(
             (api / "apps/api/pyproject.toml").read_text(encoding="utf-8")
         )
-        slug = root["project"]["name"]
+        py_dir = _folder(api, "python")
+        slug = tomllib.loads((py_dir / "pyproject.toml").read_text(encoding="utf-8"))[
+            "project"
+        ]["name"]
         assert member["project"]["name"] == f"{slug}-api"
         assert slug in member["project"]["dependencies"]
         assert member["tool"]["uv"]["sources"][slug] == {"workspace": True}
         assert "Private :: Do Not Upload" in member["project"]["classifiers"]
-        mise = tomllib.loads((api / "mise.toml").read_text(encoding="utf-8"))
+        assert member["project"]["license"] == "Apache-2.0"
+        assert member["project"]["license-files"] == ["LICENSE", "NOTICE"]
+        mise = tomllib.loads(
+            (api / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
         assert "--all-packages" in mise["tasks"]["python:setup"]["run"]
 
     @pytest.mark.sanity
@@ -1546,6 +1882,7 @@ class TestApiBlock:
         dockerfile = (api / "apps/api/Dockerfile").read_text(encoding="utf-8")
         assert "uv sync --frozen --package" in dockerfile
         assert "target=apps/api/pyproject.toml" in dockerfile
+        assert "COPY LICENSE NOTICE /usr/share/doc/" in dockerfile
         ignore = (api / ".dockerignore").read_text(encoding="utf-8")
         assert "!apps/api/pyproject.toml" in ignore
         compose = yaml.safe_load((api / "compose.yaml").read_text(encoding="utf-8"))
@@ -1571,7 +1908,13 @@ class TestApiBlock:
     def test_root_image_reads_every_member(self, api: Path) -> None:
         """With workspace members, the root image syncs frozen with their manifests."""
         dockerfile = (api / "Dockerfile").read_text(encoding="utf-8")
-        assert "uv sync --frozen --no-install-project" in dockerfile
+        py_dir = _folder(api, "python")
+        if py_dir != api:
+            assert "uv sync --frozen --package " in dockerfile
+            assert "--no-install-workspace" in dockerfile
+            assert "target=packages/python/pyproject.toml" in dockerfile
+        else:
+            assert "uv sync --frozen --no-install-project" in dockerfile
         assert "target=apps/api/pyproject.toml" in dockerfile
 
 
@@ -1610,7 +1953,11 @@ class TestContractBlock:
             (contract / ".config/blocks.toml").read_text(encoding="utf-8")
         )
         ignore = blocks["contract"]["ignore"]
-        assert ignore == ["/packages/client/src/generated/", "/packages/client/dist/"]
+        assert ignore == [
+            "/packages/client/src/generated/",
+            "/packages/client/dist/",
+            "/packages/client/coverage/",
+        ]
         reuse = tomllib.loads((contract / "REUSE.toml").read_text(encoding="utf-8"))
         paths = {path for note in reuse["annotations"] for path in note["path"]}
         assert "packages/client/src/generated/**" in paths
@@ -1639,7 +1986,9 @@ class TestContractBlock:
         )
         assert "alembic upgrade head" in playwright
         assert "API_CORS_ORIGINS" in playwright
-        mise = tomllib.loads((contract / "mise.toml").read_text(encoding="utf-8"))
+        mise = tomllib.loads(
+            (contract / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
         assert mise["tasks"]["web:types"]["depends"] == ["contract:build"]
         assert "WEB_API_URL=" in mise["tasks"]["web:test-e2e"]["run"]
 
@@ -1712,6 +2061,8 @@ class TestDesktopBlock:
             == "mise run --quiet --skip-deps desktop:web"
         )
         assert re.fullmatch(r"io\.github\.[a-z0-9-]+\.[a-z0-9-]+", config["identifier"])
+        assert config["bundle"]["license"] == "Apache-2.0"
+        assert config["bundle"]["licenseFile"] == "../../../LICENSE"
         for icon in config["bundle"]["icon"]:
             assert (desktop / "apps/desktop/src-tauri" / icon).is_file(), icon
 
@@ -1725,7 +2076,9 @@ class TestDesktopBlock:
         assert crate["package"]["publish"] is False
         root = tomllib.loads((desktop / "Cargo.toml").read_text(encoding="utf-8"))
         assert "apps/desktop/src-tauri" not in root["workspace"].get("members", [])
-        stamp = (desktop / ".mise/tasks/release/stamp").read_text(encoding="utf-8")
+        stamp = (desktop / ".config/mise/tasks/release/stamp").read_text(
+            encoding="utf-8"
+        )
         assert "apps/desktop/src-tauri" in stamp
 
     @pytest.mark.sanity
@@ -1806,5 +2159,5 @@ class TestDbBlock:
     @pytest.mark.regression
     def test_strip_refreshes_the_schema(self, db: Path) -> None:
         """Stripping the demo routes rewrites openapi.json, so api:lint stays green."""
-        strip = (db / ".mise/tasks/template/strip").read_text(encoding="utf-8")
+        strip = (db / ".config/mise/tasks/template/strip").read_text(encoding="utf-8")
         assert '["mise", "run", "api:openapi"]' in strip

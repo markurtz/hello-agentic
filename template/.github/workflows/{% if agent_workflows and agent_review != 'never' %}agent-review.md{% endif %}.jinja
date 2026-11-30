@@ -24,15 +24,43 @@ on:
     events: [pull_request]
 {%- endif %}
   roles: [admin, maintainer, write]
-permissions:
-  contents: read
-  issues: read
-  pull-requests: read
-  actions: read
+{%- if agent_review == 'always' %}
+# Skip fork pull requests in automatic review mode (forks lack agents secrets).
+if: github.event.pull_request.head.repo.full_name == github.repository
+{%- endif %}
+{{ agents.permissions() }}
 concurrency:
   group: agent-review-{{ ci.gh("github.event.pull_request.number || github.event.issue.number") }}
   cancel-in-progress: false
-{{ agents.common(write=false) }}
+jobs:
+  check:
+    runs-on: {{ ci.runner.slim }}
+    permissions:
+      pull-requests: read
+    outputs:
+      same_repo: {{ ci.gh("steps.guard.outputs.same_repo") }}
+    steps:
+      - name: Verify pull request originates in this repository
+        id: guard
+        env:
+          GH_TOKEN: {{ ci.gh("github.token") }}
+          PR_NUM: {{ ci.gh("github.event.pull_request.number || github.event.issue.number") }}
+          REPO: {{ ci.gh("github.repository") }}
+        run: |
+          if [ -z "$PR_NUM" ]; then
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          head_repo=$(gh api "repos/${REPO}/pulls/${PR_NUM}" --jq '.head.repo.full_name' 2>/dev/null || true)
+          if [ "$head_repo" = "$REPO" ]; then
+            echo "same_repo=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+          fi
+  agent:
+    needs: [check]
+    if: {{ ci.gh("needs.check.outputs.same_repo == 'true'") }}
+{{ agents.common(write=false, setup=true) }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true
@@ -50,4 +78,6 @@ Review pull request #{{ ci.gh("github.event.pull_request.number || github.event.
 
 Leave inline comments only where they help: bugs, missing tests, broken conventions, unclear names, docs that no longer match. Say why and suggest a fix. Then submit one review with event COMMENT that sums up the most important points. Never approve and never request changes; a person decides. Do not repeat what CI already reports.
 
-You do not change files in this job, so `mise run check` is optional here; run it when a claim depends on it.
+You run read-only (`write=false`) on verified same-repo pull requests with the repository toolchain set up (`mise run setup`), so you may run read-only verification commands to confirm findings; never modify files, approve, or request changes.
+
+{{ agents.readonly_rules() }}

@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 # After each merge to main: the full stage set once, then the /dev/ docs.
 # A failure opens or updates the ci-failure issue; the next green run closes it.
 name: main
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   ci:
     name: ci
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
 {%- if 'oci' in enabled_blocks %}
     # oci-build's `dhi` environment secrets reach a called workflow only when the
     # caller passes its secrets on. ci.yml is this repo's own file; fork PRs get none.
@@ -31,6 +31,7 @@ jobs:
       pull-requests: read
     with:
       full: true
+      cadence: main
 {%- set needs = ["ci"] %}
 {%- if 'docs' in enabled_blocks and pages %}
 {%- set needs = needs + ["docs-dev"] %}
@@ -42,17 +43,26 @@ jobs:
     timeout-minutes: 30
     # A publishing job: no shared caches in or out, and egress on the allowlist.
     cache-mode: none
-    environment: pages
+    environment:
+      name: pages
+      url: {{ links.docs }}/dev/
     permissions:
       contents: write
     concurrency:
       group: gh-pages
       cancel-in-progress: false
+      queue: max
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.rust_endpoints + ci.docs_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
 {{ ci.docs_setup(cache=false) }}
+      - uses: {{ ci.uses.download_artifact }}
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
       - name: Deploy /dev/ to gh-pages
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
@@ -75,6 +85,18 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run web:deploy --push
 {%- endif %}
+      - name: Summarize /dev/ deployment
+        env:
+          DEV_URL: {{ links.docs }}/dev/
+        run: |
+          {
+            echo "### GitHub Pages dev deployment"
+            echo ""
+            echo "- **Docs:** $DEV_URL"
+{%- if 'web' in enabled_blocks %}
+            echo "- **Web app:** {{ links.docs }}/app/"
+{%- endif %}
+          } >>"$GITHUB_STEP_SUMMARY"
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set needs = needs + ["image-dev"] %}
@@ -91,8 +113,9 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("python-dist", ["type=raw,value=dev"]) }}
 {%- if 'api' in enabled_blocks %}
 {%- set needs = needs + ["api-image-dev"] %}
@@ -109,47 +132,11 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("", ["type=raw,value=dev"], api=true) }}
 {%- endif %}
-{%- endif %}
-
-{%- set cov = enabled_blocks | select('in', ['python', 'rust']) | list %}
-{%- if cov %}
-{%- set needs = needs + ["coverage-baseline"] %}
-
-  # The coverage gate compares PRs with .coverage-baseline.json, which this
-  # job refreshes from main's coverage through an auto-merged bots app PR.
-  coverage-baseline:
-    name: coverage | baseline
-    needs: [ci]
-    # Needs the bots app (SECRETS.md); until it exists the baseline stays as it is.
-    if: vars.BOTS_APP_CLIENT_ID != ''
-    runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 10
-    environment: bots
-    permissions:
-      contents: read
-    steps:
-{{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.setup(tools="uv") }}
-      - uses: {{ ci.uses.download_artifact }}
-        with:
-          pattern: coverage-*
-          path: coverage/
-          merge-multiple: true
-      - run: mise run core:coverage-baseline --write {{ cov | join(' ') }}
-      - run: rm -rf coverage
-{{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
-      - name: Open or update the baseline pull request
-        run: >-
-          mise run repo:pr "chore(ci): update the coverage baseline"
-          "Coverage on main after $GITHUB_SHA." --branch bots/coverage-baseline --auto-merge
-        env:
-          GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
-          BOTS_SLUG: {{ ci.gh("steps.bots.outputs.app-slug") }}
 {%- endif %}
 
 {{ ci.failure_notice(needs) }}

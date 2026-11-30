@@ -26,8 +26,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "codeql_upload": "github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4",
   "scorecard": "ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0",
   "stale": "actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v11.0.0",
-  "renovate": "renovatebot/github-action@acdd6bda8b035c99ce59d5675816af2aa65a1774 # v46.3.14",
-  "harden_runner": "step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0",
+  "renovate": "renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15",
+  "bullfrog": "bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1",
+  "dependency_review": "actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1",
   "alls_green": "re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0",
   "attest": "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2",
   "pypi_publish": "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3",
@@ -45,6 +46,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set _skip = ([] if 'python-ext' in enabled_blocks else ["maturin"])
   + ([] if 'rust' in enabled_blocks else ["rust_cache", "crates_auth"])
   + ([] if 'python' in enabled_blocks else ["pypi_publish"])
+  + ([] if (dependency_updater | default('renovate')) == 'renovate' else ["renovate"])
   + ([] if enabled_blocks | select('in', ['oci', 'api']) | list else ["docker_login", "docker_qemu", "docker_buildx", "docker_meta", "docker_build"]) -%}
 {%- set _owners = [] -%}
 {%- for key, ref in uses | dictsort if key not in _skip -%}
@@ -54,15 +56,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set allowed_actions = _owners | sort -%}
 {#- The PR title: a Conventional Commit with a known type and scope. -#}
 {%- set title_types = ["feat", "fix", "perf", "refactor", "docs", "test", "build", "ci", "chore", "revert", "deprecate", "release"] -%}
-{%- set title_scopes = (enabled_blocks + ["deps", "deps-dev", "ci", "docs", "release"]) | unique | list -%}
+{%- set title_scopes = (enabled_blocks + ["deps", "ci", "docs", "release"]) | unique | list -%}
 {#- W12: the events the generated workflows start on. -#}
-{%- set workflow_events = ["merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues"]
+{%- set workflow_events = ["branch_protection_rule", "merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues"]
   + (["issue_comment", "pull_request_review_comment"] if agent_workflows | default(false) else []) -%}
 {#- W34: runner labels, from one map. Release and build jobs pin exact images, so
     a runner image change never alters an artifact unannounced; other jobs take
     -latest. There is no -latest Arm Linux label, so both use the pinned one. -#}
 {%- set pinned = {"linux": "ubuntu-26.04", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-26", "windows": "windows-2025"} -%}
-{%- set runner = {"linux": "ubuntu-latest", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-latest", "windows": "windows-latest"} -%}
+{%- set runner = {"linux": "ubuntu-latest", "slim": "ubuntu-slim", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-latest", "windows": "windows-latest"} -%}
 {#- One wheel per platform (abi3), built in maturin's manylinux containers on Linux. -#}
 {%- set wheel_targets = [
   {"name": "linux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "auto"},
@@ -83,36 +85,47 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {#- Hosts every blocking job reaches: GitHub, its artifact and cache services, and
     the hosts mise installs tools from. Release and agent jobs add their registries. -#}
 {%- set base_endpoints = [
-  "github.com:443", "api.github.com:443", "codeload.github.com:443", "uploads.github.com:443",
-  "objects.githubusercontent.com:443", "release-assets.githubusercontent.com:443",
-  "raw.githubusercontent.com:443", "*.actions.githubusercontent.com:443",
-  "*.blob.core.windows.net:443", "ghcr.io:443", "pkg-containers.githubusercontent.com:443",
-  "mise.jdx.dev:443", "mise-versions.jdx.dev:443",
+  "github.com", "api.github.com", "codeload.github.com", "uploads.github.com",
+  "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+  "raw.githubusercontent.com", "*.actions.githubusercontent.com",
+  "*.blob.core.windows.net", "ghcr.io", "pkg-containers.githubusercontent.com",
+  "mise.jdx.dev", "mise-versions.jdx.dev",
 ] -%}
 {#- Every repo installs core's pipx tools (reuse, yamllint, copier, ...) from PyPI.
     Each block adds the hosts its release steps reach: TestPyPI uploads,
     maturin's manylinux images on quay.io, the apt mirrors and runner apt sources
     for Tauri's system libraries, and the docs theme's fonts and scripts. -#}
-{%- set registry_endpoints = ["pypi.org:443", "files.pythonhosted.org:443"]
-  + (["upload.pypi.org:443", "test.pypi.org:443"] if 'python' in enabled_blocks else [])
-  + (["quay.io:443", "cdn01.quay.io:443", "cdn02.quay.io:443", "cdn03.quay.io:443"] if 'python-ext' in enabled_blocks else [])
-  + (["static.rust-lang.org:443", "index.crates.io:443", "static.crates.io:443", "crates.io:443"] if 'rust' in enabled_blocks else [])
-  + (["registry.npmjs.org:443", "nodejs.org:443"] if 'node' in enabled_blocks else [])
-  + (["dhi.io:443", "registry-1.docker.io:443", "auth.docker.io:443", "production.cloudflare.docker.com:443"] if enabled_blocks | select('in', ['oci', 'api', 'db']) | list else [])
-  + (["azure.archive.ubuntu.com:80", "archive.ubuntu.com:80", "security.ubuntu.com:80", "esm.ubuntu.com:443", "packages.microsoft.com:443", "ppa.launchpadcontent.net:443"] if 'desktop' in enabled_blocks else [])
-  + ((block('docs').hosts | join(':443 ') ~ ':443').split(' ') if 'docs' in enabled_blocks else [])
-  + ["fulcio.sigstore.dev:443", "rekor.sigstore.dev:443", "tuf-repo-cdn.sigstore.dev:443"] -%}
-{#- Renovate also reads the dev container's base image from mcr.microsoft.com. -#}
-{%- set renovate_endpoints = registry_endpoints + ["docs.renovatebot.com:443", "api.osv.dev:443", "github-releases.renovatebot.com:443", "mcr.microsoft.com:443"] -%}
-{#- The first step of every job: harden-runner records egress in audit mode,
-    and blocks anything off the allowlist in release, publish and agent jobs. -#}
-{%- macro harden(block=false, endpoints=[]) -%}
-{{ '' }}      - uses: {{ uses.harden_runner }}
+{%- set pipx_endpoints = ["pypi.org", "files.pythonhosted.org"] -%}
+{%- set sigstore_endpoints = ["fulcio.sigstore.dev", "rekor.sigstore.dev", "tuf-repo-cdn.sigstore.dev"] -%}
+{%- set pypi_endpoints = pipx_endpoints + (["upload.pypi.org", "test.pypi.org"] if 'python' in enabled_blocks else []) -%}
+{%- set maturin_endpoints = ["quay.io", "cdn01.quay.io", "cdn02.quay.io", "cdn03.quay.io"] if 'python-ext' in enabled_blocks else [] -%}
+{%- set rust_endpoints = ["static.rust-lang.org", "index.crates.io", "static.crates.io", "crates.io"] if 'rust' in enabled_blocks else [] -%}
+{%- set npm_endpoints = ["registry.npmjs.org", "nodejs.org"] if 'node' in enabled_blocks else [] -%}
+{%- set oci_endpoints = ["dhi.io", "registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"] if enabled_blocks | select('in', ['oci', 'api', 'db']) | list else [] -%}
+{%- set desktop_endpoints = ["azure.archive.ubuntu.com", "archive.ubuntu.com", "security.ubuntu.com", "esm.ubuntu.com", "packages.microsoft.com", "ppa.launchpadcontent.net"] if 'desktop' in enabled_blocks else [] -%}
+{%- set docs_endpoints = block('docs').hosts if 'docs' in enabled_blocks else [] -%}
+{%- set setup_endpoints = pipx_endpoints + npm_endpoints -%}
+{%- set registry_endpoints = pypi_endpoints + maturin_endpoints + rust_endpoints + npm_endpoints + oci_endpoints + desktop_endpoints + docs_endpoints + sigstore_endpoints -%}
+{#- Dependency automation also reads the dev container's base image from mcr.microsoft.com. -#}
+{%- set dependency_endpoints = registry_endpoints + ["docs.renovatebot.com", "api.osv.dev", "github-releases.renovatebot.com", "mcr.microsoft.com"] -%}
+{#- The first step of every Linux VM job: bullfrogsec/bullfrog (open-source,
+    zero-SaaS egress firewall) logs outbound connections to $GITHUB_STEP_SUMMARY
+    in audit mode, and blocks anything off the domain allowlist in release,
+    publish, bots, pages and workflow_run jobs. Omitting api-token keeps all
+    telemetry strictly inside GitHub Actions; disable_sudo sets enable-sudo: false
+    on non-Docker/non-apt privileged jobs. Lightweight `ubuntu-slim` gate jobs
+    and `container:` jobs omit it (container jobs are unsupported by bullfrog). -#}
+{%- macro harden(block=false, endpoints=[], disable_sudo=false) -%}
+{{ '' }}      - uses: {{ uses.bullfrog }}
         if: runner.os == 'Linux'
         with:
 {%- if block %}
           egress-policy: block
-          allowed-endpoints: >-
+          dns-policy: allowed-domains-only
+{%- if disable_sudo %}
+          enable-sudo: false
+{%- endif %}
+          allowed-domains: |-
 {%- for host in (base_endpoints + endpoints) | unique %}
             {{ host }}
 {%- endfor %}
@@ -121,11 +134,31 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endif %}
 {%- endmacro -%}
 {%- macro gh(expr) -%}${{ '{{' }} {{ expr }} {{ '}}' }}{%- endmacro -%}
+{#- Expression guarding downstream stage jobs so skipped prior stages do not
+    trigger GitHub Actions' implicit success() skip while failed prior stages halt. -#}
+{%- macro guard_expr() -%}
+{%- set ns = namespace(gates=[]) -%}
+{%- for g in needs | default([]) %}{% if g.startswith('stage-') %}{% set ns.gates = ns.gates + [g] %}{% endif %}{% endfor -%}
+!cancelled() && needs.changes.result == 'success'{% for g in ns.gates %} && (needs.{{ g }}.result == 'success' || needs.{{ g }}.result == 'skipped'){% endfor %}
+{%- endmacro -%}
 {#- Extra block names make the job also run when those blocks change (for example
-    the docs build when Python docstrings change); disabled blocks are dropped. -#}
+    the docs build when Python docstrings change); disabled blocks are dropped.
+    When `needs` includes prior `stage-*` gates, prepend the stage-gate guard so
+    empty skipped stages do not trigger GitHub Actions' implicit success() skip
+    while any failed prior stage halts downstream stages immediately. -#}
 {%- macro when(block) -%}
 {%- set names = [block] + (varargs | select('in', enabled_blocks) | list) -%}
-${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in names %} || needs.changes.outputs.{{ name }} == 'true'{% endfor %} {{ '}}' }}
+{%- set extra = kwargs.get("extra", "") -%}
+{%- set ns = namespace(has_gate=false, parts=["inputs.full", "needs.changes.outputs.shared == 'true'"]) -%}
+{%- for g in needs | default([]) %}{% if g.startswith('stage-') %}{% set ns.has_gate = true %}{% endif %}{% endfor -%}
+{%- for name in names %}{% set ns.parts = ns.parts + ["needs.changes.outputs." ~ name ~ " == 'true'"] %}{% endfor -%}
+{%- set base_expr = "(" ~ (ns.parts | join(" || ")) ~ ")" -%}
+{%- if extra %}{% set base_expr = extra ~ " && " ~ base_expr %}{% endif -%}
+{%- if ns.has_gate -%}
+${{ '{{' }} {{ guard_expr() }} && {{ base_expr }} {{ '}}' }}
+{%- else -%}
+${{ '{{' }} {{ base_expr }} {{ '}}' }}
+{%- endif -%}
 {%- endmacro -%}
 {#- The version and OS matrix of a job, from the ci.yml `matrix` input:
     pr = oldest and newest final versions on Linux, os = the same on Linux, macOS and
@@ -161,7 +194,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
     `cache` input on, release and publish jobs pass "none", main and weekly
     leave it empty (write on main). -#}
 {%- macro setup(tools=none, cache="") -%}
-{{ '' }}      - uses: ./.github/actions/setup
+{{ '' }}      - uses: $/.github/actions/setup
 {%- if tools or cache %}
         with:
 {%- if tools %}
@@ -204,7 +237,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
         shell: bash
         run: rustup toolchain install --no-self-update
 {%- if 'python-ext' in enabled_blocks %}
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -289,7 +322,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {%- endif %}
 {%- if cache %}
 {#- The privacy plugin's downloaded fonts and scripts, and the social cards. #}
-{{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("github.run_id"), "zensical-") }}
+{{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("runner.os") ~ "-" ~ gh("hashFiles('zensical.toml', 'docs/**/*.md')"), "zensical-" ~ gh("runner.os") ~ "-") }}
 {%- endif %}
 {%- endmacro -%}
 {#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext).
@@ -300,9 +333,12 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
 {% endif -%}
 {{ '' }}      - run: mise run python:setup
 {%- endmacro -%}
-{%- macro bots_token(permissions) -%}
+{%- macro bots_token(permissions, condition=none) -%}
 {{ '' }}      - name: Mint a short-lived bots app token
         id: bots
+{%- if condition is not none %}
+        if: {{ condition }}
+{%- endif %}
         uses: {{ uses.app_token }}
         with:
           client-id: ${{ '{{' }} vars.BOTS_APP_CLIENT_ID {{ '}}' }}
@@ -333,7 +369,7 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
     steps:
 {{ harden() }}
 {{ checkout() }}
-      - uses: ./.github/actions/ci-failure
+      - uses: $/.github/actions/ci-failure
         with:
           token: ${{ '{{' }} github.token {{ '}}' }}
 {%- if skip_if %}
@@ -433,4 +469,30 @@ ${{ '{{' }} inputs.full || needs.changes.outputs.shared == 'true'{% for name in 
           path: dist/
 {%- endif %}
 {%- endif %}
+{%- endmacro -%}
+{#- Emit a tiny sanitized JSON summary on if: always() so downstream docs-build
+    can embed Stage 1-4 status into docs/project/reports/ without always
+    archiving heavy JUnit XML payloads on passing runs. Pass `suffix` on matrix
+    jobs so parallel legs upload distinct artifact names. -#}
+{%- macro report_step(stage, name, suffix="") -%}
+{{ '' }}      - name: Record {{ stage }} summary ({{ name }})
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: {{ stage }}
+          REPORT_NAME: {{ name }}{% if suffix %}-{{ suffix }}{% endif %}
+          REPORT_STATUS: {{ gh("job.status") }}
+          REPORT_SHA: {{ gh("github.sha") }}
+          REPORT_RUN_ID: {{ gh("github.run_id") }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: {{ uses.upload_artifact }}
+        if: always()
+        with:
+          name: report-{{ stage }}-{{ name }}{% if suffix %}-{{ suffix }}{% endif %}
+          path: .reports/{{ stage }}-{{ name }}{% if suffix %}-{{ suffix }}{% endif %}.json
+          retention-days: 1
+          if-no-files-found: ignore
 {%- endmacro -%}

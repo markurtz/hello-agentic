@@ -17,18 +17,18 @@ paths = [
   "crates/core/**",
   "Cargo.toml",
   "Cargo.lock",
+  ".cargo/config.toml",
   "rust-toolchain.toml",
-  "deny.toml",
+  ".config/deny.toml",
   ".config/nextest.toml",
   ".config/about.toml",
   ".config/about.hbs",
-  ".mise/tasks/rust/**",
+  ".config/mise/tasks/rust/**",
 ]
 # The workspace jobs (clippy, nextest, cargo-deny) cover every crate, so any crate's
 # change runs them; dependents inherit only the core crate's paths.
 watch = ["crates/**"]
 owners = "@{owner}"
-swap = {}
 # Build and fuzz output, never committed. repo:gen writes it into .gitignore.
 ignore = [
   "/target/",
@@ -49,12 +49,13 @@ paths = [
   "fuzz/**",
   "Cargo.toml",
   "Cargo.lock",
+  ".cargo/config.toml",
   "rust-toolchain.toml",
-  "deny.toml",
+  ".config/deny.toml",
   ".config/nextest.toml",
   ".config/about.toml",
   ".config/about.hbs",
-  ".mise/tasks/rust/**",
+  ".config/mise/tasks/rust/**",
 ]
 ignore = [
   "/target/",

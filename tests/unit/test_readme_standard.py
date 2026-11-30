@@ -55,8 +55,8 @@ def _project(std: ModuleType, **changes: Any) -> Any:
                 ".github/workflows/agents-verify.yml",
                 "scorecard",
                 "AGENTS.md",
-                "AI_POLICY.md",
-                "CODE_OF_CONDUCT.md",
+                ".github/AI_POLICY.md",
+                ".github/CODE_OF_CONDUCT.md",
                 "DEVELOPING.md",
             }
         ),
@@ -78,23 +78,31 @@ class TestBadges:
 
     @pytest.mark.smoke
     def test_minimal(self, std: ModuleType) -> None:
-        """Minimal gets the release, CI and license badges only."""
+        """Minimal gets the release, CI and license badges on one row."""
         project = _project(std, size="minimal", bestpractices_id="42")
         assert _alts(std, project) == [
             ["GitHub Release"],
             ["CI"],
             ["License: Apache 2.0"],
         ]
+        html = std.badges(project)
+        assert "<br/>" not in html
+        assert "main.yml/badge.svg?branch=main" in html
+        assert 'License-Apache%202.0-blue"' in html
 
     @pytest.mark.sanity
     def test_general(self, std: ModuleType) -> None:
-        """General adds Scorecard, Agent-ready and REUSE; no issues badge."""
+        """General adds Scorecard and Agent-ready; omits external REUSE API badge."""
+        html = std.badges(_project(std))
         assert _alts(std, _project(std)) == [
             ["GitHub Release"],
             ["CI", "OpenSSF Scorecard", "Agent-ready"],
-            ["License: Apache 2.0", "REUSE compliant"],
+            ["License: Apache 2.0"],
         ]
-        assert "Issues" not in std.badges(_project(std))
+        assert "<br/>" in html
+        assert "agents-verify.yml/badge.svg?branch=main" in html
+        assert "api.reuse.software" not in html
+        assert "Issues" not in html
 
     @pytest.mark.sanity
     def test_python_published(self, std: ModuleType) -> None:
@@ -168,9 +176,33 @@ class TestLinks:
         html = std.links(_project(std, files=files))
         assert "https://acme.github.io/demo/examples/" in html
 
+    @pytest.mark.regression
+    def test_roadmap_link_routing(self, std: ModuleType) -> None:
+        """Roadmap links to the docs page, ROADMAP.md blob, or milestones."""
+        base = _project(std)
+        assert "https://github.com/acme/demo/milestones" in std.links(base)
+        blob = _project(std, files=base.files | {"ROADMAP.md"})
+        assert "https://github.com/acme/demo/blob/main/ROADMAP.md" in std.links(blob)
+        site = _project(std, files=base.files | {"ROADMAP.md", "zensical.toml"})
+        assert "https://acme.github.io/demo/project/roadmap/" in std.links(site)
+
 
 class TestRegions:
     """Test suite for the other regions."""
+
+    @pytest.mark.sanity
+    def test_header_logo_uses_h1(self, std: ModuleType) -> None:
+        """A logo header wraps <picture> in <h1> instead of <p>."""
+        html = std.header(
+            _project(
+                std,
+                logo_light="assets/logo-light.svg",
+                logo_dark="assets/logo-dark.svg",
+            )
+        )
+        assert html.startswith('<h1 align="center">\n  <picture>')
+        assert "</h1>" in html
+        assert '<img alt="demo"' in html
 
     @pytest.mark.sanity
     def test_status(self, std: ModuleType, tmp_path: Path) -> None:
@@ -211,6 +243,15 @@ class TestRegions:
         assert std.install(_project(std), tmp_path) == ""
 
     @pytest.mark.sanity
+    def test_docs(self, std: ModuleType) -> None:
+        """Documentation links Concepts, omits Use with AI, and scopes llms-full."""
+        files = _project(std).files | {"zensical.toml", "llms.txt"}
+        text = std.docs(_project(std, files=files))
+        assert "- [Concepts](https://acme.github.io/demo/concepts/):" in text
+        assert "use-with-ai" not in text
+        assert "operational docs in [llms-full.txt]" in text
+
+    @pytest.mark.sanity
     def test_contributing_links_existing_files(self, std: ModuleType) -> None:
         """Policy files are linked only when the repo has them."""
         text = std.contributing(_project(std, files=frozenset()))
@@ -224,6 +265,8 @@ class TestRegions:
         cff = "\n".join(
             (
                 'title: "Demo"',
+                "version: 1.2.3",
+                'doi: "10.5281/zenodo.1234"',
                 "authors:",
                 '  - given-names: "Ada"',
                 '    family-names: "Lovelace"',
@@ -236,8 +279,56 @@ class TestRegions:
         text = std.citation(_project(std), tmp_path)
         assert "@software{demo," in text
         assert "author = {Lovelace, Ada and Acme}" in text
+        assert "version = {1.2.3}" in text
         assert "year = {2025}" in text
+        assert "doi = {10.5281/zenodo.1234}" in text
         assert std.citation(_project(std), tmp_path / "missing") == ""
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize("inline_json", [True, False])
+    def test_citation_preferred_citation(
+        self, std: ModuleType, tmp_path: Path, inline_json: bool
+    ) -> None:
+        """preferred-citation overrides entry type, title, authors, and fields."""
+        pref = (
+            'preferred-citation: {"authors": [{"family-names": "Hopper", '
+            '"given-names": "Grace"}], "doi": "10.1000/paper", '
+            '"journal": "J. Compilers", "title": "On Compilers", '
+            '"type": "article", "url": "https://example.com/paper", "year": 1952}'
+            if inline_json
+            else "\n".join(
+                (
+                    "preferred-citation:",
+                    "  type: article",
+                    '  title: "On Compilers"',
+                    "  authors:",
+                    '    - given-names: "Grace"',
+                    '      family-names: "Hopper"',
+                    '  journal: "J. Compilers"',
+                    "  year: 1952",
+                    '  doi: "10.1000/paper"',
+                    '  url: "https://example.com/paper"',
+                )
+            )
+        )
+        cff = "\n".join(
+            (
+                'title: "Demo"',
+                "authors:",
+                '  - name: "Acme"',
+                'repository-code: "https://github.com/acme/demo"',
+                pref,
+            )
+        )
+        (tmp_path / "CITATION.cff").write_text(cff + "\n", encoding="utf-8")
+        text = std.citation(_project(std), tmp_path)
+        assert "@article{demo," in text
+        assert "author = {Hopper, Grace}" in text
+        assert "title = {On Compilers}" in text
+        assert "journal = {J. Compilers}" in text
+        assert "year = {1952}" in text
+        assert "doi = {10.1000/paper}" in text
+        assert "url = {https://example.com/paper}" in text
 
 
 class TestSplice:
@@ -267,6 +358,42 @@ class TestSplice:
         assert std.splice(once, {"badges": "", "links": "x"}) == once
         assert "<!-- >>> template:badges -->\n<!-- <<< template:badges -->" in once
 
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            "<!-- >>> template:badges -->\norphan\n",
+            "orphan\n<!-- <<< template:badges -->\n",
+            "<!-- >>> template:badges -->\n<!-- <<< template:links -->\n",
+            (
+                "<!-- >>> template:badges -->\n"
+                "<!-- >>> template:links -->\n"
+                "<!-- <<< template:links -->\n"
+                "<!-- <<< template:badges -->\n"
+            ),
+            (
+                "<!-- >>> template:badges -->\n"
+                "<!-- <<< template:badges -->\n"
+                "<!-- >>> template:badges -->\n"
+                "<!-- <<< template:badges -->\n"
+            ),
+        ],
+    )
+    def test_malformed_markers_raise(self, std: ModuleType, bad: str) -> None:
+        """Unclosed, mismatched, nested, or duplicate region markers fail loudly."""
+        with pytest.raises(ValueError, match="template:"):
+            std.splice(bad, {"badges": "x", "links": "y"}, filename="README.md")
+
+    @pytest.mark.regression
+    def test_fenced_and_demo_markers_allowed(self, std: ModuleType) -> None:
+        """Markers in code fences, duplicate demo pairs, and omitted regions pass."""
+        text = (
+            "```markdown\n<!-- >>> template:badges -->\n```\n"
+            "<!-- >>> template:demo -->\na\n<!-- <<< template:demo -->\n"
+            "<!-- >>> template:demo -->\nb\n<!-- <<< template:demo -->\n"
+        )
+        assert std.splice(text, {"badges": "new"}) == text
+
 
 class TestChecks:
     """Test suite for the publish-safe and budget checks."""
@@ -278,6 +405,14 @@ class TestChecks:
             ("[docs](docs/index.md)", True),
             ("![logo](./logo.svg)", True),
             ('<img src="assets/logo.png">', True),
+            (
+                '<img srcset="https://example.com/1x.png 1x, assets/2x.png 2x">',
+                True,
+            ),
+            (
+                '<img srcset="https://a.test/1x.png 1x, https://a.test/2x.png 2x">',
+                False,
+            ),
             ("[ref]: CONTRIBUTING.md", True),
             ("[docs](https://example.com/docs)", False),
             ("[top](#overview)", False),
@@ -302,6 +437,19 @@ class TestChecks:
         badges = "<!-- >>> template:badges -->\n" + "<img>\n" * 10
         assert std.budget_problems(badges + "<!-- <<< template:badges -->\n")
         assert not std.budget_problems("short\n")
+
+    @pytest.mark.regression
+    def test_published_readmes_root_package_json(
+        self, std: ModuleType, tmp_path: Path
+    ) -> None:
+        """Non-private root package.json includes README.md; private excludes it."""
+        (tmp_path / "README.md").write_text("# Demo\n", encoding="utf-8")
+        (tmp_path / "package.json").write_text('{"private": true}\n', encoding="utf-8")
+        assert std.published_readmes(tmp_path) == []
+        (tmp_path / "package.json").write_text(
+            '{"name": "demo", "private": false}\n', encoding="utf-8"
+        )
+        assert std.published_readmes(tmp_path) == [tmp_path / "README.md"]
 
     @pytest.mark.regression
     def test_tagline_parity(self, std: ModuleType, tmp_path: Path) -> None:

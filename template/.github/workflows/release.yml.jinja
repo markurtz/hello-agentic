@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{{ managed('#') }}
+{% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 # Release: verify, build, one owner approval in the `release` environment, then
 # the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
@@ -35,7 +35,7 @@ jobs:
     permissions:
       contents: read
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
       - run: mise run release:verify --tagged "$TAG"
@@ -51,7 +51,7 @@ jobs:
       id-token: write
       attestations: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.rust_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
 {%- if 'rust' in enabled_blocks %}
@@ -105,11 +105,11 @@ jobs:
           - {{ t | tojson }}
 {%- endfor %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.maturin_endpoints + ci.rust_endpoints + ci.sigstore_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
       - name: Stamp the tag's version into the Cargo workspace
         shell: bash
-        run: .mise/tasks/release/stamp "$TAG"
+        run: .config/mise/tasks/release/stamp "$TAG"
       - uses: {{ ci.uses.maturin }}
         with:
           working-directory: crates/python-ext
@@ -156,9 +156,9 @@ jobs:
           - {{ t | tojson }}
 {%- endfor %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.rust_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(tools="cargo-dist", cache="none") }}
+{{ ci.setup(tools="cargo-dist" ~ (" uv" if 'python-ext' in enabled_blocks else ""), cache="none") }}
 {{ ci.rust_setup(cache=false) }}
       - shell: bash
         env:
@@ -214,7 +214,7 @@ jobs:
       matrix:
         os: [{{ ci.pinned.linux }}, {{ ci.pinned.macos }}, {{ ci.pinned.windows }}]
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.rust_endpoints + ci.desktop_endpoints + ci.sigstore_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
 {{ ci.rust_setup(cache=false) }}
@@ -253,7 +253,7 @@ jobs:
     environment: release
     permissions: {}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=[], disable_sudo=true) }}
       - run: echo "::notice::$TAG approved"
 {%- set publish = [] %}
 {%- if 'pypi' in registries | default([]) %}
@@ -274,7 +274,7 @@ jobs:
     permissions:
       id-token: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pypi_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
       - uses: {{ ci.uses.download_artifact }}
         with:
           name: dist
@@ -334,11 +334,14 @@ jobs:
       id-token: write
 {%- endif %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.rust_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
+{%- if 'python-ext' in enabled_blocks %}
+{{ ci.setup(tools="uv", cache="none") }}
+{%- endif %}
 {{ ci.rust_setup(cache=false) }}
       - name: Stamp the tag's version into the Cargo workspace
-        run: .mise/tasks/release/stamp "$TAG"
+        run: .config/mise/tasks/release/stamp "$TAG"
 {%- if dry %}
       - run: cargo publish --workspace --locked --allow-dirty --dry-run
 {%- else %}
@@ -359,11 +362,8 @@ jobs:
   # This repo only dry-runs npm (npm_dry_run), so the names stay free.
 {%- else %}
 
-  # Staged publishing: npm trusts this workflow and the `npm` environment for
-  # `npm stage publish` only, so no token is stored and npm adds provenance itself.
-  # The release is public once a maintainer approves it on npmjs.com with 2FA (or
-  # `npm stage approve`), the one approval this job needs: the `npm` environment
-  # has no reviewers. Add the publisher with --allow-stage-publish first.
+  # Trusted publishing: npm trusts this workflow and the `npm` environment for
+  # `npm publish --provenance`, so no token is stored and npm generates provenance itself.
 {%- endif %}
   npm:
     name: release | npm
@@ -382,7 +382,7 @@ jobs:
       id-token: write
 {%- endif %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.npm_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
 {{ ci.checkout() }}
 {{ ci.setup(tools="node npm:npm", cache="none") }}
       - uses: {{ ci.uses.download_artifact }}
@@ -391,12 +391,11 @@ jobs:
           path: dist/
       # The tarball release:build packed and attested, never a rebuild. A
       # pre-release goes to the `next` dist-tag, so `latest` stays the last release.
-      - name: Stage the npm package
+      - name: Publish the npm package
         run: |
           dist_tag=latest
           case "$TAG" in *-*) dist_tag=next ;; esac
-          npm stage publish ./dist/*.tgz --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
-          echo "::notice::npm package staged; approve it on npmjs.com to publish it"
+          npm publish ./dist/*.tgz --provenance --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set _ = publish.append('ghcr') %}
@@ -408,14 +407,17 @@ jobs:
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
     cache-mode: none
-    environment: ghcr
+    environment:
+      name: ghcr
+      url: {{ links.repo }}/pkgs/container/{{ repo_name | lower }}
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("dist", ["type=semver,pattern={{version}}", "type=semver,pattern={{major}}.{{minor}}", "type=semver,pattern={{major}}"]) }}
 {%- if 'api' in enabled_blocks %}
 {%- set _ = publish.append('ghcr-api') %}
@@ -427,33 +429,33 @@ jobs:
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 45
     cache-mode: none
-    environment: ghcr
+    environment:
+      name: ghcr
+      url: {{ links.repo }}/pkgs/container/{{ repo_name | lower }}-api
     permissions:
       contents: read
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
 {{ ci.image_publish("", ["type=semver,pattern={{version}}", "type=semver,pattern={{major}}.{{minor}}", "type=semver,pattern={{major}}"], api=true) }}
 {%- endif %}
 {%- endif %}
 
   github-release:
-    name: release | github
+    name: release | GitHub
     needs: {{ (['approve'] + publish) | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 15
     cache-mode: none
     permissions:
       contents: write
-{%- if built | length > 1 %}
-      # The checksums and SBOMs written here are attested here too.
       id-token: write
       attestations: write
-{%- endif %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
       - uses: {{ ci.uses.download_artifact }}
@@ -467,28 +469,69 @@ jobs:
           path: dist/
           merge-multiple: true
 {%- endfor %}
-{%- if built | length > 1 %}
-      # The platform builds get their SPDX 3.0 SBOMs here, like release:build's assets.
-      - name: Add the platform builds' SBOMs and checksums
+      # Ensure every asset has an SPDX 3.0 sidecar, emit one release-wide SPDX 2.3
+      # SBOM for GitHub attestation + download, and refresh SHA256SUMS over all files.
+      - name: Prepare SBOMs and checksums
+        id: sboms
         run: |
+          version="${TAG#v}"
+          sbom="dist/{{ repo_name }}-$version-release-spdx2.spdx.json"
+          rm -rf build/subjects build/sbom-stage
+          mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
             case "$asset" in *.spdx.json | *.txt | */SHA256SUMS) continue ;; esac
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
+            cp "$asset" build/subjects/
+            cp "$asset" build/sbom-stage/
           done
+          syft scan "dir:build/sbom-stage" --quiet --source-name "{{ repo_name }}" --source-version "$version" \
+            --output "spdx-json@2.3=$sbom"
+          echo "path=$sbom" >>"$GITHUB_OUTPUT"
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
-      # SHA256SUMS now covers every platform build, so `gh attestation verify`
-      # works on the file users check their downloads against.
-      - name: Attest the checksums and the platform SBOMs
+      - name: Attest the release SBOM
         uses: {{ ci.uses.attest }}
         with:
-          subject-path: |
-            dist/SHA256SUMS
-            dist/*.spdx.json
-{%- endif %}
+          subject-path: build/subjects/*
+          sbom-path: {{ ci.gh("steps.sboms.outputs.path") }}
+      - name: Attest the release checksums
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: dist/SHA256SUMS
       - name: Publish the GitHub release
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
         run: mise run release:publish "$TAG"
+      - name: Summarize the release
+        env:
+          REPO_URL: {{ links.repo }}
+          DOCS_URL: {{ links.docs }}
+        run: |
+          {
+            echo "### Release $TAG"
+            echo ""
+            echo "- **GitHub Release:** $REPO_URL/releases/tag/$TAG"
+            if [ -f dist/SHA256SUMS ]; then
+              echo "- **SHA256SUMS entries:** $(wc -l <dist/SHA256SUMS | tr -d ' ')"
+            fi
+{%- if 'pypi' in publish %}
+            echo "- **PyPI:** https://{{ 'test.' if pypi_repository | default('pypi') == 'testpypi' }}pypi.org/project/{{ slug }}/"
+{%- endif %}
+{%- if 'crates' in publish and not crates_dry_run | default(false) %}
+            echo "- **crates.io:** https://crates.io/crates/{{ core_crate }}"
+{%- endif %}
+{%- if 'npm' in publish and not npm_dry_run | default(false) %}
+            echo "- **npm:** https://www.npmjs.com/package/{{ npm_scope | default('@' ~ owner) }}/{{ slug }}"
+{%- endif %}
+{%- if 'ghcr' in publish %}
+            echo "- **GHCR:** $REPO_URL/pkgs/container/{{ repo_name | lower }}"
+{%- endif %}
+{%- if 'ghcr-api' in publish %}
+            echo "- **GHCR API:** $REPO_URL/pkgs/container/{{ repo_name | lower }}-api"
+{%- endif %}
+{%- if 'docs' in enabled_blocks and pages %}
+            echo "- **Docs:** $DOCS_URL/latest/ (pre-releases keep /latest/ unchanged)"
+{%- endif %}
+          } >>"$GITHUB_STEP_SUMMARY"
 {%- set finish = ['github-release'] %}
 {%- if 'docs' in enabled_blocks and pages %}
 {%- set _ = finish.append('docs-release') %}
@@ -500,14 +543,17 @@ jobs:
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
     cache-mode: none
-    environment: pages
+    environment:
+      name: pages
+      url: {{ links.docs }}/latest/
     permissions:
       contents: write
     concurrency:
       group: gh-pages
       cancel-in-progress: false
+      queue: max
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.rust_endpoints + ci.docs_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
 {{ ci.docs_setup(cache=false) }}

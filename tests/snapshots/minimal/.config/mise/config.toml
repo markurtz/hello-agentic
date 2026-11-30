@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
+# and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
+min_version = "2026.11.0"
+# Mask credential-shaped environment variables in `mise run` task output while
+# leaving boolean switches (CHANGED_ONLY, LINKS_OFFLINE, ...) readable.
+redactions = ["*_TOKEN", "*_SECRET", "*_KEY", "*_PASSWORD", "DATABASE_URL"]
+
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
+[env]
+_.file = ".env"
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+set -e
+# mise hands variadic args over shell-quoted in one string; eval splits them back.
+eval "set -- ${usage_files:-}"
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint"]
+
+[tasks."types"]
+description = "Type checking"
+run = "echo 'types: skipped, no enabled block has this verb'"
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+run = "echo 'test-unit: skipped, no enabled block has this verb'"
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["core:test-e2e"]
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+run = "echo 'test-docs: skipped, no enabled block has this verb'"
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+run = "echo 'cov: skipped, no enabled block has this verb'"
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+run = "echo 'build: skipped, no enabled block has this verb'"
+
+[tasks."docs"]
+description = "Build API reference for each block"
+run = "echo 'docs: skipped, no enabled block has this verb'"
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+run = "echo 'compat: skipped, no enabled block has this verb'"
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check and per-file lint on changed files, plus full-project types"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+set -e
+mise run --quiet examples:gen ${usage_check:+--check}
+mise run --quiet agents:gen ${usage_check:+--check}
+mise run --quiet agents:compile ${usage_check:+--check}
+mise run --quiet repo:gen ${usage_check:+--check}
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = [
+  "if [ -f .config/mise/mise.lock ] || [ -f mise.lock ]; then mise install --locked --quiet; else mise install --quiet; fi",
+  "mise run --quiet hooks:install",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
+
+[tasks."core:hooks"]
+description = "Install git hooks (the hooks verb; same as hooks:install)"
+depends = ["hooks:install"]
+
+[tasks."hooks:install"]
+description = "Install the git pre-commit hook, which runs hooks:run on each commit"
+# Mise writes the hook, so it runs the repo's pinned tools from .config/mise/.
+run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
+
+[tasks."hooks:run"]
+description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
+run = """
+if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
+  prek run --all-files "$@"
+else
+  prek run "$@"
+fi
+"""
+
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
+# core:format, core:lint, core:security and core:test-int are file tasks in .config/mise/tasks/core/.

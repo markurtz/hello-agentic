@@ -6,7 +6,7 @@ blank_issues_enabled: false
 contact_links:
   - name: 🔒 Report a security vulnerability
     url: https://github.com/markurtz/minimal-example/security/advisories/new
-    about: Please report vulnerabilities privately, never in a public issue. See SECURITY.md.
+    about: Please report vulnerabilities privately, never in a public issue. See .github/SECURITY.md.
   - name: 📖 Read the documentation
     url: https://github.com/markurtz/minimal-example#readme
     about: Guides and reference pages for minimal-example.

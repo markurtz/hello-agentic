@@ -33,8 +33,8 @@ mise run check
 
 | Surface | Files | Runs as |
 | :------ | :---- | :------ |
-| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 | `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
+| `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
 
 ## Retiring an Example
 

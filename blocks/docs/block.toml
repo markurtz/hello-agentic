@@ -7,23 +7,30 @@ kind = "site"
 folder = "docs"
 requires = ["core"]
 ecosystems = []
-verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
+verbs = ["build", "serve", "deploy", "lint", "test-e2e"]
+paths = ["docs/**", "zensical.toml", ".config/mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 # The privacy plugin downloads the theme's fonts and scripts once, into .cache/.
 hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "cdn.jsdelivr.net"]
 owners = "@{owner}"
-swap = {}
 # Generated files, never committed. repo:gen writes them into .gitignore.
 # docs:gen writes the docs/ paths before every build; .cache/ holds the privacy
 # plugin's downloads, the social cards and the link-check cache.
 ignore = [
   "/site/",
   "/.cache/",
+  "/.reports/",
   "/docs/.scripts/__pycache__/",
   "/docs/api/",
   "/docs/examples/",
-  "/docs/packages/",
+  "/docs/project/reports/",
+  "/docs/reference/packages/",
   "/docs/reference/api.md",
   "/docs/reference/configuration.md",
   "/docs/reference/rust.md",
 ]
+
+[editor]
+extensions = []
+
+[editor.settings]
+"search.exclude" = { "site" = true, ".lycheecache" = true }

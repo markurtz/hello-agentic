@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Agent tasks follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/AI_POLICY.md). Keep the task small enough for one pull request.
+        Agent tasks follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/.github/AI_POLICY.md). Keep the task small enough for one pull request.
         A maintainer reviews the task and adds the `agent:ready` label to start a run; the agent opens a draft pull request.
   - type: textarea
     id: goal

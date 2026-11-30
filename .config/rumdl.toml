@@ -4,8 +4,11 @@
 # rumdl: Markdown formatter and linter (mise run format / lint). Rules: https://rumdl.dev/rules/
 
 [global]
+# GitHub Flavored Markdown: permits safe inline HTML (MD033) while flagging raw
+# script/iframe/form tags and supporting extended autolinks.
+flavor = "gfm"
 # Generated or vendored Markdown is not checked.
-exclude = [".venv/**", "node_modules/**", "site/**", "CHANGELOG.md", "llms*.txt", "template/**", "blocks/**", "defaults/**", "tests/snapshots/**", ".renders/**"]
+exclude = [".venv/**", "node_modules/**", "site/**", "llms*.txt", "template/**", "blocks/**", "defaults/**", "tests/snapshots/**", ".renders/**"]
 # Long lines are fine: prose wraps in editors, tables and links do not wrap well.
 line-length = 0
 
@@ -17,27 +20,21 @@ enabled = false
 [MD024]
 siblings-only = true
 
-# MD025 one H1: docs pages repeat their H1 as the front-matter title (for search and llms.txt).
+# MD025 one H1: docs pages repeat their H1 as the front-matter title (for search and social cards).
 [MD025]
 front-matter-title = ""
 
-# MD033 inline HTML: the README header, badges and the docs hero use it.
-[MD033]
-enabled = false
-
 [per-file-ignores]
+# The README header, badges and centered links use HTML layout blocks.
+"README.md" = ["MD033"]
 # GitHub issue and PR templates start with front matter or a comment, not a heading.
 ".github/**/*.md" = ["MD041"]
-# Provider files are a single import line pointing at AGENTS.md (agents:gen).
-"CLAUDE.md" = ["MD041"]
-"GEMINI.md" = ["MD041"]
 # Docs pages that include a root file get their H1 from that file.
-"docs/community/*.md" = ["MD041"]
-"docs/project/changelog.md" = ["MD041"]
-"docs/project/roadmap.md" = ["MD041"]
+"docs/project/*.md" = ["MD041"]
+# The home page hero and grid cards use div layout blocks.
+# Generator only: the home page opens with the hero block, whose first
+# element is the H1.
+"docs/index.md" = ["MD033", "MD041"]
 # Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
 # the strict docs build and docs:links check every docs link instead.
 "docs/**/*.md" = ["MD057"]
-# Generator only: the home page opens with the hero block, whose first
-# element is the H1.
-"docs/index.md" = ["MD041"]

@@ -12,7 +12,7 @@ requires = []
 uses = []
 ecosystems = ["github-actions"]
 verbs = ["setup", "hooks", "format", "lint", "security", "test-int", "test-e2e"]
-paths = [".github/**", ".config/**", ".mise/tasks/core/**", ".mise/tasks/agents/**", ".mise/tasks/repo/**", ".mise/tasks/release/**", ".mise/tasks/template/**", ".mise/tasks/examples/**", "examples/manifest.toml", "examples/*.md", "mise.toml", "*.md"]
+paths = [".github/**", ".config/**", ".pre-commit-config.yaml", "examples/manifest.toml", "examples/*.md", "*.md"]
 owners = "@markurtz"
 ignore = []
 system = ["git", "curl", "ca-certificates"]
@@ -22,8 +22,8 @@ hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "relea
 name = "BOTS_APP_CLIENT_ID"
 kind = "variable"
 environment = ""
-used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
-how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, variables, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+used_by = "release-pr, release-manual, coverage-baseline (nightly.yml), dependency updates (dependencies.yml), and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus actions (for variables, runners and policies), administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
 optional = false
 
 [[core.secrets]]
@@ -41,10 +41,10 @@ folder = "docs"
 requires = ["core"]
 uses = []
 ecosystems = []
-verbs = ["build", "serve", "deploy", "test-int"]
-paths = ["docs/**", "zensical.toml", ".mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
+verbs = ["build", "serve", "deploy", "lint", "test-e2e"]
+paths = ["docs/**", "zensical.toml", ".config/mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
 owners = "@markurtz"
-ignore = ["/site/", "/.cache/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
+ignore = ["/site/", "/.cache/", "/.reports/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/project/reports/", "/docs/reference/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
 hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "cdn.jsdelivr.net"]
 
 [oci]
@@ -109,13 +109,13 @@ how = "The same read-only Docker Hub token as in the dhi environment"
 optional = false
 
 [python]
-description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
+description = "Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"
 folder = "."
 requires = ["core"]
 uses = []
 ecosystems = ["uv"]
-verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "build", "docs"]
-paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".mise/tasks/python/**"]
+verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "security", "build", "docs"]
+paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".config/mise/tasks/python/**"]
 owners = "@markurtz"
 ignore = ["/src/*/version.py", "/coverage/", "/.hypothesis/", "/docs/reference/cli.md"]

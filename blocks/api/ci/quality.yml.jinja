@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   api-quality:
     name: quality | api
     # The schema follows the root package's models, so a Python change rechecks it.
-    if: {{ ci.when("api", "python", "python-ext") }}
+    if: {{ ci.when("api", "python-ext", "db") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
@@ -19,3 +19,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
       - run: mise run api:lint
+{{ ci.report_step("quality", "api-quality") }}

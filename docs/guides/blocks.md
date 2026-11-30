@@ -1,3 +1,8 @@
+---
+title: "How Blocks Compose"
+description: "How markurtz/template blocks combine metadata, thin template shells, verbs, tool pins, and derived files."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
@@ -16,12 +21,12 @@ A **block** is a unit a render can turn on: core, docs, python, rust, web, oci a
 | Files the block owns | `template/` under a conditional name | `{% raw %}{% if 'docs' in enabled_blocks %}docs{% endif %}{% endraw %}` renders only when the block is on |
 | Tool pins | `blocks/<block>/tools.toml.jinja` | Rendered once to `.config/mise/conf.d/<block>.toml` |
 
-!!! note "Why owned files sit in `template/`"
-    copier renders only its `_subdirectory`, so files a block owns live in `template/` under conditional names. `blocks/<block>/` keeps the metadata and the fragments that shared files include.
+> [!NOTE]
+> **Why owned files sit in `template/`:** Copier renders only its `_subdirectory`, so files a block owns live in `template/` under conditional names. `blocks/<block>/` keeps the metadata and the fragments that shared files include.
 
 ## Shared files
 
-Shared files such as `mise.toml`, `.gitignore` and the workflows are thin shells that loop over the enabled blocks and include each block's fragment:
+Shared files such as `.config/mise/config.toml`, `.gitignore` and the workflows are thin shells that loop over the enabled blocks and include each block's fragment:
 
 ```jinja
 {% raw %}{% for name in enabled_blocks %}
@@ -41,4 +46,4 @@ Each block's pins render once into `.config/mise/conf.d/<block>.toml`. copier ne
 
 ## Derived files
 
-`mise run gen` regenerates files that follow from the enabled blocks: `AGENTS.md`, `CODEOWNERS`, `.github/renovate.json5`, the labeler and change filters, `SECRETS.md` and the generated section of `.gitignore`. `mise run check` fails when any of them is out of date.
+`mise run gen` regenerates files that follow from the enabled blocks: `AGENTS.md`, `CODEOWNERS`, `.github/renovate.json5` (or `.github/dependabot.yml` when `dependency_updater = "dependabot"`), the labeler and change filters, `.github/SECRETS.md` and the generated section of `.gitignore`. `mise run check` fails when any of them is out of date.

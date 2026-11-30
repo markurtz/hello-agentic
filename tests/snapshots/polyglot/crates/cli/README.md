@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 Command line for template-polyglot.
 
 [![GitHub Release](https://img.shields.io/github/v/release/markurtz/template-polyglot?label=Release)](https://github.com/markurtz/template-polyglot/releases)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
 
 The `template-polyglot` command of [template-polyglot](https://github.com/markurtz/template-polyglot#readme), a thin layer over the [template-polyglot-core](https://github.com/markurtz/template-polyglot/blob/main/crates/core/README.md) crate.
 

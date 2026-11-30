@@ -9,7 +9,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 } -%}
 {%- if 'web' in enabled_blocks %}{% set _ = rules.update({"react/react-in-jsx-scope": "off"}) %}{% endif -%}
 {%- set config = {
-  "$schema": "../node_modules/oxlint/configuration_schema.json",
   "plugins": plugins,
   "categories": {"correctness": "error", "suspicious": "error", "perf": "error"},
   "env": {"browser": true, "node": true, "es2024": true},

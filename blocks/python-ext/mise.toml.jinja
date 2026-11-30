@@ -45,9 +45,22 @@ description = "Check that the committed .pyi stubs match the Rust code"
 run = "mise run --quiet python-ext:stubs --check"
 
 [tasks."python-ext:test-unit"]
-description = "Tests of the compiled binding (crates/python-ext/tests)"
+description = "Tests of the compiled binding (crates/python-ext/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest crates/python-ext/tests "$@"'
+run = """
+set -eu
+eval "set -- ${usage_args:-}"
+case "${TEST_CADENCE:-}" in
+  pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
+  main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
+  nightly) set -- -m "not on_weekly or on_pr or on_main or on_nightly" "$@" ;;
+  weekly|all|"") ;;
+  *) echo "python-ext:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+rc=0
+uv run pytest crates/python-ext/tests "$@" || rc=$?
+[ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+"""
 
 [tasks."python-ext:build"]
 description = "Build the release abi3 wheel and sdist into dist/ with maturin, and check them"

@@ -17,3 +17,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup(tools="uv") }}
 {{ ci.rust_setup(key="release") }}
       - run: mise run rust:build
+{{ ci.report_step("build", "rust-build") }}

@@ -8,12 +8,20 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     if: {{ ci.when("cli") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 30
+    timeout-minutes: 15
     permissions:
       contents: read
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="uv") }}
-{{ ci.rust_setup(key="release") }}
-      - run: mise run cli:test-e2e
+{{ ci.ci_setup() }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          name: cli-dist
+          path: dist/
+      - name: Test the built CLI binary
+        shell: bash
+        run: |
+          chmod +x dist/{{ slug }}
+          CLI_BIN="dist/{{ slug }}" mise run cli:test-e2e
+{{ ci.report_step("e2e", "cli-test-e2e") }}

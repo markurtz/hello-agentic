@@ -26,15 +26,12 @@ outputs:
   has-site:
     description: true when the run uploaded a `site` artifact
     value: ${{ steps.info.outputs.has-site }}
-  has-app:
-    description: true when the run uploaded an `app` artifact (the web app built for its preview)
-    value: ${{ steps.info.outputs.has-app }}
-  has-coverage:
-    description: true when the run uploaded a `coverage-<block>` artifact
-    value: ${{ steps.info.outputs.has-coverage }}
   author-is-bot:
     description: true when the PR was opened by a bot account (the run's actor is whoever ran it last)
     value: ${{ steps.info.outputs.author-is-bot }}
+  has-preview-label:
+    description: true when the PR carries the preview label (opts same-repo bot PRs into docs previews)
+    value: ${{ steps.info.outputs.has-preview-label }}
 
 runs:
   using: composite
@@ -49,7 +46,27 @@ runs:
         HEAD_REPO: ${{ github.event.workflow_run.head_repository.full_name }}
       run: |-
         python3 - <<'PY'
-        import fnmatch, json, os, subprocess, tomllib
+        import json, os, re, subprocess, tomllib
+
+        def matches(path, glob):
+            pattern, index = "", 0
+            while index < len(glob):
+                if glob.startswith("**/", index):
+                    pattern += "(?:.*/)?"
+                    index += 3
+                elif glob.startswith("**", index):
+                    pattern += ".*"
+                    index += 2
+                elif glob[index] == "*":
+                    pattern += "[^/]*"
+                    index += 1
+                elif glob[index] == "?":
+                    pattern += "[^/]"
+                    index += 1
+                else:
+                    pattern += re.escape(glob[index])
+                    index += 1
+            return re.fullmatch(pattern, path, re.IGNORECASE) is not None
 
         def api(path):
             out = subprocess.run(["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True, check=True).stdout
@@ -62,7 +79,7 @@ runs:
             (pr for pr in pulls if pr["head"]["sha"] == os.environ["HEAD_SHA"] and (pr["head"]["repo"] or {}).get("full_name") == os.environ["HEAD_REPO"]),
             None,
         )
-        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "has-app": "false", "has-coverage": "false", "author-is-bot": "false"}
+        outputs = {"number": "", "same-repo": "false", "protected": "[]", "has-site": "false", "author-is-bot": "false", "has-preview-label": "false"}
         if match:
             number = match["number"]
             table = tomllib.load(open(".config/agents.toml", "rb")).get("protected", {})
@@ -70,16 +87,15 @@ runs:
             protected = table.get("paths", []) + table.get("review", [])
             # A rename counts under its old name too, so moving a protected file is caught.
             files = [name for item in api(f"repos/{repo}/pulls/{number}/files?per_page=100") for name in (item["filename"], item.get("previous_filename")) if name]
-            hits = sorted({path for path in files for glob in protected if fnmatch.fnmatch(path, glob)})
+            hits = sorted({path for path in files for glob in protected if matches(path, glob)})
             artifacts = api(f"repos/{repo}/actions/runs/{os.environ['RUN_ID']}/artifacts?per_page=100")
             outputs = {
                 "number": str(number),
                 "same-repo": str(os.environ["HEAD_REPO"] == repo).lower(),
                 "protected": json.dumps(hits),
                 "has-site": str(any(item["name"] == "site" and not item["expired"] for item in artifacts)).lower(),
-                "has-app": str(any(item["name"] == "app" and not item["expired"] for item in artifacts)).lower(),
-                "has-coverage": str(any(item["name"].startswith("coverage-") and not item["expired"] for item in artifacts)).lower(),
                 "author-is-bot": str(match["user"]["type"] == "Bot" or match["user"]["login"].endswith("[bot]")).lower(),
+                "has-preview-label": str(any(label.get("name") == "preview" for label in match.get("labels", []))).lower(),
             }
         else:
             print(f"::notice::No open PR has head {os.environ['HEAD_SHA']}; it was closed or has moved on")

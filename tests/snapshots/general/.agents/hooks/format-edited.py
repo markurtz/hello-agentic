@@ -8,7 +8,7 @@ Agent hook: format the file an agent just edited (format_on_edit).
 Providers call this after a file edit with a JSON event on stdin. The edited
 path is read from the first key that holds one (Claude, Codex and Gemini:
 ``tool_input.file_path``; Copilot: ``toolArgs``; Antigravity:
-``toolCall.args.TargetFile``; Cursor: ``file_path``), or from the command-line arguments, and passed to
+``toolCall.args.TargetFile``, ``toolCall.args.AbsolutePath`` or ``toolCall.args.Path``; Cursor: ``file_path``), or from the command-line arguments, and passed to
 ``mise run format``, which runs only the formatter for that file's type.
 
 The hook never blocks the agent: formatting problems are reported on stderr
@@ -44,6 +44,8 @@ PATH_KEYS: Annotated[
     ("tool_input", "file_path"),
     ("tool_input", "path"),
     ("toolCall", "args", "TargetFile"),
+    ("toolCall", "args", "AbsolutePath"),
+    ("toolCall", "args", "Path"),
     ("file_path",),
     ("path",),
 )

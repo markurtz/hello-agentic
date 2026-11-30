@@ -12,12 +12,14 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, labeled]
+    types: [opened, synchronize, reopened]
   schedule:
     - cron: "37 5 * * 0"
   workflow_dispatch:
 
 permissions: {}
+
+cache-mode: read
 
 concurrency:
   group: generator-${{ github.event.pull_request.number || github.ref }}
@@ -41,14 +43,14 @@ jobs:
           - flavour: python
             os: macos-latest
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: mise run setup
       - name: Render and run each example's verbs
         env:
@@ -72,13 +74,14 @@ jobs:
     env:
       MATRIX: ${{ github.event_name == 'schedule' && 'full' || 'pairwise' }}
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: mise run setup
       - run: mise run matrix "$MATRIX"
       - run: mise run test-matrix

@@ -79,7 +79,8 @@ def _copy(rendered: Path, tmp_path: Path) -> Path:
 def _problems(root: Path) -> list[str]:
     """examples:gen's manifest problems for a repo, from its own runner module."""
     code = (
-        "import sys; sys.path.insert(0, '.mise/tasks/examples'); import _examples; "
+        "import sys; sys.path.insert(0, '.config/mise/tasks/examples'); "
+        "import _examples; "
         "print('\\n'.join(_examples.problems(_examples.load())))"
     )
     result = _run(root, "-c", code)
@@ -111,6 +112,16 @@ class TestManifest:
     def test_defaults(self, rendered: Path) -> None:
         """E5: the defaults name every field an entry can leave out."""
         defaults = _manifest(rendered)["defaults"]
+        enabled = _enabled(rendered)
+        expected_surfaces = (
+            ["python"]
+            if "python" in enabled
+            else ["rust"]
+            if "rust" in enabled
+            else ["web"]
+            if "web" in enabled
+            else []
+        )
         assert defaults == {
             "status": "current",
             "level": "beginner",
@@ -118,7 +129,7 @@ class TestManifest:
             "services": [],
             "env": [],
             "network": False,
-            "surfaces": ["python"],
+            "surfaces": expected_surfaces,
         }
 
     @pytest.mark.sanity
@@ -155,8 +166,8 @@ class TestIndex:
     def test_check_passes_on_render(self, rendered: Path, tmp_path: Path) -> None:
         """A fresh render's index is current, or gen writes it the first time."""
         copy = _copy(rendered, tmp_path)
-        assert _run(copy, ".mise/tasks/examples/gen").returncode == 0
-        result = _run(copy, ".mise/tasks/examples/gen", "--check")
+        assert _run(copy, ".config/mise/tasks/examples/gen").returncode == 0
+        result = _run(copy, ".config/mise/tasks/examples/gen", "--check")
         assert result.returncode == 0, result.stdout + result.stderr
         readme = (copy / "examples/README.md").read_text(encoding="utf-8")
         for topic, entry in _manifest(copy).get("example", {}).items():
@@ -168,7 +179,7 @@ class TestIndex:
         if not _manifest(rendered).get("example"):
             pytest.skip("no examples in this render")
         copy = _copy(rendered, tmp_path)
-        assert _run(copy, ".mise/tasks/examples/gen").returncode == 0
+        assert _run(copy, ".config/mise/tasks/examples/gen").returncode == 0
         manifest = copy / "examples/manifest.toml"
         text = manifest.read_text(encoding="utf-8")
         topic = next(iter(_manifest(copy)["example"]))
@@ -176,7 +187,7 @@ class TestIndex:
         manifest.write_text(
             text.replace(title, f"{title} renamed", 1), encoding="utf-8"
         )
-        assert _run(copy, ".mise/tasks/examples/gen", "--check").returncode == 1
+        assert _run(copy, ".config/mise/tasks/examples/gen", "--check").returncode == 1
 
 
 class TestTranscripts:
@@ -196,7 +207,7 @@ class TestTranscripts:
         )
         code = (
             "import os, sys; from pathlib import Path; "
-            "sys.path.insert(0, '.mise/tasks/examples'); "
+            "sys.path.insert(0, '.config/mise/tasks/examples'); "
             "import _examples; env = dict(os.environ); "
             "print(len(_examples.check_transcript(Path('cli.md').resolve(), env))); "
             "print(len(_examples.check_transcript(Path('bad.md').resolve(), env)))"
@@ -206,6 +217,32 @@ class TestTranscripts:
         good, bad = result.stdout.split()
         assert good == "0"
         assert int(bad) > 0
+
+    @pytest.mark.regression
+    def test_nonzero_exit_and_timeout_fail(
+        self, rendered: Path, tmp_path: Path
+    ) -> None:
+        """A non-zero command exit or timeout fails even when stdout matches."""
+        copy = _copy(rendered, tmp_path)
+        (copy / "fail.md").write_text(
+            "```console\n$ echo ok && exit 2\nok\n```\n", encoding="utf-8"
+        )
+        (copy / "slow.md").write_text(
+            "```console\n$ sleep 3\nok\n```\n", encoding="utf-8"
+        )
+        code = (
+            "import os, sys; from pathlib import Path; "
+            "sys.path.insert(0, '.config/mise/tasks/examples'); "
+            "import _examples; env = dict(os.environ); "
+            "print(len(_examples.check_transcript(Path('fail.md').resolve(), env))); "
+            "slow = Path('slow.md').resolve(); "
+            "print(len(_examples.check_transcript(slow, env, timeout=1)))"
+        )
+        result = _run(copy, "-c", code)
+        assert result.returncode == 0, result.stderr
+        fail_n, slow_n = result.stdout.split()
+        assert int(fail_n) > 0
+        assert int(slow_n) > 0
 
 
 class TestWorkspaces:
@@ -264,7 +301,7 @@ class TestDocsPages:
         if "docs" not in _enabled(rendered):
             pytest.skip("no docs in this render")
         copy = _copy(rendered, tmp_path)
-        result = _run(copy, ".mise/tasks/docs/gen")
+        result = _run(copy, ".config/mise/tasks/docs/gen")
         assert result.returncode == 0, result.stderr
         examples = _manifest(copy).get("example", {})
         zensical = (copy / "zensical.toml").read_text(encoding="utf-8")

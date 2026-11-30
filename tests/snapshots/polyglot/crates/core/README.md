@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 Core library of template-polyglot.
 
 [![GitHub Release](https://img.shields.io/github/v/release/markurtz/template-polyglot?label=Release)](https://github.com/markurtz/template-polyglot/releases)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
 
 The Rust core of [template-polyglot](https://github.com/markurtz/template-polyglot#readme): the command line, the Python binding and the WebAssembly package wrap it, so every surface gives the same results.
 

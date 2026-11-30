@@ -2,34 +2,34 @@
 
 lockfile_version = 4
 
-[[tools.actionlint]]
-version = "1.7.12"
-backend = "aqua:rhysd/actionlint"
-specifiers = ["1.7.12"]
+[[tools."aqua:oxc-project/oxc/oxfmt"]]
+version = "0.80.0"
+backend = "aqua:oxc-project/oxc/oxfmt"
+specifiers = ["0.80.0"]
 
-[tools.actionlint."platforms.linux-arm64"]
-checksum = "sha256:325e971b6ba9bfa504672e29be93c24981eeb1c07576d730e9f7c8805afff0c6"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924897"
-provenance = "github-attestations"
+[tools."aqua:oxc-project/oxc/oxfmt"."platforms.linux-arm64"]
+checksum = "sha256:5170d9c9072c1e2da6970524306aeccd107aa1d237f81cff5e2a6011844fb483"
+checksum_source = "mise-versions"
+url = "https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.80.0/oxfmt-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/oxc-project/oxc/releases/assets/783612277"
 
-[tools.actionlint."platforms.linux-x64"]
-checksum = "sha256:8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924896"
-provenance = "github-attestations"
+[tools."aqua:oxc-project/oxc/oxfmt"."platforms.linux-x64"]
+checksum = "sha256:e393d1d65cff7f051cc5eb21fca7e29691dd4e9fdbb9bde09f73cd50cd8ec22d"
+checksum_source = "mise-versions"
+url = "https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.80.0/oxfmt-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/oxc-project/oxc/releases/assets/783612416"
 
-[tools.actionlint."platforms.macos-arm64"]
-checksum = "sha256:aba9ced2dee8d27fecca3dc7feb1a7f9a52caefa1eb46f3271ea66b6e0e6953f"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_darwin_arm64.tar.gz"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924893"
-provenance = "github-attestations"
+[tools."aqua:oxc-project/oxc/oxfmt"."platforms.macos-arm64"]
+checksum = "sha256:32a03838f50d2417b55eae71226c940da9d7964b77e49648a51957795527b479"
+checksum_source = "mise-versions"
+url = "https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.80.0/oxfmt-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/oxc-project/oxc/releases/assets/783612273"
 
-[tools.actionlint."platforms.windows-x64"]
-checksum = "sha256:6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
-url = "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_windows_amd64.zip"
-url_api = "https://api.github.com/repos/rhysd/actionlint/releases/assets/384924919"
-provenance = "github-attestations"
+[tools."aqua:oxc-project/oxc/oxfmt"."platforms.windows-x64"]
+checksum = "sha256:47c7e231c91239eaebd73a58ce9a916a61a9356b51791d7d2022169b1f90650f"
+checksum_source = "mise-versions"
+url = "https://github.com/oxc-project/oxc/releases/download/oxfmt_v0.80.0/oxfmt-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/oxc-project/oxc/releases/assets/783612406"
 
 [[tools."github:agent-sh/agnix"]]
 version = "0.61.0"
@@ -90,32 +90,32 @@ url_api = "https://api.github.com/repos/github/gh-actions-lock/releases/assets/7
 provenance = "github-attestations"
 
 [[tools."github:github/gh-aw"]]
-version = "1.2.2"
+version = "1.3.1"
 backend = "github:github/gh-aw"
-specifiers = ["1.2.2"]
+specifiers = ["1.3.1"]
 
 [tools."github:github/gh-aw"."platforms.linux-arm64"]
-checksum = "sha256:a1dd217c4b42ca9cb1af53f9a48f36e581d76b0d31ee671f2062241ba0d11fe3"
-url = "https://github.com/github/gh-aw/releases/download/v1.2.2/linux-arm64"
-url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/730089779"
+checksum = "sha256:6f12acfa973fed089d86c116f3ac7892c8b5d2369680d55d2b8d12b4d1505563"
+url = "https://github.com/github/gh-aw/releases/download/v1.3.1/linux-arm64"
+url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/763576536"
 provenance = "github-attestations"
 
 [tools."github:github/gh-aw"."platforms.linux-x64"]
-checksum = "sha256:c2378d85466d29cdbdfebd0e513557b5cbec18d34f44e7cc00c2fa323687a153"
-url = "https://github.com/github/gh-aw/releases/download/v1.2.2/linux-amd64"
-url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/730089702"
+checksum = "sha256:af43f30ec4f139c9452ce188eeabf88c82732fcbc707c0386351fafa3501836c"
+url = "https://github.com/github/gh-aw/releases/download/v1.3.1/linux-amd64"
+url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/763576451"
 provenance = "github-attestations"
 
 [tools."github:github/gh-aw"."platforms.macos-arm64"]
-checksum = "sha256:aac1836c65bc8e2e6866ba4c9513e97b89b146c12e7238e1579996aecf40f610"
-url = "https://github.com/github/gh-aw/releases/download/v1.2.2/darwin-arm64"
-url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/730089149"
+checksum = "sha256:110881ee25f0906d82a038d019ae307afb515300d4cbd9d40abf0cd6685d86f9"
+url = "https://github.com/github/gh-aw/releases/download/v1.3.1/darwin-arm64"
+url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/763576245"
 provenance = "github-attestations"
 
 [tools."github:github/gh-aw"."platforms.windows-x64"]
-checksum = "sha256:5ed67185ce18c9b4c2bc6ea16f5ec914773fae12ac18782b59028c7c8605ae91"
-url = "https://github.com/github/gh-aw/releases/download/v1.2.2/windows-amd64.exe"
-url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/730089801"
+checksum = "sha256:aea0d50e39963c5b75516753568f842634748ba99a440f49fd19d8bd79c0d0ca"
+url = "https://github.com/github/gh-aw/releases/download/v1.3.1/windows-amd64.exe"
+url_api = "https://api.github.com/repos/github/gh-aw/releases/assets/763576648"
 provenance = "github-attestations"
 
 [[tools.gitleaks]]
@@ -146,6 +146,35 @@ checksum = "sha256:d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332af
 checksum_source = "mise-versions"
 url = "https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_windows_x64.zip"
 url_api = "https://api.github.com/repos/gitleaks/gitleaks/releases/assets/378333178"
+
+[[tools.jactionlint]]
+version = "2.6.0"
+backend = "packslip:github.com/jdx/jactionlint"
+specifiers = ["2.6.0"]
+
+[tools.jactionlint."platforms.linux-arm64"]
+checksum = "sha256:c726185a85f26d09aa94ea556509a19827979074b35d65f357f3a4947573e934"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.6.0/jactionlint_2.6.0_linux_arm64.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/jactionlint/.github/workflows/release.yaml"
+repository_ids = { repository = "1404951382" }
+
+[tools.jactionlint."platforms.linux-x64"]
+checksum = "sha256:d5400967b8f0d3a5ae9a4cee21f56400a50eb3f05d0cbb4ef17184f17f0760c8"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.6.0/jactionlint_2.6.0_linux_amd64.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/jactionlint/.github/workflows/release.yaml"
+repository_ids = { repository = "1404951382" }
+
+[tools.jactionlint."platforms.macos-arm64"]
+checksum = "sha256:c3f373c7eac668aacb390b9c802cf4b5e2ad1a11b0b0c0aea6b04ca0cfa0c018"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.6.0/jactionlint_2.6.0_darwin_arm64.tar.gz"
+signer = "sigstore-oidc:https://github.com/jdx/jactionlint/.github/workflows/release.yaml"
+repository_ids = { repository = "1404951382" }
+
+[tools.jactionlint."platforms.windows-x64"]
+checksum = "sha256:e939dd8c0eeeb620e70d30aa9aa21c671be078876660a831a82d07e372f0fa4d"
+url = "https://github.com/jdx/jactionlint/releases/download/v2.6.0/jactionlint_2.6.0_windows_amd64.zip"
+signer = "sigstore-oidc:https://github.com/jdx/jactionlint/.github/workflows/release.yaml"
+repository_ids = { repository = "1404951382" }
 
 [[tools.lychee]]
 version = "0.24.2"
@@ -205,64 +234,6 @@ checksum_source = "mise-versions"
 url = "https://github.com/google/osv-scanner/releases/download/v2.7.1/osv-scanner_windows_amd64.exe"
 url_api = "https://api.github.com/repos/google/osv-scanner/releases/assets/726165294"
 
-[[tools."pipx:check-wheel-contents"]]
-version = "0.6.3"
-backend = "pipx:check-wheel-contents"
-specifiers = ["0.6.3"]
-uv = { path = "locks/pipx-check-wheel-contents/0.6.3", digest = "sha256:50edd8108c6af28d15358307956a9826bf3f410bb6bef42255dbdc71d577034b" }
-
-[[tools."pipx:copier"]]
-version = "9.19.1"
-backend = "pipx:copier"
-specifiers = ["9.19.1"]
-
-[tools."pipx:copier".options]
-uvx_args = "--with copier-template-extensions==0.3.4"
-
-[[tools."pipx:gitversioned"]]
-version = "0.3.1"
-backend = "pipx:gitversioned"
-specifiers = ["0.3.1"]
-uv = { path = "locks/pipx-gitversioned/0.3.1", digest = "sha256:31584e692458e83a48510275aaf74672a09b7a4aa21b1f237aae4996713547fc" }
-
-[[tools."pipx:pip-licenses"]]
-version = "5.5.5"
-backend = "pipx:pip-licenses"
-specifiers = ["5.5.5"]
-uv = { path = "locks/pipx-pip-licenses/5.5.5", digest = "sha256:9b364d0f78d31d3e9d97c9a2afb38cf769baf2f3650d52fa72b495d4e1dbcfb8" }
-
-[[tools."pipx:pydistcheck"]]
-version = "0.11.3"
-backend = "pipx:pydistcheck"
-specifiers = ["0.11.3"]
-uv = { path = "locks/pipx-pydistcheck/0.11.3", digest = "sha256:db13b6f8908be4effa0865119be6f69603d2d529e07f05b22f255f90621bf87f" }
-
-[[tools."pipx:reuse"]]
-version = "6.3.0"
-backend = "pipx:reuse"
-specifiers = ["6.3.0"]
-uv = { path = "locks/pipx-reuse/6.3.0", digest = "sha256:49da071ca8ada98522914c9079ddbff9b6831cfca659611041c0d7db51bb7a03" }
-
-[[tools."pipx:twine"]]
-version = "7.0.0"
-backend = "pipx:twine"
-specifiers = ["7.0.0"]
-uv = { path = "locks/pipx-twine/7.0.0", digest = "sha256:3c4f50ba0457cc4249612e960bd2249923cd241c363951eddaad897c87078af0" }
-
-[[tools."pipx:validate-pyproject"]]
-version = "0.27"
-backend = "pipx:validate-pyproject"
-specifiers = ["0.27"]
-
-[tools."pipx:validate-pyproject".options]
-uvx_args = "--with packaging"
-
-[[tools."pipx:yamllint"]]
-version = "1.38.0"
-backend = "pipx:yamllint"
-specifiers = ["1.38.0"]
-uv = { path = "locks/pipx-yamllint/1.38.0", digest = "sha256:a3898d847fc6dc7cc4c22208ca7a652043c3ca01a7923f88c49f6f9c4d9c09bd" }
-
 [[tools.prek]]
 version = "0.5.11"
 backend = "aqua:j178/prek"
@@ -291,6 +262,69 @@ checksum = "sha256:6b396f6e369832b2458ac95e2e169536d64be4941b48fe116af21df7e1e9a
 url = "https://github.com/j178/prek/releases/download/v0.5.11/prek-x86_64-pc-windows-msvc.zip"
 url_api = "https://api.github.com/repos/j178/prek/releases/assets/753780141"
 provenance = "github-attestations"
+
+[[tools."pypi:check-wheel-contents"]]
+version = "0.6.3"
+backend = "pypi:check-wheel-contents"
+specifiers = ["0.6.3"]
+uv = { path = "locks/pypi-check-wheel-contents/0.6.3", digest = "sha256:7551cbc6afed0336614382cb8e7e1ef87b6aefb1d9b289651d831e5280416146" }
+
+[[tools."pypi:copier"]]
+version = "9.19.1"
+backend = "pypi:copier"
+specifiers = ["9.19.1"]
+uv = { path = "locks/pypi-copier/9.19.1~7570b565", digest = "sha256:9c83dc8a161f3289c64f3314997645c48e19d7ff1e8cf6bc0bf05e92da8f01e9" }
+
+[tools."pypi:copier".options]
+with = '["copier-template-extensions==0.3.4"]'
+
+[[tools."pypi:gitversioned"]]
+version = "0.3.1"
+backend = "pypi:gitversioned"
+specifiers = ["0.3.1"]
+uv = { path = "locks/pypi-gitversioned/0.3.1", digest = "sha256:3b9750f16ae845269d5d8b3e20b7b0424e3ca24168706be2bc250e8a66f5bade" }
+
+[[tools."pypi:pip-licenses"]]
+version = "5.5.5"
+backend = "pypi:pip-licenses"
+specifiers = ["5.5.5"]
+uv = { path = "locks/pypi-pip-licenses/5.5.5", digest = "sha256:2376b89baa98b72c77cc316032f0a8141f7eb11a23aabc618c1e35e3717e4c21" }
+
+[[tools."pypi:pydistcheck"]]
+version = "0.11.3"
+backend = "pypi:pydistcheck"
+specifiers = ["0.11.3"]
+uv = { path = "locks/pypi-pydistcheck/0.11.3", digest = "sha256:44cce9db4a2dc30a4c516db7b62a5e9468f9b0c9471a7ea085d4de8db6dfb03b" }
+
+[[tools."pypi:reuse"]]
+version = "6.3.0"
+backend = "pypi:reuse"
+specifiers = ["6.3.0"]
+uv = { path = "locks/pypi-reuse/6.3.0~f339ba1c", digest = "sha256:7a5dbd539e27e2a7acfba4c268b1b176971abcfd3212034633392aa8230adef8" }
+
+[tools."pypi:reuse".options]
+with = '["charset-normalizer"]'
+
+[[tools."pypi:twine"]]
+version = "7.0.0"
+backend = "pypi:twine"
+specifiers = ["7.0.0"]
+uv = { path = "locks/pypi-twine/7.0.0", digest = "sha256:bb79b45b7d0d7cd6c022594193b2eaf5735aa2068232fdb75d794949f0c756a2" }
+
+[[tools."pypi:validate-pyproject"]]
+version = "0.27"
+backend = "pypi:validate-pyproject"
+specifiers = ["0.27"]
+uv = { path = "locks/pypi-validate-pyproject/0.27~43268d2f", digest = "sha256:6a52df7ca308ae2d449ef9256327a7f0df01a20f554753bd13d87123ac33de27" }
+
+[tools."pypi:validate-pyproject".options]
+with = '["packaging"]'
+
+[[tools."pypi:yamllint"]]
+version = "1.38.0"
+backend = "pypi:yamllint"
+specifiers = ["1.38.0"]
+uv = { path = "locks/pypi-yamllint/1.38.0", digest = "sha256:f03d7d45988c1619965fe8f7e06dc515637ee6a2af14ad13dc52681168fd6fab" }
 
 [[tools.python]]
 version = "3.13.18"
@@ -433,30 +467,34 @@ url = "https://github.com/anchore/syft/releases/download/v1.57.2/syft_1.57.2_win
 url_api = "https://api.github.com/repos/anchore/syft/releases/assets/756262238"
 provenance = "cosign"
 
-[[tools.taplo]]
-version = "0.10.0"
-backend = "aqua:tamasfe/taplo"
-specifiers = ["0.10.0"]
+[[tools.tombi]]
+version = "1.11.3"
+backend = "aqua:tombi-toml/tombi"
+specifiers = ["1.11.3"]
 
-[tools.taplo."platforms.linux-arm64"]
-checksum = "sha256:033681d01eec8376c3fd38fa3703c79316f5e14bb013d859943b60a07bccdcc3"
-url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-aarch64.gz"
-url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257322597"
+[tools.tombi."platforms.linux-arm64"]
+checksum = "sha256:083614471a69e15f147ba68c96fe1e3ea02e8efe38d6bcdb4606b5a37ab8758a"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-aarch64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/755626402"
+provenance = "github-attestations"
 
-[tools.taplo."platforms.linux-x64"]
-checksum = "sha256:8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
-url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz"
-url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257322600"
+[tools.tombi."platforms.linux-x64"]
+checksum = "sha256:36672279d05f093455f01fa5a2799a8cc2162a9195cbbb23f0f8d1107d0de497"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-x86_64-unknown-linux-musl.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/755626452"
+provenance = "github-attestations"
 
-[tools.taplo."platforms.macos-arm64"]
-checksum = "sha256:713734314c3e71894b9e77513c5349835eefbd52908445a0d73b0c7dc469347d"
-url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-aarch64.gz"
-url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257323110"
+[tools.tombi."platforms.macos-arm64"]
+checksum = "sha256:4e7daae9197910fe3717d241e5ca85cafd0f7f0ead988056fdd0b2cf2a447600"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/755626399"
+provenance = "github-attestations"
 
-[tools.taplo."platforms.windows-x64"]
-checksum = "sha256:1615eed140039bd58e7089109883b1c434de5d6de8f64a993e6e8c80ca57bdf9"
-url = "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-windows-x86_64.zip"
-url_api = "https://api.github.com/repos/tamasfe/taplo/releases/assets/257323062"
+[tools.tombi."platforms.windows-x64"]
+checksum = "sha256:b6b2d9e6419216aaa0b8e74a5c81c48335cb193d6eb87f50a7d77468bce10073"
+url = "https://github.com/tombi-toml/tombi/releases/download/v1.11.3/tombi-cli-1.11.3-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/tombi-toml/tombi/releases/assets/755626450"
+provenance = "github-attestations"
 
 [[tools.trivy]]
 version = "0.76.2"
@@ -517,32 +555,32 @@ url = "https://github.com/crate-ci/typos/releases/download/v1.52.2/typos-v1.52.2
 url_api = "https://api.github.com/repos/crate-ci/typos/releases/assets/733790297"
 
 [[tools.uv]]
-version = "0.13.9"
+version = "0.13.10"
 backend = "aqua:astral-sh/uv"
-specifiers = ["0.13.9"]
+specifiers = ["0.13.10"]
 
 [tools.uv."platforms.linux-arm64"]
-checksum = "sha256:0797542018e541a9288855df555c8077eed06f7a47d206362030480e8ecc9f3d"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-aarch64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/758513657"
+checksum = "sha256:14590f644805a6234ffe071154340669e38137f38e60aa9629690119704107d2"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884668"
 provenance = "github-attestations"
 
 [tools.uv."platforms.linux-x64"]
-checksum = "sha256:a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-x86_64-unknown-linux-gnu.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/758513954"
+checksum = "sha256:bf65ac1a0af10f92c522d91ac096c7c0a39657647b155577e7836c2cbbb4526c"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-unknown-linux-gnu.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885027"
 provenance = "github-attestations"
 
 [tools.uv."platforms.macos-arm64"]
-checksum = "sha256:5aeca67f2283f75235de40d0bd9c0a5bbc5fce23b6d48b3bf9fa1b2db08382ca"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-aarch64-apple-darwin.tar.gz"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/758513631"
+checksum = "sha256:e419bf07533bdbf48795fc793601c834dd79db57a8c49ce8e25cfe3a8639958d"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-aarch64-apple-darwin.tar.gz"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788884643"
 provenance = "github-attestations"
 
 [tools.uv."platforms.windows-x64"]
-checksum = "sha256:edd61f7f5728a56cc62455386661860bdfc7bab65872f39b0c25bdcc1d8e1beb"
-url = "https://github.com/astral-sh/uv/releases/download/0.13.9/uv-x86_64-pc-windows-msvc.zip"
-url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/758513940"
+checksum = "sha256:297b3881fe1adfb922becc2c1613202abb41dc83ea5ff43d472aa087ca1f8683"
+url = "https://github.com/astral-sh/uv/releases/download/0.13.10/uv-x86_64-pc-windows-msvc.zip"
+url_api = "https://api.github.com/repos/astral-sh/uv/releases/assets/788885003"
 provenance = "github-attestations"
 
 [[tools.vale]]

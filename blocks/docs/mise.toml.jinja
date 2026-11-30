@@ -4,27 +4,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ docs
 {%- set zensical = 'uv run --quiet zensical' if 'python' in enabled_blocks else 'zensical' %}
-{%- import 'includes/links.jinja' as links with context %}
 {%- if 'python' in enabled_blocks %}
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
 # reference builds with the same locked versions everywhere.
 {%- endif %}
 [tasks."docs:build"]
-description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
+description = "Build the docs site into site/ (strict: broken links and anchors fail)"
 # docs:gen writes the generated pages (after every block's `docs` generator).
 depends = ["docs:gen"]
-{%- if pages %}
-# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
-# the repo rather than the site; CI fails when they drift from the build. Their
-# links point at /latest/, since Pages serve each version in its own folder.
-run = [
-  "{{ zensical }} build --clean --strict",
-  '''for file in llms.txt llms-full.txt; do sed 's|{{ (links.docs ~ "/") | regex_escape }}|{{ links.docs_latest }}/|g' "site/$file" >"$file"; done''',
-]
-{%- else %}
 run = "{{ zensical }} build --clean --strict"
-{%- endif %}
-sources = ["docs/**", "zensical.toml", "*.md", ".env.example"]
+sources = ["docs/**", "zensical.toml", "*.md", ".github/*.md", ".env.example"]
 outputs = { auto = true }
 
 [tasks."docs:serve"]
@@ -50,18 +39,38 @@ run = "lychee --config .config/lychee.toml --offline --include-fragments --no-pr
 description = "Check the built site's external links (weekly; only 404 and 410 fail, results cached for 7 days)"
 depends = ["docs:build"]
 # GITHUB_TOKEN raises GitHub's rate limit. 403 and 429 mean "ask again later", not broken.
+# Keep the site link cache in .cache/lychee-site.cache so it never collides with root .lycheecache.
 run = """
-lychee --config .config/lychee.toml --cache --max-cache-age 7d --no-progress \\
+mkdir -p .cache
+lychee --config .config/lychee.toml --cache --cache-file .cache/lychee-site.cache --max-cache-age 7d --no-progress \\
   --accept 100..=403,405..=409,411..=599 --exclude ^file:// --exclude-path site/api 'site/**/*.html'
 """
 
 [tasks."docs:prose"]
-description = "Check the docs prose with Vale and the project vocabulary (warnings only for now)"
-run = "vale --config .config/vale.ini --no-exit docs/ README.md"
+description = "Check docs and community prose with Vale and the project vocabulary (errors fail; warnings report)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+targets=(docs/ README.md)
+for path in .github/ACCESSIBILITY.md .github/AI_POLICY.md .github/CODE_OF_CONDUCT.md .github/CONTRIBUTING.md .github/SECURITY.md .github/SUPPORT.md GOVERNANCE.md MAINTAINERS.md; do
+  if [ -f "$path" ]; then targets+=("$path"); fi
+done
+vale --config .config/vale.ini ${targets[@]+"${targets[@]}"}
+"""
 
-[tasks."docs:test-int"]
-description = "Integration checks for the site: build it and check every local link and anchor"
-depends = ["docs:links"]
+[tasks."docs:lint"]
+description = "Lint documentation prose (Vale; errors fail, warnings report)"
+depends = ["docs:prose"]
+
+[tasks."docs:test-e2e"]
+description = "Build the site and verify local links and heading anchors (DOCS_E2E_SKIP_BUILD=1 reuses site/)"
+run = """
+set -e
+if [ "${DOCS_E2E_SKIP_BUILD:-}" != "1" ]; then
+  mise run --quiet docs:build
+fi
+mise run --quiet --skip-deps docs:links
+"""
 
 [tasks."docs:deploy"]
 description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
@@ -78,10 +87,8 @@ set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_aliases:-}"
 requirements=""
-worktree=""
 cleanup() {
   if [ -n "$requirements" ]; then rm -f "$requirements"; fi
-  if [ -n "$worktree" ]; then git worktree remove --force "$worktree" 2>/dev/null || rm -rf "$worktree"; git worktree prune; fi
 }
 trap cleanup EXIT
 # Start from origin's gh-pages, so mike adds to what is published. Only a missing
@@ -117,30 +124,6 @@ if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/n
   uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \\
 {%- endif %}
     "${usage_default:-$usage_version}"
-fi
-# mike builds each version with its own folder in the links. Only /latest/ and
-# /dev/ publish llms.txt and the Markdown page copies, so agents read the
-# current docs; older versions keep only their HTML.
-worktree=$(mktemp -d)
-git worktree add --quiet "$worktree" gh-pages
-uv run --no-project --quiet python - "$worktree" <<'PY'
-import json
-import subprocess
-import sys
-from pathlib import Path
-
-worktree = Path(sys.argv[1])
-git = ["git", "-C", str(worktree)]
-versions = json.loads(subprocess.run([*git, "show", "HEAD:versions.json"], capture_output=True, text=True, check=True).stdout)
-old = [entry["version"] for entry in versions if entry["version"] != "dev" and "latest" not in entry.get("aliases", [])]
-for folder in old:
-    tracked = subprocess.run([*git, "ls-files", "-z", "--", folder], capture_output=True, text=True, check=True).stdout
-    drop = [path for path in tracked.split("\\0") if path and (path.rsplit("/", 1)[-1] in ("llms.txt", "llms-full.txt") or path.endswith(".md"))]
-    if drop:
-        subprocess.run([*git, "rm", "--quiet", "--", *drop], check=True)
-PY
-if ! git -C "$worktree" diff --cached --quiet; then
-  git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
 fi
 if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
 """

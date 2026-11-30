@@ -6,18 +6,23 @@
 Agent hook: run ``mise run check:fast`` when an agent stops, and report (check_before_stop).
 
 Providers call this when the agent is about to finish, with a JSON event on
-stdin. The hook is advisory: it never sends the agent back, because a check
-the agent cannot fix would loop. When the checks fail it shows the output:
+stdin. The hook is non-looping: when the checks fail it surfaces output per
+provider contract:
 
-- Claude and Codex read ``{"systemMessage": ...}`` on stdout.
-- Cursor (``--cursor``) and Gemini read the message on stderr.
+- Claude, Codex and Gemini (``AfterAgent``) read ``{"systemMessage": ...}`` on stdout
+  (exit code 0; Gemini also supports exit code 2 on stderr to retry).
+- Cursor (``--cursor``) reads the message on stderr.
 - Antigravity (``--antigravity``) reads ``{"decision": "stop", "reason": ...}``
   on stdout.
+- Copilot (``--copilot``) reads ``{"decision": "block", "reason": ...}`` on stdout
+  once per stop cycle (honoring ``stop_hook_active`` / ``stopHookActive``), or
+  ``{}`` when checks pass or a stop retry is already active.
 
-The checks run only when the agent finished its turn normally: a cancelled or
-failed run (Cursor ``status``, Antigravity ``terminationReason``) stops at once.
-The exit code is always 0. The checks run at the repo root, whatever folder
-the provider started the hook in. Standard library only.
+The checks run only when the agent finished its turn normally: a cancelled,
+continuing, or failed run (Cursor ``status``, Antigravity ``continuationActive``
+/ ``terminationReason``) stops at once. The exit code is always 0. The checks run
+at the repo root, whatever folder the provider started the hook in. Standard
+library only.
 """
 
 from __future__ import annotations
@@ -35,16 +40,29 @@ SKIP_REASONS: Annotated[
     frozenset[str],
     "Cursor statuses and Antigravity termination reasons that skip the checks.",
 ] = frozenset(
-    {"aborted", "error", "max_steps_exceeded", "canceled", "cancelled", "user_canceled"}
+    {
+        "aborted",
+        "error",
+        "max_steps_exceeded",
+        "canceled",
+        "cancelled",
+        "user_canceled",
+        "max_invocations",
+        "max_forced_invocations",
+        "max_token_budget_exceeded",
+        "terminal_step_type",
+        "terminal_custom_hook",
+        "injected_response",
+    }
 )
 
 
 def main(argv: list[str]) -> int:
     """
-    Run the fast checks and report a failure without blocking the stop.
+    Run the fast checks and report a failure per provider stop contract.
 
-    :param argv: Command-line arguments after the program name; ``--cursor``
-        or ``--antigravity`` selects that provider's reply format.
+    :param argv: Command-line arguments after the program name; ``--cursor``,
+        ``--antigravity``, or ``--copilot`` selects that provider's reply format.
     :returns: Always 0.
     """
     event: Any = {}
@@ -56,8 +74,14 @@ def main(argv: list[str]) -> int:
     if not isinstance(event, dict):
         event = {}
     antigravity = "--antigravity" in argv
+    copilot = "--copilot" in argv
     reason = ""
-    if not (event.get("stop_hook_active") or _interrupted(event)):
+    stop_active = bool(
+        event.get("stop_hook_active")
+        or event.get("stopHookActive")
+        or event.get("continuationActive")
+    )
+    if not (stop_active or _interrupted(event)):
         result = subprocess.run(
             ["mise", "run", "--quiet", "check:fast"],
             cwd=_root(),
@@ -74,6 +98,9 @@ def main(argv: list[str]) -> int:
         reply: dict[str, str] = {"decision": "stop"}
         if reason:
             reply["reason"] = reason
+        sys.stdout.write(json.dumps(reply) + "\n")
+    elif copilot:
+        reply = {"decision": "block", "reason": reason} if reason else {}
         sys.stdout.write(json.dumps(reply) + "\n")
     elif reason and "--cursor" in argv:
         sys.stderr.write(reason)

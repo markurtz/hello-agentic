@@ -18,7 +18,7 @@ concurrency:
 jobs:
   ci:
     name: ci
-    uses: ./.github/workflows/ci.yml
+    uses: $/.github/workflows/ci.yml
     # oci-build's `dhi` environment secrets reach a called workflow only when the
     # caller passes its secrets on. ci.yml is this repo's own file; fork PRs get none.
     secrets: inherit # zizmor: ignore[secrets-inherit]
@@ -27,6 +27,7 @@ jobs:
       pull-requests: read
     with:
       full: true
+      cadence: main
 
   docs-dev:
     name: deploy dev | docs
@@ -35,79 +36,71 @@ jobs:
     timeout-minutes: 30
     # A publishing job: no shared caches in or out, and egress on the allowlist.
     cache-mode: none
-    environment: pages
+    environment:
+      name: pages
+      url: https://markurtz.github.io/template-polyglot/dev/
     permissions:
       contents: write
     concurrency:
       group: gh-pages
       cancel-in-progress: false
+      queue: max
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: block
-          allowed-endpoints: >-
-            github.com:443
-            api.github.com:443
-            codeload.github.com:443
-            uploads.github.com:443
-            objects.githubusercontent.com:443
-            release-assets.githubusercontent.com:443
-            raw.githubusercontent.com:443
-            *.actions.githubusercontent.com:443
-            *.blob.core.windows.net:443
-            ghcr.io:443
-            pkg-containers.githubusercontent.com:443
-            mise.jdx.dev:443
-            mise-versions.jdx.dev:443
-            pypi.org:443
-            files.pythonhosted.org:443
-            upload.pypi.org:443
-            test.pypi.org:443
-            quay.io:443
-            cdn01.quay.io:443
-            cdn02.quay.io:443
-            cdn03.quay.io:443
-            static.rust-lang.org:443
-            index.crates.io:443
-            static.crates.io:443
-            crates.io:443
-            registry.npmjs.org:443
-            nodejs.org:443
-            dhi.io:443
-            registry-1.docker.io:443
-            auth.docker.io:443
-            production.cloudflare.docker.com:443
-            azure.archive.ubuntu.com:80
-            archive.ubuntu.com:80
-            security.ubuntu.com:80
-            esm.ubuntu.com:443
-            packages.microsoft.com:443
-            ppa.launchpadcontent.net:443
-            fonts.googleapis.com:443
-            fonts.gstatic.com:443
-            unpkg.com:443
-            cdn.jsdelivr.net:443
-            fulcio.sigstore.dev:443
-            rekor.sigstore.dev:443
-            tuf-repo-cdn.sigstore.dev:443
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
+            registry.npmjs.org
+            nodejs.org
+            static.rust-lang.org
+            index.crates.io
+            static.crates.io
+            crates.io
+            fonts.googleapis.com
+            fonts.gstatic.com
+            unpkg.com
+            cdn.jsdelivr.net
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: none
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
 
       - run: mise run node:setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
       - name: Deploy /dev/ to gh-pages
         env:
           GH_TOKEN: ${{ github.token }}
@@ -120,7 +113,7 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in mise.toml), so any
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
         shell: bash
@@ -133,6 +126,16 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run web:deploy --push
+      - name: Summarize /dev/ deployment
+        env:
+          DEV_URL: https://markurtz.github.io/template-polyglot/dev/
+        run: |
+          {
+            echo "### GitHub Pages dev deployment"
+            echo ""
+            echo "- **Docs:** $DEV_URL"
+            echo "- **Web app:** https://markurtz.github.io/template-polyglot/app/"
+          } >>"$GITHUB_STEP_SUMMARY"
 
   image-dev:
     name: publish dev | oci
@@ -146,56 +149,36 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: block
-          allowed-endpoints: >-
-            github.com:443
-            api.github.com:443
-            codeload.github.com:443
-            uploads.github.com:443
-            objects.githubusercontent.com:443
-            release-assets.githubusercontent.com:443
-            raw.githubusercontent.com:443
-            *.actions.githubusercontent.com:443
-            *.blob.core.windows.net:443
-            ghcr.io:443
-            pkg-containers.githubusercontent.com:443
-            mise.jdx.dev:443
-            mise-versions.jdx.dev:443
-            pypi.org:443
-            files.pythonhosted.org:443
-            upload.pypi.org:443
-            test.pypi.org:443
-            quay.io:443
-            cdn01.quay.io:443
-            cdn02.quay.io:443
-            cdn03.quay.io:443
-            static.rust-lang.org:443
-            index.crates.io:443
-            static.crates.io:443
-            crates.io:443
-            registry.npmjs.org:443
-            nodejs.org:443
-            dhi.io:443
-            registry-1.docker.io:443
-            auth.docker.io:443
-            production.cloudflare.docker.com:443
-            azure.archive.ubuntu.com:80
-            archive.ubuntu.com:80
-            security.ubuntu.com:80
-            esm.ubuntu.com:443
-            packages.microsoft.com:443
-            ppa.launchpadcontent.net:443
-            fonts.googleapis.com:443
-            fonts.gstatic.com:443
-            unpkg.com:443
-            cdn.jsdelivr.net:443
-            fulcio.sigstore.dev:443
-            rekor.sigstore.dev:443
-            tuf-repo-cdn.sigstore.dev:443
+          dns-policy: allowed-domains-only
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
+            dhi.io
+            registry-1.docker.io
+            auth.docker.io
+            production.cloudflare.docker.com
+            fulcio.sigstore.dev
+            rekor.sigstore.dev
+            tuf-repo-cdn.sigstore.dev
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -257,62 +240,44 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: block
-          allowed-endpoints: >-
-            github.com:443
-            api.github.com:443
-            codeload.github.com:443
-            uploads.github.com:443
-            objects.githubusercontent.com:443
-            release-assets.githubusercontent.com:443
-            raw.githubusercontent.com:443
-            *.actions.githubusercontent.com:443
-            *.blob.core.windows.net:443
-            ghcr.io:443
-            pkg-containers.githubusercontent.com:443
-            mise.jdx.dev:443
-            mise-versions.jdx.dev:443
-            pypi.org:443
-            files.pythonhosted.org:443
-            upload.pypi.org:443
-            test.pypi.org:443
-            quay.io:443
-            cdn01.quay.io:443
-            cdn02.quay.io:443
-            cdn03.quay.io:443
-            static.rust-lang.org:443
-            index.crates.io:443
-            static.crates.io:443
-            crates.io:443
-            registry.npmjs.org:443
-            nodejs.org:443
-            dhi.io:443
-            registry-1.docker.io:443
-            auth.docker.io:443
-            production.cloudflare.docker.com:443
-            azure.archive.ubuntu.com:80
-            archive.ubuntu.com:80
-            security.ubuntu.com:80
-            esm.ubuntu.com:443
-            packages.microsoft.com:443
-            ppa.launchpadcontent.net:443
-            fonts.googleapis.com:443
-            fonts.gstatic.com:443
-            unpkg.com:443
-            cdn.jsdelivr.net:443
-            fulcio.sigstore.dev:443
-            rekor.sigstore.dev:443
-            tuf-repo-cdn.sigstore.dev:443
+          dns-policy: allowed-domains-only
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
+            registry.npmjs.org
+            nodejs.org
+            dhi.io
+            registry-1.docker.io
+            auth.docker.io
+            production.cloudflare.docker.com
+            fulcio.sigstore.dev
+            rekor.sigstore.dev
+            tuf-repo-cdn.sigstore.dev
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
         with:
           cache: none
       # The root package's and the API's wheels, without building the image here.
@@ -361,56 +326,10 @@ jobs:
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
-  # The coverage gate compares PRs with .coverage-baseline.json, which this
-  # job refreshes from main's coverage through an auto-merged bots app PR.
-  coverage-baseline:
-    name: coverage | baseline
-    needs: [ci]
-    # Needs the bots app (SECRETS.md); until it exists the baseline stays as it is.
-    if: vars.BOTS_APP_CLIENT_ID != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: bots
-    permissions:
-      contents: read
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-        with:
-          tools: uv
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: coverage-*
-          path: coverage/
-          merge-multiple: true
-      - run: mise run core:coverage-baseline --write python rust
-      - run: rm -rf coverage
-      - name: Mint a short-lived bots app token
-        id: bots
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
-        with:
-          client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
-          private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Open or update the baseline pull request
-        run: >-
-          mise run repo:pr "chore(ci): update the coverage baseline"
-          "Coverage on main after $GITHUB_SHA." --branch bots/coverage-baseline --auto-merge
-        env:
-          GH_TOKEN: ${{ steps.bots.outputs.token }}
-          BOTS_SLUG: ${{ steps.bots.outputs.app-slug }}
-
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["ci", "docs-dev", "image-dev", "api-image-dev", "coverage-baseline"]
+    needs: ["ci", "docs-dev", "image-dev", "api-image-dev"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
@@ -422,14 +341,14 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/ci-failure
+      - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
           status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

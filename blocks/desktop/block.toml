@@ -21,7 +21,6 @@ system = [
   "libssl-dev",
   "libayatana-appindicator3-dev",
 ]
-paths = ["apps/desktop/**", ".mise/tasks/desktop/**"]
+paths = ["apps/desktop/**", ".config/mise/tasks/desktop/**"]
 owners = "@{owner}"
-swap = {}
 ignore = ["/apps/desktop/src-tauri/target/", "/apps/desktop/src-tauri/gen/"]

@@ -1,0 +1,8 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{% from 'includes/managed.jinja' import spdx with context %}{% from 'includes/python.jinja' import python_package with context %}{{ spdx('#') }}
+# Member of the root uv workspace (pyproject.toml anchors uv.lock and shared tools).
+
+{{ python_package() }}

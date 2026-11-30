@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -41,12 +42,13 @@ def _answers(rendered: Path) -> dict[str, Any]:
 def _run(copy: Path, task: str, *args: str) -> subprocess.CompletedProcess[str]:
     """Run a standard-library file task with this interpreter."""
     return subprocess.run(
-        [sys.executable, str(copy / ".mise/tasks" / task), *args],
+        [sys.executable, str(copy / ".config/mise/tasks" / task), *args],
         cwd=copy,
         check=False,
         capture_output=True,
         text=True,
-        env={key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"},
+        env={key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
+        | {"MISE_TRUSTED_CONFIG_PATHS": str(copy)},
     )
 
 
@@ -62,8 +64,8 @@ def _copy(rendered: Path, tmp_path: Path) -> Path:
 LOCKS: dict[str, str] = {
     "uv.lock": (
         'version = 1\n\n[[package]]\nname = "demo"\nversion = "0.1.0"\n'
-        'source = { editable = "." }\n\n[[package]]\nname = "httpx"\n'
-        'version = "0.28.1"\nsource = { registry = "https://pypi.org/simple" }\n'
+        'source = { editable = "." }\n\n[[package]]\nname = "httpx2"\n'
+        'version = "2.16.2"\nsource = { registry = "https://pypi.org/simple" }\n'
     ),
     "Cargo.lock": (
         'version = 4\n\n[[package]]\nname = "demo-core"\nversion = "0.1.0"\n\n'
@@ -107,10 +109,22 @@ class TestArchiveAndBlame:
 
     @pytest.mark.sanity
     def test_export_ignore(self, rendered: Path) -> None:
-        """R18: development-only paths are left out of git archive tarballs."""
+        """R18/G4: dev-only and test paths are left out of git archive tarballs."""
         attributes = (rendered / ".gitattributes").read_text(encoding="utf-8")
         for path in ("/.github", "/.agents", "/.devcontainer", "/.vscode"):
             assert f"{path} export-ignore" in attributes, path
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        for name in ("python", "rust", "web"):
+            if name in blocks:
+                folder = blocks[name]["folder"].lstrip("./")
+                prefix = "" if folder in ("", ".") else f"{folder}/"
+                assert f"/{prefix}tests export-ignore" in attributes
+        if "web" in blocks:
+            folder = blocks["web"]["folder"].lstrip("./")
+            prefix = "" if folder in ("", ".") else f"{folder}/"
+            assert f"/{prefix}e2e export-ignore" in attributes
 
     @pytest.mark.sanity
     def test_blame_ignore_revs(self, rendered: Path) -> None:
@@ -122,8 +136,35 @@ class TestArchiveAndBlame:
         )
         assert lines
         assert all(line.startswith("#") for line in lines)
-        mise = (rendered / "mise.toml").read_text(encoding="utf-8")
+        mise = (rendered / ".config/mise/config.toml").read_text(encoding="utf-8")
         assert "git config blame.ignoreRevsFile .git-blame-ignore-revs" in mise
+
+    @pytest.mark.sanity
+    def test_local_dx_files(self, rendered: Path) -> None:
+        """T28: editorconfig, pre-commit, gitattributes and gitignore align cleanly."""
+        editorconfig = (rendered / ".editorconfig").read_text(encoding="utf-8")
+        assert "shell_variant = bash" in editorconfig
+        assert "switch_case_indent = true" in editorconfig
+        assert "agents/verify" in editorconfig
+        assert "core/coverage-baseline" in editorconfig
+        pre_commit = (rendered / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        assert "--markdown-linebreak-ext=md" in pre_commit
+        assert "without cloning the repo" not in pre_commit
+        attributes = (rendered / ".gitattributes").read_text(encoding="utf-8")
+        assert "*.py diff=python" in attributes
+        assert ".config/mise/locks/** linguist-generated=true" in attributes
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert ("*.wasm binary" in attributes) == ("wasm" in blocks)
+        assert (
+            "crates/python-ext/python/**/*.pyi linguist-generated=true" in attributes
+        ) == ("python-ext" in blocks)
+        assert "\n*.pyi linguist-generated=true" not in attributes
+        gitignore = (rendered / ".gitignore").read_text(encoding="utf-8")
+        assert "/out/\n" in gitignore
+        assert "\nout/\n" not in gitignore
+        assert "\n\n\n# >>> template:repo-gen" not in gitignore
 
 
 class TestRoadmapAndAdopters:
@@ -136,7 +177,7 @@ class TestRoadmapAndAdopters:
             pytest.skip("a matrix case turned roadmap on")
         assert not (rendered / "ROADMAP.md").exists()
         assert not (rendered / "ADOPTERS.md").exists()
-        assert not (rendered / "docs/community/adopters.md").exists()
+        assert not (rendered / "docs/project/adopters.md").exists()
 
     @pytest.mark.sanity
     def test_on(self, tmp_path: Path) -> None:
@@ -147,16 +188,20 @@ class TestRoadmapAndAdopters:
             skip_tasks=True,
             overrides={"roadmap": True},
         )
-        assert "## Next" in (render / "ROADMAP.md").read_text(encoding="utf-8")
-        assert "| Name |" in (render / "ADOPTERS.md").read_text(encoding="utf-8")
+        roadmap_text = (render / "ROADMAP.md").read_text(encoding="utf-8")
+        assert "## Next" in roadmap_text
+        assert "feature_request.yml" in roadmap_text
+        adopters_text = (render / "ADOPTERS.md").read_text(encoding="utf-8")
+        assert "| Name |" in adopters_text
+        assert "Contact column is optional" in adopters_text
         for page, root in (
             ("project/roadmap.md", "ROADMAP.md"),
-            ("community/adopters.md", "ADOPTERS.md"),
+            ("project/adopters.md", "ADOPTERS.md"),
         ):
             text = (render / "docs" / page).read_text(encoding="utf-8")
             assert f'include_root("{root}"' in text
         nav = (render / "zensical.toml").read_text(encoding="utf-8")
-        assert '"community/adopters.md"' in nav
+        assert '"project/adopters.md"' in nav
         assert '"project/roadmap.md"' in nav
 
 
@@ -177,6 +222,8 @@ class TestGeneratedMetadata:
         )
         assert data["header"]["schema-version"] == "2.2.0"
         assert data["header"]["url"].startswith("https://raw.githubusercontent.com/")
+        assert data["header"]["last-updated"]
+        assert data["header"]["last-reviewed"]
         for key in (
             "name",
             "administrators",
@@ -184,13 +231,45 @@ class TestGeneratedMetadata:
             "vulnerability-reporting",
         ):
             assert data["project"][key], key
+        assert data["project"]["vulnerability-reporting"]["policy"].endswith(
+            "/.github/SECURITY.md"
+        )
+        if (generated / "docs/project/architecture.md").is_file():
+            design = data["project"]["documentation"]["design"]
+            assert design.endswith(
+                ("project/architecture/", "/docs/project/architecture.md")
+            )
         repo = data["repository"]
         for key in ("url", "status", "core-team", "license", "security"):
             assert repo[key], key
         assert repo["license"]["expression"] == "Apache-2.0"
+        assert repo["documentation"]["dependency-management-policy"].endswith(
+            "/DEVELOPING.md#dependency-policy"
+        )
         assert repo["security"]["assessments"]["self"]["comment"]
-        assert {tool["name"] for tool in repo["security"]["tools"]} >= {"gitleaks"}
-        assert all("results" in tool for tool in repo["security"]["tools"])
+        valid_types = {"SAST", "SCA", "secret", "container", "fuzzing", "other"}
+        tools = repo["security"]["tools"]
+        assert all(tool["type"] in valid_types for tool in tools)
+        mise_config = (generated / ".config/mise/config.toml").read_text(
+            encoding="utf-8"
+        )
+        expected_tools = {
+            "gitleaks",
+            "mise audit",
+            "osv-scanner",
+            "trivy",
+            "zizmor",
+            "CodeQL",
+            "OpenSSF Scorecard",
+        }
+        if (generated / ".config/deny.toml").is_file():
+            expected_tools.add("cargo-deny")
+        if 'tasks."oci:security"' in mise_config:
+            expected_tools.add("trivy-container")
+        if 'tasks."rust:fuzz"' in mise_config:
+            expected_tools.add("cargo-fuzz")
+        assert {tool["name"] for tool in tools} >= expected_tools
+        assert all("results" in tool for tool in tools)
         assert repo["release"]["distribution-points"][0]["uri"].endswith("/releases")
 
     @pytest.mark.regression
@@ -208,102 +287,172 @@ class TestGeneratedMetadata:
         text = (generated / ".github/security-insights.yml").read_text(encoding="utf-8")
         assert 'last-updated: "2031-02-03"' in text
 
+    @pytest.mark.regression
+    def test_last_reviewed_follows_community_toml(self, generated: Path) -> None:
+        """[security] reviewed drives header.last-reviewed and SECURITY.md."""
+        comm = generated / ".config/community.toml"
+        comm.write_text(
+            re.sub(
+                r"(?m)^reviewed = \d+",
+                'reviewed = "2027-02-14"',
+                comm.read_text(encoding="utf-8"),
+                count=1,
+            ),
+            encoding="utf-8",
+        )
+        assert _run(generated, "repo/gen").returncode == 0
+        si = (generated / ".github/security-insights.yml").read_text(encoding="utf-8")
+        sec = (generated / ".github/SECURITY.md").read_text(encoding="utf-8")
+        assert 'last-reviewed: "2027-02-14"' in si
+        assert "last reviewed on 2027-02-14" in sec
+
     @pytest.mark.sanity
     def test_codemeta_and_publiccode(self, generated: Path) -> None:
         """R24: both files carry the CITATION.cff title and license."""
         codemeta = json.loads((generated / "codemeta.json").read_text(encoding="utf-8"))
-        assert codemeta["@context"] == "https://w3id.org/codemeta/3.0"
+        assert codemeta["@context"] == "https://w3id.org/codemeta/4.0"
         assert codemeta["license"] == "https://spdx.org/licenses/Apache-2.0"
         assert codemeta["author"]
         publiccode = yaml.safe_load(
             (generated / "publiccode.yml").read_text(encoding="utf-8")
         )
-        assert publiccode["publiccodeYmlVersion"] == "0.4"
+        assert publiccode["publiccodeYmlVersion"] == "0"
         assert publiccode["legal"]["license"] == "Apache-2.0"
         description = publiccode["description"]["en"]
         assert len(description["shortDescription"]) <= 150
         assert len(description["longDescription"]) >= 150
 
+    @pytest.mark.regression
+    def test_citation_cff_valid_yaml(self, rendered: Path) -> None:
+        """CITATION.cff parses cleanly as CFF 1.2.0 YAML with required keys."""
+        cff = yaml.safe_load((rendered / "CITATION.cff").read_text(encoding="utf-8"))
+        assert isinstance(cff, dict)
+        assert cff["cff-version"] == "1.2.0"
+        assert cff["title"]
+        assert cff["message"]
+        assert isinstance(cff["authors"], list)
+        assert cff["authors"]
+
     @pytest.mark.sanity
-    def test_notice_lists_lockfile_components(self, generated: Path) -> None:
-        """R15: third-party names from every lockfile, never the repo's own packages."""
-        text = (generated / "NOTICE").read_text(encoding="utf-8")
-        assert "Copyright" in text.split("Third-party components")[0]
-        for name in ("httpx", "serde", "@biomejs/biome", "typescript"):
-            assert f"  {name}\n" in text, name
-        assert "  demo\n" not in text
-        assert "  demo-core\n" not in text
-        for crate in (generated / "crates").glob("*/NOTICE"):
-            assert crate.read_text(encoding="utf-8") == text
+    def test_notice_stays_minimal_and_propagates_copies(self, generated: Path) -> None:
+        """Apache-2.0 NOTICE stays minimal (no lockfile dump) and copies propagate."""
+        notice = generated / "NOTICE"
+        text = notice.read_text(encoding="utf-8")
+        assert "Copyright" in text
+        assert "Third-party components" not in text
+        for folder in (
+            *(p.parent for p in (generated / "crates").glob("*/Cargo.toml")),
+            *(p.parent for p in (generated / "packages").glob("*/pyproject.toml")),
+            *(p.parent for p in (generated / "apps").glob("*/pyproject.toml")),
+        ):
+            assert (folder / "LICENSE").read_text(encoding="utf-8") == (
+                generated / "LICENSE"
+            ).read_text(encoding="utf-8")
+            assert (folder / "NOTICE").read_text(encoding="utf-8") == text
 
     @pytest.mark.regression
-    def test_notice_keeps_the_attribution(self, generated: Path) -> None:
-        """Lines above the generated section survive a regeneration."""
+    def test_notice_preserves_hand_edits_across_repo_gen(self, generated: Path) -> None:
+        """repo:gen leaves human-maintained NOTICE content untouched."""
         notice = generated / "NOTICE"
-        head, tail = notice.read_text(encoding="utf-8").split("\nThird-party", 1)
-        notice.write_text(head + "\nIncludes code from Example.\n\nThird-party" + tail)
-        assert _run(generated, "repo/gen").returncode == 0
-        assert "Includes code from Example." in notice.read_text(encoding="utf-8")
+        original = notice.read_text(encoding="utf-8")
+        try:
+            notice.write_text(
+                original + "\nIncludes code from Example.\n", encoding="utf-8"
+            )
+            assert _run(generated, "repo/gen").returncode == 0
+            updated = notice.read_text(encoding="utf-8")
+            assert "Includes code from Example." in updated
+            assert "Third-party components" not in updated
+        finally:
+            notice.write_text(original, encoding="utf-8")
 
 
-class TestCopilotStub:
-    """R3: agents:gen writes .github/copilot-instructions.md for copilot."""
+class TestUniversalAgentsMd:
+    """Every provider reads AGENTS.md natively or via config without root shims."""
 
     @pytest.mark.sanity
-    def test_stub(self, rendered: Path, tmp_path: Path) -> None:
-        """The stub points at AGENTS.md and goes away with the provider."""
+    def test_no_shims_and_gemini_context(self, rendered: Path, tmp_path: Path) -> None:
+        """agents:gen omits root shims and sets Gemini context.fileName."""
         copy = _copy(rendered, tmp_path)
         agents = tomllib.loads(
             (copy / ".config/agents.toml").read_text(encoding="utf-8")
         )
-        if not agents.get("providers", {}).get("copilot"):
-            pytest.skip("copilot provider is off")
         result = _run(copy, "agents/gen")
         assert result.returncode == 0, result.stderr
-        stub = (copy / ".github/copilot-instructions.md").read_text(encoding="utf-8")
-        assert "`AGENTS.md`" in stub
-        assert "mise run check" in stub
+        assert (copy / "AGENTS.md").is_file()
+        assert not (copy / "CLAUDE.md").exists()
+        assert not (copy / "GEMINI.md").exists()
+        assert not (copy / ".github/copilot-instructions.md").exists()
+        if agents.get("providers", {}).get("gemini"):
+            settings = json.loads(
+                (copy / ".gemini/settings.json").read_text(encoding="utf-8")
+            )
+            assert settings["context"]["fileName"] == ["AGENTS.md", "GEMINI.md"]
+
+    @pytest.mark.regression
+    def test_agnix_excludes_concepts_without_disabled_rules(
+        self, rendered: Path
+    ) -> None:
+        """agnix skips Zensical concept docs while keeping all lint rules enabled."""
+        config = tomllib.loads(
+            (rendered / ".config/agnix.toml").read_text(encoding="utf-8")
+        )
+        assert "docs/concepts/**" in config.get("exclude", [])
+        assert not config.get("rules", {}).get("disabled_rules")
 
 
 class TestLlmsTxt:
-    """R9: with Pages, docs:build keeps committed root copies that CI checks."""
+    """R9: with Pages, docs:build keeps llms.txt and .md sidecars in site/ only."""
 
     @pytest.mark.sanity
-    def test_build_copies_and_ci_checks(self, rendered: Path) -> None:
-        """The build copies both files; the docs build job fails on drift."""
+    def test_site_only_and_version_retention(self, rendered: Path) -> None:
+        """docs:build writes site/llms.txt without root copies, and docs:deploy keeps *.md."""
         answers = _answers(rendered)
         if "docs" not in (rendered / ".config/blocks.toml").read_text(
             encoding="utf-8"
         ) or not answers.get("pages"):
             pytest.skip("no docs site on Pages")
-        mise = (rendered / "mise.toml").read_text(encoding="utf-8")
-        assert "for file in llms.txt llms-full.txt; do sed" in mise
-        assert "/latest/|g" in mise
+        mise = (rendered / ".config/mise/config.toml").read_text(encoding="utf-8")
+        assert "--strict" in mise
+        assert "for file in llms.txt" not in mise
+        assert "docs: keep llms.txt on latest and dev only" not in mise
         workflows = "".join(
             path.read_text(encoding="utf-8")
             for path in (rendered / ".github/workflows").glob("*.yml")
         )
-        assert "git status --porcelain -- llms.txt llms-full.txt" in workflows
+        assert "git status --porcelain -- llms.txt" not in workflows
         reuse = (rendered / "REUSE.toml").read_text(encoding="utf-8")
-        assert '"llms-full.txt"' in reuse
+        assert '"llms.txt"' not in reuse
+        assert '"llms-full.txt"' not in reuse
+        attrs = (rendered / ".gitattributes").read_text(encoding="utf-8")
+        assert "llms.txt linguist-generated" not in attrs
+        assert "llms-full.txt linguist-generated" not in attrs
+        agents_md = (rendered / "AGENTS.md").read_text(encoding="utf-8")
+        assert "/latest/llms.txt" in agents_md
 
 
 class TestBaselinePage:
-    """R1: the docs site maps every OSPS Baseline Level 1 and 2 control."""
+    """R1: the docs site maps every OSPS Baseline Level 1, 2 and 3 control."""
 
     @pytest.mark.sanity
     def test_page(self, rendered: Path) -> None:
-        """The page sits in the nav and names each control family."""
+        """The page sits in the nav and names each control family and level."""
         page = rendered / "docs/project/security-baseline.md"
         if not (rendered / "zensical.toml").is_file():
             pytest.skip("docs block is off")
         text = page.read_text(encoding="utf-8")
+        assert "v2026.08.28" in text
+        assert "| Control | Level | What meets it |" in text
+        assert "Third-party components" not in text
+        assert "THIRD_PARTY_LICENSES.txt" in text
+        for tier in ("| L1 |", "| L2 |", "| L3 |"):
+            assert tier in text, tier
         for family in ("AC", "BR", "DO", "GV", "LE", "QA", "SA", "VM"):
             assert f"OSPS-{family}-" in text, family
         assert '"project/security-baseline.md"' in (
             rendered / "zensical.toml"
         ).read_text(encoding="utf-8")
-        security = (rendered / "SECURITY.md").read_text(encoding="utf-8")
+        security = (rendered / ".github/SECURITY.md").read_text(encoding="utf-8")
         assert "## Threat Model" in security
 
 
@@ -316,10 +465,13 @@ class TestGithubDefaults:
         out = render_defaults(tmp_path / "defaults")
         for path in (
             "README.md",
+            "ACCESSIBILITY.md",
             "CODE_OF_CONDUCT.md",
             "CONTRIBUTING.md",
             "SECURITY.md",
             "SUPPORT.md",
+            ".github/PULL_REQUEST_TEMPLATE.md",
+            ".github/VULNERABILITY_REPORT.yml",
             ".github/ISSUE_TEMPLATE/bug_report.yml",
             ".github/ISSUE_TEMPLATE/feature_request.yml",
             ".github/ISSUE_TEMPLATE/config.yml",
@@ -329,9 +481,40 @@ class TestGithubDefaults:
             text = (out / path).read_text(encoding="utf-8")
             assert "{{" not in text, path
             assert "{%" not in text, path
+        assert "public or private" in (out / "README.md").read_text(encoding="utf-8")
         assert not (out / ".github/FUNDING.yml").exists()
+        assert not (out / "profile/README.md").exists()
+        assert not (out / ".github/DISCUSSION_TEMPLATE/q-and-a.yml").exists()
+        bug_form = yaml.safe_load(
+            (out / ".github/ISSUE_TEMPLATE/bug_report.yml").read_text(encoding="utf-8")
+        )
+        assert bug_form["labels"] == ["bug"]
+        feat_form = yaml.safe_load(
+            (out / ".github/ISSUE_TEMPLATE/feature_request.yml").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert feat_form["labels"] == ["enhancement"]
+        pvr = yaml.safe_load(
+            (out / ".github/VULNERABILITY_REPORT.yml").read_text(encoding="utf-8")
+        )
+        pvr_fields = {item["id"]: item for item in pvr["body"] if "id" in item}
+        assert pvr_fields["details"]["validations"]["min_length"] == 150
+        assert pvr_fields["ai_assistance"]["validations"]["required"] is True
+        assert any(
+            opt.get("required") is True
+            for opt in pvr_fields["reproducer_verified"]["attributes"]["options"]
+        )
         for form in (out / ".github/ISSUE_TEMPLATE").glob("*.yml"):
             assert yaml.safe_load(form.read_text(encoding="utf-8")), form.name
+        subprocess.run(["git", "init", "--quiet", str(out)], check=True)
+        reuse_res = subprocess.run(
+            ["reuse", "--root", str(out), "lint"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert reuse_res.returncode == 0, reuse_res.stdout + reuse_res.stderr
 
     @pytest.mark.sanity
     def test_answers(self, tmp_path: Path) -> None:
@@ -349,6 +532,38 @@ class TestGithubDefaults:
         assert "security@acme.example" in (out / "SECURITY.md").read_text()
         assert "github: [acme]" in (out / ".github/FUNDING.yml").read_text()
 
+    @pytest.mark.sanity
+    def test_org_defaults(self, tmp_path: Path) -> None:
+        """is_org renders profile/README.md and q-and-a.yml cleanly."""
+        out = render_defaults(
+            tmp_path / "org-defaults",
+            {"owner": "acme", "is_org": True},
+        )
+        for path in (
+            "profile/README.md",
+            ".github/DISCUSSION_TEMPLATE/q-and-a.yml",
+        ):
+            text = (out / path).read_text(encoding="utf-8")
+            assert "{{" not in text, path
+            assert "{%" not in text, path
+            assert "acme" in text, path
+        form = yaml.safe_load(
+            (out / ".github/DISCUSSION_TEMPLATE/q-and-a.yml").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert "name" not in form
+        assert "description" not in form
+        assert form["body"]
+        subprocess.run(["git", "init", "--quiet", str(out)], check=True)
+        reuse_res = subprocess.run(
+            ["reuse", "--root", str(out), "lint"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert reuse_res.returncode == 0, reuse_res.stdout + reuse_res.stderr
+
     @pytest.mark.regression
     def test_same_covenant(self, tmp_path: Path) -> None:
         """The defaults use the template's Code of Conduct, bar the report line."""
@@ -362,7 +577,10 @@ class TestGithubDefaults:
                 line
                 for line in path.read_text(encoding="utf-8").strip().splitlines()
                 if "To report a possible violation" not in line
+                and "template:conduct" not in line
             ]
 
-        assert body(out / "CODE_OF_CONDUCT.md") == body(render / "CODE_OF_CONDUCT.md")
+        assert body(out / "CODE_OF_CONDUCT.md") == body(
+            render / ".github/CODE_OF_CONDUCT.md"
+        )
         assert (ROOT_DIR / ".config/defaults.yml").is_file()

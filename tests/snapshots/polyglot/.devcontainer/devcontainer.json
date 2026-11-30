@@ -1,16 +1,26 @@
 {
-  "containerEnv": {
-    "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}",
-    "MISE_YES": "1"
+  "name": "template-polyglot",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
+  "features": {
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1": {},
+    "ghcr.io/devcontainers/features/rust:1": {},
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {}
   },
+  "containerEnv": {
+    "MISE_YES": "1",
+    "MISE_TRUSTED_CONFIG_PATHS": "${containerWorkspaceFolder}"
+  },
+  "updateContentCommand": "mise run setup",
   "customizations": {
     "vscode": {
       "extensions": [
         "editorconfig.editorconfig",
         "hverlin.mise-vscode",
-        "tamasfe.even-better-toml",
+        "tombi-toml.tombi",
         "redhat.vscode-yaml",
         "rvben.rumdl",
+        "oxc.oxc-vscode",
         "timonwong.shellcheck",
         "mkhl.shfmt",
         "tekumara.typos-vscode",
@@ -21,76 +31,83 @@
         "charliermarsh.ruff",
         "astral-sh.ty",
         "rust-lang.rust-analyzer",
-        "oxc.oxc-vscode"
+        "marimo-team.vscode-marimo"
       ],
       "settings": {
-        "[javascript]": {
-          "editor.defaultFormatter": "oxc.oxc-vscode",
-          "editor.formatOnSave": true
+        "editor.formatOnSave": true,
+        "files.eol": "\n",
+        "files.insertFinalNewline": true,
+        "files.trimFinalNewlines": true,
+        "files.trimTrailingWhitespace": true,
+        "oxc.fmt.configPath": ".config/oxfmtrc.json",
+        "typos.config": ".config/typos.toml",
+        "shellcheck.customArgs": ["--external-sources"],
+        "[markdown]": {
+          "editor.defaultFormatter": "rvben.rumdl",
+          "files.trimTrailingWhitespace": false
+        },
+        "[toml]": {
+          "editor.defaultFormatter": "tombi-toml.tombi"
         },
         "[json]": {
-          "editor.defaultFormatter": "oxc.oxc-vscode",
-          "editor.formatOnSave": true
+          "editor.defaultFormatter": "oxc.oxc-vscode"
         },
-        "[markdown]": {
-          "editor.defaultFormatter": "rvben.rumdl"
+        "[jsonc]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
         },
-        "[python]": {
-          "editor.codeActionsOnSave": {
-            "source.fixAll": "explicit",
-            "source.organizeImports": "explicit"
-          },
-          "editor.defaultFormatter": "charliermarsh.ruff"
-        },
-        "[rust]": {
-          "editor.defaultFormatter": "rust-lang.rust-analyzer",
-          "editor.formatOnSave": true
+        "[json5]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode"
         },
         "[shellscript]": {
           "editor.defaultFormatter": "mkhl.shfmt"
         },
-        "[toml]": {
-          "editor.defaultFormatter": "tamasfe.even-better-toml"
+        "[yaml]": {
+          "editor.formatOnSave": false
+        },
+        "hadolint.cliOptions": ["--no-color", "--config", ".config/hadolint.yaml"],
+        "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
+        "python.testing.pytestEnabled": true,
+        "python.testing.pytestArgs": ["tests"],
+        "files.exclude": {
+          "**/.venv": true,
+          "**/__pycache__": true
+        },
+        "[python]": {
+          "editor.defaultFormatter": "charliermarsh.ruff",
+          "editor.codeActionsOnSave": {
+            "source.organizeImports": "explicit",
+            "source.fixAll": "explicit"
+          }
+        },
+        "rust-analyzer.check.command": "clippy",
+        "[rust]": {
+          "editor.defaultFormatter": "rust-lang.rust-analyzer",
+          "editor.formatOnSave": true
+        },
+        "oxc.configPath": ".config/oxlintrc.json",
+        "[javascript]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
+        },
+        "[javascriptreact]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
         },
         "[typescript]": {
           "editor.defaultFormatter": "oxc.oxc-vscode",
           "editor.formatOnSave": true
         },
-        "[yaml]": {
-          "editor.formatOnSave": false
+        "[typescriptreact]": {
+          "editor.defaultFormatter": "oxc.oxc-vscode",
+          "editor.formatOnSave": true
         },
-        "editor.formatOnSave": true,
-        "evenBetterToml.taplo.configFile.path": ".config/taplo.toml",
-        "files.eol": "\n",
-        "files.exclude": {
-          "**/.venv": true,
-          "**/__pycache__": true
-        },
-        "files.insertFinalNewline": true,
-        "files.trimFinalNewlines": true,
-        "files.trimTrailingWhitespace": true,
-        "oxc.configPath": ".config/oxlintrc.json",
-        "oxc.fmt.configPath": ".config/oxfmtrc.json",
-        "python.defaultInterpreterPath": ".venv/bin/python",
-        "python.languageServer": "None",
-        "python.testing.pytestArgs": [
-          "tests"
-        ],
-        "python.testing.pytestEnabled": true,
-        "rust-analyzer.check.command": "clippy",
         "search.exclude": {
-          ".lycheecache": true,
-          "site": true
+          "site": true,
+          ".lycheecache": true
         }
       }
     }
   },
-  "features": {
-    "ghcr.io/devcontainers-extra/features/mise:1": {},
-    "ghcr.io/devcontainers/features/github-cli:1": {}
-  },
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-24.04",
-  "name": "template-polyglot",
-  "postCreateCommand": "mise run setup",
-  "remoteUser": "vscode"
+  "remoteUser": "vscode",
+  "onCreateCommand": "set -e; sudo apt-get update; sudo apt-get install -y --no-install-recommends build-essential pkg-config libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev"
 }

@@ -47,13 +47,13 @@ assert stats.top_words == [("the", 2)]
 
 <div class="grid cards" markdown>
 
-- **Agent-ready**
+- **Clear architecture**
 
     ---
 
-    Generated AGENTS.md, an llms.txt and a Markdown copy of every page.
+    Understand how template-python works and why its design choices exist.
 
-    [Use with AI](use-with-ai.md)
+    [Concepts](concepts/index.md)
 
 - **One command per job**
 
@@ -78,8 +78,8 @@ assert stats.top_words == [("the", 2)]
 <div class="grid cards" markdown>
 
 - [**Guides**](guides/index.md): how to do one task, start to finish.
+- [**Concepts**](concepts/index.md): how template-python works and why.
 - [**Reference**](reference/index.md): settings, commands and APIs.
-- [**Use with AI**](use-with-ai.md): point a coding agent at these docs.
-- [**Contributing**](community/contributing.md): report a bug or send a change.
+- [**Contributing**](project/contributing.md): report a bug or send a change.
 
 </div>

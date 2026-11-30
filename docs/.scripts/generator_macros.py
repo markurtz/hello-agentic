@@ -85,28 +85,35 @@ def block_catalog() -> str:
     :returns: Markdown with one section per block: description, folder,
         requirements and verbs.
     """
+    blocks = _blocks()
     sections: list[str] = []
-    for name, info in sorted(_blocks().load_blocks().items()):
+    for name, info in sorted(blocks.load_blocks().items()):
         verbs = ", ".join(f"`{name}:{verb}`" for verb in info["verbs"]) or "none"
         requires = ", ".join(f"`{item}`" for item in info["requires"]) or "nothing"
         ecosystems = ", ".join(info["ecosystems"]) or "none"
-        sections.append(
-            "\n".join(
-                [
-                    f"## {name}",
-                    "",
-                    info["description"],
-                    "",
-                    "| Field | Value |",
-                    "| :-- | :-- |",
-                    f"| Kind | `{info['kind']}` |",
-                    f"| Folder | `{info.get('folder', '.')}` |",
-                    f"| Requires | {requires} |",
-                    f"| Verbs | {verbs} |",
-                    f"| Dependabot ecosystems | {ecosystems} |",
-                ]
-            )
-        )
+        folder = f"`{blocks.block_folder(name)}`"
+        if info["root"]:
+            folder += " (`.` when single-package)"
+        rows = [
+            f"## {name}",
+            "",
+            info["description"],
+            "",
+            "| Field | Value |",
+            "| :-- | :-- |",
+            f"| Kind | `{info['kind']}` |",
+            f"| Folder | {folder} |",
+            f"| Requires | {requires} |",
+        ]
+        if info["uses"]:
+            rows.append(f"| Uses | {', '.join(f'`{u}`' for u in info['uses'])} |")
+        if info["internal"]:
+            rows.append("| Internal | yes (enabled automatically by dependents) |")
+        rows += [
+            f"| Verbs | {verbs} |",
+            f"| Package ecosystems | {ecosystems} |",
+        ]
+        sections.append("\n".join(rows))
     return "\n\n".join(sections)
 
 

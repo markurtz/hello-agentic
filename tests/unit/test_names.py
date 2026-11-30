@@ -162,3 +162,74 @@ class TestRegistryNames:
             "npm": "@me/text-stats",
         }
         assert names.registry_names(None, "x") == {}
+
+
+class TestMaintainersValidation:
+    """Test suite for maintainers_error."""
+
+    @pytest.mark.sanity
+    def test_valid_maintainers_and_optional_affiliation(self) -> None:
+        """Personal handles, org/team slugs, and optional affiliation pass."""
+        assert (
+            names.maintainers_error(
+                [
+                    {
+                        "name": "Ada Lovelace",
+                        "github": "ada",
+                        "areas": ["all"],
+                        "access": ["admin", "release", "secrets"],
+                        "affiliation": "Analytical Engine Lab",
+                    },
+                    {
+                        "name": "Core Team",
+                        "github": "org/maintainers",
+                        "areas": ["docs"],
+                        "access": ["release"],
+                    },
+                ]
+            )
+            == ""
+        )
+
+    @pytest.mark.regression
+    def test_rejects_bad_access_empty_areas_dups_and_release_cap(self) -> None:
+        """Bad access, empty areas, duplicates, bad affiliation, and >6 release fail."""
+        assert "unknown access" in names.maintainers_error(
+            [
+                {
+                    "name": "Ada",
+                    "github": "ada",
+                    "areas": ["all"],
+                    "access": ["release-typo"],
+                }
+            ]
+        )
+        assert "non-empty list" in names.maintainers_error(
+            [{"name": "Ada", "github": "ada", "areas": [], "access": ["admin"]}]
+        )
+        assert "duplicate" in names.maintainers_error(
+            [
+                {"name": "Ada", "github": "Ada", "areas": ["all"]},
+                {"name": "Ada 2", "github": "@ada", "areas": ["docs"]},
+            ]
+        )
+        assert "affiliation" in names.maintainers_error(
+            [
+                {
+                    "name": "Ada",
+                    "github": "ada",
+                    "areas": ["all"],
+                    "affiliation": "Bad --> Line",
+                }
+            ]
+        )
+        seven_release = [
+            {
+                "name": f"User {i}",
+                "github": f"user-{i}",
+                "areas": ["all"],
+                "access": ["release"],
+            }
+            for i in range(7)
+        ]
+        assert "at most 6" in names.maintainers_error(seven_release)

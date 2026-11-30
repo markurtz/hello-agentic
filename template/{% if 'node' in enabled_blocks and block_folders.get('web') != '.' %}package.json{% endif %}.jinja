@@ -7,7 +7,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "private": true,
   "description": "pnpm workspace root of " ~ project_name ~ "; the packages are listed in pnpm-workspace.yaml",
   "type": "module",
-  "devDependencies": {"oxfmt": "catalog:", "oxlint": "catalog:"},
   "engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)},
 } -%}
 {{ manifest | json_doc }}

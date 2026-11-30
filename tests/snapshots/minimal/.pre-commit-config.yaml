@@ -1,15 +1,14 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
-# Git hooks, run by prek (or pre-commit when CORE_HOOKS=pre-commit; both read this file).
+# Git hooks, run by prek (reads standard .pre-commit-config.yaml so Renovate tracks hook SHAs).
 # Every local hook calls a mise verb, so a commit runs what CI runs. Install: mise run hooks:install.
-# Uses the YAML format rather than prek.toml so the pre-commit swap reads it too.
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit]
 fail_fast: false
 
 repos:
-  # File hygiene. prek runs these natively, without cloning the repo.
+  # File hygiene. prek runs most of these natively via Rust fast path (clones once for fallback).
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
     hooks:
@@ -23,6 +22,7 @@ repos:
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
 
   - repo: local
     hooks:
@@ -32,7 +32,7 @@ repos:
         entry: mise run --quiet format
         language: system
         require_serial: true
-      # Format check, lint and types on changed files (check:fast).
+      # Format check and per-file lint on changed files, plus full-project types (check:fast).
       - id: check-fast
         name: mise run check:fast
         entry: mise run --quiet check:fast

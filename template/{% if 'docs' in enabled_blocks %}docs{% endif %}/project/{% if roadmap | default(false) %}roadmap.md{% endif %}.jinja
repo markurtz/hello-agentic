@@ -2,6 +2,11 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{{ spdx_html() }}
+{% from 'includes/managed.jinja' import spdx_html with context %}---
+title: "Roadmap"
+description: "Planned milestones and direction for {{ project_name }}."
+---
+
+{{ spdx_html() }}
 
 {{ '{{' }} include_root("ROADMAP.md", "project/roadmap.md") {{ '}}' }}

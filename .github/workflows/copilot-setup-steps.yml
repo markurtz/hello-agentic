@@ -1,9 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Managed by markurtz/template (its own render): change the template, then run `mise run self`.
-# The Copilot cloud agent's environment: GitHub runs this job's steps before
-# the agent starts, so it works on a set-up repo. Only `mise run setup`, as in
-# AGENTS.md. agents:gen removes this file when the copilot provider is turned off.
+# GitHub Actions setup for Copilot Actions-backed sessions and Copilot code review
+# (runs `mise run --quiet setup` as in AGENTS.md). Copilot Cloud Sandboxes run
+# separately and honor repository/org firewall rules instead of this workflow.
+# agents:gen removes this file when the copilot provider is turned off.
 name: copilot-setup-steps
 
 on:
@@ -14,6 +15,8 @@ on:
 
 permissions: {}
 
+cache-mode: read
+
 jobs:
   # GitHub finds the job by this name.
   copilot-setup-steps:
@@ -23,13 +26,13 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - name: Set up the repo (AGENTS.md)
         run: mise run --quiet setup

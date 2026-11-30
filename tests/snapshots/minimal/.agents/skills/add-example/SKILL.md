@@ -32,6 +32,7 @@ mise run check
 
 | Surface | Files | Runs as |
 | :------ | :---- | :------ |
+| `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
 
 ## Retiring an Example
 

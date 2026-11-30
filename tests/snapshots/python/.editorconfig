@@ -21,15 +21,15 @@ indent_size = 4
 trim_trailing_whitespace = false
 
 # Shell: tabs, as shfmt writes them by default. File tasks have no extension.
-[{*.sh,*.bash,.mise/tasks/**}]
+[{*.sh,*.bash,.config/mise/tasks/**}]
 indent_style = tab
 indent_size = 4
 shell_variant = bash
 binary_next_line = true
 switch_case_indent = true
 
-# The Python file tasks (PEP 723 scripts) follow Python's four spaces.
-[.mise/tasks/{agents/gen,repo/apply,repo/gen,template/blocks,template/init,template/strip}]
+# Python helpers and PEP 723 file tasks under .config/mise/tasks/ follow Python's four spaces.
+[.config/mise/tasks/{*.py,**/*.py,agents/gen,agents/verify,core/coverage-baseline,core/readme,docs/gen,example,examples/gen,repo/apply,repo/gen,template/blocks,template/init,template/strip,test-examples}]
 indent_style = space
 indent_size = 4
 

@@ -3,6 +3,11 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
+{%- set _py_all = (python_versions | default(PYTHON_VERSIONS, true)) | sort_versions %}
+{%- set _py_pr = (_py_all | reject('in', PYTHON_PRERELEASES) | list or _py_all) | pr_matrix %}
+{%- set _py_diff = _py_pr[-1] %}
+{%- set _py_workspace = block_folders['python'] != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks %}
+{%- set _py_all_pkg = ' --all-packages' if _py_workspace else '' %}
   python-test:
     name: test | python ({{ ci.gh("matrix.python") }}, {{ ci.gh("matrix.os") }})
     if: {{ ci.when("python", "python-ext") }}
@@ -14,18 +19,54 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.matrix(python_versions | default(PYTHON_VERSIONS, true)) }}
     env:
       UV_PYTHON: {{ ci.gh("matrix.python") }}
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
 {%- if fuzzing | default(false) %}
       HYPOTHESIS_PROFILE: ci
 {%- endif %}
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
+      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
+{{ ci.checkout(fetch_depth=2) }}
 {{ ci.ci_setup(tools="uv") }}
 {{ ci.python_setup() }}
-      - run: mise run python:test-unit --junitxml=test-results/unit.xml
+      - name: Run unit tests
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+          MATRIX_OS: {{ ci.gh("matrix.os") }}
+          MATRIX_PYTHON: {{ ci.gh("matrix.python") }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "{{ ci.runner.linux }}" ] && [ "$MATRIX_PYTHON" = "{{ _py_diff }}" ]; then
+            mkdir -p coverage
+            mise run python:test-unit -- --junitxml=test-results/unit.xml --cov --cov-report=xml:coverage/python-diff.xml
+          else
+            mise run python:test-unit --junitxml=test-results/unit.xml
+          fi
+      - name: Check unit-test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == '{{ ci.runner.linux }}' && matrix.python == '{{ _py_diff }}'
+        shell: bash
+        run: |
+          if [ -f coverage/python-diff.xml ]; then
+            uv run{{ _py_all_pkg }} diff-cover coverage/python-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-diff.md --quiet || true
+            if [ -s coverage/python-diff.md ]; then
+              {
+                echo "### Changed-line unit coverage"
+                echo ""
+                cat coverage/python-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
       - run: mise run python:test-int --junitxml=test-results/int.xml
 {{ ci.flaky_summary("test-results/*.xml") }}
+      - uses: {{ ci.uses.upload_artifact }}
+        if: failure()
+        with:
+          name: junit-python-{{ ci.gh("matrix.python") }}-{{ ci.gh("matrix.os") }}
+          path: test-results/*.xml
+          retention-days: 14
+          if-no-files-found: ignore
 {{ ci.prune_uv() }}
+{{ ci.report_step("functional", "python-test", ci.gh("matrix.python") ~ "-" ~ ci.gh("matrix.os")) }}
 
   python-test-docs:
     name: test-docs | python
@@ -43,10 +84,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       - run: mise run python:test-docs
 {{ ci.prune_uv() }}
+{{ ci.report_step("functional", "python-test-docs") }}
 
   python-cov:
     name: coverage | python
-    if: {{ ci.when("python", "python-ext") }}
+    if: {{ ci.when("python", "python-ext", "api", extra="inputs.coverage") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
@@ -54,7 +96,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       contents: read
     steps:
 {{ ci.harden() }}
-      # Depth 2 keeps the PR merge commit's base parent for the changed-lines report.
+      # Depth 2 keeps the PR merge commit's base parent when available.
 {{ ci.checkout(fetch_depth=2) }}
 {{ ci.ci_setup() }}
 {{ ci.python_setup() }}
@@ -71,7 +113,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           path: coverage/
           retention-days: 14
           if-no-files-found: error
-      # Fails when the total falls more than 0.5 points below .coverage-baseline.json,
-      # unless a maintainer added the coverage:skip label to the pull request.
-      - if: "!contains(github.event.pull_request.labels.*.name, 'coverage:skip')"
-        run: mise run core:coverage-baseline python
+{{ ci.report_step("functional", "python-cov") }}

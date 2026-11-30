@@ -5,15 +5,16 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Developing `markurtz/template`
 
-This guide is for working on the generator itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
+This guide is for working on the generator itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
 ## Prerequisites
 
 Every tool this repository uses is pinned and installed by [mise](https://mise.jdx.dev), so laptops, the dev container, cloud agents and CI run the same versions through the same commands. You install only [Git](https://git-scm.com/) and mise ([installation guide](https://mise.jdx.dev/getting-started.html), then [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise)).
 
 <!-- >>> template:prereqs -->
-- **macOS and Linux:** supported and tested in CI.
-- **Windows:** not tested; use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
+- **Linux:** primary CI platform (every pull request).
+- **macOS:** supported locally and tested in CI on `nightly` runs and pull requests labelled `ci:full-os` or `ci:full`.
+- **Windows:** tested in CI on `nightly` and `ci:full-os` language matrices; local shell tasks require [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
 - **Bare containers:** a bare Debian or Ubuntu container also needs `apt-get install -y git curl ca-certificates` first.
 <!-- <<< template:prereqs -->
 
@@ -24,10 +25,13 @@ Every tool this repository uses is pinned and installed by [mise](https://mise.j
 ```bash
 git clone https://github.com/markurtz/template.git
 cd template
-mise trust          # allow this repository's mise.toml
+mise trust          # allow this repository's .config/mise/config.toml
 mise run setup      # install the pinned tools and the git hooks; never prompts
 mise run check      # the local gate: it should pass on a fresh clone
+mise run build      # build from source and verify the packaged artifacts
 ```
+
+Required SDKs and tools are pinned in `.config/mise/conf.d/` (checksum-locked in `.config/mise/mise.lock`), and library dependencies are pinned in each ecosystem's lockfile.
 
 > [!TIP]
 > **Local environment variables**: copy `.env.example` to `.env` (it is gitignored) to set optional switches such as `CHANGED_ONLY=1`. mise loads `.env` for every task. The keys are listed under [Environment](#environment).
@@ -38,7 +42,7 @@ Open the folder in an editor with Dev Containers support, such as [VS Code](http
 
 ### Cloud Agents
 
-Cloud agent sandboxes run the same `mise run setup`; AGENTS.md has the one-line bootstrap for a sandbox without mise. Windows is not tested: use [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
+Cloud agent sandboxes run the same `mise run setup`; [AGENTS.md](AGENTS.md) has the one-line bootstrap for a sandbox without mise, and [Cloud Agents](docs/project/agents/cloud.md) lists per-agent setup locations and the network allowlist.
 
 ## Everyday Verbs
 
@@ -55,18 +59,18 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run docs` | Build API reference for each block | `python:docs` |
 | `mise run example` | Run one example from examples/manifest.toml, starting its services first | - |
 | `mise run format` | Rewrite files (--check only reports) | `core:format`, `python:format` |
-| `mise run gen` | Regenerate derived files (AGENTS.md, CODEOWNERS, Renovate, labels, ...) | `docs:gen` |
-| `mise run lint` | Static checks that do not need types | `core:lint`, `python:lint` |
+| `mise run gen` | Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...) | `docs:gen` |
+| `mise run lint` | Static checks that do not need types | `core:lint`, `docs:lint`, `python:lint` |
 | `mise run matrix` | List the render matrix cases (pairwise or full) and what each changes | - |
 | `mise run render` | Render an example into .renders/<example> from the working tree | - |
-| `mise run security` | Secret, dependency, config and license scans | `core:security` |
+| `mise run security` | Secret, dependency, config and license scans | `core:security`, `python:security` |
 | `mise run self` | Keep the generator's managed files equal to its own render (--check: fail on drift) | - |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `python:setup` |
 | `mise run snapshots` | Refresh tests/snapshots/ from the examples after changing rendered output | - |
 | `mise run test-docs` | Code samples in the docs | `python:test-docs` |
-| `mise run test-e2e` | End-to-end tests against built artifacts | `core:test-e2e`, `python:test-e2e` |
+| `mise run test-e2e` | End-to-end tests against built artifacts | `core:test-e2e`, `docs:test-e2e`, `python:test-e2e` |
 | `mise run test-examples` | Run every example (end-to-end tier and weekly); --network adds the ones that need it | - |
-| `mise run test-int` | Integration tests | `core:test-int`, `docs:test-int`, `python:test-int` |
+| `mise run test-int` | Integration tests | `core:test-int`, `python:test-int` |
 | `mise run test-matrix` | Render each matrix case and run its setup and check (MATRIX=pairwise, full or none) | - |
 | `mise run test-renders` | Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle) | - |
 | `mise run test-unit` | Unit tests | `python:test-unit` |
@@ -82,13 +86,13 @@ The repository is composed of **blocks**: each block owns a folder, its tool pin
 | :---- | :----- | :--------- |
 | `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
-| `python` | `.` | Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
+| `python` | `.` | Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
 <!-- <<< template:layout -->
 
 Key locations:
 
-- `mise.toml`: settings, `[env]` and the verb registry.
-- `.mise/tasks/<block>/`: file tasks, such as `.mise/tasks/core/lint`.
+- `.config/mise/config.toml`: settings, `[env]` and the verb registry.
+- `.config/mise/tasks/<block>/`: file tasks, such as `.config/mise/tasks/core/lint`.
 - `.config/`: tool configuration (`rumdl.toml`, `yamllint.yaml`, `typos.toml`, `gitleaks.toml`, ...) and the inputs of the generated files (`blocks.toml`, `agents.toml`, `community.toml`, `readme.toml`).
 - `.github/`: workflows, issue forms, the PR template, `CODEOWNERS` and the Renovate config.
 - `docs/`: the documentation site, built with [Zensical](https://zensical.org).
@@ -132,26 +136,25 @@ The generator's own tasks, in `.config/mise/conf.d/generator.toml`:
 ## Environment
 
 <!-- >>> template:env -->
-mise loads `.env` (copy `.env.example`); every key is optional.
+mise loads `.env` (copy `.env.example`); uncomment only the keys you want to override.
 
 | Key | What it does |
 | :-- | :----------- |
-| `CORE_HOOKS` | Git hook runner: prek (default) or pre-commit. |
-| `CORE_MARKDOWN` | Markdown formatter: rumdl (default) or mdformat. |
-| `CHANGED_ONLY` | 1 limits format, lint and types to files changed since CHANGED_BASE. |
+| `CHANGED_ONLY` | 1 limits per-file formatters and linters to files changed since CHANGED_BASE (type checks stay whole-project). |
 | `CHANGED_BASE` | Base ref for CHANGED_ONLY. |
-| `SECURITY_OFFLINE` | 1 skips osv-scanner and trivy, and runs zizmor offline. |
+| `SECURITY_OFFLINE` | 1 skips mise audit, osv-scanner and trivy, and runs zizmor offline. |
 | `LINKS_OFFLINE` | 1 makes the link check skip remote links. |
 | `GH_TOKEN` | GitHub token for zizmor's online audits and the gh CLI (read-only is enough). |
 | `TEMPLATE_OFFLINE` | 1 skips the registry name checks in renders (set in generator.toml). |
-| `PYTHON_TYPES` | Python type checker: ty (default) or mypy. |
 <!-- <<< template:env -->
+
+`.config/mise/config.toml` enables top-level `redactions` for credential-shaped keys (`*_TOKEN`, `*_SECRET`, `*_KEY`, `*_PASSWORD`, `DATABASE_URL`) so values loaded from `.env` are masked in `mise run` task output while boolean switches stay readable.
 
 ## Quality Checks
 
-- **Formatting:** [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [taplo](https://taplo.tamasfe.dev/) for TOML and [shfmt](https://github.com/mvdan/sh) for shell, plus each block's own formatter. `mise run format` rewrites files; `mise run format --check` only reports.
-- **Linting:** rumdl, [yamllint](https://yamllint.readthedocs.io/), taplo, [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [actionlint](https://github.com/rhysd/actionlint), [reuse](https://reuse.software) for SPDX headers and [lychee](https://lychee.cli.rs) for links (local links on every run; external links weekly in CI, or with `LINKS_OFFLINE=0`).
-- **Security:** [gitleaks](https://github.com/gitleaks/gitleaks), [OSV-Scanner](https://google.github.io/osv-scanner/), [Trivy](https://trivy.dev/) and [zizmor](https://docs.zizmor.sh/) through `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network.
+- **Formatting:** [rumdl](https://rumdl.dev) for Markdown, [yamlfmt](https://github.com/google/yamlfmt) for YAML, [tombi](https://tombi-toml.github.io/tombi/) for TOML, [oxfmt](https://oxc.rs/docs/guide/usage/formatter) for JSON/JSONC/JSON5 and [shfmt](https://github.com/mvdan/sh) for shell, plus each block's own formatter. `mise run format` rewrites files; `mise run format --check` only reports.
+- **Linting:** rumdl, [yamllint](https://yamllint.readthedocs.io/), tombi, [ShellCheck](https://www.shellcheck.net/), [typos](https://github.com/crate-ci/typos), [jactionlint](https://github.com/jdx/jactionlint), [reuse](https://reuse.software) for SPDX headers and [lychee](https://lychee.cli.rs) for links (local links offline on every `mise run lint`; external links weekly in CI, or with `mise run core:test-int`).
+- **Security:** [gitleaks](https://github.com/gitleaks/gitleaks), [osv-scanner](https://google.github.io/osv-scanner/), [trivy](https://trivy.dev/) and [zizmor](https://docs.zizmor.sh/) through `mise run security`. Set `SECURITY_OFFLINE=1` to skip the scanners that need the network.
 
 ## Testing
 
@@ -187,7 +190,7 @@ MATRIX=full mise run test-matrix     # every block and registry combination
 
 `tests/snapshots/<example>/` is the full tree copier renders for that example, post-render tasks skipped. The template commit is replaced by a fixed marker, so a snapshot changes only when output does. When a template change is intended, run `mise run snapshots` and commit the result; the diff is the review of what every rendered repo will receive.
 
-### Testing on macOS's bash
+### Testing on macOS bash
 
 Rendered shell tasks must run on bash 3.2, which macOS ships as `/bin/bash`. An integration test rejects the bash 4 constructs that break there (`mapfile`, unguarded empty-array expansions), and the generator workflow runs the python renders on macOS with `/bin` first on `PATH`. To do the same locally on a Mac:
 
@@ -201,45 +204,44 @@ PATH="/bin:/usr/bin:$PATH" mise run test-renders -k "python and not lifecycle"
 
 ## Docs
 
-`mise run docs:serve` serves the site with live reload, and `mise run docs:build` builds it as CI does. The community pages under `docs/community/` include the root files, so edit the root file, never the page.
+`mise run docs:serve` serves the site with live reload, and `mise run docs:build` builds it as CI does. The project and community pages under `docs/project/` include the root and `.github/` files, so edit the source file, never the page.
 
 ## Continuous Integration
 
-The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. Its `ci-ok` job is the only required check and passes when every other job passes, the pull request title check included. The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
+The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. The `main` ruleset requires `ci-ok` (covering every job in `pr.yml` and `ci.yml`) and `pr | hygiene` (from `.github/workflows/pr-hygiene.yml`, so title and PR body edits turn green without restarting CI). The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
 
 <!-- >>> template:ci -->
 | Workflow | Job | Commands |
 | :------- | :-- | :------- |
 | `agents-verify.yml` | agent-ready \| verify | `mise run agents:verify` |
 | `ci.yml` | quality \| core | `mise run core:format --check`, `mise run core:lint` |
-| `ci.yml` | security \| core | `mise run core:security` |
-| `ci.yml` | quality \| python | `mise run python:format --check`, `mise run python:lint`, `mise run python:types` |
-| `ci.yml` | links and prose \| docs | `mise run docs:links`, `mise run docs:prose` |
+| `ci.yml` | security \| core | `mise run core:security`, `mise run repo:lock-actions` |
+| `ci.yml` | derived files \| core | `mise run gen --check` |
+| `ci.yml` | quality \| docs | `mise run docs:lint` |
+| `ci.yml` | quality \| python | `mise run python:format --check`, `mise run python:lint`, `mise run python:types`, `mise run python:security` |
 | `ci.yml` | test \| python (…, …) | `mise run python:test-unit`, `mise run python:test-int` |
 | `ci.yml` | test-docs \| python | `mise run python:test-docs` |
-| `ci.yml` | coverage \| python | `mise run python:cov`, `mise run core:coverage-baseline` |
-| `ci.yml` | derived files \| core | `mise run gen --check` |
-| `ci.yml` | build \| docs | `mise run docs:build` |
+| `ci.yml` | coverage \| python | `mise run python:cov` |
 | `ci.yml` | build \| python | `mise run python:build` |
 | `ci.yml` | e2e \| examples | `mise run test-examples` |
 | `ci.yml` | test-e2e \| python (…, …) | `mise run python:test-e2e` |
+| `ci.yml` | build \| docs | `mise run docs:build`, `mise run docs:test-e2e` |
 | `generator.yml` | generator \| renders (…, …) | `mise run test-renders` |
 | `generator.yml` | generator \| matrix | `mise run matrix`, `mise run test-matrix` |
 | `main.yml` | deploy dev \| docs | `mise run docs:deploy` |
-| `main.yml` | coverage \| baseline | `mise run core:coverage-baseline`, `mise run repo:pr` |
 | `maintenance.yml` | cleanup \| daily | `mise run docs:prune` |
-| `nightly.yml` | security \| core (full history) | `mise run core:security` |
+| `nightly.yml` | coverage \| baseline | `mise run core:coverage-baseline`, `mise run repo:pr` |
 | `previews.yml` | preview \| docs | `mise run docs:preview` |
 | `release-manual.yml` | release \| tag | `mise run release:verify` |
 | `release-pr.yml` | release \| pr | `mise run release:pr` |
 | `release.yml` | release \| verify | `mise run release:verify` |
 | `release.yml` | release \| build | `mise run release:build` |
-| `release.yml` | release \| github | `mise run release:publish` |
+| `release.yml` | release \| GitHub | `mise run release:publish` |
 | `release.yml` | release \| docs | `mise run docs:deploy` |
-| `renovate.yml` | renovate | `mise run gen` |
 | `security.yml` | security \| core (full history) | `mise run core:security` |
 | `weekly.yml` | links \| full check | `mise run core:test-int`, `mise run docs:links-external` |
 | `weekly.yml` | weekly \| examples (network included) | `mise run test-examples` |
+| `weekly.yml` | weekly \| tests (on_weekly included) | `mise run python:test-unit`, `mise run python:test-int` |
 | `weekly.yml` | settings \| drift | `mise run repo:apply --check` |
 <!-- <<< template:ci -->
 
@@ -252,15 +254,16 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 
 ## Dependency Policy
 
-- **Updates:** Renovate runs as a workflow in this repository (`renovate.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (3 for a patch, 14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
-- **Template updates** arrive the same way: Renovate's copier manager opens a pull request when markurtz/template releases.
+- **Updates:** Renovate runs as a workflow in this repository (`dependencies.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
+- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/template releases.
 - **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
+- **Emergency cooldown overrides:** Package managers enforce the 7-day release age locally as well. During an urgent advisory fix inside that window, pass a scoped override (`uv lock --exclude-newer false`).
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
-- **Vulnerabilities** in dependencies are found by OSV-Scanner on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
+- **Vulnerabilities** in dependencies are found by `osv-scanner` on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
 
 ## Git Hooks
 
-`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. Set `CORE_HOOKS=pre-commit` to use [pre-commit](https://pre-commit.com) instead; both read the same file.
+`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run --all-files`).
 
 ## Updating from the Template
 
@@ -278,19 +281,12 @@ Files that start with a "Managed by markurtz/template (its own render)" header c
 
 Releases start from a tag `vX.Y.Z` on `main`:
 
-1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a `## [X.Y.Z]` section in a pull request, and merge it.
+1. Move the `[Unreleased]` entries in `CHANGELOG.md` into a `## [X.Y.Z] - YYYY-MM-DD` section, stamp `version` and `date-released` in `CITATION.cff`, run `mise run repo:gen`, and merge the pull request.
 1. Run the `release-manual` workflow (Actions, then Run workflow) with the version. It checks the changelog section with `mise run release:verify` and tags `main` as the bots app. The `release-tags` ruleset lets only the bots app and admins create `v*` tags, so an admin can also push the tag by hand.
 
 Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
 
 `release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`. With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
-
-Before each tag, recheck what the template copies from upstream conventions:
-
-- How Claude Code, Codex, Copilot, Cursor, Gemini CLI and Antigravity load `AGENTS.md`, skills and hooks (`NATIVE_SKILLS` and `PROVIDER_FILES` in the `agents:gen` task), and whether GitHub Copilot code review still needs `.github/copilot-instructions.md`.
-- The [OpenSSF Baseline](https://baseline.openssf.org/) controls behind the OSPS Baseline docs page, and the [Security Insights](https://github.com/ossf/security-insights) schema version `repo:gen` writes.
-
-Rendered repos pick a release up through their weekly `copier update` pull request; changes they must act on are listed under **Migrations** in the changelog.
 
 People never edit released changelog sections, create `v*` tags outside these workflows, or publish packages from a laptop.
 
@@ -299,7 +295,7 @@ People never edit released changelog sections, create `v*` tags outside these wo
 - **A tool is missing or the wrong version:** run `mise install`, then `mise doctor`. Make sure mise is [activated](https://mise.jdx.dev/getting-started.html#activate-mise) in your shell, so the pinned tools come first on your `PATH`.
 - **`mise run check` says a generated file is out of date:** run `mise run gen` and commit the result. Never edit a file or region marked as generated.
 - **A git hook fails on commit:** run the command it names (usually `mise run format` or `mise run check:fast`), stage the fixes and commit again.
-- **Link check failures:** `LINKS_OFFLINE=1 mise run lint` checks local links only. Fix local links; for an external one that is down, wait for the weekly run before adding it to `.config/lychee.toml`.
+- **Link check failures:** `mise run lint` and `LINKS_OFFLINE=1 mise run core:test-int` check local links only; `mise run core:test-int` checks external links too. Fix local links; for an external one that is down, wait for the weekly run before adding it to `.config/lychee.toml`.
 
 ## Package Notes
 

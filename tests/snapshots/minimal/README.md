@@ -16,13 +16,11 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
   <a href="https://github.com/markurtz/minimal-example/releases">
     <img src="https://img.shields.io/github/v/release/markurtz/minimal-example?label=Release" alt="GitHub Release">
   </a>
-  <br/>
   <a href="https://github.com/markurtz/minimal-example/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/minimal-example/actions/workflows/main.yml/badge.svg" alt="CI">
+    <img src="https://github.com/markurtz/minimal-example/actions/workflows/main.yml/badge.svg?branch=main" alt="CI">
   </a>
-  <br/>
   <a href="https://github.com/markurtz/minimal-example/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License: Apache 2.0">
   </a>
 </p>
 <!-- <<< template:badges -->
@@ -63,7 +61,7 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 <!-- >>> template:contributing -->
 ## Contributing
 
-Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/minimal-example/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/minimal-example/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/minimal-example/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/minimal-example/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
 ```bash
 git clone https://github.com/markurtz/minimal-example.git
@@ -71,14 +69,14 @@ cd minimal-example
 mise trust && mise run setup
 ```
 
-Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/minimal-example/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/minimal-example/blob/main/CODE_OF_CONDUCT.md).
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/minimal-example/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/minimal-example/blob/main/.github/CODE_OF_CONDUCT.md).
 <!-- <<< template:contributing -->
 
 <!-- >>> template:support -->
 ## Support & Security
 
-- Questions and help: [SUPPORT.md](https://github.com/markurtz/minimal-example/blob/main/SUPPORT.md).
-- Report a vulnerability privately through [GitHub](https://github.com/markurtz/minimal-example/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/minimal-example/blob/main/SECURITY.md) has the policy.
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/minimal-example/blob/main/.github/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/minimal-example/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/minimal-example/blob/main/.github/SECURITY.md) has the policy.
 <!-- <<< template:support -->
 
 <!-- >>> template:license -->

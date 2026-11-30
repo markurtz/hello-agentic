@@ -2,10 +2,13 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed_html with context %}---
+{% from 'includes/managed.jinja' import managed_html with context %}
+{%- set py_dir = block_folders['python'] -%}
+{%- set py_prefix = '' if py_dir == '.' else py_dir ~ '/' -%}
+---
 name: python
-description: Conventions for the Python package in src/{{ package_name }}/ and its tests. Use when you change Python code, its settings or its dependencies.
-paths: ["src/**", "tests/**", "pyproject.toml"]
+description: Conventions for the Python package in {{ py_prefix }}src/{{ package_name }}/ and its tests. Use when you change Python code, its settings or its dependencies.
+paths: [{{ (py_prefix ~ "src/**") | toml_value }}, {{ (py_prefix ~ "tests/**") | toml_value }}{% if py_dir != '.' %}, {{ (py_prefix ~ "pyproject.toml") | toml_value }}{% endif %}, "pyproject.toml"]
 ---
 
 {{ managed_html() }}
@@ -16,9 +19,12 @@ paths: ["src/**", "tests/**", "pyproject.toml"]
 
 | Path | Holds |
 | :--- | :---- |
-| `src/{{ package_name }}/` | The package; `settings.py` reads every environment key (`.env.example` lists them) |
-| `tests/unit/`, `tests/integration/`, `tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
-| `pyproject.toml` | Dependencies, dependency groups and every tool's settings |
+| `{{ py_prefix }}src/{{ package_name }}/` | The package; `settings.py` reads every environment key (`.env.example` lists them) |
+| `{{ py_prefix }}tests/unit/`, `{{ py_prefix }}tests/integration/`, `{{ py_prefix }}tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
+{%- if py_dir != '.' %}
+| `{{ py_prefix }}pyproject.toml` | Package metadata and build configuration |
+{%- endif %}
+| `pyproject.toml` | {{ 'Workspace dependencies' if py_dir != '.' else 'Dependencies' }}, dependency groups and every tool's settings |
 
 ## Rules
 
@@ -32,4 +38,4 @@ paths: ["src/**", "tests/**", "pyproject.toml"]
 
 ## Verbs
 
-`mise run python:test-unit`, `python:test-int`, `python:test-e2e`, `python:cov` (coverage report) and `python:build` (wheel and sdist into `dist/`).
+`mise run python:format`, `python:lint`, `python:types`, `python:security`, `python:test-unit`, `python:test-int`, `python:test-e2e`, `python:test-docs`, `python:cov` (coverage report) and `python:build` (wheel and sdist into `dist/`).

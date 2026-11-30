@@ -19,24 +19,32 @@ Each tier has its own folder and marker (A4.10).
 | **Renders** | `tests/renders/` | `renders` | Renders every example and runs the render's own verbs: `setup`, `check`, builds, hooks and `copier update` (needs network for tool downloads) |
 | **Matrix** | `tests/matrix/` | `matrix` | Renders each matrix case (`MATRIX=pairwise`, `full` or `none`) and runs its own `mise run setup` and `mise run check` |
 
-## Pytest Markers
+## Pytest Markers and Cadence
 
-Every test also carries one intent marker, matching the other repos of the standard.
+Every test carries one intent marker, matching the generated repos, and may optionally add one cadence override marker (`on_pr`, `on_main`, `on_nightly`, `on_weekly`).
 
-| Marker | Purpose | Example use |
+| Marker | Purpose | Runs automatically |
 | :-- | :-- | :-- |
-| `@pytest.mark.smoke` | Quick checks of basic functionality | A filter returns the expected value for typical input |
-| `@pytest.mark.sanity` | Detailed checks that major functions work correctly | Validators reject each kind of bad input |
-| `@pytest.mark.regression` | Guards against known bugs returning | Stale files from an earlier render never survive |
+| `@pytest.mark.smoke` | Critical-path checks on essential flows | Every PR (`unit`, `int`, `e2e`) and up |
+| `@pytest.mark.sanity` | Core behavior and expected edge cases (default when untagged) | `unit`/`int` on PR and up; `e2e` on `main` and up |
+| `@pytest.mark.regression` | Deep checks, matrix permutations, and bug-fix guards | `main` and up (`unit`/`int`); `nightly` (`e2e`) |
+| `@pytest.mark.on_pr` | Promote an expensive or targeted check onto every PR | `pr`, `main`, `nightly`, `weekly` |
+| `@pytest.mark.on_main` | Defer a check until `main` (never `pr`) | `main`, `nightly`, `weekly` |
+| `@pytest.mark.on_nightly` | Defer a check until `nightly` or `weekly` | `nightly`, `weekly` |
+| `@pytest.mark.on_weekly` | Run only in the weekly schedule (`TEST_CADENCE=weekly`) | `weekly` only |
 
 > [!NOTE]
-> Markers are strict: an unregistered marker fails the run. Register new ones in `pyproject.toml`.
+> Markers are strict: an unregistered marker fails the run. Register new ones under `[tool.pytest]` in [pyproject.toml](../pyproject.toml).
 
 ## Running Tests
 
 ```bash
 # Unit tests (part of mise run check)
 mise run test-unit
+
+# Filter by CI cadence locally
+TEST_CADENCE=pr mise run python:test-unit
+TEST_CADENCE=weekly mise run python:test-unit
 
 # Integration tests: render every example and check the trees
 mise run test-int

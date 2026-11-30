@@ -2,5 +2,5 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{%- set editor = editor_config(enabled_blocks) -%}
-{{ editor.settings | tojson(indent=2) }}
+{%- set editor = editor_config(enabled_blocks, block_folders) -%}
+{{ editor.settings | json_doc }}

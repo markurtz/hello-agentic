@@ -1,3 +1,8 @@
+---
+title: "Questions"
+description: "Every copier prompt in markurtz/template with its type, default, condition, and validation."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project

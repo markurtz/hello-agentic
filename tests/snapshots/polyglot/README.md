@@ -18,20 +18,17 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
   </a>
   <br/>
   <a href="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml/badge.svg" alt="CI">
+    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/main.yml/badge.svg?branch=main" alt="CI">
   </a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template-polyglot">
     <img src="https://api.scorecard.dev/projects/github.com/markurtz/template-polyglot/badge" alt="OpenSSF Scorecard">
   </a>
   <a href="https://github.com/markurtz/template-polyglot/actions/workflows/agents-verify.yml">
-    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
+    <img src="https://github.com/markurtz/template-polyglot/actions/workflows/agents-verify.yml/badge.svg?branch=main" alt="Agent-ready">
   </a>
   <br/>
   <a href="https://github.com/markurtz/template-polyglot/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
-  </a>
-  <a href="https://api.reuse.software/info/github.com/markurtz/template-polyglot">
-    <img src="https://api.reuse.software/badge/github.com/markurtz/template-polyglot" alt="REUSE compliant">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License: Apache 2.0">
   </a>
 </p>
 <!-- <<< template:badges -->
@@ -141,17 +138,17 @@ The desktop app: download the installer for your platform from the [latest relea
 
 - [Getting started](https://markurtz.github.io/template-polyglot/getting-started/): install it and run it for the first time.
 - [Guides](https://markurtz.github.io/template-polyglot/guides/): how to use each part of template-polyglot.
+- [Concepts](https://markurtz.github.io/template-polyglot/concepts/): how template-polyglot works and why.
 - [Reference](https://markurtz.github.io/template-polyglot/reference/): every module, command and option.
-- [Use with AI](https://markurtz.github.io/template-polyglot/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [Examples](https://markurtz.github.io/template-polyglot/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template-polyglot/blob/main/llms.txt): the docs index for language models, with the whole site in [llms-full.txt](https://github.com/markurtz/template-polyglot/blob/main/llms-full.txt).
+- [llms.txt](https://github.com/markurtz/template-polyglot/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template-polyglot/blob/main/llms-full.txt).
 - [Changelog](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 
 <!-- >>> template:contributing -->
 ## Contributing
 
-Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
 ```bash
 git clone https://github.com/markurtz/template-polyglot.git
@@ -159,14 +156,14 @@ cd template-polyglot
 mise trust && mise run setup
 ```
 
-Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-polyglot/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template-polyglot/blob/main/CODE_OF_CONDUCT.md).
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template-polyglot/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template-polyglot/blob/main/.github/CODE_OF_CONDUCT.md).
 <!-- <<< template:contributing -->
 
 <!-- >>> template:support -->
 ## Support & Security
 
-- Questions and help: [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/SUPPORT.md).
-- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template-polyglot/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template-polyglot/blob/main/SECURITY.md) has the policy.
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template-polyglot/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SECURITY.md) has the policy.
 <!-- <<< template:support -->
 
 <!-- >>> template:license -->

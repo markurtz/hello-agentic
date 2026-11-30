@@ -79,7 +79,7 @@ PROJECT_OWNED: Annotated[
     "README.md",
     "CHANGELOG.md",
     "CITATION.cff",
-    "CONTRIBUTING.md",
+    ".github/CONTRIBUTING.md",
     "DEVELOPING.md",
     "pyproject.toml",
     "uv.lock",
@@ -95,7 +95,6 @@ PROJECT_OWNED: Annotated[
     ".config/readme.toml",
     ".config/mise/conf.d/generator.toml",
     ".config/vale/styles/config/vocabularies/Project/accept.txt",
-    ".github/settings.toml",
     ".git-blame-ignore-revs",
     # Written by `mise run gen`, which checks them.
     "NOTICE",
@@ -114,22 +113,29 @@ TEMPLATE_SOURCES: Annotated[
 ALWAYS_MANAGED: Annotated[
     tuple[str, ...],
     "Paths inside PROJECT_OWNED globs that still follow the render.",
-] = ("docs/.scripts/macros.py", "docs/.scripts/griffe_code_blocks.py")
+] = (
+    "docs/.scripts/macros.py",
+    "docs/.scripts/griffe_code_blocks.py",
+    "docs/project/security-baseline.md",
+)
 UNSEEDED: Annotated[
     tuple[str, ...],
     "Project-owned globs never seeded: the render's demo package, tests and examples.",
 ] = ("src/**", "tests/**", "examples/**", "conftest.py")
 REGION: Annotated[
     re.Pattern[str],
-    "A region ``mise run gen`` writes: a ``>>> name`` line to its ``<<< name`` line.",
+    "A region ``mise run gen`` writes (``>>> name`` through ``<<< name``).",
 ] = re.compile(
-    r"^[^\n]*>>> (?P<name>[\w:-]+)[^\n]*\n.*?^[^\n]*<<< (?P=name)[^\n]*(?:\n|\Z)",
+    r"^[ \t]*(?:#|//|<!--)[ \t]*>>> (?P<name>[\w:-]+)"
+    r"(?:[ \t]+>>>|[ \t]*-->)?[ \t]*\n"
+    r".*?^[ \t]*(?:#|//|<!--)[ \t]*<<< (?P=name)"
+    r"(?:[ \t]+<<<|[ \t]*-->)?[ \t]*(?:\n|\Z)",
     re.MULTILINE | re.DOTALL,
 )
 MANAGED_LINE: Annotated[
     re.Pattern[str],
     "The managed-file notice a render carries, replaced in self-hosted copies.",
-] = re.compile(r"^(#|//) Managed by markurtz/template .*$", re.MULTILINE)
+] = re.compile(r"^(?:(?P<prefix>#|//) )?Managed by markurtz/template .*$", re.MULTILINE)
 
 ANSWERS_SOURCE: Annotated[
     list[tuple[re.Pattern[str], str]],
@@ -206,10 +212,6 @@ SELF_HOSTED: Annotated[
             ),
         )
     ),
-    "mise.toml": Overlay(
-        # One config: prek would otherwise run every snapshot's hooks too.
-        replace=(("  prek run\n", "  prek run --config .pre-commit-config.yaml\n"),)
-    ),
     ".gitignore": Overlay(
         append=(
             "\n# Generator only: renders made by `mise run render` and the tests.\n"
@@ -229,7 +231,7 @@ SELF_HOSTED: Annotated[
             '  "template/LICENSES/**",\n'
             '  "template/**/icons/**",\n'
             "]\n"
-            'precedence = "aggregate"\n'
+            'precedence = "closest"\n'
             "SPDX-FileCopyrightText ="
             ' "Copyright contributors to the markurtz/template project"\n'
             'SPDX-License-Identifier = "Apache-2.0"\n'
@@ -249,24 +251,89 @@ SELF_HOSTED: Annotated[
         )
     ),
     ".config/typos.toml": Overlay(
-        extend={"extend-exclude": ("tests/snapshots/**", ".renders/**")}
+        extend={"extend-exclude": ("tests/snapshots/**", ".renders/**")},
+        append=(
+            "# Generator only: terms and codenames cited in plans/research/.\n"
+            'CNA = "CNA"\n'
+            'Jod = "Jod"\n'
+            'Pn = "Pn"\n'
+            'certifi = "certifi"\n'
+            'copie = "copie"\n'
+            'tak = "tak"\n'
+        ),
     ),
     ".config/rumdl.toml": Overlay(
         extend={"exclude": GENERATOR_FOLDERS},
-        append=(
-            "# Generator only: the home page opens with the hero block, whose first\n"
-            "# element is the H1.\n"
-            '"docs/index.md" = ["MD041"]\n'
+        replace=(
+            (
+                '"docs/index.md" = ["MD033"]\n',
+                (
+                    "# Generator only: the home page opens with the hero block,"
+                    " whose first\n"
+                    "# element is the H1.\n"
+                    '"docs/index.md" = ["MD033", "MD041"]\n'
+                ),
+            ),
         ),
     ),
-    ".config/taplo.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
+    ".config/tombi.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
+    ".config/yamlfmt.yaml": Overlay(
+        replace=(
+            (
+                "  - .github/workflows/*.lock.yml\n",
+                "  - .github/workflows/*.lock.yml\n"
+                + "".join(f"  - {glob}\n" for glob in GENERATOR_FOLDERS),
+            ),
+        )
+    ),
+    ".config/yamllint.yaml": Overlay(
+        replace=(
+            (
+                "  .github/workflows/*.lock.yml\n",
+                "  .github/workflows/*.lock.yml\n"
+                + "".join(
+                    f"  {glob.removesuffix('**').rstrip('/')}/\n"
+                    for glob in GENERATOR_FOLDERS
+                ),
+            ),
+        )
+    ),
+    ".config/oxfmtrc.json": Overlay(
+        replace=(
+            (
+                '    "pnpm-lock.yaml"\n  ]',
+                '    "pnpm-lock.yaml",\n'
+                + ",\n".join(f'    "{glob}"' for glob in GENERATOR_FOLDERS)
+                + "\n  ]",
+            ),
+        )
+    ),
+    ".config/mise/config.toml": Overlay(
+        replace=(
+            (
+                "pydistcheck --ignore unexpected-files dist/template_tools-*.tar.gz",
+                "pydistcheck dist/template_tools-*.tar.gz",
+            ),
+        )
+    ),
+    ".config/lychee.toml": Overlay(
+        replace=(
+            (
+                '  "^https://github\\\\.com/markurtz/template([/#?]|$)",\n',
+                (
+                    '  "^https://github\\\\.com/markurtz/template([/#?]|$)",\n'
+                    '  "^https://github\\\\.com/markurtz/template-(apache2\\\\.0|python|polyglot)([/#?]|$)",\n'
+                ),
+            ),
+        )
+    ),
     # The template sources feed the tests and the docs, so a PR that touches only
     # them still runs both (.github/filters.yml follows blocks.toml).
     ".config/blocks.toml": Overlay(
         replace=(
             (
-                '"uv.lock", ".python-version", ".mise/tasks/python/**"]',
-                '"uv.lock", ".python-version", ".mise/tasks/python/**", '
+                '"uv.lock", ".python-version", ".config/mise/tasks/python/**"]',
+                '"uv.lock", ".python-version", ".config/mise/tasks/python/**", '
                 + ", ".join(f'"{glob}"' for glob in TEMPLATE_SOURCES)
                 + "]",
             ),
@@ -275,6 +342,12 @@ SELF_HOSTED: Annotated[
                 '".config/vale.ini", ".config/vale/**", "blocks/**", "extensions/**"]',
             ),
         )
+    ),
+    # Generator only: allow the generator's own workflow in weekly drift checks,
+    # while keeping every ruleset, environment, security toggle and Actions policy
+    # identical to the python render (# >>> template:repo-gen labels stay spliced).
+    ".github/settings.toml": Overlay(
+        extend={"local_workflows": ("generator.yml",)},
     ),
 }
 
@@ -483,7 +556,8 @@ def _overlay(path: str, text: str) -> str:
     )
     text = MANAGED_LINE.sub(
         lambda match: (
-            f"{match.group(1)} Managed by markurtz/template (its own render):"
+            f"{match.group('prefix') + ' ' if match.group('prefix') else ''}"
+            "Managed by markurtz/template (its own render):"
             " change the template, then run `mise run self`."
         ),
         text,
@@ -507,7 +581,7 @@ def _overlay(path: str, text: str) -> str:
 
 def _strip_module(render: Path) -> ModuleType | None:
     """Load the render's ``template:strip`` script, which knows the demo markers."""
-    script = render / ".mise/tasks/template/strip"
+    script = render / ".config/mise/tasks/template/strip"
     if not script.is_file():
         return None
     loader = importlib.machinery.SourceFileLoader("_template_strip", str(script))

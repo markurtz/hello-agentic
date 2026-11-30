@@ -21,9 +21,9 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 flowchart LR
     source["File or URL"] --> read["read_source"]
     read --> text["Text"]
-    text --> words["Split into words<br/>(letters, digits, _ and ')"]
-    words --> count["Count, case-insensitive"]
-    count --> rank["Rank: most common first,<br/>ties alphabetical"]
+    text --> words["Split into words"]
+    words --> count["Count case-insensitive"]
+    count --> rank["Rank by frequency then name"]
     rank --> stats["Stats"]
 ```
 

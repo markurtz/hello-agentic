@@ -61,7 +61,7 @@ size=$(wc -c <pkg/index_bg.wasm | tr -d ' ')
 budget=${WASM_SIZE_BUDGET:-131072}
 echo "-- wasm: pkg/index_bg.wasm is $size bytes (budget $budget)"
 if [ "$size" -gt "$budget" ]; then
-  echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in mise.toml only on purpose" >&2
+  echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in .config/mise/config.toml only on purpose" >&2
   exit 1
 fi
 """
@@ -73,11 +73,14 @@ set -eu
 mise run --quiet wasm:pkg
 mkdir -p dist
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
-# The README is the package's npm page: the tarball must carry it.
+# The published npm tarball must carry its README, license and attribution notice.
 for tarball in dist/*.tgz; do
-  if ! tar -tzf "$tarball" | grep -qx 'package/README.md'; then
-    echo "wasm:build: $tarball has no README.md" >&2
-    exit 1
-  fi
+  contents=$(tar -tzf "$tarball")
+  for file in package/README.md package/LICENSE package/NOTICE; do
+    if ! printf '%s\n' "$contents" | grep -qx "$file"; then
+      echo "wasm:build: $tarball has no $file" >&2
+      exit 1
+    fi
+  done
 done
 """

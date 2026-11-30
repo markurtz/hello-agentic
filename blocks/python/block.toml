@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 name = "python"
-description = "Root Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
+description = "Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference"
 kind = "lib"
-# The primary block sits at the root; elsewhere Python is a library under packages/.
-folder = "packages/{name}"
+# Rooted at "." when python is primary (size = python or polyglot with primary = python); packages/python otherwise.
+folder = "packages/python"
 requires = ["core"]
 # The blocks whose code this one imports or packages (the package graph in AGENTS.md).
 uses = ["python-ext"]
@@ -20,9 +20,30 @@ verbs = [
   "test-e2e",
   "test-docs",
   "cov",
+  "security",
   "build",
   "docs",
 ]
+paths = [
+  "packages/python/**",
+  "examples/**",
+  "conftest.py",
+  "pyproject.toml",
+  "uv.lock",
+  ".python-version",
+  ".config/mise/tasks/python/**",
+]
+owners = "@{owner}"
+# Generated files, never committed. repo:gen writes them into .gitignore.
+ignore = [
+  "/packages/python/src/*/version.py",
+  "/coverage/",
+  "/.hypothesis/",
+  "/docs/reference/cli.md",
+]
+
+# Single-package Python repo: the package sits at the repo root.
+[root]
 paths = [
   "src/**",
   "tests/**",
@@ -31,11 +52,8 @@ paths = [
   "pyproject.toml",
   "uv.lock",
   ".python-version",
-  ".mise/tasks/python/**",
+  ".config/mise/tasks/python/**",
 ]
-owners = "@{owner}"
-swap = { ty = "mypy" }
-# Generated files, never committed. repo:gen writes them into .gitignore.
 ignore = [
   "/src/*/version.py",
   "/coverage/",
@@ -48,10 +66,10 @@ ignore = [
 extensions = ["ms-python.python", "charliermarsh.ruff", "astral-sh.ty"]
 
 [editor.settings]
-"python.defaultInterpreterPath" = ".venv/bin/python"
+"python.defaultInterpreterPath" = "${workspaceFolder}/.venv"
 "python.testing.pytestEnabled" = true
 "python.testing.pytestArgs" = ["tests"]
-"python.languageServer" = "None"
+"files.exclude" = { "**/.venv" = true, "**/__pycache__" = true }
 
 [editor.settings."[python]"]
 "editor.defaultFormatter" = "charliermarsh.ruff"

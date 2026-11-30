@@ -8,7 +8,7 @@ folder = "."
 requires = []
 ecosystems = ["github-actions"]
 verbs = ["setup", "hooks", "format", "lint", "security", "test-int", "test-e2e"]
-# Hosts setup and the checks download from (docs/community/agents/cloud.md lists them for
+# Hosts setup and the checks download from (docs/project/agents/cloud.md lists them for
 # cloud agent sandboxes): GitHub releases for mise's tools, PyPI for uv tools.
 hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "raw.githubusercontent.com", "mise.run", "mise.jdx.dev", "mise-versions.jdx.dev", "pypi.org", "files.pythonhosted.org"]
 # Debian and Ubuntu packages a bare container needs before `mise run setup`.
@@ -16,30 +16,23 @@ system = ["git", "curl", "ca-certificates"]
 paths = [
   ".github/**",
   ".config/**",
-  ".mise/tasks/core/**",
-  ".mise/tasks/agents/**",
-  ".mise/tasks/repo/**",
-  ".mise/tasks/release/**",
-  ".mise/tasks/template/**",
-  ".mise/tasks/examples/**",
+  ".pre-commit-config.yaml",
   "examples/manifest.toml",
   "examples/*.md",
-  "mise.toml",
   "*.md",
 ]
 owners = "@{owner}"
-swap = { prek = "pre-commit", rumdl = "mdformat" }
 ignore = []
 
-# Secrets and variables the block's workflows read; repo:gen lists them in SECRETS.md.
+# Secrets and variables the block's workflows read; repo:gen lists them in .github/SECRETS.md.
 [[secrets]]
 name = "BOTS_APP_CLIENT_ID"
 kind = "variable"
 # A repository variable, not an environment one: jobs check it in their `if:`,
 # which GitHub evaluates before the job's environment is bound.
 environment = ""
-used_by = "release-pr, release-manual, Renovate (renovate.yml), and settings-drift issues"
-how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus administration, environments, secrets, variables, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+used_by = "release-pr, release-manual, coverage-baseline (nightly.yml), dependency updates (dependencies.yml), and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus actions (for variables, runners and policies), administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
 optional = false
 
 [[secrets]]
@@ -55,9 +48,10 @@ optional = false
 extensions = [
   "editorconfig.editorconfig",
   "hverlin.mise-vscode",
-  "tamasfe.even-better-toml",
+  "tombi-toml.tombi",
   "redhat.vscode-yaml",
   "rvben.rumdl",
+  "oxc.oxc-vscode",
   "timonwong.shellcheck",
   "mkhl.shfmt",
   "tekumara.typos-vscode",
@@ -70,11 +64,14 @@ extensions = [
 "files.insertFinalNewline" = true
 "files.trimFinalNewlines" = true
 "files.trimTrailingWhitespace" = true
-"evenBetterToml.taplo.configFile.path" = ".config/taplo.toml"
-"[markdown]" = { "editor.defaultFormatter" = "rvben.rumdl" }
-"[toml]" = { "editor.defaultFormatter" = "tamasfe.even-better-toml" }
+"oxc.fmt.configPath" = ".config/oxfmtrc.json"
+"typos.config" = ".config/typos.toml"
+"shellcheck.customArgs" = ["--external-sources"]
+"[markdown]" = { "editor.defaultFormatter" = "rvben.rumdl", "files.trimTrailingWhitespace" = false }
+"[toml]" = { "editor.defaultFormatter" = "tombi-toml.tombi" }
+"[json]" = { "editor.defaultFormatter" = "oxc.oxc-vscode" }
+"[jsonc]" = { "editor.defaultFormatter" = "oxc.oxc-vscode" }
+"[json5]" = { "editor.defaultFormatter" = "oxc.oxc-vscode" }
 "[shellscript]" = { "editor.defaultFormatter" = "mkhl.shfmt" }
 # yamlfmt formats YAML through `mise run format`; the YAML extension only validates.
 "[yaml]" = { "editor.formatOnSave" = false }
-"files.exclude" = { "**/.venv" = true, "**/__pycache__" = true }
-"search.exclude" = { "site" = true, ".lycheecache" = true }

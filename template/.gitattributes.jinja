@@ -19,21 +19,46 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 *.woff2 binary
 *.zip binary
 *.gz binary
+{%- if 'wasm' in enabled_blocks %}
+*.wasm binary
+{%- endif %}
+
+# Language-aware diff hunk headers.
+*.py diff=python
+*.rs diff=rust
+*.md diff=markdown
+*.sh diff=bash
 
 # Lockfiles and generated files collapse in reviews and are left out of language stats.
 *.lock linguist-generated=true
-uv.lock linguist-generated=true
-Cargo.lock linguist-generated=true
 pnpm-lock.yaml linguist-generated=true
-*.pyi linguist-generated=true
-SECRETS.md linguist-generated=true
-llms.txt linguist-generated=true
-llms-full.txt linguist-generated=true
+.config/mise/locks/** linguist-generated=true
+{%- if 'python-ext' in enabled_blocks %}
+crates/python-ext/python/**/*.pyi linguist-generated=true
+{%- endif %}
+.github/SECRETS.md linguist-generated=true
 .copier-answers.yml linguist-generated=true
 codemeta.json linguist-generated=true
 publiccode.yml linguist-generated=true
 .github/security-insights.yml linguist-generated=true
 .config/blocks.toml linguist-generated=true
+{%- if 'api' in enabled_blocks %}
+{{ block_folders['api'] }}/openapi.json linguist-generated=true
+{%- endif %}
+# Derived agent provider configs (agents:gen); AGENTS.md stays visible in diffs.
+.claude/settings.json linguist-generated=true
+.codex/config.toml linguist-generated=true
+.codex/hooks.json linguist-generated=true
+.cursor/cli.json linguist-generated=true
+.cursor/environment.json linguist-generated=true
+.cursor/hooks.json linguist-generated=true
+.cursor/mcp.json linguist-generated=true
+.gemini/settings.json linguist-generated=true
+.github/hooks/agents.json linguist-generated=true
+.agents/hooks.json linguist-generated=true
+.agents/mcp_config.json linguist-generated=true
+.agents/.claude-plugin/*.json linguist-generated=true
+.mcp.json linguist-generated=true
 {%- if agent_workflows %}
 # Compiled agent workflows (agents:compile); gh-aw writes this line itself when missing.
 .github/workflows/*.lock.yml linguist-generated=true
@@ -57,7 +82,35 @@ publiccode.yml linguist-generated=true
 /.vscode export-ignore
 /.mcp.json export-ignore
 {%- if 'python' in enabled_blocks %}
-/tests export-ignore
+/{{ (block_folders['python'] ~ '/tests') | relpath }} export-ignore
+{%- endif %}
+{%- if 'rust' in enabled_blocks %}
+/{{ (block_folders['rust'] ~ '/tests') | relpath }} export-ignore
+{%- if benchmarks | default(false) %}
+/{{ (block_folders['rust'] ~ '/benches') | relpath }} export-ignore
+{%- endif %}
+{%- if fuzzing | default(false) %}
+/{{ (block_folders['rust'] ~ '/fuzz') | relpath }} export-ignore
+{%- endif %}
+{%- if 'cli' in enabled_blocks %}
+/crates/cli/tests export-ignore
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
+/crates/python-ext/tests export-ignore
+{%- endif %}
+{%- if 'wasm' in enabled_blocks %}
+/crates/wasm/tests export-ignore
+{%- endif %}
+{%- endif %}
+{%- if 'web' in enabled_blocks %}
+/{{ (block_folders['web'] ~ '/tests') | relpath }} export-ignore
+/{{ (block_folders['web'] ~ '/e2e') | relpath }} export-ignore
+{%- endif %}
+{%- if 'api' in enabled_blocks %}
+/apps/api/tests export-ignore
+{%- endif %}
+{%- if 'contract' in enabled_blocks %}
+/packages/client/tests export-ignore
 {%- endif %}
 
 # Docs count as documentation, not code.

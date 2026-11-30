@@ -30,9 +30,11 @@ from typing import Annotated, Any
 from jinja2.ext import Extension
 
 __all__ = [
+    "ACCESS_KEYS",
     "EMAIL_PATTERN",
     "HANDLE_PATTERN",
     "LOGIN_PATTERN",
+    "MAX_RELEASE_REVIEWERS",
     "NPM_SCOPE_PATTERN",
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
@@ -57,6 +59,15 @@ __all__ = [
     "slugify",
     "text_error",
 ]
+
+ACCESS_KEYS: Annotated[
+    frozenset[str],
+    "Valid sensitive access keys for maintainers.",
+] = frozenset({"admin", "release", "secrets"})
+MAX_RELEASE_REVIEWERS: Annotated[
+    int,
+    "GitHub deployment environment reviewer cap.",
+] = 6
 
 REPO_NAME_PATTERN: Annotated[
     re.Pattern[str],
@@ -270,28 +281,83 @@ def maintainers_error(value: object) -> str:
     """
     Validate the maintainers answer: a non-empty list of maintainer mappings.
 
-    Each entry needs a ``name`` and a ``github`` handle (a login, or ``org/team``);
-    ``areas`` and ``access`` are optional lists of strings.
+    Each entry needs a ``name`` and a unique ``github`` handle (a login, or
+    ``org/team``); ``areas``, ``access``, and ``affiliation`` are optional, with
+    valid access keys and at most :data:`MAX_RELEASE_REVIEWERS` release approvers.
 
     :param value: The parsed YAML answer.
     :returns: An empty string when valid, otherwise the validator message.
     """
     if not isinstance(value, list) or not value:
         return "list at least one maintainer: [{name: ..., github: ...}]"
+    seen: set[str] = set()
+    release_count = 0
     for index, entry in enumerate(value, 1):
-        if not isinstance(entry, dict):
-            return f"maintainer {index} must be a mapping with name and github"
-        if not str(entry.get("name") or "").strip():
-            return f"maintainer {index} needs a name"
-        problem = handle_error(str(entry.get("github") or ""))
-        if problem:
-            return f"maintainer {index}: {problem}"
-        for key in ("areas", "access"):
-            items = entry.get(key, [])
-            if not isinstance(items, list) or not all(
-                isinstance(item, str) for item in items
-            ):
-                return f"maintainer {index}: {key} must be a list of strings"
+        if problem := _single_maintainer_error(entry, index, seen):
+            return problem
+        if isinstance(entry, dict) and "release" in entry.get("access", []):
+            release_count += 1
+    if release_count > MAX_RELEASE_REVIEWERS:
+        return (
+            f"at most {MAX_RELEASE_REVIEWERS} maintainers may hold release access"
+            " (GitHub environment limit)"
+        )
+    return ""
+
+
+def _single_maintainer_error(entry: object, index: int, seen: set[str]) -> str:
+    """Validate one maintainer mapping and update seen lowercase handles."""
+    if not isinstance(entry, dict):
+        return f"maintainer {index} must be a mapping with name and github"
+    if not str(entry.get("name") or "").strip():
+        return f"maintainer {index} needs a name"
+    github = str(entry.get("github") or "").strip().lstrip("@")
+    lowered = github.lower()
+    if problem := handle_error(github):
+        return f"maintainer {index}: {problem}"
+    if lowered in seen:
+        return f"maintainer {index}: duplicate github handle {github!r}"
+    seen.add(lowered)
+    return (
+        _areas_error(entry, index)
+        or _access_error(entry.get("access", []), index)
+        or _affiliation_error(entry.get("affiliation"), index)
+    )
+
+
+def _access_error(access: object, index: int) -> str:
+    """Validate optional ``access`` list on one maintainer mapping."""
+    if not isinstance(access, list) or not all(isinstance(i, str) for i in access):
+        return f"maintainer {index}: access must be a list of strings"
+    bad = [item for item in access if item not in ACCESS_KEYS]
+    if bad:
+        keys = ", ".join(sorted(ACCESS_KEYS))
+        return f"maintainer {index}: unknown access {bad[0]!r} (use {keys})"
+    return ""
+
+
+def _areas_error(entry: dict[str, Any], index: int) -> str:
+    """Validate optional ``areas`` list on one maintainer mapping."""
+    if "areas" not in entry:
+        return ""
+    areas = entry["areas"]
+    if (
+        not isinstance(areas, list)
+        or not areas
+        or not all(isinstance(item, str) and item.strip() for item in areas)
+    ):
+        return f"maintainer {index}: areas must be a non-empty list of strings"
+    return ""
+
+
+def _affiliation_error(affiliation: object, index: int) -> str:
+    """Validate optional ``affiliation`` string on one maintainer mapping."""
+    if affiliation is None:
+        return ""
+    if not isinstance(affiliation, str):
+        return f"maintainer {index}: affiliation must be a string"
+    if aff_problem := text_error(affiliation):
+        return f"maintainer {index}: affiliation {aff_problem}"
     return ""
 
 

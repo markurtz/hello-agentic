@@ -18,4 +18,4 @@ A deprecated feature keeps working, with a warning, for at least one minor relea
 
 ## Support Window
 
-The latest minor release gets every fix. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. The [security policy](../community/security.md) has the details.
+The latest minor release gets every fix. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. The [security policy](security.md) has the details.

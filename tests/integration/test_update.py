@@ -57,14 +57,14 @@ README_STANDARD = (0, 4, 0)
 # from an earlier release may conflict in them, as its migration notes say.
 STANDARD_FILES = (
     "README.md",
-    "AI_POLICY.md",
+    ".github/AI_POLICY.md",
     "CHANGELOG.md",
-    "CODE_OF_CONDUCT.md",
-    "CONTRIBUTING.md",
+    ".github/CODE_OF_CONDUCT.md",
+    ".github/CONTRIBUTING.md",
     "DEVELOPING.md",
     "GOVERNANCE.md",
     "MAINTAINERS.md",
-    "SECURITY.md",
+    ".github/SECURITY.md",
 )
 GIT_ENV = {
     "GIT_AUTHOR_NAME": "update-test",
@@ -127,9 +127,15 @@ class TestCopierUpdate:
         )
         edits = _local_edits(project)
 
-        support = generator / "template/SUPPORT.md.jinja"
+        support = generator / "template/.github/SUPPORT.md.jinja"
         support.write_text(
             support.read_text(encoding="utf-8") + "\nNew in v0.0.2.\n",
+            encoding="utf-8",
+        )
+        changelog = generator / "template/CHANGELOG.md.jinja"
+        changelog.write_text(
+            changelog.read_text(encoding="utf-8")
+            + "\nTemplate changelog change in v0.0.2.\n",
             encoding="utf-8",
         )
         _commit_all(generator, "release 0.0.2")
@@ -147,7 +153,12 @@ class TestCopierUpdate:
         )
 
         _assert_kept(project, edits)
-        assert "New in v0.0.2." in (project / "SUPPORT.md").read_text(encoding="utf-8")
+        assert "New in v0.0.2." in (project / ".github/SUPPORT.md").read_text(
+            encoding="utf-8"
+        )
+        assert "Template changelog change in v0.0.2." not in (
+            project / "CHANGELOG.md"
+        ).read_text(encoding="utf-8")
         answers = yaml.safe_load(
             (project / ".copier-answers.yml").read_text(encoding="utf-8")
         )
@@ -347,7 +358,7 @@ class TestMigrations:
 
     @staticmethod
     def _release(generator: Path, tag: str) -> None:
-        support = generator / "template/SUPPORT.md.jinja"
+        support = generator / "template/.github/SUPPORT.md.jinja"
         support.write_text(
             support.read_text(encoding="utf-8") + f"\nNew in {tag}.\n",
             encoding="utf-8",
@@ -388,8 +399,12 @@ def _local_edits(project: Path) -> dict[str, str]:
     _commit_all(project, "chore: render")
     edits = {
         "README.md": "\nA local paragraph.\n",
-        "mise.toml": '\n[tasks.local]\ndescription = "A local task"\nrun = "true"\n',
+        "CHANGELOG.md": "\n## [1.0.0]\n\n- Local release note.\n",
     }
+    if (project / ".config/mise/config.toml").is_file():
+        edits[".config/mise/config.toml"] = (
+            '\n[tasks.local]\ndescription = "A local task"\nrun = "true"\n'
+        )
     for relative, addition in edits.items():
         path = project / relative
         path.write_text(path.read_text(encoding="utf-8") + addition, encoding="utf-8")

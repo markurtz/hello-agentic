@@ -16,10 +16,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.ci_setup() }}
       - run: mise run python:build
-      # The e2e stage tests this wheel instead of an editable install.
+      # `python-test-e2e` and `examples` (stage 4 e2e) test this wheel instead of an editable install.
       - uses: {{ ci.uses.upload_artifact }}
         with:
           name: python-dist
           path: dist/
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: error
+{{ ci.report_step("build", "python-build") }}

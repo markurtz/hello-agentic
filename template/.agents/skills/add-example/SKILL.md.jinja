@@ -35,9 +35,9 @@ mise run check
 
 | Surface | Files | Runs as |
 | :------ | :---- | :------ |
+| `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
 {%- if 'python' in enabled_blocks %}
 | `python` | `main.py`, or `python/main.py` with other surfaces | `uv run python <file>` |
-| `cli` | `cli.md`: a `console` block of `$ command` lines and their output | each command; its output must match (`...` matches any lines) |
 {%- endif %}
 {%- if 'notebooks' in enabled_blocks %}
 | `notebook` | `notebook.py`, a marimo notebook | `uv run python notebook.py` |

@@ -48,34 +48,74 @@ cargo machete
 """
 
 [tasks."rust:test-unit"]
-description = "Unit tests (in-module) and doctests with nextest"
+description = "Unit tests (in-module) and doctests with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
 run = """
 set -e
-cargo nextest run --workspace --lib --bins --locked --no-tests=pass
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --lib --bins --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
 cargo test --workspace --doc --locked --quiet
 """
 
 [tasks."rust:test-int"]
-description = "Integration tests (each crate's tests/) with nextest"
+description = "Integration tests (each crate's tests/) with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
 # cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
 run = """
+set -e
 if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
   echo "rust:test-int: skipped, no crate has integration tests"
   exit 0
 fi
-cargo nextest run --workspace --test '*' --locked --no-tests=pass
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-int: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --test '*' --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
 """
 
 [tasks."rust:cov"]
-description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov)"
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov); COVERAGE_BASE=<ref> adds diff coverage"
 run = """
 set -e
 mkdir -p coverage
+rm -f coverage/rust-diff.json coverage/rust-diff.md
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    --format json:coverage/rust-diff.json,markdown:coverage/rust-diff.md --quiet
+fi
 # The total line coverage as {"total": <percent>}, for the PR report comment.
 cargo llvm-cov report --json --summary-only --output-path coverage/rust-llvm.json
-uv run --no-project --quiet python -c 'import json; totals = json.load(open("coverage/rust-llvm.json"))["data"][0]["totals"]["lines"]; open("coverage/rust.json", "w").write(json.dumps({"total": totals["percent"]}) + "\\n")'
+uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+totals = json.loads(pathlib.Path("coverage/rust-llvm.json").read_text(encoding="utf-8"))["data"][0]["totals"]["lines"]
+summary = {"total": round(totals["percent"], 1)}
+diff = pathlib.Path("coverage/rust-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    summary["diff"] = changed.get("total_percent_covered")
+    summary["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/rust.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
 """
 {%- if fuzzing | default(false) %}
 
@@ -118,9 +158,9 @@ description = "Check advisories, licenses, bans and sources with cargo-deny (SEC
 run = """
 set -e
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
-  cargo deny --all-features check bans licenses sources
+  cargo deny --config .config/deny.toml --all-features check bans licenses sources
 else
-  cargo deny --all-features check
+  cargo deny --config .config/deny.toml --all-features check
 fi
 """
 
@@ -132,14 +172,17 @@ cargo build --workspace --release --locked
 # Builds each crate from its packaged files, as crates.io would; crates with
 # publish = false (the Python binding) are skipped.
 cargo publish --workspace --dry-run --locked --allow-dirty --quiet
-# Each published crate's README is its crates.io page: the package must carry it.
+# Each published crate carries its README, license and attribution notice.
 for manifest in Cargo.toml crates/*/Cargo.toml; do
   [ -f "$manifest" ] && grep -q '^\\[package\\]' "$manifest" || continue
   if grep -qE '^publish *= *false' "$manifest"; then continue; fi
-  if ! cargo package --list --allow-dirty --locked --manifest-path "$manifest" | grep -qx README.md; then
-    echo "rust:build: $manifest does not package README.md" >&2
-    exit 1
-  fi
+  listed=$(cargo package --list --allow-dirty --locked --manifest-path "$manifest")
+  for file in README.md LICENSE NOTICE; do
+    if ! printf '%s\n' "$listed" | grep -qx "$file"; then
+      echo "rust:build: $manifest does not package $file" >&2
+      exit 1
+    fi
+  done
 done
 """
 

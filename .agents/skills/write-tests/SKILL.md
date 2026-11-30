@@ -6,7 +6,7 @@ description: Add or change tests in the right tier, folder and pathway. Use when
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 -->
 
 # Write Tests
@@ -23,14 +23,28 @@ Each block keeps its tests where its community expects them; `.config/blocks.tom
 
 ## Pathways
 
-Tag every test with one pathway, which sets how often CI runs it:
+Tag every test with one intent pathway:
 
-- `smoke`: fast critical-path checks, run on every pull request.
-- `sanity`: core behavior and edge cases, run on pushes to `main`.
-- `regression`: deep tests and past bugs, run nightly and before releases.
+- `smoke`: critical-path sanity on essential flows (must always work on every PR).
+- `sanity`: core behavior, contracts, and expected edge cases (full PR functional coverage; all unit/integration run on `main`, and smoke+sanity browser tests run on `main`).
+- `regression`: exhaustive edge cases, bug-fix guards, and deep permutations (full run on `nightly`, plus `on_weekly` on `weekly`).
+
+## Cadence and override markers
+
+Untagged tests default to `sanity`-level frequency. Add one optional cadence override marker only when a test needs to promote or defer independently of its pathway:
+
+| Marker | Runs on |
+| :--- | :--- |
+| `on_pr` | `pr`, `main`, `nightly`, `weekly` |
+| `on_main` | `main`, `nightly`, `weekly` |
+| `on_nightly` | `nightly`, `weekly` |
+| `on_weekly` | `weekly` only |
+
+Test verbs read `TEST_CADENCE` (`pr`, `main`, `nightly`, `weekly`, `all` or unset) across Python (`pytest -m`), Rust (`nextest -E`), Vitest (`-t`), and Playwright (`--grep`). Setting an explicit `-m smoke` argument overrides `TEST_CADENCE` locally.
 
 ## Rules
 
 - A bug fix comes with a test that fails before the fix and passes after it, tagged `regression`.
 - Prefer one test class per unit under test, with a one-line docstring per test.
-- Never delete or skip a failing test to get green. A flaky test gets an issue and a fix, not a retry loop.
+- Zero global retries in unit and integration suites (`nextest` `retries = 0`, `pytest` per-test opt-in `@pytest.mark.flaky(reruns=2)` only). Only Playwright E2E retries once in CI (`retries: 1`) for browser flake isolation.
+- Never delete or skip a failing test to get green. Fix flaky tests or isolate them cleanly while an issue tracks the root cause.

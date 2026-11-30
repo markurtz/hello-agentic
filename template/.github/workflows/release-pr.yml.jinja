@@ -33,10 +33,12 @@ jobs:
     permissions:
       contents: read
     steps:
-{{ ci.harden(block=true, endpoints=ci.registry_endpoints) }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
 {{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
       - run: mise run release:pr
         env:
           GH_TOKEN: {{ ci.gh("steps.bots.outputs.token") }}
+
+{{ ci.failure_notice(["release-pr"], skip_if="vars.RELEASE_PR_ENABLED != 'true'") }}

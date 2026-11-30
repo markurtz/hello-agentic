@@ -1,3 +1,8 @@
+---
+title: "Updating Rendered Repos"
+description: "How automated copier updates (dependencies.yml), local edits, and versioned migrations keep rendered repositories current."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
@@ -5,17 +10,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Updating Rendered Repos
 
-Every rendered repo receives template changes through a Renovate pull request: the repo's `renovate.yml` workflow runs Renovate's copier manager, which notices each new generator tag in `.copier-answers.yml` and opens a `copier update` PR.
+When `dependency_updater` is set to `renovate` (default), a rendered repo receives template changes automatically through `.github/workflows/dependencies.yml`, which runs Renovate's `copier` manager against new generator tags in `.copier-answers.yml` and opens a `copier update` PR. Repos configured with `dependabot` or `none` apply template updates via `mise run template:update`.
 
 ## How a change reaches your repo
 
 1. A generator release tags `vX.Y.Z` and lists any **Migrations** in the changelog.
-1. Renovate runs `copier update` with the template's tasks allowed (they regenerate the derived files) and opens or updates the PR; it waits for a person to merge. Migrations run during the update; read the release's **Migrations** notes in the generator's changelog while reviewing it. `mise run template:update` does the same by hand.
+1. When self-hosted Renovate is active (`dependencies.yml`), it runs `copier update` with template tasks allowed (so derived files regenerate cleanly) and opens or updates the PR for a person to merge; otherwise run `mise run template:update` manually. Read the release's **Migrations** notes in the generator's changelog while reviewing it.
 1. Conflicts stay as inline markers and the PR is labelled for a human or an agent.
 
 ## Local edits
 
-Vendored files carry a header line, `Managed by markurtz/template`, with no version, so updates do not rewrite every header; `.copier-answers.yml` records the version. copier keeps your edits to them, but an edit near a template change can conflict. Prefer the hand-written sections that derived files keep between `<!-- agents:keep:<id> -->` markers.
+Vendored files carry a header line, `Managed by markurtz/template`, with no version, so updates do not rewrite every header; `.copier-answers.yml` records the version. Copier keeps your edits to them, though an edit near a template change can conflict. In hybrid docs (`README.md`, `DEVELOPING.md`, community policies), keep handwritten prose outside `<!-- >>> template:<name> -->` regions (and `# >>> template:repo-gen` in `.gitignore` and `.github/settings.toml`), while `AGENTS.md` preserves hand-written notes inside `<!-- agents:keep:<id> -->` markers. See [The Four-Tier File Ownership Model](../concepts/architecture/generated-and-owned-files.md) for the full ownership model.
 
 ## Migrations
 

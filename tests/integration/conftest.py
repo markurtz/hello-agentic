@@ -12,6 +12,8 @@ structural test runs over every legal pair of answers.
 
 from __future__ import annotations
 
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +21,18 @@ import pytest
 
 from template_tools.matrix import pairwise_cases
 from template_tools.render import EXAMPLES_DIR, render_example
+
+
+@pytest.fixture(autouse=True, scope="session")
+def _no_bytecode() -> Iterator[None]:
+    """Keep integration module loads from writing .pyc files into renders."""
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        yield
+    finally:
+        sys.dont_write_bytecode = previous
+
 
 EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"))
 # Extra renders over template branches the examples do not take: name, base
@@ -37,7 +51,7 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "package_name": "wordy",
         },
     ),
-    # Every agent intake channel and review on every PR: all seven agent jobs.
+    # Every agent intake channel and review on every PR: all nine agent jobs.
     "python-agents": (
         "python",
         {
@@ -48,6 +62,8 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
                 "label",
                 "ci_failure",
                 "bot_prs",
+                "changelog",
+                "docs_sync",
                 "triage",
                 "health_report",
             ],
@@ -89,8 +105,25 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "registries": [],
         },
     ),
-    # A Rust-first repo: the core crate is the root package, the CLI crate takes
-    # <slug>-cli, and the web app and desktop shell sit under apps/.
+    # Single-package Rust and web repos sit at the root, with no workspaces.
+    "rust-only": (
+        "polyglot",
+        {
+            "size": "rust",
+            "blocks": ["docs", "rust", "oci"],
+            "registries": ["crates", "ghcr"],
+            "crates_dry_run": True,
+        },
+    ),
+    "web-only": (
+        "polyglot",
+        {
+            "size": "web",
+            "blocks": ["docs", "web", "oci"],
+            "registries": ["ghcr"],
+        },
+    ),
+    # A Rust-primary polyglot repo: Rust sits at root (.), crates/apps in workspaces.
     "polyglot-rust": (
         "polyglot",
         {
@@ -99,8 +132,17 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "registries": ["crates", "npm"],
         },
     ),
-    # A web-first repo: the web app is the root package (and the pnpm workspace
-    # root), with the Rust crates under crates/; no fuzzing or benchmarks.
+    # Rust-primary polyglot with Python: Rust at root (.), Python in packages/python.
+    "polyglot-rust-python": (
+        "polyglot",
+        {
+            "primary": "rust",
+            "blocks": ["docs", "rust", "python", "oci"],
+            "registries": ["crates", "pypi"],
+        },
+    ),
+    # A web-first repo: the web app sits at root (.), with Rust crates under crates/;
+    # no fuzzing or benchmarks.
     "polyglot-web": (
         "polyglot",
         {
@@ -134,7 +176,11 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
 
 # Pairwise matrix cases: name, base example and answers, like a variant.
 MATRIX: dict[str, tuple[str, dict[str, Any]]] = {
-    case.name: (case.factors["size"], case.answers) for case in pairwise_cases()
+    case.name: (
+        "polyglot" if case.factors["size"] in ("rust", "web") else case.factors["size"],
+        case.answers,
+    )
+    for case in pairwise_cases()
 }
 
 

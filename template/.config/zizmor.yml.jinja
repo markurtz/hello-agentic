@@ -11,17 +11,13 @@ rules:
       policies:
         # Every action is pinned to a full commit SHA, local actions excepted.
         "*": hash-pin
-  # actionlint 1.7 rejects the `$/` self-repository syntax this rule suggests;
-  # keep `./.github/actions/...` until actionlint supports it.
-  self-repository:
-    disable: true
 {%- if agent_workflows %}
   # gh-aw's compiled agent jobs start on comments (issue_comment), pull requests
   # or another workflow's run (workflow_run). Comment jobs let only admin,
   # maintainer and write roles through; workflow_run jobs take only this repo's runs.
   dangerous-triggers:
     ignore:
-{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'issue', 'pr', 'review'] %}
+{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'issue', 'issue-claude', 'issue-codex', 'issue-copilot', 'pr', 'review'] %}
       - agent-{{ job }}.lock.yml
 {%- endfor %}
 {%- endif %}
@@ -30,7 +26,7 @@ rules:
   # compiled agent job; there is no lockfile to install it from.
   adhoc-packages:
     ignore:
-{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'health', 'issue', 'pr', 'review', 'triage'] %}
+{%- for job in ['bot-fix', 'changelog', 'ci-fix', 'docs-sync', 'health', 'issue', 'issue-claude', 'issue-codex', 'issue-copilot', 'pr', 'review', 'triage'] %}
       - agent-{{ job }}.lock.yml
 {%- endfor %}
 {%- endif %}

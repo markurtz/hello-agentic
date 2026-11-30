@@ -41,9 +41,9 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
   "Typing :: Typed",
 ]
-# Runtime libraries of the root package; other packages do not inherit them.
+# Runtime libraries of the package; other workspace members do not inherit them.
 dependencies = [
-  "httpx>=0.28",             # HTTP client, mocked with respx in tests
+  "httpx2>=2.16,<3",          # HTTP client, mocked with MockTransport in tests
   "pydantic>=2.14",          # data models
   "pydantic-settings>=2.16", # one BaseSettings class, env prefix from the package name
   "rich>=15.0",              # CLI output and the RichHandler log handler
@@ -72,44 +72,6 @@ Changelog = "https://github.com/markurtz/template-python/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
-# Dependency Groups (uv)
-# ==============================================================================
-# Python tools that import or inspect the code live here; standalone binaries
-# are pinned in .config/mise/conf.d/. `dev` is installed by default.
-
-[dependency-groups]
-test = [
-  "pytest>=9.2,<10",
-  "pytest-asyncio>=1.5,<2",
-  "pytest-cov>=7.1,<8",
-  # Coverage of a PR's changed lines (python:cov with COVERAGE_BASE)
-  "diff-cover>=11.0,<12",
-  "pytest-mock>=3.17,<4",
-  # @pytest.mark.flaky(reruns=2), opt-in per test only: no global reruns
-  "pytest-rerunfailures>=16.7,<17",
-  "pytest-xdist>=3.8,<4",
-  # httpx mocking
-  "respx>=0.23",
-  # Code samples in README.md and docs/ (test-docs)
-  "sybil>=10.1,<11",
-]
-lint = [
-  "ruff>=0.17,<1",
-  "ty>=0.0.107",
-  # Swap for ty: uncomment and set PYTHON_TYPES=mypy in mise.toml.
-  # "mypy>=2.4,<3",
-]
-docs = [
-  "zensical>=0.1.3",             # the docs site (docs:build runs it with uv)
-  "mkdocstrings-python>=2.0.11", # Python API reference pages
-]
-dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
-
-[tool.uv]
-default-groups = ["dev"]
-
-
-# ==============================================================================
 # Versioning and Packaging
 # ==============================================================================
 
@@ -122,7 +84,7 @@ source = "gitversioned"
 [tool.hatch.build.targets.wheel]
 packages = ["src/template_python"]
 
-# Paths start with / so they match only at the root (README.md would also match
+# Paths start with / so they match only at the package root (README.md would also match
 # examples/*/README.md). The sdist carries the tests so distributors can run them.
 [tool.hatch.build.targets.sdist]
 include = [
@@ -133,7 +95,44 @@ include = [
   "/README.md",
   "/CHANGELOG.md",
 ]
-exclude = ["/.gitignore"]
+# Hatchling always bundles /.gitignore in sdists even if excluded (see python:build).
+
+
+# ==============================================================================
+# Dependency Groups (uv)
+# ==============================================================================
+# Python tools that import or inspect the code live here; standalone binaries
+# are pinned in .config/mise/conf.d/. `dev` is installed by default.
+
+[dependency-groups]
+test = [
+  # Pending pytest-xdist fix for pytest >=9.2 loadgroup (pytest-dev/pytest-xdist#1388).
+  "pytest>=9.0.3,<9.2",
+  "pytest-asyncio>=1.5,<2",
+  "pytest-cov>=7.1,<8",
+  # Coverage of a PR's changed lines (python:cov with COVERAGE_BASE)
+  "diff-cover>=11.0,<12",
+  "pytest-mock>=3.17,<4",
+  # @pytest.mark.flaky(reruns=2), opt-in per test only: no global reruns
+  "pytest-rerunfailures>=16.7,<17",
+  "pytest-xdist>=3.8,<4",
+  # Code samples in README.md and docs/ (test-docs)
+  "sybil>=10.1,<11",
+]
+lint = [
+  "ruff>=0.17,<1",
+  "ty>=0.0.107",
+]
+docs = [
+  "zensical>=0.1.2",             # the docs site (docs:build runs it with uv)
+  "mkdocstrings-python>=2.0.11", # Python API reference pages
+]
+dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
+
+[tool.uv]
+default-groups = ["dev"]
+# Hold newly published packages for 7 days, matching dependency automation cooldowns.
+exclude-newer = "7 days"
 
 
 # ==============================================================================
@@ -160,7 +159,6 @@ select = [
   "E",   # pycodestyle errors: PEP 8 spacing, indentation and line length
   "W",   # pycodestyle warnings: whitespace and blank-line conventions
   "A",   # flake8-builtins: no shadowing of Python built-in names
-  "C",   # conventions: comprehension and complexity style
   "COM", # flake8-commas: consistent trailing commas
   "ERA", # eradicate: no commented-out code
   "I",   # isort: sorted, grouped imports
@@ -208,8 +206,6 @@ ignore = [
   "ISC001",  # conflicts with the formatter's string handling
   "D105",    # magic methods are documented by their protocol
   "D107",    # __init__ is documented on the class
-  "D203",    # one-blank-line-before-class conflicts with D211
-  "D213",    # multi-line summary on the second line conflicts with D212
   "FIX002",  # TODO comments are allowed; they track deferred work
   "PLR0913", # explicit keyword-only parameters are preferred over option objects
   "RET505",  # allow `else` after `return` for readability
@@ -239,12 +235,12 @@ ignore = [
 # conftest, the agent hooks and the docs build macros.
 "conftest.py" = ["INP001", "E501"]
 # The README and community modules repo:gen loads: long Markdown sentences.
-".mise/tasks/repo/_*.py" = [
+".config/mise/tasks/repo/_*.py" = [
   "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
 ]
 # The examples runner the example, test-examples and examples:gen tasks load.
-".mise/tasks/examples/_*.py" = [
+".config/mise/tasks/examples/_*.py" = [
   "INP001",  # loaded by path from the tasks beside it, not a package
   "E501",
   "T201",    # the tasks report on stdout
@@ -281,17 +277,11 @@ max-complexity = 12
 # ==============================================================================
 # ty: Type Checking
 # ==============================================================================
-# PYTHON_TYPES=mypy in mise.toml swaps in mypy with the same scope.
 [tool.ty.src]
 include = ["src", "tests", "conftest.py", "docs/.scripts"]
 
 [tool.ty.environment]
 python-version = "3.11"
-
-[tool.mypy]
-python_version = "3.11"
-files = ["src", "tests", "conftest.py", "docs/.scripts"]
-strict = true
 
 
 # ==============================================================================
@@ -299,30 +289,36 @@ strict = true
 # ==============================================================================
 # Tiers live in folders (tests/unit, tests/integration, tests/e2e) and carry a
 # tier marker; every test also carries one intent marker (smoke, sanity or
-# regression), which sets how often CI runs it.
+# regression) and optional cadence override (on_pr, on_main, on_nightly,
+# on_weekly). TEST_CADENCE selects the active CI cadence slice.
 
-[tool.pytest.ini_options]
+[tool.pytest]
+minversion = "9.0"
+strict = true
 testpaths = ["tests"]
-addopts = "-n auto --strict-markers --strict-config -ra"
+addopts = ["-n", "auto", "-ra"]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 log_level = "WARNING"
-xfail_strict = true
 filterwarnings = ["error"]
 markers = [
   "unit: fast, isolated tests of one module or function",
   "integration: tests of modules working together",
   "e2e: tests against the built and installed package",
-  "smoke: quick tests of the critical path, run on every pull request",
-  "sanity: detailed tests of core behavior and edge cases, run on main",
-  "regression: deep tests and past bugs, run nightly and before releases",
+  "smoke: fast critical-path proof that core entrypoints and contracts initialize and succeed",
+  "sanity: core behavior, contracts, validation errors, and primary workflows",
+  "regression: exhaustive edge cases, cross-version/OS checks, and fixed-bug guards",
+  "on_pr: override cadence to run on PR, main, nightly, and weekly",
+  "on_main: override cadence to run on main, nightly, and weekly",
+  "on_nightly: override cadence to run on nightly and weekly",
+  "on_weekly: override cadence to run on weekly only",
 ]
 
 
 # ==============================================================================
 # Coverage
 # ==============================================================================
-# Branch coverage per tier; the PR gate compares each block with main.
+# Branch coverage across active Python packages; nightly compares totals with baseline.
 
 [tool.coverage.run]
 branch = true

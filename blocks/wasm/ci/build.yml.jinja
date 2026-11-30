@@ -21,3 +21,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       # The npm tarball, within the size budget; npm publish --dry-run checks it.
       - run: mise run wasm:build
       - run: npm publish --dry-run ./dist/*.tgz
+{{ ci.report_step("build", "wasm-build") }}

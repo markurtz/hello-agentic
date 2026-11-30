@@ -1,13 +1,7 @@
 <!--
-SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-python project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
--->
-
-<!--
 Thanks for contributing to template-python!
-Please review the Contributing Guidelines (https://github.com/markurtz/template-python/blob/main/CONTRIBUTING.md) before submitting your PR.
-The PR title becomes the squash commit: use a Conventional Commit with a known scope, e.g. `feat(core): add config loader`.
+Please review the Contributing Guidelines (https://github.com/markurtz/template-python/blob/main/.github/CONTRIBUTING.md) before submitting your PR.
+The PR title becomes the squash commit: use a Conventional Commit (optional known scope), e.g. `feat(core): add config loader`.
 -->
 
 ## Description
@@ -53,7 +47,7 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 
 ## Use of AI
 
-<!-- Check the boxes that apply. See AI_POLICY.md. Add an `Assisted-by: <Tool>:<model-id>` trailer to AI-assisted commits, never `Co-authored-by:` for a tool. -->
+<!-- Check the boxes that apply. See .github/AI_POLICY.md. Add an `Assisted-by: <Tool>:<model-id>` trailer to substantial AI-assisted commits, never `Co-authored-by:` for a tool. -->
 
 - [ ] No AI tools were used
 - [ ] Includes AI-assisted code completion
@@ -78,7 +72,7 @@ Delete this section if no agent was involved.
 > Please complete this checklist before submitting your PR. It helps maintainers process your contribution faster.
 
 - [ ] I certify that this contribution follows the [Developer Certificate of Origin](https://developercertificate.org/) and every commit is signed off (`git commit -s`).
-- [ ] I have read the [CONTRIBUTING.md](https://github.com/markurtz/template-python/blob/main/CONTRIBUTING.md) guide and the [AI_POLICY.md](https://github.com/markurtz/template-python/blob/main/AI_POLICY.md).
+- [ ] I have read the [CONTRIBUTING.md](https://github.com/markurtz/template-python/blob/main/.github/CONTRIBUTING.md) guide and the [AI_POLICY.md](https://github.com/markurtz/template-python/blob/main/.github/AI_POLICY.md).
 - [ ] My changes follow the style guidelines and the instructions in [AGENTS.md](https://github.com/markurtz/template-python/blob/main/AGENTS.md).
 - [ ] I have performed a self-review of my own changes.
 - [ ] I have made corresponding changes to the documentation.

@@ -1,3 +1,8 @@
+---
+title: "Getting Started"
+description: "Pick the path that fits your repository: render fresh, start from a showcase, or adopt an existing repo."
+---
+
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project

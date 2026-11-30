@@ -32,4 +32,4 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 ## Verbs
 
-`mise run python:test-unit`, `python:test-int`, `python:test-e2e`, `python:cov` (coverage report) and `python:build` (wheel and sdist into `dist/`).
+`mise run python:format`, `python:lint`, `python:types`, `python:security`, `python:test-unit`, `python:test-int`, `python:test-e2e`, `python:test-docs`, `python:cov` (coverage report) and `python:build` (wheel and sdist into `dist/`).

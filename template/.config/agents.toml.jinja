@@ -7,9 +7,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # ==============================================================================
 # Agents: the single source for every agent file
 # ==============================================================================
-# `mise run agents:gen` writes AGENTS.md, the provider files (CLAUDE.md,
-# GEMINI.md, .claude/, .codex/, .cursor/, .gemini/, .github/hooks/, .mcp.json)
-# and docs/community/agents/ from this file.
+# `mise run agents:gen` writes AGENTS.md, the provider files (.claude/, .codex/,
+# .cursor/, .gemini/, .github/hooks/, .agents/, .mcp.json)
+# and docs/project/agents/ from this file.
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
@@ -32,7 +32,7 @@ default = {{ agent_engine | toml_value }}
 
 # More engines for agent-issue: each extra engine gets its own compiled copy
 # (agent-issue-<engine>.md) that the `agent:<engine>` label starts. Every engine
-# needs its own API key in the agents environment (SECRETS.md).
+# needs its own API key in the agents environment (.github/SECRETS.md).
 [ci]
 engines = [{{ agent_engine | toml_value }}]
 
@@ -49,7 +49,7 @@ claude = "link"
 
 # Work intake channels. review: on-request | always | never.
 [intake]
-{%- for channel in ['local', 'form', 'mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report'] %}
+{%- for channel in ['local', 'form', 'mention', 'label', 'ci_failure', 'changelog', 'bot_prs', 'docs_sync', 'triage', 'health_report'] %}
 {{ channel }} = {{ (channel in agent_intake) | toml_value }}
 {%- endfor %}
 review = {{ agent_review | toml_value }}
@@ -83,12 +83,23 @@ paths = [
   ".github/settings.toml",
   ".github/CODEOWNERS",
   ".github/renovate.json5",
+  ".github/dependabot.yml",
   ".copier-answers.yml",
   # Code that runs on every contributor's machine or in CI.
   ".agents/hooks/**",
-  ".mise/tasks/**",
   ".config/agents.toml",
-  ".config/mise/conf.d/**",
+  "**/mise.toml",
+  "**/mise.*.toml",
+  "**/.mise.toml",
+  "**/.mise.*.toml",
+  "**/.config/mise.toml",
+  "**/.config/mise.*.toml",
+  "**/.config/mise/**",
+  "**/.mise/**",
+  "**/mise/**",
+  "**/mise-tasks/**",
+  "**/.mise-tasks/**",
+  "**/.tool-versions",
   # The scanners: an agent must not quiet the checks that review its own change.
   ".config/gitleaks.toml",
   ".config/osv-scanner.toml",
@@ -96,44 +107,45 @@ paths = [
   ".config/zizmor.yml",
   ".config/agnix.toml",
   ".pre-commit-config.yaml",
-  ".config/actionlint.yaml",
+  # .gitattributes controls skip-checks (lint/format bypass) and linguist-generated (PR diff collapse).
+  ".gitattributes",
+  ".config/jactionlint.yaml",
 {%- if 'oci' in enabled_blocks %}
   ".config/hadolint.yaml",
 {%- endif %}
 {%- if 'rust' in enabled_blocks %}
-  "deny.toml",
+  ".config/deny.toml",
 {%- endif %}
-  "mise.toml",
-  "SECRETS.md",
-  "SECURITY.md",
-  "AI_POLICY.md",
+  ".github/SECRETS.md",
+  ".github/SECURITY.md",
+  ".github/AI_POLICY.md",
+  ".github/CODE_OF_CONDUCT.md",
   "GOVERNANCE.md",
   "MAINTAINERS.md",
-  "CODE_OF_CONDUCT.md",
   ".config/community.toml",
   ".github/VULNERABILITY_REPORT.yml",
   "LICENSE",
   "NOTICE",
   "REUSE.toml",
   "LICENSES/**",
-]
-# Agent instructions and configuration: agents may change these (agents:gen
-# rewrites several), but a pull request that does goes to a maintainer, like the
-# paths above (CODEOWNERS and needs-human). Local agents are not blocked.
-review = [
-  "AGENTS.md",
-  "**/AGENTS.md",
-  "CLAUDE.md",
-  "GEMINI.md",
-  ".agents/**",
+  # Provider security, hook, MCP and container configs: agents never edit them directly.
   ".claude/**",
   ".codex/**",
   ".cursor/**",
   ".gemini/**",
   ".github/hooks/**",
-  ".github/copilot-instructions.md",
+  ".agents/hooks.json",
+  ".agents/mcp_config.json",
   ".mcp.json",
   ".devcontainer/**",
+]
+# Agent instructions and skills: agents may update these (agents:gen rewrites
+# AGENTS.md), and any pull request touching them still requires owner review
+# (CODEOWNERS and needs-human).
+review = [
+  "AGENTS.md",
+  "**/AGENTS.md",
+  ".agents/skills/**",
 ]
 
 # MCP servers for every agent, written to .mcp.json, .cursor/mcp.json,
@@ -148,5 +160,5 @@ review = [
 # A local server, pinned:
 # [mcp.servers.fetch]
 # command = "uvx"
-# args = ["mcp-server-fetch==2025.4.7"]
+# args = ["mcp-server-fetch==2026.11.18"]
 [mcp.servers]

@@ -17,3 +17,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup(tools="github:wasm-bindgen/wasm-bindgen") }}
 {{ ci.rust_setup(key="wasm") }}
       - run: mise run wasm:lint
+{{ ci.report_step("quality", "wasm-quality") }}

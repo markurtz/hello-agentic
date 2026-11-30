@@ -10,6 +10,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 !pyproject.toml
 !uv.lock
 !dist/*.whl
+{%- if block_folders['python'] != '.' %}
+!{{ block_folders['python'] }}/pyproject.toml
+{%- endif %}
 {%- if 'python-ext' in enabled_blocks %}
 !crates/python-ext/pyproject.toml
 {%- endif %}

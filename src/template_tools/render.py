@@ -16,7 +16,7 @@ Example:
         from template_tools.render import render_example
 
         destination = render_example("general", skip_tasks=True)
-        assert (destination / "mise.toml").is_file()
+        assert (destination / ".config/mise/config.toml").is_file()
 """
 
 from __future__ import annotations
@@ -168,10 +168,10 @@ def readme_module(path: str | Path) -> ModuleType | None:
     Load the README standard module from a render.
 
     :param path: The render folder.
-    :returns: Its ``.mise/tasks/repo/_readme.py`` as a module, or None when the
+    :returns: Its ``.config/mise/tasks/repo/_readme.py`` as a module, or None when the
         render has none.
     """
-    module_path = Path(path) / ".mise/tasks/repo/_readme.py"
+    module_path = Path(path) / ".config/mise/tasks/repo/_readme.py"
     spec = importlib.util.spec_from_file_location("_readme", module_path)
     if not module_path.is_file() or spec is None or spec.loader is None:
         return None
@@ -204,7 +204,7 @@ def fill_readme(path: str | Path) -> None:
     """
     Fill the managed regions of a render's README, as ``mise run gen`` does.
 
-    Uses the render's own ``.mise/tasks/repo/_readme.py`` (standard library
+    Uses the render's own ``.config/mise/tasks/repo/_readme.py`` (standard library
     only), so the regions match what the render's ``repo:gen`` writes.
 
     :param path: The render folder; a render without the module or a README
@@ -223,10 +223,10 @@ def community_module(path: str | Path) -> ModuleType | None:
     Load the community files module from a render.
 
     :param path: The render folder.
-    :returns: Its ``.mise/tasks/repo/_community.py`` as a module, or None when
+    :returns: Its ``.config/mise/tasks/repo/_community.py`` as a module, or None when
         the render has none.
     """
-    folder = Path(path) / ".mise/tasks/repo"
+    folder = Path(path) / ".config/mise/tasks/repo"
     module_path = folder / "_community.py"
     spec = importlib.util.spec_from_file_location("_community", module_path)
     if not module_path.is_file() or spec is None or spec.loader is None:
@@ -255,8 +255,9 @@ def fill_community(path: str | Path) -> None:
     """
     Fill the managed regions of a render's community files, as ``mise run gen`` does.
 
-    CONTRIBUTING.md, SECURITY.md, AI_POLICY.md and MAINTAINERS.md take their
-    regions from the render's own ``.mise/tasks/repo/_community.py``.
+    .github/CONTRIBUTING.md, .github/SECURITY.md, .github/AI_POLICY.md and
+    MAINTAINERS.md take their regions from the render's own
+    ``.config/mise/tasks/repo/_community.py``.
 
     :param path: The render folder; a render without the module is left as is.
     """

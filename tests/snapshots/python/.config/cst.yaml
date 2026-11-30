@@ -21,3 +21,9 @@ fileExistenceTests:
   - name: the runtime image has no shell
     path: /bin/sh
     shouldExist: false
+  - name: the license ships with the image
+    path: /usr/share/doc/template-python/LICENSE
+    shouldExist: true
+  - name: the notices ship with the image
+    path: /usr/share/doc/template-python/NOTICE
+    shouldExist: true

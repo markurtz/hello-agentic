@@ -12,8 +12,7 @@ uses = ["rust"]
 # cargo and uv both read the root lockfiles (Cargo.lock, uv.lock).
 ecosystems = []
 verbs = ["lint", "test-unit", "build"]
-paths = ["crates/python-ext/**", ".mise/tasks/python-ext/**"]
+paths = ["crates/python-ext/**", ".config/mise/tasks/python-ext/**"]
 owners = "@{owner}"
-swap = {}
 # maturin's editable install puts the compiled module next to the Python source.
 ignore = ["/crates/python-ext/python/*/*.so", "/crates/python-ext/python/*/*.pyd"]

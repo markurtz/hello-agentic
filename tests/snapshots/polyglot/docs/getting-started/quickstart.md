@@ -51,4 +51,4 @@ uv run template-polyglot stats README.md --top 5
 ## Next Steps
 
 - Pick a [guide](../guides/index.md) for your next task.
-- Run `mise tasks` to list every task; the [Development Guide](../community/developing.md) explains each verb, the test tiers and the git hooks.
+- Run `mise tasks` to list every task; the [Development Guide](../project/developing.md) explains each verb, the test tiers and the git hooks.

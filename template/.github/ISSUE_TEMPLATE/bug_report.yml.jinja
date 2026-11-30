@@ -12,7 +12,7 @@ body:
       value: |
         Thanks for taking the time to report a bug in `{{ project_name }}`!
         > [!IMPORTANT]
-        > If you have found a **security vulnerability**, please follow our [Security Policy]({{ links.blob }}/SECURITY.md) and do not open a public issue.
+        > If you have found a **security vulnerability**, please follow our [Security Policy]({{ links.blob }}/.github/SECURITY.md) and do not open a public issue.
 
         For general help and Q&A, please use [{{ links.help_name }}]({{ links.help_url }}) instead.
   - type: checkboxes
@@ -66,8 +66,15 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant Logs or Screenshots
-      description: If applicable, add screenshots or paste command output and logs. They are rendered as a code block.
+      label: Relevant Logs
+      description: If applicable, paste command output and logs. They are rendered as a code block.
       render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Visuals
+      description: If applicable, drag and drop screenshots or other visual evidence to help explain the problem.
     validations:
       required: false

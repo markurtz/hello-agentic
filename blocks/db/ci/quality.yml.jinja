@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   db-quality:
     name: quality | db
     # The migrations follow the API's tables, so an API change rechecks them.
-    if: {{ ci.when("db", "api") }}
+    if: {{ ci.when("db") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
@@ -19,3 +19,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # alembic check: the models and the migrations must agree.
       - run: mise run db:lint
+{{ ci.report_step("quality", "db-quality") }}

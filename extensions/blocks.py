@@ -6,10 +6,10 @@ Block metadata for templates: enabled blocks, folders and verb owners (A4.3).
 
 Every block declares itself once in ``blocks/<block>/block.toml``. This module
 reads those files, validates them, orders blocks by their ``requires`` edges and
-resolves each block's folder for the repo's primary. Templates reach it through
+resolves each block's folder for the repo's size and layout. Templates reach it through
 two extensions:
 
-- :class:`BlocksExtension` adds globals and filters (``block()``, ``paths()``,
+- :class:`BlocksExtension` adds globals and filters (``block()``,
   ``enabled_blocks``, ``verb_blocks``, ``block_errors()`` and more), usable in
   ``copier.yml`` questions, validators, file names and file contents.
 - :class:`BlocksContext` adds ``enabled_blocks`` and ``block_folders`` to every
@@ -27,27 +27,31 @@ from __future__ import annotations
 
 import posixpath
 import tomllib
+from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
 from typing import Annotated, Any
 
 from copier_template_extensions import ContextHook
-from jinja2 import pass_context
 from jinja2.ext import Extension
-from jinja2.runtime import Context
 
 __all__ = [
     "AGENT_WORKFLOWS",
+    "ALLOWED_KEYS",
     "ALWAYS_ON",
     "BLOCKS_DIR",
+    "CI_AGENT_CHANNELS",
+    "CI_AGENT_PROVIDERS",
     "IMPLEMENTED_PRIMARIES",
     "IMPLEMENTED_SIZES",
     "KINDS",
-    "PRIMARY_BLOCKS",
+    "LIST_STR_FIELDS",
+    "ROOT_KEYS",
     "ROOT_VERBS",
     "SIZE_CHOICES",
     "SIZE_DEFAULTS",
     "SIZE_REQUIRED",
+    "SWAP_KEYS",
     "BlockError",
     "BlocksContext",
     "BlocksExtension",
@@ -56,6 +60,7 @@ __all__ = [
     "block_info",
     "editor_config",
     "example_surfaces",
+    "has_agent_workflows",
     "load_blocks",
     "order_blocks",
     "primary_error",
@@ -80,25 +85,19 @@ KINDS: Annotated[
 IMPLEMENTED_SIZES: Annotated[
     tuple[str, ...],
     "Sizes this release can render.",
-] = ("general", "python", "polyglot")
+] = ("general", "python", "rust", "web", "polyglot")
 IMPLEMENTED_PRIMARIES: Annotated[
     tuple[str, ...],
-    "Blocks a polyglot repo can put at its root (A3.3, A3.4).",
+    "Single-package primary languages, and primary choices for polyglot.",
 ] = ("python", "rust", "web")
-PRIMARY_BLOCKS: Annotated[
-    dict[str, tuple[str, ...]],
-    "Blocks each non-Python primary offers. The Python package, and the blocks "
-    "built on it, need the Python root in this release.",
-] = {
-    "rust": ("docs", "rust", "cli", "wasm", "web", "desktop"),
-    "web": ("docs", "web", "rust", "cli", "wasm", "desktop"),
-}
 SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
     "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
 ] = {
     "general": ("docs", "oci"),
     "python": ("docs", "python", "oci", "notebooks"),
+    "rust": ("docs", "rust", "oci"),
+    "web": ("docs", "web", "oci"),
     "polyglot": (
         "docs",
         "python",
@@ -117,12 +116,15 @@ SIZE_CHOICES: Annotated[
 }
 SIZE_REQUIRED: Annotated[
     dict[str, tuple[str, ...]],
-    "Blocks a size cannot drop (A3.10): the python size is defined by its "
-    "package, and a Python-first polyglot repo by its root package (a Rust-first "
-    "or web-first one needs its primary block instead).",
+    (
+        "Blocks a single-package size cannot drop"
+        " (polyglot enforces primary in block_errors)."
+    ),
 ] = {
     "python": ("python",),
-    "polyglot": ("python",),
+    "rust": ("rust",),
+    "web": ("web",),
+    "polyglot": (),
 }
 SIZE_DEFAULTS: Annotated[
     dict[str, tuple[str, ...]],
@@ -130,6 +132,8 @@ SIZE_DEFAULTS: Annotated[
 ] = {
     "general": ("docs",),
     "python": ("docs", "python", "oci"),
+    "rust": ("docs", "rust", "oci"),
+    "web": ("docs", "web", "oci"),
     "polyglot": (
         "docs",
         "python",
@@ -148,8 +152,25 @@ SIZE_DEFAULTS: Annotated[
 }
 AGENT_WORKFLOWS: Annotated[
     bool,
-    "Whether renders ship the CI agent workflows (agent-<job>.md and their .lock.yml).",
+    "Default fallback for CI agent workflow enablement before context answers resolve.",
 ] = True
+CI_AGENT_PROVIDERS: Annotated[
+    tuple[str, ...],
+    "Providers able to execute CI agent workflows.",
+] = ("claude", "codex", "copilot")
+CI_AGENT_CHANNELS: Annotated[
+    tuple[str, ...],
+    "Intake channels that render a CI agent workflow.",
+] = (
+    "mention",
+    "label",
+    "ci_failure",
+    "changelog",
+    "bot_prs",
+    "docs_sync",
+    "triage",
+    "health_report",
+)
 ROOT_VERBS: Annotated[
     dict[str, str],
     "Standard verbs that fan out from the root to every enabled block (A1.2).",
@@ -168,6 +189,46 @@ ROOT_VERBS: Annotated[
     "docs": "Build API reference for each block",
     "compat": "API and minimum-version compatibility",
 }
+LIST_STR_FIELDS: Annotated[
+    tuple[str, ...],
+    "Block manifest fields that must be lists of strings.",
+] = (
+    "requires",
+    "uses",
+    "ecosystems",
+    "verbs",
+    "paths",
+    "ignore",
+    "system",
+    "hosts",
+    "watch",
+)
+SWAP_KEYS: Annotated[
+    frozenset[str],
+    "Required keys of each [[swap]] table in block.toml.",
+] = frozenset({"default", "fallback", "env", "task"})
+ROOT_KEYS: Annotated[
+    frozenset[str],
+    "Allowed keys inside [root] in block.toml.",
+] = frozenset({"paths", "ignore"})
+ALLOWED_KEYS: Annotated[
+    frozenset[str],
+    "Every recognized top-level key in block.toml.",
+] = frozenset(
+    {
+        "name",
+        "description",
+        "kind",
+        "folder",
+        "owners",
+        "internal",
+        "swap",
+        "secrets",
+        "editor",
+        "root",
+        *LIST_STR_FIELDS,
+    }
+)
 
 
 class BlockError(ValueError):
@@ -178,7 +239,7 @@ class BlocksExtension(Extension):
     """
     Add the block helpers as Jinja globals and filters.
 
-    Globals: ``block(name)``, ``paths(name)``, ``all_blocks()``,
+    Globals: ``block(name)``, ``all_blocks()``,
     ``block_errors(selected, size, primary)``, ``size_error(size)``,
     ``primary_error(primary)``, ``editor_config(selected)``,
     ``size_choices(size, primary)``, ``size_defaults(size, primary)``,
@@ -190,18 +251,12 @@ class BlocksExtension(Extension):
 
     def __init__(self, environment: Any) -> None:
         super().__init__(environment)
-
-        @pass_context
-        def paths(context: Context, name: str) -> str:
-            return block_folder(name, context.get("primary"))
-
         environment.globals.update(
             agent_workflows=AGENT_WORKFLOWS,
             all_blocks=lambda: sorted(load_blocks()),
             block=block_info,
             block_errors=block_errors,
             editor_config=editor_config,
-            paths=paths,
             root_verbs=ROOT_VERBS,
             size_choices=size_choices,
             size_error=size_error,
@@ -220,24 +275,63 @@ class BlocksContext(ContextHook):
 
     def hook(self, context: dict[str, Any]) -> None:
         """
-        Resolve the enabled blocks and their folders from the answers.
+        Resolve the enabled blocks, folders and CI agent state from the answers.
 
         :param context: The copier render context, updated in place.
         """
         enabled = order_blocks(context.get("blocks") or [])
+        size = str(context.get("size", "general"))
+        primary = (
+            str(context.get("primary") or ("python" if size == "polyglot" else ""))
+            or None
+        )
         context["enabled_blocks"] = enabled
         context["block_folders"] = {
-            name: block_folder(name, context.get("primary")) for name in enabled
+            name: block_folder(name, size, primary) for name in enabled
         }
-        # The core crate is the root package of a Rust-first repo and takes the
-        # plain name there; elsewhere it is <slug>-core, wrapped by the other surfaces.
-        rooted = context.get("primary") == "rust"
+        context["agent_workflows"] = has_agent_workflows(
+            context.get("providers"),
+            context.get("agent_intake"),
+            context.get("agent_review"),
+        )
+        # The core crate sits at the root whenever rust is primary (size == rust
+        # or polyglot with primary == rust), taking the plain slug; elsewhere
+        # it is <slug>-core in crates/core.
+        rooted = context["block_folders"].get("rust") == "."
         slug = str(context.get("slug", ""))
-        package = str(context.get("package_name", ""))
+        package = str(context.get("package_name") or slug.replace("-", "_"))
         context["core_crate"] = slug if rooted else f"{slug}-core"
         context["core_lib"] = package if rooted else f"{package}_core"
         context["cli_crate"] = f"{slug}-cli" if rooted else slug
         context["example_surfaces"] = example_surfaces(enabled)
+
+
+def has_agent_workflows(
+    providers: list[str] | tuple[str, ...] | None,
+    agent_intake: list[str] | tuple[str, ...] | None,
+    agent_review: str | None = None,
+) -> bool:
+    """
+    Determine whether CI agent workflows (gh-aw) should be rendered.
+
+    Requires at least one CI-capable provider and either PR review or at least
+    one CI intake channel.
+
+    :param providers: Selected agent providers.
+    :param agent_intake: Selected work intake channels.
+    :param agent_review: Selected PR review mode.
+    :returns: True when at least one CI agent workflow will be active.
+    """
+    chosen_providers = set(CI_AGENT_PROVIDERS if providers is None else providers)
+    if not (chosen_providers & set(CI_AGENT_PROVIDERS)):
+        return False
+    chosen_intake = set(
+        ("local", "form", "label", "ci_failure", "changelog")
+        if agent_intake is None
+        else agent_intake
+    )
+    review = "never" if agent_review is None else str(agent_review)
+    return review != "never" or bool(chosen_intake & set(CI_AGENT_CHANNELS))
 
 
 def example_surfaces(enabled: list[str]) -> dict[str, list[str]]:
@@ -333,18 +427,15 @@ def primary_error(primary: str) -> str:
     )
 
 
-def size_choices(size: str, primary: str | None = None) -> list[str]:
+def size_choices(size: str, primary: str | None = None) -> list[str]:  # noqa: ARG001
     """
-    Return the blocks the blocks question offers for a size and primary.
+    Return the blocks the blocks question offers for a size.
 
     :param size: The ``size`` answer.
-    :param primary: The ``primary`` answer; only the polyglot size asks it.
+    :param primary: Unused (kept for template question compatibility).
     :returns: Block names, in the question's order.
     """
-    choices = list(SIZE_CHOICES.get(size, ()))
-    if size == "polyglot" and primary in PRIMARY_BLOCKS:
-        return [name for name in choices if name in PRIMARY_BLOCKS[primary]]
-    return choices
+    return list(SIZE_CHOICES.get(size, ()))
 
 
 def size_defaults(size: str, primary: str | None = None) -> list[str]:
@@ -376,19 +467,15 @@ def block_errors(
     metadata = load_blocks()
     chosen = set(selected or ()) | set(ALWAYS_ON)
     allowed = set(size_choices(size, primary)) | set(ALWAYS_ON)
-    rooted = size == "polyglot" and primary in PRIMARY_BLOCKS
     problems = [
-        f"{name} needs the python primary in this release"
-        if rooted and name in SIZE_CHOICES.get(size, ())
-        else f"{name} is not offered for the {size} size"
+        f"{name} is not offered for the {size} size"
         for name in sorted(chosen - allowed)
     ]
     if size == "polyglot" and primary and primary not in chosen:
         problems.append(f"the {primary} primary needs the {primary} block")
-    # A Rust-first or web-first repo needs its primary block instead (checked above).
     problems += [
         f"the {size} size needs the {name} block"
-        for name in ([] if rooted else SIZE_REQUIRED.get(size, ()))
+        for name in SIZE_REQUIRED.get(size, ())
         if name not in chosen
     ]
     for name in sorted(chosen & metadata.keys()):
@@ -415,7 +502,9 @@ def verb_blocks(selected: list[str] | None, verb: str) -> list[str]:
     return [name for name in order_blocks(selected) if verb in metadata[name]["verbs"]]
 
 
-def editor_config(selected: list[str] | None) -> dict[str, Any]:
+def editor_config(
+    selected: list[str] | None, block_folders: Mapping[str, str] | None = None
+) -> dict[str, Any]:
     """
     Merge the ``[editor]`` tables of the enabled blocks (A1.13).
 
@@ -424,6 +513,7 @@ def editor_config(selected: list[str] | None) -> dict[str, Any]:
     ``"files.exclude"``; for any other key, a later block wins.
 
     :param selected: Block names from the ``blocks`` answer.
+    :param block_folders: Resolved folder map; adjusts workspace test roots.
     :returns: ``{"extensions": [...], "settings": {...}}`` for
         ``.vscode/`` and the devcontainer.
     """
@@ -439,18 +529,31 @@ def editor_config(selected: list[str] | None) -> dict[str, Any]:
                 settings[key] = {**settings[key], **value}
             else:
                 settings[key] = value
+    py_dir = (block_folders or {}).get("python")
+    if py_dir and py_dir != ".":
+        settings["python.testing.pytestArgs"] = [f"{py_dir}/tests"]
     return {"extensions": extensions, "settings": settings}
 
 
-def block_folder(name: str, primary: str | None = None) -> str:
+def block_folder(name: str, size: str | None = None, primary: str | None = None) -> str:
     """
-    Resolve a block's folder for the repo's primary (A3.1).
+    Resolve a block's folder for the repo's size and primary.
+
+    Single-package sizes (``python``, ``rust``, ``web``) and ``polyglot`` place
+    their primary package at the root (``"."``). Non-primary packages live under
+    each block's declared workspace subfolder.
 
     :param name: Block name.
-    :param primary: The ``primary`` answer; the primary block sits at the root.
+    :param size: The ``size`` answer.
+    :param primary: The ``primary`` answer; only the polyglot size asks it.
     :returns: A folder path relative to the repo root (``"."`` for the root).
     """
-    if primary and name == primary:
+    effective_primary = (
+        primary
+        if size == "polyglot"
+        else (size if size in IMPLEMENTED_PRIMARIES else None)
+    )
+    if effective_primary and name == effective_primary:
         return "."
     return str(load_blocks()[name].get("folder", ".")).format(name=name)
 
@@ -466,6 +569,78 @@ def block_info(name: str) -> dict[str, Any]:
     return load_blocks()[name]
 
 
+def _validate_str_list(path: Path, key: str, value: Any) -> None:
+    """Validate that a manifest field is a list of strings."""
+    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+        raise BlockError(f"{path}: {key} must be a list of strings")
+
+
+def _validate_swap(path: Path, swap: Any) -> None:
+    """Validate [[swap]] entries in block.toml."""
+    if not isinstance(swap, list):
+        raise BlockError(f"{path}: swap must be a list of [[swap]] tables")
+    for entry in swap:
+        if not isinstance(entry, dict) or set(entry) != SWAP_KEYS:
+            raise BlockError(
+                f"{path}: each [[swap]] entry must have keys {sorted(SWAP_KEYS)}"
+            )
+        if any(not isinstance(val, str) or not val for val in entry.values()):
+            raise BlockError(f"{path}: [[swap]] values must be non-empty strings")
+
+
+def _validate_root(path: Path, root: Any) -> None:
+    """Validate the optional [root] overrides table in block.toml."""
+    if not isinstance(root, dict):
+        raise BlockError(f"{path}: root must be a table")
+    unknown = set(root) - ROOT_KEYS
+    if unknown:
+        raise BlockError(f"{path}: unknown [root] keys {sorted(unknown)}")
+    for key, value in root.items():
+        _validate_str_list(path, f"root.{key}", value)
+
+
+def _validate_block(path: Path, metadata: dict[str, Any]) -> str:
+    """Validate and normalize one parsed block.toml manifest."""
+    unknown = set(metadata) - ALLOWED_KEYS
+    if unknown:
+        raise BlockError(f"{path}: unknown keys {sorted(unknown)}")
+    name = metadata.get("name")
+    if not isinstance(name, str) or name != path.parent.name:
+        raise BlockError(
+            f"{path}: name {name!r} must match its folder {path.parent.name!r}"
+        )
+    if metadata.get("kind") not in KINDS:
+        raise BlockError(
+            f"{path}: kind {metadata.get('kind')!r} must be one of {sorted(KINDS)}"
+        )
+    for field in LIST_STR_FIELDS:
+        metadata.setdefault(field, [])
+        _validate_str_list(path, field, metadata[field])
+    metadata.setdefault("swap", [])
+    _validate_swap(path, metadata["swap"])
+    metadata.setdefault("secrets", [])
+    if not isinstance(metadata["secrets"], list) or not all(
+        isinstance(item, dict) for item in metadata["secrets"]
+    ):
+        raise BlockError(f"{path}: secrets must be a list of tables")
+    metadata.setdefault("editor", {})
+    if not isinstance(metadata["editor"], dict):
+        raise BlockError(f"{path}: editor must be a table")
+    metadata.setdefault("description", "")
+    metadata.setdefault("folder", ".")
+    metadata.setdefault("owners", "@{owner}")
+    for key in ("description", "folder", "owners"):
+        if not isinstance(metadata[key], str):
+            raise BlockError(f"{path}: {key} must be a string")
+    metadata.setdefault("internal", False)
+    if not isinstance(metadata["internal"], bool):
+        raise BlockError(f"{path}: internal must be a boolean")
+    # paths and ignore for when the block is the primary, at the root.
+    metadata.setdefault("root", {})
+    _validate_root(path, metadata["root"])
+    return name
+
+
 @cache
 def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
     """
@@ -475,40 +650,13 @@ def load_blocks(blocks_dir: Path = BLOCKS_DIR) -> dict[str, dict[str, Any]]:
 
     :param blocks_dir: Folder holding the block folders.
     :returns: Metadata per block name, with list fields defaulted to empty.
-    :raises BlockError: If a name does not match its folder, a kind is unknown
-        or a block requires a block that does not exist.
+    :raises BlockError: If a manifest has invalid fields, a name does not match
+        its folder, a kind is unknown, or a dependency does not exist.
     """
     found: dict[str, dict[str, Any]] = {}
     for path in sorted(blocks_dir.glob("*/block.toml")):
         metadata = tomllib.loads(path.read_text(encoding="utf-8"))
-        name = metadata.get("name")
-        if name != path.parent.name:
-            raise BlockError(
-                f"{path}: name {name!r} must match its folder {path.parent.name!r}"
-            )
-        if metadata.get("kind") not in KINDS:
-            raise BlockError(
-                f"{path}: kind {metadata.get('kind')!r} must be one of {sorted(KINDS)}"
-            )
-        for field in (
-            "requires",
-            "uses",
-            "ecosystems",
-            "verbs",
-            "paths",
-            "ignore",
-            "secrets",
-            "system",
-            "hosts",
-            "watch",
-        ):
-            metadata.setdefault(field, [])
-        metadata.setdefault("swap", {})
-        metadata.setdefault("editor", {})
-        metadata.setdefault("description", "")
-        metadata.setdefault("internal", False)
-        # paths and ignore for when the block is the primary, at the root.
-        metadata.setdefault("root", {})
+        name = _validate_block(path, metadata)
         found[name] = metadata
     for name, metadata in found.items():
         unknown = [req for req in metadata["requires"] if req not in found]

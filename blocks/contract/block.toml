@@ -11,9 +11,8 @@ requires = ["api", "node"]
 uses = ["api"]
 # pnpm reads the root lockfile (pnpm-lock.yaml).
 ecosystems = []
-verbs = ["setup", "types", "test-unit", "build"]
+verbs = ["setup", "types", "test-unit", "cov", "build"]
 paths = ["packages/client/**", "apps/api/openapi.json"]
 owners = "@{owner}"
-swap = {}
 # The generated and compiled client, never committed. repo:gen writes them into .gitignore.
-ignore = ["/packages/client/src/generated/", "/packages/client/dist/"]
+ignore = ["/packages/client/src/generated/", "/packages/client/dist/", "/packages/client/coverage/"]

@@ -18,3 +18,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
       - run: mise run web:types
+{{ ci.report_step("quality", "web-quality") }}

@@ -4,9 +4,9 @@
 # ==============================================================================
 # Agents: the single source for every agent file
 # ==============================================================================
-# `mise run agents:gen` writes AGENTS.md, the provider files (CLAUDE.md,
-# GEMINI.md, .claude/, .codex/, .cursor/, .gemini/, .github/hooks/, .mcp.json)
-# and docs/community/agents/ from this file.
+# `mise run agents:gen` writes AGENTS.md, the provider files (.claude/, .codex/,
+# .cursor/, .gemini/, .github/hooks/, .agents/, .mcp.json)
+# and docs/project/agents/ from this file.
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
@@ -32,7 +32,7 @@ default = "claude"
 
 # More engines for agent-issue: each extra engine gets its own compiled copy
 # (agent-issue-<engine>.md) that the `agent:<engine>` label starts. Every engine
-# needs its own API key in the agents environment (SECRETS.md).
+# needs its own API key in the agents environment (.github/SECRETS.md).
 [ci]
 engines = ["claude"]
 
@@ -54,12 +54,14 @@ form = true
 mention = false
 label = true
 ci_failure = true
+changelog = true
 bot_prs = false
+docs_sync = true
 triage = false
 health_report = false
 review = "never"
 
-# Limits for CI agent jobs (W5). gh-aw enforces them: AI credits per run and per
+# Limits for CI agent jobs. gh-aw enforces them: AI credits per run and per
 # workflow per day, turns and minutes per run.
 [limits]
 timeout_minutes = 15
@@ -88,12 +90,23 @@ paths = [
   ".github/settings.toml",
   ".github/CODEOWNERS",
   ".github/renovate.json5",
+  ".github/dependabot.yml",
   ".copier-answers.yml",
   # Code that runs on every contributor's machine or in CI.
   ".agents/hooks/**",
-  ".mise/tasks/**",
   ".config/agents.toml",
-  ".config/mise/conf.d/**",
+  "**/mise.toml",
+  "**/mise.*.toml",
+  "**/.mise.toml",
+  "**/.mise.*.toml",
+  "**/.config/mise.toml",
+  "**/.config/mise.*.toml",
+  "**/.config/mise/**",
+  "**/.mise/**",
+  "**/mise/**",
+  "**/mise-tasks/**",
+  "**/.mise-tasks/**",
+  "**/.tool-versions",
   # The scanners: an agent must not quiet the checks that review its own change.
   ".config/gitleaks.toml",
   ".config/osv-scanner.toml",
@@ -101,14 +114,15 @@ paths = [
   ".config/zizmor.yml",
   ".config/agnix.toml",
   ".pre-commit-config.yaml",
-  ".config/actionlint.yaml",
-  "mise.toml",
-  "SECRETS.md",
-  "SECURITY.md",
-  "AI_POLICY.md",
+  # .gitattributes controls skip-checks (lint/format bypass) and linguist-generated (PR diff collapse).
+  ".gitattributes",
+  ".config/jactionlint.yaml",
+  ".github/SECRETS.md",
+  ".github/SECURITY.md",
+  ".github/AI_POLICY.md",
   "GOVERNANCE.md",
   "MAINTAINERS.md",
-  "CODE_OF_CONDUCT.md",
+  ".github/CODE_OF_CONDUCT.md",
   ".config/community.toml",
   ".github/VULNERABILITY_REPORT.yml",
   "LICENSE",
@@ -122,15 +136,12 @@ paths = [
 review = [
   "AGENTS.md",
   "**/AGENTS.md",
-  "CLAUDE.md",
-  "GEMINI.md",
   ".agents/**",
   ".claude/**",
   ".codex/**",
   ".cursor/**",
   ".gemini/**",
   ".github/hooks/**",
-  ".github/copilot-instructions.md",
   ".mcp.json",
   ".devcontainer/**",
 ]
@@ -147,5 +158,5 @@ review = [
 # A local server, pinned:
 # [mcp.servers.fetch]
 # command = "uvx"
-# args = ["mcp-server-fetch==2025.4.7"]
+# args = ["mcp-server-fetch==2026.11.18"]
 [mcp.servers]

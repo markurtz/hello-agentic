@@ -10,11 +10,14 @@ agent_intake:
 - form
 - label
 - ci_failure
+- changelog
+- docs_sync
 agent_review: never
 author_email: ''
 author_name: Mark Kurtz
 blocks: []
 conduct_contact: ''
+dependency_updater: renovate
 description: Smallest render of the standard, core block only
 disclosure_days: 90
 funding: ''

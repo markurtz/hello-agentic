@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 <h1 align="center">markurtz/template</h1>
 
 <p align="center">
-  <em>One copier generator for agentic-ready repos: general, Python and polyglot.</em>
+  <em>One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot.</em>
 </p>
 <!-- <<< template:header -->
 
@@ -21,20 +21,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   </a>
   <br/>
   <a href="https://github.com/markurtz/template/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/main.yml/badge.svg" alt="CI">
+    <img src="https://github.com/markurtz/template/actions/workflows/main.yml/badge.svg?branch=main" alt="CI">
   </a>
   <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template">
     <img src="https://api.scorecard.dev/projects/github.com/markurtz/template/badge" alt="OpenSSF Scorecard">
   </a>
   <a href="https://github.com/markurtz/template/actions/workflows/agents-verify.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/agents-verify.yml/badge.svg" alt="Agent-ready">
+    <img src="https://github.com/markurtz/template/actions/workflows/agents-verify.yml/badge.svg?branch=main" alt="Agent-ready">
   </a>
   <br/>
   <a href="https://github.com/markurtz/template/blob/main/LICENSE">
-    <img src="https://img.shields.io/badge/License-Apache%202.0-blue.svg" alt="License: Apache 2.0">
-  </a>
-  <a href="https://api.reuse.software/info/github.com/markurtz/template">
-    <img src="https://api.reuse.software/badge/github.com/markurtz/template" alt="REUSE compliant">
+    <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License: Apache 2.0">
   </a>
 </p>
 <!-- <<< template:badges -->
@@ -56,12 +53,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 ## Overview
 
-`markurtz/template` is the [copier](https://copier.readthedocs.io/) source behind one repo standard in three sizes. A render gives you a repo where people, CI and coding agents run the same commands: every tool is pinned and run through [mise](https://mise.jdx.dev/) verbs, every workflow is generated from the blocks you turn on, and the agent instructions are generated from the same verb registry so they never drift. Rendered repos take template updates through a weekly `copier update` PR.
+`markurtz/template` is the [copier](https://copier.readthedocs.io/) source behind one repo standard in five sizes. A render gives you a repo where people, CI and coding agents run the same commands: every tool is pinned and run through [mise](https://mise.jdx.dev/) verbs, every workflow is generated from the blocks you turn on, and the agent instructions are generated from the same verb registry so they never drift. Rendered repos take template updates through a weekly `copier update` PR.
 
 ## Why Use This Template?
 
 - **One command vocabulary:** `mise run setup`, `format`, `lint`, `types`, `test-unit`, `check` and the other standard verbs work the same in every repo and every block.
-- **Blocks, not forks:** turn on core, docs, python, rust, web, oci and more; each block adds its files, tools, verbs, CI jobs and owners, and nothing renders for a block that is off.
+- **Blocks, not forks:** turn on `core`, `docs`, `python`, `rust`, `web`, `oci` and more; each block adds its files, tools, verbs, CI jobs and owners, and nothing renders for a block that is off.
 - **Agent-ready by default:** `AGENTS.md` is generated from the mise tasks and checked in CI; provider files for Antigravity, Claude, Codex, Copilot, Cursor and Gemini come from one `.config/agents.toml`.
 - **Secure pipelines:** `permissions: {}` and SHA-pinned actions everywhere, OIDC publishing, attestations and SBOMs, and a single required `ci-ok` check.
 - **Updates that land:** vendored files carry a managed header, migrations move files for you, and `copier update` arrives as a reviewable PR.
@@ -104,29 +101,31 @@ copier copy --trust --defaults --data project_name="My Project" gh:markurtz/temp
 
 | Size | Showcase | Blocks |
 | :-- | :-- | :-- |
-| general | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | core, docs |
-| python | [template-python](https://github.com/markurtz/template-python) | core, docs, python, oci |
-| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | core, docs, python, oci, rust, cli, python-ext, wasm, web, api, db, contract, notebooks, desktop |
+| general | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | `core`, `docs` |
+| python | [template-python](https://github.com/markurtz/template-python) | `core`, `docs`, `python`, `oci` |
+| rust | — *(single-package Rust)* | `core`, `docs`, `rust`, `oci` |
+| web | — *(single-package web)* | `core`, `docs`, `web`, `node`, `oci` |
+| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | `core`, `docs`, `python`, `oci`, `rust`, `cli`, `python-ext`, `wasm`, `web`, `api`, `db`, `contract`, `notebooks`, `desktop` |
 
 > [!NOTE]
-> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root. The Python package and the blocks built on it need the Python root in this release; see [Polyglot Repos](https://markurtz.github.io/template/guides/polyglot/#choosing-the-primary).
+> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root, with secondary packages in workspace folders; see [Polyglot Repos](https://markurtz.github.io/template/guides/polyglot/#choosing-the-primary).
 
 <!-- >>> template:docs -->
 ## Documentation
 
 - [Getting started](https://markurtz.github.io/template/getting-started/): install it and run it for the first time.
 - [Guides](https://markurtz.github.io/template/guides/): how to use each part of markurtz/template.
+- [Concepts](https://markurtz.github.io/template/concepts/): how markurtz/template works and why.
 - [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
-- [Use with AI](https://markurtz.github.io/template/use-with-ai/): llms.txt and a Markdown copy of every page, for coding agents.
 - [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template/blob/main/llms.txt): the docs index for language models, with the whole site in [llms-full.txt](https://github.com/markurtz/template/blob/main/llms-full.txt).
+- [llms.txt](https://github.com/markurtz/template/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template/blob/main/llms-full.txt).
 - [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 
 <!-- >>> template:contributing -->
 ## Contributing
 
-Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template/blob/main/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
 ```bash
 git clone https://github.com/markurtz/template.git
@@ -134,14 +133,14 @@ cd template
 mise trust && mise run setup
 ```
 
-Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md); AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/CODE_OF_CONDUCT.md).
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md); AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/.github/CODE_OF_CONDUCT.md).
 <!-- <<< template:contributing -->
 
 <!-- >>> template:support -->
 ## Support & Security
 
-- Questions and help: [SUPPORT.md](https://github.com/markurtz/template/blob/main/SUPPORT.md).
-- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template/blob/main/SECURITY.md) has the policy.
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/template/blob/main/.github/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template/blob/main/.github/SECURITY.md) has the policy.
 <!-- <<< template:support -->
 
 <!-- >>> template:license -->

@@ -9,6 +9,8 @@ agent_intake:
 - form
 - label
 - ci_failure
+- changelog
+- docs_sync
 agent_review: never
 author_email: ''
 author_name: Mark Kurtz
@@ -17,6 +19,7 @@ blocks:
 - docs
 - python
 conduct_contact: ''
+dependency_updater: renovate
 description: The copier generator behind agentic-ready repos
 disclosure_days: 90
 docs_analytics: false

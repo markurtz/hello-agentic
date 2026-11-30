@@ -39,8 +39,8 @@ secret_scanning_push_protection = "enabled"
 
 # ------------------------------------------------------------------ security
 # Each flag is its own endpoint under /repos/{repo}/.
-# Dependabot alerts stay on; Renovate opens the security PRs (renovate.yml), so
-# Dependabot security updates are off and never duplicate them.
+# Dependabot vulnerability alerts stay on; security update PRs stay off when
+# self-hosted Renovate opens them (dependencies.yml) or when updaters are disabled.
 [security]
 vulnerability_alerts = true
 automated_security_fixes = false
@@ -48,7 +48,7 @@ private_vulnerability_reporting = true
 immutable_releases = true
 
 # ------------------------------------------------------------------ actions
-# Read-only default token, SHA-pinned actions from an allowlist (W11), and 14-day
+# Read-only default token, SHA-pinned actions from an allowlist, and 14-day
 # artifacts and logs. Bot PRs (Renovate) use the bots app token.
 [actions]
 enabled = true
@@ -60,15 +60,18 @@ sha_pinning_required = true
 [actions.selected]
 github_owned_allowed = true
 verified_allowed = true
-patterns_allowed = ["amannn/action-semantic-pull-request@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "pypa/gh-action-pypi-publish@*", "re-actors/alls-green@*", "renovatebot/github-action@*", "step-security/harden-runner@*"]
+patterns_allowed = ["amannn/action-semantic-pull-request@*", "bullfrogsec/bullfrog@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "pypa/gh-action-pypi-publish@*", "re-actors/alls-green@*", "renovatebot/github-action@*"]
 
-# W12: only the events the workflows use may start a run; manual runs are for
-# admins, and discussion and pull_request_target events never run. repo:apply
-# prints these for Settings > Actions > Execution protections (no API yet):
-# evaluate first, then `--enforce`.
+# Only the events the workflows use may start a run; manual runs are for
+# admins, and discussion and pull_request_target events never run (GitHub also
+# blocks pull_request_target by default in public repos from December 2, 2026).
+# repo:apply manages allowed_events through the Actions policies REST API
+# (2026-03-10, evaluate first, then `--enforce`) and prints the remaining
+# manual steps (workflow_dispatch actor restriction and Require workflow lockfile)
+# pending live 2026-03-10 rule schema verification.
 [actions.execution]
 mode = "evaluate"
-allowed_events = ["merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues", "issue_comment", "pull_request_review_comment"]
+allowed_events = ["branch_protection_rule", "merge_group", "pull_request", "push", "schedule", "workflow_call", "workflow_dispatch", "workflow_run", "issues", "issue_comment", "pull_request_review_comment"]
 workflow_dispatch = "admins"
 denied_events = ["discussion", "discussion_comment", "pull_request_target"]
 
@@ -88,7 +91,7 @@ branch = "gh-pages"
 path = "/"
 
 # ------------------------------------------------------------------ bots app
-# The GitHub App that mints the bots token (SECRETS.md). Its slug lets the tag
+# The GitHub App that mints the bots token (.github/SECRETS.md). Its slug lets the tag
 # ruleset allow it to create release tags; set it once the app exists.
 [bots]
 app_slug = ""
@@ -96,10 +99,13 @@ app_slug = ""
 # ------------------------------------------------------------------ environments
 # reviewers pause deployments for approval; branches and tags limit what may deploy.
 [environments.release]
-# The maintainer answer: a user, or org/team for an organization (an organization
-# login alone cannot approve).
+# Derived from maintainers with `release` access (fallback: lead maintainer; an
+# organization login alone cannot approve). Self-review is blocked in council
+# repos or whenever 2+ release reviewers exist.
+# >>> template:release-reviewers
 reviewers = ["markurtz"]
 prevent_self_review = false
+# <<< template:release-reviewers
 tags = ["v*"]
 
 [environments.pages]
@@ -109,33 +115,39 @@ tags = ["v*"]
 [environments.bots]
 branches = ["main"]
 
-# The engine's API key. Comment and issue triggers run on main; a pull_request
-# trigger (agent-review) runs on the PR's merge ref, which no branch rule matches,
-# so with one the environment admits every branch. Fork PRs never get its secrets,
-# and gh-aw lets only admins, maintainers and writers start a job.
+# The engine's API key. Comment and issue triggers run on main, but the
+# pull_request triggers (agent-changelog on release/next, agent-review) run on
+# the PR's merge ref, which no branch rule matches, so the environment admits
+# every branch. Fork PRs never get its secrets, and each job checks who started it.
 [environments.agents]
-branches = ["main"]
 
 # ------------------------------------------------------------------ rulesets
-# `ci-ok` is the one required check; it includes the title check (W31). Admins may
-# bypass, for emergencies only. Loose mode (W1): a PR need not be up to date with
-# main, because main.yml reruns everything after each merge and files ci-failure.
-# The merge_group trigger stays for a later move to an organization's merge queue.
+# `ci-ok` (pr.yml) and `pr | hygiene` (pr-hygiene.yml) are the two required checks
+# (pinned to GitHub Actions integration_id = 15368 in repo:apply), so editing a
+# PR title or body turns green without restarting the stage pipeline. Admins get
+# pull_request bypass mode on branch rulesets (preserving a PR audit trail even
+# in emergencies) and always bypass mode on tag rulesets. Loose mode: a PR need
+# not be up to date with main, because main.yml reruns everything after each
+# merge and files ci-failure. The merge_group trigger stays for a later move to
+# an organization's merge queue.
 [rulesets.main]
 target = "branch"
 include = ["~DEFAULT_BRANCH"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
 [rulesets.release-branches]
 target = "branch"
 include = ["refs/heads/release/*"]
+# release/next is the release pull request's head: release-pr.yml rewrites it and
+# agent-changelog pushes to it, and main's ruleset checks it on merge.
+exclude = ["refs/heads/release/next"]
 bypass = ["admin"]
 rules = ["deletion", "non_fast_forward", "required_linear_history"]
-required_status_checks = ["ci-ok"]
+required_status_checks = ["ci-ok", "pr | hygiene"]
 strict = false
 pull_request = { required_approving_review_count = 0, allowed_merge_methods = ["squash"] }
 
@@ -150,7 +162,7 @@ rules = ["creation", "update", "deletion"]
 
 # ------------------------------------------------------------------ labels
 # Generated by `mise run repo:gen`; edit the sources, not this section.
-# >>> repo:gen >>>
+# >>> template:repo-gen
 [[labels]]
 name = "type:bug"
 color = "d73a4a"
@@ -180,6 +192,11 @@ description = "Maintenance, tooling or refactoring"
 name = "type:security"
 color = "b60205"
 description = "Security fix or hardening"
+
+[[labels]]
+name = "accessibility"
+color = "0075ca"
+description = "Accessibility barrier or improvement"
 
 [[labels]]
 name = "needs-human"
@@ -212,9 +229,9 @@ color = "1d76db"
 description = "Run the full OS matrix"
 
 [[labels]]
-name = "coverage:skip"
-color = "c5def5"
-description = "Waive the coverage ratchet for this pull request (maintainers only)"
+name = "preview"
+color = "0e8a16"
+description = "Deploy a docs preview for a same-repo bot pull request"
 
 [[labels]]
 name = "ci-failure"
@@ -259,7 +276,7 @@ description = "Waiting on the pull request's author; goes stale after 60 days"
 [[labels]]
 name = "ai:extractive"
 color = "b60205"
-description = "Breaks AI_POLICY.md: costs more to review than it adds"
+description = "Breaks .github/AI_POLICY.md: costs more to review than it adds"
 
 [[labels]]
 name = "block:core"
@@ -300,4 +317,4 @@ description = "Opened by a CI agent job"
 name = "health-report"
 color = "5319e7"
 description = "The weekly agent health report"
-# <<< repo:gen <<<
+# <<< template:repo-gen

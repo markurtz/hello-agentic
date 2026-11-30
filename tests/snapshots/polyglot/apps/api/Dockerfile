@@ -49,6 +49,7 @@ LABEL org.opencontainers.image.source="https://github.com/markurtz/template-poly
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+COPY LICENSE NOTICE /usr/share/doc/template-polyglot-api/
 # The migrations, for template-polyglot-api-migrate (compose's migrate service).
 COPY apps/api/alembic.ini /app/alembic.ini
 COPY apps/api/migrations /app/migrations

@@ -4,49 +4,82 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 Vale reads every line as a term, so the rendered file has no header (REUSE.toml covers it).
 -#}
-{% for word in [project_name, slug, owner, package_name | default('')] | select | unique %}{{ word | regex_escape }}
+{%- set exact = [project_name, slug, owner, package_name | default('')] | select | unique | list %}
+{% for word in exact %}{{ word | regex_escape }}
+{% endfor %}{% for word in (author_name | default('')).split() | select | unique if word not in exact %}(?i){{ word | regex_escape }}
 {% endfor %}(?i)agentic
+(?i)agnix
 (?i)antigravity
+Astral('s)?
+binaryen
 (?i)biome
 (?i)changelog('s)?
 (?i)claude
 CODEOWNERS
 (?i)codex
+Context7
 (?i)copilot
 (?i)cursor
 DCO
 devcontainer
 Dependabot
+doctests?
 gh
 gitignored
+gitleaks
+gitversioned
 (?i)gemini
 GitMCP
 GHCR
 hadolint
+isort
+jactionlint
+lcov
 lychee
+marimo
 mdformat
 Mermaid
+metaclass(es)?
 mise
 mkdocstrings
 mypy
 npm
+(?i)oci
 OpenSSF
-osv-scanner
+OSV('s)?
+(?i)osv-scanner
+neurodiversity
 oxfmt
+oxlint
 pnpm
 prek
 PyPI
+Pylint('s)?
+pyupgrade
 recompiles?
 Renovate
 rustdoc
+rustup
 rumdl
+Sexualization
+sdists?
+shfmt
+Sigstore
 Sybil
-trivy
+taplo
+tombi
+Tauri
+(?i)trivy
 ty
 TypeDoc
+unreviewable
 uv
 uvx
 Vale
+(?i)wasm
 WCAG
+xfail
+yamlfmt
+yamllint
 Zensical
 zizmor

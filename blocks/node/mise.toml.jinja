@@ -4,9 +4,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ node
 # One pnpm workspace at the root (pnpm-workspace.yaml) holds every npm package;
-# node:format and node:lint (.mise/tasks/node/) cover all their files.
+# node:format and node:lint (.config/mise/tasks/node/) cover all their files.
 [tasks."node:setup"]
 description = "Install the workspace's npm packages from pnpm-lock.yaml"
+# Wait for core:setup (`mise install`) before running pnpm in parallel `mise run setup`.
+wait_for = ["core:setup"]
 run = """
 set -e
 # A fresh render has no lockfile yet: the first install writes it.
@@ -15,4 +17,58 @@ if [ -f pnpm-lock.yaml ]; then
 else
   pnpm install --silent
 fi
+"""
+
+[tasks."node:security"]
+description = "Warn on runtime JavaScript dependency licenses outside the Apache-2.0 allowlist"
+run = """
+#!/usr/bin/env bash
+set -eu
+if [ ! -f pnpm-lock.yaml ] || [ ! -d node_modules ]; then
+  echo "-- node: security skipped, run mise run node:setup first"
+  exit 0
+fi
+pnpm licenses list --prod --recursive --json | node -e '
+const fs = require("fs");
+const allowedSet = new Set([
+  "apache-2.0",
+  "apache-2.0 with llvm-exception",
+  "mit",
+  "bsd-2-clause",
+  "bsd-3-clause",
+  "isc",
+  "unicode-3.0",
+  "unicode-dfs-2016",
+  "cc0-1.0",
+  "zlib",
+  "mpl-2.0",
+]);
+function isAllowed(expr) {
+  const s = String(expr || "").trim();
+  if (!s) return false;
+  const branches = s.split(/\\s+OR\\s+/);
+  return branches.some((br) => {
+    const terms = br.split(/\\s+AND\\s+/).map((t) => t.replace(/^[(\\s]+|[)\\s]+$/g, "").toLowerCase()).filter(Boolean);
+    return terms.length > 0 && terms.every((t) => allowedSet.has(t));
+  });
+}
+const raw = fs.readFileSync(0, "utf8").trim() || "{}";
+const data = JSON.parse(raw);
+let checked = 0;
+let warns = 0;
+for (const [lic, entries] of Object.entries(data)) {
+  const list = Array.isArray(entries) ? entries : [];
+  checked += list.length;
+  if (!isAllowed(lic)) {
+    for (const pkg of list) {
+      warns += 1;
+      const ver = Array.isArray(pkg.versions) ? pkg.versions.join(",") : (pkg.version || "");
+      const msg = `node:security: ${pkg.name}@${ver} uses non-allowlisted license ${JSON.stringify(lic)}`;
+      console.error(`warning: ${msg}`);
+      if (process.env.CI === "true") console.log(`::warning::${msg}`);
+    }
+  }
+}
+console.log(`-- node: checked ${checked} runtime packages (${warns} license warnings)`);
+'
 """

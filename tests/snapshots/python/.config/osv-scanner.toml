@@ -7,5 +7,5 @@
 #
 # [[IgnoredVulns]]
 # id = "GHSA-xxxx-xxxx-xxxx"
-# ignoreUntil = 2026-12-31
+# effectiveUntil = 2026-12-31
 # reason = "Not reachable: we never call the affected function"

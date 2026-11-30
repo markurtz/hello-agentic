@@ -12,6 +12,11 @@ ignore: |
   pnpm-lock.yaml
   .copier-answers.yml
   .github/workflows/*.lock.yml
+  template/
+  blocks/
+  defaults/
+  tests/snapshots/
+  .renders/
 
 rules:
   # yamlfmt owns line breaks; long run steps and URLs are fine.
@@ -29,3 +34,6 @@ rules:
   indentation:
     spaces: 2
     indent-sequences: consistent
+  octal-values:
+    forbid-implicit-octal: true
+    forbid-explicit-octal: true

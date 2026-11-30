@@ -9,15 +9,17 @@ import json  # template:demo
 import logging
 from pathlib import Path  # template:demo
 
-import httpx  # template:demo
+import httpx2  # template:demo
 import pytest
-import respx  # template:demo
 from rich.logging import RichHandler
 from typer.testing import CliRunner
 
-from template_python import __version__
+from template_python import (
+    __version__,
+    sources,  # template:demo
+)
 from template_python.__main__ import app, configure_logging
-from template_python.settings import LogLevel, Settings
+from template_python.settings import ENV_PREFIX, LogLevel, Settings
 
 pytestmark = pytest.mark.integration
 
@@ -32,10 +34,27 @@ class TestRoot:
         assert result.exit_code == 0
         assert __version__ in result.output
 
+    @pytest.mark.regression
+    def test_version_is_eager(
+        self, cli_runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """--version exits cleanly without initializing Settings."""
+        monkeypatch.setenv(f"{ENV_PREFIX}LOG_LEVEL", "not-a-level")
+        result = cli_runner.invoke(app, ["--version"])
+        assert result.exit_code == 0
+        assert __version__ in result.output
+
     @pytest.mark.sanity
     def test_help(self, cli_runner: CliRunner) -> None:
         """--help lists the root options."""
         result = cli_runner.invoke(app, ["--help"])
+        assert result.exit_code == 0
+        assert "--log-level" in result.output
+
+    @pytest.mark.sanity
+    def test_short_help(self, cli_runner: CliRunner) -> None:
+        """-h matches --help for root help output."""
+        result = cli_runner.invoke(app, ["-h"])
         assert result.exit_code == 0
         assert "--log-level" in result.output
 
@@ -90,6 +109,29 @@ class TestStats:
         assert data["lines"] == 2
         assert data["top_words"] == [["the", 3]]
 
+    @pytest.mark.regression
+    def test_json_ignores_force_color(
+        self,
+        cli_runner: CliRunner,
+        sample: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """--json emits plain stdout JSON without ANSI escapes under FORCE_COLOR=1."""
+        monkeypatch.setenv("FORCE_COLOR", "1")
+        result = cli_runner.invoke(app, ["stats", str(sample), "--json"])
+        assert result.exit_code == 0
+        assert "\x1b" not in result.output
+        assert json.loads(result.output)["words"] == 7
+
+    @pytest.mark.sanity
+    def test_stdin(self, cli_runner: CliRunner) -> None:
+        """'-' reads text from standard input."""
+        result = cli_runner.invoke(
+            app, ["stats", "-", "--json"], input="alpha beta alpha\n"
+        )
+        assert result.exit_code == 0
+        assert json.loads(result.output)["top_words"][0] == ["alpha", 2]
+
     @pytest.mark.sanity
     def test_missing_file(self, cli_runner: CliRunner, tmp_path: Path) -> None:
         """A source that cannot be read exits 1."""
@@ -103,14 +145,52 @@ class TestStats:
         assert result.exit_code == 2
 
     @pytest.mark.regression
-    @respx.mock
-    def test_url(self, cli_runner: CliRunner) -> None:
-        """A URL source is fetched; respx stands in for the network."""
+    def test_url(
+        self, cli_runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """A URL source is fetched; MockTransport stands in for the network."""
         url = "https://example.com/words.txt"
-        respx.get(url).mock(return_value=httpx.Response(200, text="one two two"))
+        real_client = httpx2.Client
+        transport = httpx2.MockTransport(
+            lambda _request: httpx2.Response(200, text="one two two")
+        )
+        monkeypatch.setattr(
+            sources.httpx2,
+            "Client",
+            lambda **kwargs: real_client(transport=transport, **kwargs),
+        )
         result = cli_runner.invoke(app, ["stats", url, "--json"])
         assert result.exit_code == 0
         assert json.loads(result.output)["top_words"][0] == ["two", 2]
+
+    @pytest.mark.regression
+    def test_url_follow_redirects(
+        self, cli_runner: CliRunner, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Redirects require explicit --follow-redirects."""
+        url = "https://example.com/short"
+        real_client = httpx2.Client
+
+        def handler(request: httpx2.Request) -> httpx2.Response:
+            if str(request.url) == url:
+                return httpx2.Response(
+                    302, headers={"location": "https://example.com/full.txt"}
+                )
+            return httpx2.Response(200, text="final word final")
+
+        transport = httpx2.MockTransport(handler)
+        monkeypatch.setattr(
+            sources.httpx2,
+            "Client",
+            lambda **kwargs: real_client(transport=transport, **kwargs),
+        )
+        blocked = cli_runner.invoke(app, ["stats", url, "--json"])
+        assert blocked.exit_code == 1
+        allowed = cli_runner.invoke(
+            app, ["stats", url, "--follow-redirects", "--json"]
+        )
+        assert allowed.exit_code == 0
+        assert json.loads(allowed.output)["top_words"][0] == ["final", 2]
 
 
 # <<< template:demo

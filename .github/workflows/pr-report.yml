@@ -4,8 +4,7 @@
 # PR report: after each pr.yml run, labels the PR by path, labels protected-path
 # changes needs-human and upserts one report comment. It has a write token, so
 # it runs only the default branch's code: the PR, its files and the protected list
-# come from the API and main's .config/agents.toml. The only things it reads from
-# the PR run are coverage percentages, which it checks are numbers.
+# come from the API and main's .config/agents.toml.
 name: pr-report
 
 on:
@@ -20,29 +19,46 @@ permissions: {}
 jobs:
   report:
     name: pr | report
-    if: github.event.workflow_run.event == 'pull_request'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
     # One report at a time per PR branch; a newer run's report replaces an older one.
     concurrency:
       group: pr-report-${{ github.event.workflow_run.head_repository.full_name }}-${{ github.event.workflow_run.head_branch }}
       cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    cache-mode: none
     permissions:
       actions: read
       contents: read
       issues: write
       pull-requests: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.repository.default_branch }}
       - id: meta
-        uses: ./.github/actions/pr-info
+        uses: $/.github/actions/pr-info
         with:
           token: ${{ github.token }}
       - name: Label by path
@@ -50,25 +66,16 @@ jobs:
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
         with:
           pr-number: ${{ steps.meta.outputs.number }}
-      # Only numbers are read from these files: the PR run wrote them, so the script
-      # parses each value as a percentage and drops anything else.
-      - name: Download the coverage summaries
-        if: steps.meta.outputs.number && steps.meta.outputs.has-coverage == 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: coverage-*
-          # Outside the workspace: the PR's files never land in main's checkout.
-          path: ${{ runner.temp }}/pr-coverage
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ github.token }}
+          sync-labels: true
       - name: Upsert the report comment
         if: steps.meta.outputs.number
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         env:
           PR_NUMBER: ${{ steps.meta.outputs.number }}
           SAME_REPO: ${{ steps.meta.outputs.same-repo }}
+          AUTHOR_IS_BOT: ${{ steps.meta.outputs.author-is-bot }}
+          HAS_PREVIEW_LABEL: ${{ steps.meta.outputs.has-preview-label }}
           HAS_SITE: ${{ steps.meta.outputs.has-site }}
-          HAS_APP: ${{ steps.meta.outputs.has-app }}
           PROTECTED: ${{ steps.meta.outputs.protected }}
           CONCLUSION: ${{ github.event.workflow_run.conclusion }}
           RUN_URL: ${{ github.event.workflow_run.html_url }}
@@ -79,33 +86,13 @@ jobs:
             const protectedPaths = JSON.parse(process.env.PROTECTED);
             const lines = [marker, "### PR report", ""];
             lines.push(`- **CI:** [${process.env.CONCLUSION}](${process.env.RUN_URL})`);
+            const previewAllowed = process.env.SAME_REPO === "true" && (process.env.AUTHOR_IS_BOT !== "true" || process.env.HAS_PREVIEW_LABEL === "true");
             if (process.env.HAS_SITE !== "true") {
               lines.push("- **Docs preview:** none for this run (the docs did not change, or the build did not finish).");
-            } else if (process.env.SAME_REPO === "true") {
+            } else if (previewAllowed) {
               lines.push(`- **Docs preview:** https://markurtz.github.io/template/pr-${issue_number}/ (deployed by previews.yml)`);
             } else {
-              lines.push(`- **Docs preview:** fork PRs get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
-            }
-            const fs = require("node:fs");
-            const percent = (value) => (typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? `${value.toFixed(1)}%` : null);
-            const dir = `${process.env.RUNNER_TEMP}/pr-coverage`;
-            const reports = fs.existsSync(dir) ? fs.readdirSync(dir).filter((name) => /^coverage-[a-z0-9-]+$/.test(name)).sort() : [];
-            for (const name of reports) {
-              const block = name.slice("coverage-".length);
-              let summary = {};
-              try {
-                summary = JSON.parse(fs.readFileSync(`${dir}/${name}/${block}.json`, "utf8"));
-              } catch {
-                continue;
-              }
-              const total = percent(summary.total);
-              if (!total) continue;
-              const changed = Number.isInteger(summary.diff_lines) ? summary.diff_lines : 0;
-              const diff = changed > 0 && percent(summary.diff) ? `, ${percent(summary.diff)} of ${changed} changed lines` : "";
-              lines.push(`- **Coverage (${block}):** ${total} overall${diff}`);
-            }
-            if (!reports.length) {
-              lines.push(`- **Coverage:** none for this run (the code did not change, or the coverage job did not finish).`);
+              lines.push(`- **Docs preview:** fork PRs and bot PRs without the \`preview\` label get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
             }
             if (protectedPaths.length) {
               await github.rest.issues.addLabels({ ...context.repo, issue_number, labels: ["needs-human"] });

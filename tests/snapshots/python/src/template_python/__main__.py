@@ -19,6 +19,7 @@ Example:
 from __future__ import annotations
 
 import logging
+import sys  # template:demo
 from typing import Annotated
 
 import typer
@@ -38,16 +39,30 @@ app: Annotated[typer.Typer, "The CLI application."] = typer.Typer(
     help="Python package template with uv, ruff, ty, pytest and a Zensical docs site",
     no_args_is_help=True,
     add_completion=False,
+    context_settings={"help_option_names": ["-h", "--help"]},
 )
 console: Annotated[Console, "Standard output for command results."] = Console()
 
 logger = logging.getLogger(__name__)
 
 
+def _version_callback(value: bool) -> None:
+    if value:
+        console.print(f"template-python {__version__}")
+        raise typer.Exit
+
+
 @app.callback(invoke_without_command=True)
 def root(
+    ctx: typer.Context,
     version: Annotated[
-        bool, typer.Option("--version", help="Print the version and exit.")
+        bool,
+        typer.Option(
+            "--version",
+            callback=_version_callback,
+            is_eager=True,
+            help="Print the version and exit.",
+        ),
     ] = False,
     log_level: Annotated[
         LogLevel | None,
@@ -55,34 +70,45 @@ def root(
     ] = None,
 ) -> None:
     """Configure logging, then run the chosen command."""
+    _ = version
     settings = Settings()
+    ctx.obj = settings
     configure_logging(log_level or settings.log_level, settings)
-    if version:
-        console.print(f"template-python {__version__}")
-        raise typer.Exit
 
 
 # >>> template:demo
 @app.command()
 def stats(
-    source: Annotated[str, typer.Argument(help="A file path or an http(s) URL.")],
+    ctx: typer.Context,
+    source: Annotated[
+        str,
+        typer.Argument(help="A file path, '-' for stdin, or an http(s) URL."),
+    ],
     top: Annotated[
         int | None,
         typer.Option(min=0, help="How many common words to list (default: settings)."),
     ] = None,
+    follow_redirects: Annotated[
+        bool,
+        typer.Option(
+            "--follow-redirects",
+            help="Follow HTTP redirects when fetching a URL.",
+        ),
+    ] = False,
     as_json: Annotated[
         bool, typer.Option("--json", help="Print the statistics as JSON.")
     ] = False,
 ) -> None:
     """Count the words, characters and lines of SOURCE."""
     try:
-        text = read_source(source)
+        text = read_source(source, follow_redirects=follow_redirects)
     except SourceError as error:
         logger.error("%s", error)  # noqa: TRY400 # the message is the useful part
         raise typer.Exit(code=1) from error
-    result = analyze(text, top=Settings().top_words if top is None else top)
+    settings = ctx.obj if isinstance(ctx.obj, Settings) else Settings()
+    result = analyze(text, top=settings.top_words if top is None else top)
     if as_json:
-        console.print_json(result.model_dump_json())
+        sys.stdout.write(f"{result.model_dump_json(indent=2)}\n")
         return
     table = Table(title=source, show_header=False)
     table.add_row("words", str(result.words))

@@ -3,6 +3,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
+{%- set web = block_folders['web'] %}
+{%- set web_prefix = '' if web == '.' else web ~ '/' %}
   web-test:
     name: test-unit | web
     if: {{ ci.when("web", "wasm", "contract", "api") }}
@@ -11,10 +13,82 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     timeout-minutes: 15
     permissions:
       contents: read
+    env:
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="node pnpm") }}
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="node pnpm uv pypi:diff-cover") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
-      - run: mise run web:test-unit
+      - name: Run web unit tests
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mise run web:test-unit -- --coverage
+          else
+            mise run web:test-unit
+          fi
+      - name: Check web unit-test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -s "{{ web_prefix }}coverage/lcov.info" ]; then
+            mkdir -p coverage
+            uv run --no-project --quiet python - <<'PY'
+          import pathlib
+          src = pathlib.Path("{{ web_prefix }}coverage/lcov.info")
+          prefix = "{{ web_prefix }}"
+          lines = []
+          for line in src.read_text(encoding="utf-8").splitlines():
+              if prefix and line.startswith("SF:") and not line.startswith(f"SF:{prefix}"):
+                  sf = line[3:].lstrip("./")
+                  line = f"SF:{prefix}{sf}"
+              lines.append(line)
+          pathlib.Path("coverage/web-diff.lcov").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+          PY
+            if [ -s coverage/web-diff.lcov ]; then
+              diff-cover coverage/web-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/web-diff.md --quiet || true
+              if [ -s coverage/web-diff.md ]; then
+                {
+                  echo "### Changed-line unit coverage (web)"
+                  echo ""
+                  cat coverage/web-diff.md
+                } >>"$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+{{ ci.report_step("functional", "web-test") }}
+
+  web-cov:
+    name: coverage | web
+    if: {{ ci.when("web", "wasm", "contract", "api", extra="inputs.coverage") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+{{ ci.harden() }}
+      # Depth 2 keeps the PR merge commit's base parent when available.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="node pnpm uv pypi:diff-cover") }}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      - run: mise run web:cov
+        env:
+          COVERAGE_BASE: {{ ci.gh("github.event_name == 'pull_request' && 'HEAD^1' || ''") }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          uv run --no-project --quiet python -c 'import json; t = json.load(open("coverage/web.json"))["total"]; print(f"### Web coverage\n\nTotal line coverage: {t:.1f}%\n")' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/web-diff.md ]; then cat coverage/web-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: coverage-web
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+{{ ci.report_step("functional", "web-cov") }}

@@ -10,6 +10,8 @@ agent_intake:
 - form
 - label
 - ci_failure
+- changelog
+- docs_sync
 agent_review: never
 author_email: ''
 author_name: Mark Kurtz
@@ -32,6 +34,7 @@ blocks:
 conduct_contact: ''
 crates_dry_run: true
 db_engine: postgres
+dependency_updater: renovate
 description: Polyglot template with a Python root package, Rust crates, WebAssembly,
     a web app, an API, notebooks, a desktop app and a Zensical docs site
 disclosure_days: 90

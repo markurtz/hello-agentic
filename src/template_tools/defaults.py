@@ -5,11 +5,14 @@
 Render the owner's ``.github`` defaults repository (R11).
 
 GitHub shows the community files of an account's ``.github`` repository in every
-public repository that has no copy of its own. ``defaults/`` holds them as
-Jinja templates: a generic contributing guide, security policy and support guide,
-the same Contributor Covenant the template ships, issue forms and the sponsor
-button. The answers come from ``.config/defaults.yml``. Template repos keep their
-own, more specific copies; these only cover the owner's other repositories.
+repository (public or private) that has no copy of its own. ``defaults/`` holds
+them as Jinja templates: a generic contributing guide, security policy,
+support guide, accessibility statement, PR template, private vulnerability report
+form, the same Contributor Covenant the template ships, issue forms, the sponsor
+button, and (when ``is_org`` is true) the organization profile README and Q&A
+discussion form. The answers come from ``.config/defaults.yml``. Template repos
+keep their own, more specific copies; these only cover the owner's other
+repositories.
 
 The render is a plain directory, ready to be committed as ``<owner>/.github``;
 nothing is pushed.
@@ -69,17 +72,12 @@ def render_defaults(
         "conduct_contact": "",
         "security_contact": "",
         "funding": "",
+        "is_org": False,
         "response_days": 7,
         "ack_days": 7,
         "disclosure_days": 90,
         **data,
         "generated": GENERATED,
-        # The shared link macros the Code of Conduct imports need a repository.
-        "repo_name": ".github",
-        "project_name": f"{data['owner']} projects",
-        "enabled_blocks": [],
-        "pages": False,
-        "github_discussions": False,
     }
     env = Environment(
         loader=FileSystemLoader(ROOT_DIR),
@@ -92,7 +90,7 @@ def render_defaults(
     for source in sorted(DEFAULTS_DIR.rglob(f"*{SUFFIX}")):
         relative = source.relative_to(DEFAULTS_DIR).as_posix()
         name = env.from_string(relative.removesuffix(SUFFIX)).render(context)
-        if not name or name.endswith("/"):
+        if not name or name.startswith("/") or name.endswith("/") or "//" in name:
             continue
         text = env.get_template(f"defaults/{relative}").render(context)
         output = target / name

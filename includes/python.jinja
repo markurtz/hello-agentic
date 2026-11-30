@@ -1,0 +1,114 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{#- The Python package's build and packaging sections, shared by the root
+    pyproject.toml (single-package python size) and packages/python/pyproject.toml
+    (polyglot virtual workspace).
+    Usage: {% from 'includes/python.jinja' import python_package with context %}{{ python_package() }} -#}
+{%- macro python_package() -%}
+{%- set versions = python_versions | default(PYTHON_VERSIONS, true) | sort_versions %}
+{%- set floor = versions | python_min %}
+{%- set person = {"name": author_name, "email": author_email} if author_email else {"name": author_name} %}
+# ==============================================================================
+# Build System
+# ==============================================================================
+# hatchling builds the package; gitversioned derives the version from git tags,
+# so releases never edit this file.
+
+[build-system]
+requires = ["hatchling>=1.33", "gitversioned>=0.3.1"]
+build-backend = "hatchling.build"
+
+
+# ==============================================================================
+# Project Metadata
+# ==============================================================================
+
+[project]
+name = {{ slug | toml_value }}
+dynamic = ["version"]
+description = {{ description | toml_value }}
+readme = "README.md"
+requires-python = ">={{ floor }}"
+license = "Apache-2.0"
+# LICENSES/ holds the same text for REUSE; shipping both would duplicate it.
+license-files = ["LICENSE", "NOTICE"]
+authors = [{{ person | toml_value }}]
+maintainers = [{{ person | toml_value }}]
+keywords = []
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+{%- for classifier in versions | python_classifiers %}
+  {{ classifier | toml_value }},
+{%- endfor %}
+  "Typing :: Typed",
+]
+# Runtime libraries of the package; other workspace members do not inherit them.
+dependencies = [
+  "httpx2>=2.16,<3",          # HTTP client, mocked with MockTransport in tests
+  "pydantic>=2.14",          # data models
+  "pydantic-settings>=2.16", # one BaseSettings class, env prefix from the package name
+  "rich>=15.0",              # CLI output and the RichHandler log handler
+  "typer>=0.29",             # the CLI in __main__.py
+]
+
+[project.optional-dependencies]
+# Adds an OpenTelemetry log handler when installed and enabled in settings.
+# The handler lives in opentelemetry-instrumentation-logging (the SDK's own is
+# deprecated); contrib packages only publish beta versions.
+opentelemetry = [
+  "opentelemetry-api>=1.45",
+  "opentelemetry-sdk>=1.45",
+  "opentelemetry-instrumentation-logging>=0.66b2",
+]
+{%- if 'python-ext' in enabled_blocks %}
+# The compiled core (crates/python-ext); without it the package runs in pure Python.
+fast = [{{ (slug ~ "-core") | toml_value }}]
+{%- endif %}
+
+[project.scripts]
+{{ slug }} = "{{ package_name }}.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/{{ owner }}/{{ repo_name }}"
+Repository = "https://github.com/{{ owner }}/{{ repo_name }}.git"
+Issues = "https://github.com/{{ owner }}/{{ repo_name }}/issues"
+{%- if 'docs' in enabled_blocks and pages %}
+Documentation = "https://{{ owner }}.github.io/{{ repo_name }}/"
+{%- endif %}
+Changelog = "https://github.com/{{ owner }}/{{ repo_name }}/blob/main/CHANGELOG.md"
+
+
+# ==============================================================================
+# Versioning and Packaging
+# ==============================================================================
+
+[tool.hatch.version]
+source = "gitversioned"
+
+# Writes src/{{ package_name }}/version.py at build time (gitignored).
+[tool.hatch.build.hooks.gitversioned]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/{{ package_name }}"]
+
+# Paths start with / so they match only at the package root (README.md would also match
+# examples/*/README.md). The sdist carries the tests so distributors can run them.
+[tool.hatch.build.targets.sdist]
+include = [
+  "/src/",
+  "/tests/",
+  "/LICENSE",
+  "/NOTICE",
+  "/README.md",
+{%- if block_folders['python'] == '.' %}
+  "/CHANGELOG.md",
+{%- endif %}
+]
+# Hatchling always bundles /.gitignore in sdists even if excluded (see python:build).
+{%- endmacro %}

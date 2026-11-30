@@ -25,9 +25,8 @@ pytest_collect_file = Sybil(
     # Generated pages (docs:gen, agents:gen) are not hand-written samples.
     excludes=[
         "docs/api/**",
-        "docs/community/agents/**",
         "docs/examples/**",
-        "docs/packages/**",
+        "docs/project/agents/**",
         "docs/reference/**",
     ],
 ).pytest()

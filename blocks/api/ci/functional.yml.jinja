@@ -5,16 +5,44 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   api-test:
     name: test | api
-    if: {{ ci.when("api", "python", "python-ext") }}
+    if: {{ ci.when("api", "python-ext", "db") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
     permissions:
       contents: read
+    env:
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
+{{ ci.checkout(fetch_depth=2) }}
 {{ ci.ci_setup(tools="uv") }}
 {{ ci.python_setup() }}
-      - run: mise run api:test-unit
+      - name: Run API tests
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mkdir -p coverage
+            mise run api:test-unit -- --cov --cov-report=xml:coverage/api-diff.xml
+          else
+            mise run api:test-unit
+          fi
+      - name: Check API test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -f coverage/api-diff.xml ]; then
+            uv run --all-packages diff-cover coverage/api-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/api-diff.md --quiet || true
+            if [ -s coverage/api-diff.md ]; then
+              {
+                echo "### Changed-line API coverage"
+                echo ""
+                cat coverage/api-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
 {{ ci.prune_uv() }}
+{{ ci.report_step("functional", "api-test") }}

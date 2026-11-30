@@ -14,8 +14,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="node pnpm") }}
-{{ ci.pnpm_cache() }}
-      - run: mise run node:setup
+{{ ci.ci_setup(tools="node pnpm aqua:oxc-project/oxc/oxfmt aqua:oxc-project/oxc/oxlint") }}
       - run: mise run node:format --check
       - run: mise run node:lint
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      - run: mise run node:security
+{{ ci.report_step("quality", "node-quality") }}

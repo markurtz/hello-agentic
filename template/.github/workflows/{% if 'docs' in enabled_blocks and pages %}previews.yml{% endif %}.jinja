@@ -3,11 +3,11 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/ci.jinja' as ci with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
-# Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes
-# the built site at /pr-<n>/ on gh-pages{% if 'web' in enabled_blocks %} and the web app at /pr-<n>/app/, then
-# scores the app with Lighthouse CI{% endif %}. Previews share the site's origin, so PRs
-# from forks and from bots (Renovate, agents) never get one; their site stays an
-# artifact. Previews go when the PR closes or after 30 days (maintenance.yml).
+# Docs previews: after a green pr.yml run on a same-repo PR by a person (or a
+# same-repo bot PR carrying the `preview` label), publishes the built site at
+# /pr-<n>/ on gh-pages. Previews share the site's origin, so fork PRs and
+# unlabeled bot PRs keep the site as a workflow artifact instead. Previews go
+# when the PR closes or after 30 days (maintenance.yml).
 name: previews
 
 on:
@@ -19,10 +19,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: gh-pages
-  cancel-in-progress: false
-
 jobs:
   deploy:
     name: preview | docs
@@ -30,35 +26,50 @@ jobs:
       github.event.workflow_run.event == 'pull_request'
       && github.event.workflow_run.conclusion == 'success'
       && github.event.workflow_run.head_repository.full_name == github.repository
-      && github.event.workflow_run.actor.type != 'Bot'
-      && !endsWith(github.event.workflow_run.actor.login, '[bot]')
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
-    environment: pages
+    cache-mode: none
+    # Serialize pushes to gh-pages on the publishing job rather than workflow-wide
+    # so skipped fork/unlabeled-bot runs never evict queued previews.
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
+    environment:
+      name: pages
+      url: {{ ci.gh("steps.publish.outputs.url") }}
     permissions:
       actions: read
       contents: write
       pull-requests: read
     steps:
-{{ ci.harden() }}
+{{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.docs_endpoints, disable_sudo=true) }}
       # The default branch, never the PR: only the built site comes from the PR run.
 {{ ci.checkout(ref=ci.gh("github.event.repository.default_branch")) }}
       - id: meta
-        uses: ./.github/actions/pr-info
+        uses: $/.github/actions/pr-info
         with:
           token: {{ ci.gh("github.token") }}
-      # The run's actor is whoever last ran it, so a person re-running a bot's PR run
-      # passes the job filter: the PR author from the API decides.
-      - name: Skip bot and fork PRs
-        if: steps.meta.outputs.number != '' && (steps.meta.outputs.author-is-bot == 'true' || steps.meta.outputs.same-repo != 'true')
-        run: echo "::notice::PR from a bot or a fork; no preview"
+      - name: Skip fork PRs and unlabeled bot PRs
+        if: >-
+          steps.meta.outputs.number != ''
+          && (steps.meta.outputs.same-repo != 'true' || (steps.meta.outputs.author-is-bot == 'true' && steps.meta.outputs.has-preview-label != 'true'))
+        run: echo "::notice::PR from a fork or an unlabeled bot; no preview"
       # No site artifact means the docs did not change: keep the last preview, build nothing.
       - name: Skip without a site artifact
         if: steps.meta.outputs.number == '' || steps.meta.outputs.has-site != 'true'
         run: echo "::notice::No site artifact on this run; the preview stays as it was"
-      - if: (steps.meta.outputs.has-site == 'true'{% if 'web' in enabled_blocks %} || steps.meta.outputs.has-app == 'true'{% endif %}) && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
-        uses: ./.github/actions/setup
-      - if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+      - if: >-
+          steps.meta.outputs.has-site == 'true'
+          && steps.meta.outputs.same-repo == 'true'
+          && (steps.meta.outputs.author-is-bot != 'true' || steps.meta.outputs.has-preview-label == 'true')
+        uses: $/.github/actions/setup
+        with:
+          cache: none
+      - if: >-
+          steps.meta.outputs.has-site == 'true'
+          && steps.meta.outputs.same-repo == 'true'
+          && (steps.meta.outputs.author-is-bot != 'true' || steps.meta.outputs.has-preview-label == 'true')
         uses: {{ ci.uses.download_artifact }}
         with:
           name: site
@@ -66,7 +77,11 @@ jobs:
           run-id: {{ ci.gh("github.event.workflow_run.id") }}
           github-token: {{ ci.gh("github.token") }}
       - name: Publish /pr-<n>/
-        if: steps.meta.outputs.has-site == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+        id: publish_docs
+        if: >-
+          steps.meta.outputs.has-site == 'true'
+          && steps.meta.outputs.same-repo == 'true'
+          && (steps.meta.outputs.author-is-bot != 'true' || steps.meta.outputs.has-preview-label == 'true')
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
           PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
@@ -77,43 +92,39 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           mise run docs:preview --site "$SITE_DIR" --push "$PR_NUMBER"
-{%- if 'web' in enabled_blocks %}
-      - if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
-        uses: {{ ci.uses.download_artifact }}
-        with:
-          name: app
-          path: {{ ci.gh("runner.temp") }}/app
-          run-id: {{ ci.gh("github.event.workflow_run.id") }}
-          github-token: {{ ci.gh("github.token") }}
-      - name: Publish /pr-<n>/app/
-        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
+      - name: Record preview URL and step summary
+        id: publish
+        if: always() && steps.meta.outputs.number != ''
         env:
-          GH_TOKEN: {{ ci.gh("github.token") }}
-          PR_NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
-          APP_DIR: {{ ci.gh("runner.temp") }}/app
+          NUMBER: {{ ci.gh("steps.meta.outputs.number") }}
+          SAME_REPO: {{ ci.gh("steps.meta.outputs.same-repo") }}
+          AUTHOR_IS_BOT: {{ ci.gh("steps.meta.outputs.author-is-bot") }}
+          HAS_PREVIEW_LABEL: {{ ci.gh("steps.meta.outputs.has-preview-label") }}
+          HAS_SITE: {{ ci.gh("steps.meta.outputs.has-site") }}
+          PUBLISH_OUTCOME: {{ ci.gh("steps.publish_docs.outcome") }}
+          RUN_URL: {{ ci.gh("github.event.workflow_run.html_url") }}
         run: |-
-          gh auth setup-git
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          mise run web:preview --app "$APP_DIR" --push "$PR_NUMBER"
-      # Pages serves the push a minute or two later: wait for this commit's version.txt.
-      - name: Score the preview with Lighthouse CI
-        if: steps.meta.outputs.has-app == 'true' && steps.meta.outputs.author-is-bot != 'true' && steps.meta.outputs.same-repo == 'true'
-        env:
-          PREVIEW_URL: {{ links.docs }}/pr-{{ ci.gh("steps.meta.outputs.number") }}/app/
-          HEAD_SHA: {{ ci.gh("github.event.workflow_run.head_sha") }}
-        run: |-
-          for _ in $(seq 1 30); do
-            if [ "$(curl -fsS "${PREVIEW_URL}version.txt" 2>/dev/null)" = "$HEAD_SHA" ]; then break; fi
-            sleep 10
-          done
-          mise run node:setup
-          pnpm --dir {{ block_folders['web'] }} exec lhci autorun --collect.url="$PREVIEW_URL"
-      - uses: {{ ci.uses.upload_artifact }}
-        if: always() && steps.meta.outputs.has-app == 'true'
-        with:
-          name: lighthouse
-          path: {{ ('.lighthouseci' if block_folders['web'] == '.' else block_folders['web'] ~ '/.lighthouseci') }}/
-          retention-days: 14
-          if-no-files-found: ignore
-{%- endif %}
+          if [ "$SAME_REPO" = "true" ] && { [ "$AUTHOR_IS_BOT" != "true" ] || [ "$HAS_PREVIEW_LABEL" = "true" ]; }; then
+            if [ "$HAS_SITE" = "true" ] && [ "$PUBLISH_OUTCOME" = "success" ]; then
+              url="{{ links.docs }}/pr-$NUMBER/"
+              echo "url=$url" >>"$GITHUB_OUTPUT"
+              {
+                echo "### Preview deployment"
+                echo ""
+                echo "- **PR:** #$NUMBER"
+                echo "- **Docs preview:** $url"
+              } >>"$GITHUB_STEP_SUMMARY"
+            elif [ "$HAS_SITE" = "true" ]; then
+              {
+                echo "### Preview deployment failed"
+                echo ""
+                echo "- **PR:** #$NUMBER"
+                echo "- **Outcome:** \`$PUBLISH_OUTCOME\`"
+                echo "- **Fallback artifact:** \`site\` on [the PR run]($RUN_URL)"
+              } >>"$GITHUB_STEP_SUMMARY"
+            else
+              echo "Preview skipped: no \`site\` artifact on run." >>"$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "Preview skipped: fork PR or bot PR without the \`preview\` label (artifacts stay on the PR run)." >>"$GITHUB_STEP_SUMMARY"
+          fi

@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # {{ generated }}
 name: 🐛 Bug Report
 description: Report something that does not work as documented
-labels: ["type:bug"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -58,5 +58,10 @@ body:
   - type: textarea
     id: logs
     attributes:
-      label: Relevant Logs or Screenshots
+      label: Relevant Logs
       render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Visuals
+      description: If applicable, drag and drop screenshots or other visual evidence to help explain the problem.

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+#MISE description="Write the command-line reference into docs/reference/cli.md (api-autonav builds the Python API pages)"
+#
+# The page is generated, never committed (.gitignore): docs:gen runs this before
+# every build. The Python API pages need no step here: Zensical's api-autonav
+# plugin writes one page per public module while it builds.
+set -euo pipefail
+
+package=template_tools
+cli=template-tools
+all_pkg=''
+if [ ! -f zensical.toml ]; then
+	printf '%s\n' "-- python: docs skipped, the docs block is off"
+	exit 0
+fi
+# Module pages from template versions before 0.5.0, which api-autonav replaces.
+rm -rf docs/reference/python
+mkdir -p docs/reference
+uv run ${all_pkg:+"$all_pkg"} --quiet typer "$package.__main__" utils docs --name "$cli" --title "Command line" \
+	--output docs/reference/cli.md
+printf '%s\n' "-- python: wrote docs/reference/cli.md"

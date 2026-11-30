@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   db-test-e2e:
     name: test-e2e | db
-    if: {{ ci.when("db", "api") }}
+    if: {{ ci.when("db") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
@@ -25,7 +25,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         run: |
           echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
           if [ "$HAS_TOKEN" != "true" ]; then
-            echo "::notice::No DHI_TOKEN in the dhi environment (see SECRETS.md); the Postgres test is skipped"
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the Postgres test is skipped"
           fi
       - if: steps.dhi.outputs.ok == 'true'
         uses: {{ ci.uses.docker_login }}
@@ -37,3 +37,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run db:test-e2e
 {{ ci.prune_uv() }}
+{{ ci.report_step("e2e", "db-test-e2e") }}

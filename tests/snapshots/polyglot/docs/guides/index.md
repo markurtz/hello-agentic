@@ -13,4 +13,5 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 Each guide answers one "how do I ...?" question, start to finish. Add a page per task under `docs/guides/` and list it in the `nav` of `zensical.toml`.
 
 - [Verify a release](verifying-releases.md): check that a download was built by this repository's CI.
+- [Deploy](deploy.md): run the template-polyglot API in production from its container image.
 - [Count the words in a file](count-words.md): statistics for a file or a URL, from the command line or Python. <!-- template:demo -->

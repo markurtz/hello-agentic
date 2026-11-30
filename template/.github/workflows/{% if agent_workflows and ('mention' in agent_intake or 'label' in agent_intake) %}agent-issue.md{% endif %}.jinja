@@ -19,18 +19,16 @@ on:
 {%- endif %}
   roles: [admin, maintainer, write]
   reaction: eyes
-permissions:
-  contents: read
-  issues: read
-  pull-requests: read
-  actions: read
+{{ agents.permissions() }}
 concurrency:
   group: agent-issue-{{ ci.gh("github.event.issue.number") }}
+  job-discriminator: "{{ ci.gh('github.event.issue.number || github.run_id') }}"
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection: true
+{{ agents.safe_outputs_app() }}
   create-pull-request:
     max: 1
     draft: true

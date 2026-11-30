@@ -15,6 +15,7 @@ description = "Compiled core of template-polyglot, used by template-polyglot whe
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Mark Kurtz" }]
 classifiers = [
   "Development Status :: 3 - Alpha",

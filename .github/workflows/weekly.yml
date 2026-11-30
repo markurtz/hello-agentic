@@ -3,13 +3,13 @@
 # Managed by markurtz/template (its own render): change the template, then run `mise run self`.
 # Weekly: each swap tool through its verb, the full link check (root
 # Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), and settings drift.
-# The mise bump and copier update PRs live in maintenance.yml, so they run
+# Dependency, mise and copier update PRs live in dependencies.yml (or Dependabot), so they run
 # even when this workflow fails.
 name: weekly
 
 on:
   schedule:
-    - cron: "0 7 * * 0"
+    - cron: "29 7 * * 0"
   workflow_dispatch:
 
 permissions: {}
@@ -19,44 +19,6 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  swaps:
-    name: swap | ${{ matrix.name }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: pre-commit for prek
-            variable: CORE_HOOKS
-            value: pre-commit
-            task: hooks:run
-          - name: mdformat for rumdl
-            variable: CORE_MARKDOWN
-            value: mdformat
-            task: core:format
-          - name: mypy for ty
-            variable: PYTHON_TYPES
-            value: mypy
-            task: python:types
-    steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/setup
-      # The fallback must still run through the same verb; its output is not compared.
-      - name: Run ${{ matrix.task }} with ${{ matrix.variable }}=${{ matrix.value }}
-        env:
-          SWAP_VARIABLE: ${{ matrix.variable }}
-          SWAP_VALUE: ${{ matrix.value }}
-          SWAP_TASK: ${{ matrix.task }}
-        run: env "$SWAP_VARIABLE=$SWAP_VALUE" mise run "$SWAP_TASK"
 
   links:
     name: links | full check
@@ -65,17 +27,20 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       # No cache restore: every link, external ones included, is checked again.
       # `mise run lint` checks the local ones on every pull request.
-      - run: mise run core:test-int
+      - run: |
+          mise run core:test-int
+          echo "- \`mise run core:test-int\` (fresh external links): passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -84,32 +49,35 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
       - name: Restore and save the docs build cache
         if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
-          key: zensical-${{ github.run_id }}
-          restore-keys: zensical-
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
       - name: Restore the link check cache
         if: github.ref != 'refs/heads/main'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .lycheecache
+          path: .cache/lychee-site.cache
           key: lychee-site-${{ github.run_id }}
           restore-keys: lychee-site-
       - name: Restore and save the link check cache
         if: github.ref == 'refs/heads/main'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .lycheecache
+          path: .cache/lychee-site.cache
           key: lychee-site-${{ github.run_id }}
           restore-keys: lychee-site-
       # The built site's external links: results stay cached for 7 days, and only
       # 404 and 410 fail. A failure opens or updates the ci-failure issue.
-      - run: mise run docs:links-external
+      - run: |
+          mise run docs:links-external
+          echo "- \`mise run docs:links-external\`: passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ github.token }}
 
@@ -120,61 +88,115 @@ jobs:
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
       - run: mise run python:setup
       # Every example, the network = true ones too. An example whose env keys
       # (from .env.example) have no repo variable or secret here is skipped.
-      - run: mise run test-examples --network
+      - run: |
+          mise run test-examples --network
+          echo "- \`mise run test-examples --network\`: passed" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
+
+  tests:
+    name: weekly | tests (on_weekly included)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+      - run: mise run python:setup
+      # Full weekly superset including tests marked on_weekly; links are verified by the links job.
+      - name: Run unit and integration suites at weekly cadence
+        shell: bash
+        env:
+          TEST_CADENCE: weekly
+          LINKS_OFFLINE: "1"
+        run: |
+          mise run python:test-unit
+          mise run python:test-int
+          echo "- \`TEST_CADENCE=weekly\` suites: passed" >> "$GITHUB_STEP_SUMMARY"
 
   settings-drift:
     name: settings | drift
-    # Needs the bots app (SECRETS.md); until it exists the job is skipped.
+    # Needs the bots app (.github/SECRETS.md); until it exists the job is skipped.
     if: vars.BOTS_APP_CLIENT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    cache-mode: none
     environment: bots
     permissions:
       contents: read
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/setup
+      - uses: $/.github/actions/setup
+        with:
+          cache: none
       - name: Mint a short-lived bots app token
         id: bots
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
           client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
           private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
+          permission-actions: read
           permission-administration: read
           permission-contents: read
           permission-environments: read
           permission-secrets: read
-          permission-variables: read
           permission-pages: read
           permission-issues: write
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
       # It also flags registry tokens, self-hosted runners, workflow files the
       # template does not generate and actions on node20 or older.
-      - run: mise run repo:apply --check --issue
+      - run: |
+          mise run repo:apply --check --issue
+          echo "- \`mise run repo:apply --check --issue\`: no drift remaining" >> "$GITHUB_STEP_SUMMARY"
+        shell: bash
         env:
           GH_TOKEN: ${{ steps.bots.outputs.token }}
 
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["swaps", "links", "examples", "settings-drift"]
+    needs: ["links", "examples", "tests", "settings-drift"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
@@ -186,14 +208,14 @@ jobs:
       actions: read
       issues: write
     steps:
-      - uses: step-security/harden-runner@aebdcf6156ab6691adf63218240e476564a1ed4c # v2.23.0
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: ./.github/actions/ci-failure
+      - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
           status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

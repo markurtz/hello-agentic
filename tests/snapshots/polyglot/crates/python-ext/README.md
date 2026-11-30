@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 Compiled core of template-polyglot, used by template-polyglot when installed.
 
 [![GitHub Release](https://img.shields.io/github/v/release/markurtz/template-polyglot?label=Release)](https://github.com/markurtz/template-polyglot/releases)
-[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
+[![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
 
 The Rust engine of [template-polyglot](https://github.com/markurtz/template-polyglot#readme) for Python: a PyO3 binding of the core crate, shipped as one abi3 wheel per platform. `template-polyglot` uses it when it is installed and falls back to pure Python when it is not, so most people install it through that package's `fast` extra.
 

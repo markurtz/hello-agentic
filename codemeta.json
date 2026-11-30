@@ -1,17 +1,15 @@
 {
-  "@context": "https://w3id.org/codemeta/3.0",
+  "@context": "https://w3id.org/codemeta/4.0",
   "@type": "SoftwareSourceCode",
   "name": "markurtz/template: agentic-ready repo templates",
-  "description": "One copier generator for agentic-ready repos: general, Python and polyglot.",
+  "description": "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot.",
   "license": "https://spdx.org/licenses/Apache-2.0",
   "codeRepository": "https://github.com/markurtz/template",
   "issueTracker": "https://github.com/markurtz/template/issues",
   "readme": "https://github.com/markurtz/template/blob/main/README.md",
   "continuousIntegration": "https://github.com/markurtz/template/actions",
   "developmentStatus": "https://www.repostatus.org/#active",
-  "programmingLanguage": [
-    "Python"
-  ],
+  "programmingLanguage": ["Python"],
   "author": [
     {
       "@type": "Person",

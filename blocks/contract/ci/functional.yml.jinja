@@ -6,7 +6,68 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   contract-test:
     name: test-unit | contract
     # The client follows the API's schema, so an API change rechecks it.
-    if: {{ ci.when("contract", "api") }}
+    if: {{ ci.when("contract") }}
+    needs: {{ needs | tojson }}
+    runs-on: {{ ci.runner.linux }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      TEST_CADENCE: {{ ci.gh("inputs.cadence") }}
+    steps:
+{{ ci.harden() }}
+      # Depth 2 keeps the PR merge commit's base parent for changed-line coverage.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="node pnpm uv pypi:diff-cover") }}
+{{ ci.pnpm_cache() }}
+      - run: mise run node:setup
+      - name: Run contract unit tests
+        shell: bash
+        env:
+          EVENT_NAME: {{ ci.gh("github.event_name") }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            mise run contract:test-unit -- --coverage
+          else
+            mise run contract:test-unit
+          fi
+      - name: Check contract unit-test coverage of changed lines
+        if: github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          if [ -s packages/client/coverage/lcov.info ]; then
+            mkdir -p coverage
+            uv run --no-project --quiet python - <<'PY'
+          import pathlib
+          src = pathlib.Path("packages/client/coverage/lcov.info")
+          lines = []
+          for line in src.read_text(encoding="utf-8").splitlines():
+              if line.startswith("SF:") and not line.startswith("SF:packages/client/"):
+                  sf = line[3:].lstrip("./")
+                  line = f"SF:packages/client/{sf}"
+              lines.append(line)
+          pathlib.Path("coverage/contract-diff.lcov").write_text("\n".join(lines) + ("\n" if lines else ""), encoding="utf-8")
+          PY
+            if [ -s coverage/contract-diff.lcov ]; then
+              diff-cover coverage/contract-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/contract-diff.md --quiet || true
+              if [ -s coverage/contract-diff.md ]; then
+                {
+                  echo "### Changed-line unit coverage (contract)"
+                  echo ""
+                  cat coverage/contract-diff.md
+                } >>"$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          fi
+{%- if 'web' not in enabled_blocks %}
+      # web:build compiles the client when web is on; without it, this job does.
+      - run: mise run contract:build
+{%- endif %}
+{{ ci.report_step("functional", "contract-test") }}
+
+  contract-cov:
+    name: coverage | contract
+    if: {{ ci.when("contract", extra="inputs.coverage") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
@@ -14,12 +75,22 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       contents: read
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="node pnpm") }}
+      # Depth 2 keeps the PR merge commit's base parent when available.
+{{ ci.checkout(fetch_depth=2) }}
+{{ ci.ci_setup(tools="node pnpm uv pypi:diff-cover") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
-      - run: mise run contract:test-unit
-{%- if 'web' not in enabled_blocks %}
-      # web:build compiles the client when web is on; without it, this job does.
-      - run: mise run contract:build
-{%- endif %}
+      - run: mise run contract:cov
+        env:
+          COVERAGE_BASE: {{ ci.gh("github.event_name == 'pull_request' && 'HEAD^1' || ''") }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          uv run --no-project --quiet python -c 'import json; t = json.load(open("coverage/contract.json"))["total"]; print(f"### Contract coverage\n\nTotal line coverage: {t:.1f}%\n")' >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/contract-diff.md ]; then cat coverage/contract-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: coverage-contract
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+{{ ci.report_step("functional", "contract-cov") }}

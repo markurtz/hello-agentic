@@ -13,6 +13,11 @@ exclude:
   - .copier-answers.yml
   # Compiled by gh-aw from agent-<job>.md (mise run agents:compile).
   - .github/workflows/*.lock.yml
+  - template/**
+  - blocks/**
+  - defaults/**
+  - tests/snapshots/**
+  - .renders/**
 formatter:
   type: basic
   indent: 2

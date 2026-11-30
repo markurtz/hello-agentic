@@ -27,9 +27,6 @@ packages:
 {%- endif %}
 
 catalog:
-  # Lint and format, run by node:lint and node:format.
-  oxfmt: 0.78.0
-  oxlint: 1.93.0
 {%- if enabled_blocks | select('in', ['wasm', 'web', 'contract']) | list %}
   # Tests: Vitest (browser mode in Playwright's Chromium for the wasm package).
   vitest: 5.1.0
@@ -37,6 +34,9 @@ catalog:
 {%- endif %}
 {%- if 'wasm' in enabled_blocks %}
   "@vitest/browser-playwright": 5.1.0
+{%- endif %}
+{%- if 'web' in enabled_blocks or 'contract' in enabled_blocks %}
+  "@vitest/coverage-v8": 5.1.0
 {%- endif %}
 {%- if 'web' in enabled_blocks %}
   # The web app ({{ block_folders['web'] }}).
@@ -80,7 +80,11 @@ catalog:
   "@tauri-apps/cli": 2.12.4
 {%- endif %}
 
-# Supply chain: never install a version younger than 7 days (Renovate's minimumReleaseAge
-# too), and run no dependency's install scripts unless it is listed in allowBuilds.
+# Supply chain: never install a version younger than 7 days (matching dependency
+# automation cooldowns), require provenance non-downgrade checks, block exotic
+# sub-dependencies, and run no dependency's install scripts unless in allowBuilds.
 minimumReleaseAge: 10080
 strictDepBuilds: true
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 10080

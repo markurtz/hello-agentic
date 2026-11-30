@@ -7,9 +7,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # ruff, ty and pytest are uv dependency groups in pyproject.toml, bumped by Renovate.
 [tools]
 # packaging lets validate-pyproject check dependency strings and the license expression.
-"pipx:validate-pyproject" = { version = "0.27", uvx_args = "--with packaging" }
-"pipx:twine" = "7.0.0"
-"pipx:check-wheel-contents" = "0.6.3"
-"pipx:pydistcheck" = "0.11.3"
+"pypi:validate-pyproject" = { version = "0.27", with = ["packaging"] }
+"pypi:twine" = "7.0.0"
+"pypi:check-wheel-contents" = "0.6.3"
+"pypi:pydistcheck" = "0.11.3"
 # Lists the runtime dependencies' licenses for the release notices (release:notices).
-"pipx:pip-licenses" = "5.5.5"
+"pypi:pip-licenses" = "5.5.5"

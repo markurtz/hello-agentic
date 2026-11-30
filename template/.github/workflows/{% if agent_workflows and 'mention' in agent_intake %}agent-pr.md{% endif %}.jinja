@@ -12,18 +12,16 @@ on:
     events: [pull_request_comment]
   roles: [admin, maintainer, write]
   reaction: eyes
-permissions:
-  contents: read
-  issues: read
-  pull-requests: read
-  actions: read
+{{ agents.permissions() }}
 concurrency:
   group: agent-pr-{{ ci.gh("github.event.issue.number") }}
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
+  threat-detection:
+    continue-on-error: false
+{{ agents.safe_outputs_app() }}
   push-to-pull-request-branch:
     max: 1
     target: triggering

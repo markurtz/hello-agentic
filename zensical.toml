@@ -10,7 +10,7 @@
 [project]
 site_name = "markurtz/template"
 site_url = "https://markurtz.github.io/template/"
-site_description = "One copier generator for agentic-ready repos: general, Python and polyglot."
+site_description = "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 site_author = "Mark Kurtz"
 repo_url = "https://github.com/markurtz/template"
 repo_name = "markurtz/template"
@@ -18,7 +18,7 @@ edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
 copyright = "Copyright contributors to the markurtz/template project. Apache-2.0."
-# Macro sources and docs:gen helpers are not pages.
+# Macro sources and docs:gen helpers are not site pages.
 exclude_docs = """
 .scripts/
 """
@@ -46,6 +46,51 @@ nav = [
   ] },
   { "Concepts" = [
     "concepts/index.md",
+    { "Architecture and composition" = [
+      "concepts/architecture/repo-structure.md",
+      "concepts/architecture/blocks-and-composition.md",
+      "concepts/architecture/generated-and-owned-files.md",
+    ] },
+    { "Repository and community files" = [
+      "concepts/files/readme.md",
+      "concepts/files/developing.md",
+      "concepts/files/contributing-and-pr-experience.md",
+      "concepts/files/governance-and-maintainers.md",
+      "concepts/files/community-health-and-org-defaults.md",
+      "concepts/files/changelog-versioning-and-metadata.md",
+    ] },
+    { "AI agents and guardrails" = [
+      "concepts/agents/agents-md-and-provider-files.md",
+      "concepts/agents/agent-skills-hooks-and-mcp.md",
+      "concepts/agents/agent-threat-model-and-prompt-injection.md",
+      "concepts/agents/ai-policy-and-dco.md",
+      "concepts/agents/agent-verification-and-cloud-sandboxes.md",
+      "concepts/agents/ai-native-docs-and-llms-txt.md",
+    ] },
+    { "Tooling, security and quality" = [
+      "concepts/tooling/mise-and-standard-verbs.md",
+      "concepts/tooling/quality-formatting-and-linting-stack.md",
+      "concepts/tooling/git-hooks-editor-and-devcontainer.md",
+      "concepts/tooling/security-and-osps-baseline.md",
+      "concepts/tooling/supply-chain-defense-in-depth.md",
+      "concepts/tooling/licensing-reuse-and-notices.md",
+      "concepts/tooling/testing-strategy-and-examples.md",
+    ] },
+    { "GitHub workflows and automation" = [
+      "concepts/workflows/workflow-architecture-and-security.md",
+      "concepts/workflows/ci-pipeline-and-pr-checks.md",
+      "concepts/workflows/post-merge-and-preview-workflows.md",
+      "concepts/workflows/agent-workflows.md",
+      "concepts/workflows/release-workflows.md",
+      "concepts/workflows/scheduled-hygiene-and-security-workflows.md",
+      "concepts/workflows/dependency-automation.md",
+      "concepts/workflows/github-settings-and-bots-app.md",
+    ] },
+    { "Blocks and polyglot stacks" = [
+      "concepts/blocks/docs.md",
+      "concepts/blocks/python.md",
+      "concepts/blocks/python-runtime-patterns.md",
+    ] },
   ] },
   # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
@@ -65,29 +110,31 @@ nav = [
     # api-autonav fills the section whose title matches its nav_section_title.
     { "Python API" = [] },
   ] },
-  { "Use with AI" = "use-with-ai.md" },
   { "Project" = [
-    "project/changelog.md",
-    "project/upgrade.md",
-    "project/versioning.md",
-    "project/security-baseline.md",
-  ] },
-  { "Community" = [
-    "community/index.md",
-    "community/contributing.md",
-    "community/developing.md",
-    "community/architecture.md",
-    "community/code-of-conduct.md",
-    "community/security.md",
-    "community/support.md",
-    "community/governance.md",
-    "community/maintainers.md",
-    "community/ai-policy.md",
-    "community/accessibility.md",
+    "project/index.md",
+    { "Releases & compliance" = [
+      "project/changelog.md",
+      "project/upgrade.md",
+      "project/versioning.md",
+      "project/security-baseline.md",
+      "project/reports/index.md",
+    ] },
+    { "Community & policies" = [
+      "project/contributing.md",
+      "project/developing.md",
+      "project/architecture.md",
+      "project/code-of-conduct.md",
+      "project/security.md",
+      "project/support.md",
+      "project/governance.md",
+      "project/maintainers.md",
+      "project/ai-policy.md",
+      "project/accessibility.md",
+    ] },
     { "Working with agents" = [
-      "community/agents/index.md",
-      "community/agents/cloud.md",
-      "community/agents/scheduled.md",
+      "project/agents/index.md",
+      "project/agents/cloud.md",
+      "project/agents/scheduled.md",
     ] },
   ] },
 ]
@@ -97,6 +144,9 @@ nav = [
 provider = "mike"
 default = "latest"
 alias = true
+
+[project.plugins.mike]
+canonical_version = "latest"
 
 [project.extra]
 social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template" }]
@@ -108,18 +158,26 @@ social = [{ icon = "fontawesome/brands/github", link = "https://github.com/marku
 
 [project.theme]
 variant = "modern"
+logo = "assets/favicon.svg"
+favicon = "assets/favicon.svg"
 features = [
   "content.action.copy",
   "content.action.edit",
   "content.action.view",
   "content.code.annotate",
   "content.code.copy",
-  "content.tabs.link",
   "navigation.footer",
   "navigation.indexes",
   "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+  "navigation.path",
+  "navigation.sections",
   "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
   "search.suggest",
+  "toc.follow",
 ]
 
 [[project.theme.palette]]
@@ -162,6 +220,9 @@ assets_exclude = [
   "s0.2mdn.net/*",
 ]
 
+# Render GitHub-style alerts (> [!NOTE], > [!WARNING], ...) as theme admonitions.
+[project.plugins.gh-admonitions]
+
 # A preview card for each page when its link is shared.
 [project.plugins.social]
 
@@ -197,18 +258,17 @@ signature_crossrefs = true
 merge_init_into_class = true
 filters = ["!^_"]
 
-# llms.txt and llms-full.txt for agents, plus a Markdown copy of every page.
-# They need site_url for absolute links, so they ship only with Pages; docs:deploy
-# keeps them on /latest/ and /dev/ only.
+# Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
+# Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "Docs for markurtz/template, the copier generator behind agentic-ready repos."
-full_output = "llms-full.txt"
+markdown_description = "Docs for markurtz/template, the copier generator behind agentic-ready repos. Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
-# Only pages in a section get a Markdown copy, so the agent guide leads.
-"Use with AI" = ["use-with-ai.md"]
+Home = ["index.md"]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
-Concepts = ["concepts/*.md"]
+Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md"]
 Examples = ["examples/*.md"]
+# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md essays and project/* under Optional.
+Optional = ["concepts/*/*.md", "project/*.md"]
