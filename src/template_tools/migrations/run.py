@@ -53,6 +53,7 @@ def main(argv: list[str] | None = None) -> int:
             "move-tests-python",
             "migrate-pypi-pins",
             "migrate-taplo-to-tombi",
+            "migrate-v07-tools",
         ],
         help="Steps to run, in order.",
     )
@@ -63,6 +64,7 @@ def main(argv: list[str] | None = None) -> int:
         "move-tests-python": steps.move_tests_python,
         "migrate-pypi-pins": steps.migrate_pypi_pins,
         "migrate-taplo-to-tombi": steps.migrate_taplo_to_tombi,
+        "migrate-v07-tools": steps.migrate_v07_tools,
     }
     for name in args.steps:
         for line in actions[name](args.root):

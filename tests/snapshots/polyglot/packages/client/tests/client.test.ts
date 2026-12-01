@@ -22,7 +22,16 @@ describe("createApiClient", () => {
     );
     const { data, response } = await api.health({ client });
     expect(response?.status).toBe(200);
+    expect(data?.status).toBe("ok");
     expect(data).toEqual({ status: "ok", version: "1.2.3" });
+  });
+
+  test("rejects malformed API responses with Valibot runtime validation", async () => {
+    server.use(http.get(`${base}/health`, () => HttpResponse.json({ status: 123 })));
+    const { data, error, response } = await api.health({ client });
+    expect(response?.status).toBe(200);
+    expect(data).toBeUndefined();
+    expect(error).toBeDefined();
   });
 });
 // >>> template:demo
@@ -60,6 +69,16 @@ describe("analyses", () => {
     expect(response?.status).toBe(404);
     expect(data).toBeUndefined();
     expect(error).toEqual({ detail: "analysis not found" });
+  });
+
+  test("validates request bounds before sending an invalid payload", async () => {
+    const { data, error, response } = await api.createAnalysis({
+      client,
+      body: { text: "the cat", top: -1 },
+    });
+    expect(response).toBeUndefined();
+    expect(data).toBeUndefined();
+    expect(error).toBeDefined();
   });
 });
 // <<< template:demo

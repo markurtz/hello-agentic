@@ -735,19 +735,25 @@ def _pypi(project: Project, name: str) -> tuple[str, list[str]]:
 
 
 def _cli(project: Project, package: Package, root: Path) -> tuple[str, list[str]]:
-    """Build the command line's channel: cargo install, plus dist's installer."""
+    """Build the command line's channel: cargo install, plus dist's installers."""
     commands = [f"cargo install {package.name}"]
-    dist = (
+    dist = _toml(root / "dist-workspace.toml").get("dist") or (
         _toml(root / "Cargo.toml")
         .get("workspace", {})
         .get("metadata", {})
         .get("dist", {})
     )
-    if "shell" in dist.get("installers", []):
+    installers = dist.get("installers", [])
+    if "shell" in installers:
         # dist names installers after the package, not the binary it installs.
         commands += [
-            "# or a prebuilt binary (Linux and macOS; see the release for Windows):",
+            "# or a prebuilt binary (Linux and macOS):",
             f"curl --proto '=https' --tlsv1.2 -LsSf {project.repo}/releases/latest/download/{package.name}-installer.sh | sh",
+        ]
+    if "powershell" in installers:
+        commands += [
+            "# or on Windows (PowerShell):",
+            f'powershell -ExecutionPolicy Bypass -c "irm {project.repo}/releases/latest/download/{package.name}-installer.ps1 | iex"',
         ]
     return ("The command line, from crates.io or as a prebuilt binary:", commands)
 
@@ -820,8 +826,8 @@ def docs(project: Project) -> str:
             )
         if "llms.txt" in project.files:
             lines.append(
-                f"- [llms.txt]({project.blob('llms.txt')}): the docs index for language models, "
-                f"with operational docs in [llms-full.txt]({project.blob('llms-full.txt')})."
+                f"- [llms.txt]({site}/latest/llms.txt): the docs index for AI agents "
+                "(every page also has a Markdown copy)."
             )
     else:
         lines.append(

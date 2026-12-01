@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T43` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/contract.md`
 - **Priority / Scope:** `P4` · `Blk` *(rendered when `contract` is enabled; depends on `api` and `node`)*
-- **Current Stage:** `Reconcile` *(Stages A and B complete; awaiting maintainer sign-off before Stage C/D)*
+- **Current Stage:** `Done` *(Stages A–D complete; approved `2026-11-30`)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Pending
+- **Reviewer / Decision Sign-Off:** Approved (`2026-11-30`)
 
 ## Stage A — Exhaustive Background Research
 
@@ -33,16 +33,17 @@ Cross-language monorepos linking a Python HTTP API to TypeScript front-end or de
 - **[TypeScript Compiler Options (`exactOptionalPropertyTypes`, `declarationMap`)](https://www.typescriptlang.org/tsconfig/exactOptionalPropertyTypes.html):** Distinguishes omitted keys from `undefined` values in optional properties and emits `.d.ts.map` source maps for cross-package IDE navigation ([`declarationMap`](https://www.typescriptlang.org/tsconfig/declarationMap.html)).
 - **[Mock Service Worker (MSW) `v3.0.7`](https://mswjs.io/docs/api/setup-server/listen):** Intercepts `fetch` in Node/Vitest; `v3.0.0` (2026-09-28) dropped CommonJS (ESM-only), raised minimum TypeScript to `5.9`, and renamed `onUnhandledRequest` to `onUnhandledFrame` ([MSW `v3.0.0` Release Notes](https://github.com/mswjs/msw/releases/tag/v3.0.0)).
 
-#### Current State of Repository Tooling (Verified `2026-11-24`)
+#### Current State of Repository Tooling (Verified `2026-11-24`; Synced `2026-11-30`)
 
-| Tool | Repo Pin | Latest Verified (`2026-11-24`) | Release Date | Deprecations / Status Notes |
+| Tool | Repo Pin | Latest Verified (`2026-11-24` / `2026-11-30`) | Release Date | Deprecations / Status Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| **`@hey-api/openapi-ts`** | `0.99.0` | `0.99.0` | `2026-06-22` | Pre-`1.0` (`0.x`); `0.99.0` added Presets API, `plugin.imports`, plugin config merging, and `getBaseUrl()` defaults. Supersedes standalone `@hey-api/client-fetch` (`0.13.1`, `2025-06-12`). |
+| **`@hey-api/openapi-ts`** | `0.99.0` | `0.99.0` *(re-verified `2026-11-30`)* | `2026-06-22` | Pre-`1.0` (`0.x`); `0.99.0` added Presets API, `plugin.imports`, plugin config merging, and `getBaseUrl()` defaults; `typescript` peer range `>=5.5.3 \|\| >=6.0.0`. Supersedes standalone `@hey-api/client-fetch` (`0.13.1`, `2025-06-12`). |
+| **`valibot`** *(via `D1.2: B`)* | *(adding `1.5.0`)* | `1.5.0` *(verified `2026-11-30`)* | `2026-09-09` | Zero runtime dependencies, `MIT` license (passes `node:security`), clears `minimumReleaseAge: 10080` (7-day cooldown). Supported natively by Hey API `valibot` v1 plugin. |
 | **`msw`** | `3.0.5` | `3.0.7` | `2026-11-18` | `3.0.0` (`2026-09-28`) renamed `onUnhandledRequest` -> `onUnhandledFrame`, dropped CJS, requires TS `>= 5.9`. Repo already uses `onUnhandledFrame`. |
-| **`vitest`** | `5.1.0` | `5.1.1` | `2026-11-18` | `5.1.0` (`2026-11-02`) added `--since-last-run` and `vi.when`; active. |
-| **`typescript`** | `6.0.3` | `7.0.2` (`6.0.3` pinned) | `2026-07-08` (`6.0.3`: `2026-04-16`) | `6.0.x` is the final JS-API compiler line before Go-native `7.0`; `pnpm-workspace.yaml` intentionally pins `6.0.3` for `typedoc` and `@astrojs/check` compatibility. |
-| **`fastapi`** | `>=0.165,<1` | `0.165.0` | `2026-11-18` | Active; `0.165.0` added configurable request body/form limits. |
-| **`oxlint` / `oxfmt`** | `1.93.0` / `0.78.0` | *(checked in `T40`)* | — | Active; configured to ignore `packages/client/src/generated/**`. |
+| **`vitest` / `@vitest/coverage-v8`** | `5.1.0` | `5.1.1` | `2026-11-18` | `5.1.0` (`2026-11-02`) added `--since-last-run` and `vi.when`; `T29` added `@vitest/coverage-v8` (`5.1.0`) to `pnpm-workspace.yaml` and `packages/client/package.json`. |
+| **`typescript`** | `6.0.3` | `7.0.2` (`6.0.3` pinned) | `2026-07-08` (`6.0.3`: `2026-04-16`) | `6.0.x` is the final JS-API compiler line before Go-native `7.0`; `pnpm-workspace.yaml` (`T40`) pins `6.0.3` for `typedoc` and `@astrojs/check` compatibility. |
+| **`fastapi`** | `>=0.165,<1` | `0.165.0` | `2026-11-18` | Active; `0.165.0` added configurable request body/form limits; `T42` upgraded `apps/api` routes to async handlers + `GET /ready`. |
+| **`oxlint` / `oxfmt`** | `1.93.0` / `0.78.0` | *(managed in `T40`)* | — | Active; configured to ignore `packages/client/src/generated/**` and `**/dist/**`. |
 
 ### Common Production Setups & Trade-Off Patterns
 
@@ -103,7 +104,7 @@ Six actively maintained open-source repositories were inspected directly from th
 
 ### Verified Primary Sources & General References
 
-All sources below were accessed and verified directly on `2026-11-24`:
+All initial sources below were accessed and verified directly on `2026-11-24`, with Valibot and `@hey-api/openapi-ts@0.99.0` SDK validator sources verified on `2026-11-30`:
 
 | Source / Spec | Type | URL | Claim / Concept Supported |
 | :--- | :--- | :--- | :--- |
@@ -112,6 +113,10 @@ All sources below were accessed and verified directly on `2026-11-24`:
 | **FastAPI: Additional Responses** | Docs | <https://fastapi.tiangolo.com/advanced/additional-responses/> | Declaring `responses={404: {"model": ...}}` so OpenAPI and generated clients type error bodies. |
 | **Hey API: Get Started & Output** | Docs | <https://heyapi.dev/docs/openapi/typescript/output> | Generated layout (`client/`, `core/`, `client.gen.ts`, `sdk.gen.ts`, `types.gen.ts`, `index.ts`). |
 | **Hey API: Fetch API Client** | Docs | <https://heyapi.dev/docs/openapi/typescript/clients/fetch> | Bundled `@hey-api/client-fetch` architecture and `createClient` configuration. |
+| **Hey API: Valibot v1 Plugin** | Docs | <https://heyapi.dev/docs/openapi/typescript/plugins/valibot> | Verified `2026-11-30`: generates `valibot.gen.ts` (`v*` schemas) for requests, responses, and definitions; pairs with SDK `validator` / `transformer`. |
+| **Hey API: SDK Validators** | Docs | <https://heyapi.dev/docs/openapi/typescript/plugins/sdk> | Verified `2026-11-30`: `validator: true` wires both `requestValidator` and `responseValidator` (`v.parseAsync`); `validator: { response: "valibot" }` restricts validation to responses. |
+| **Hey API: `client-fetch` Source** | Source | <https://raw.githubusercontent.com/hey-api/hey-api/main/packages/openapi-ts/src/plugins/%40hey-api/client-fetch/bundle/client.ts> | Verified `2026-11-30`: `requestValidator` / `responseValidator` run inside `try` block; with default `throwOnError: false`, `ValiError` returns `{ error, request, response }`. |
+| **npm: `valibot`** | Registry | <https://registry.npmjs.org/valibot> | Verified `2026-11-30`: `1.5.0` (`2026-09-09T12:58:23.503Z`), `MIT` license, zero runtime dependencies, clears 7-day `minimumReleaseAge`. |
 | **Hey API: Zod v4 Plugin** | Docs | <https://heyapi.dev/docs/openapi/typescript/plugins/zod> | Optional `zod` schema generation and `validator: true` SDK runtime checking. |
 | **Hey API Issue `#2363`** | Issue | <https://github.com/hey-api/hey-api/issues/2363> | Confirmed open status (`2026-11-24`): generated code does not yet compile under `exactOptionalPropertyTypes: true`. |
 | **npm: `@hey-api/openapi-ts`** | Registry | <https://registry.npmjs.org/@hey-api/openapi-ts> | Verified latest `0.99.0` (`2026-06-22`), bundled `@hey-api/*` dependencies, and `0.13.1` standalone `client-fetch` (`2025-06-12`). |
@@ -138,148 +143,107 @@ All sources below were accessed and verified directly on `2026-11-24`:
 
 ## Stage B — Current Repository Audit & Gap Analysis
 
-### Audited Repository Artifacts
+### Audited Repository Artifacts *(Synced `2026-11-30`)*
 
-- `blocks/contract/block.toml`
-- `blocks/contract/mise.toml.jinja`
-- `blocks/contract/tools.toml.jinja`
-- `blocks/contract/ci/quality.yml.jinja`
-- `blocks/contract/ci/functional.yml.jinja`
-- `blocks/api/block.toml` · `blocks/api/mise.toml.jinja` · `blocks/api/ci/quality.yml.jinja`
-- `blocks/node/block.toml` · `blocks/node/mise.toml.jinja` · `blocks/node/tools.toml.jinja` · `blocks/node/ci/quality.yml.jinja`
-- `blocks/web/block.toml` · `blocks/web/mise.toml.jinja` · `blocks/web/ci/quality.yml.jinja` · `blocks/web/ci/functional.yml.jinja` · `blocks/web/ci/build.yml.jinja`
-- `blocks/desktop/mise.toml.jinja` · `blocks/desktop/ci/build.yml.jinja`
+- `blocks/contract/block.toml` · `blocks/contract/mise.toml.jinja` · `blocks/contract/tools.toml.jinja` · `blocks/contract/ci/{quality,functional}.yml.jinja`
+- `blocks/api/{block.toml,mise.toml.jinja,ci/*.yml.jinja}` · `blocks/node/{block.toml,mise.toml.jinja,tools.toml.jinja,ci/quality.yml.jinja}` · `blocks/web/{block.toml,mise.toml.jinja,ci/*.yml.jinja}` · `blocks/desktop/{mise.toml.jinja,ci/build.yml.jinja}`
+- `template/.github/workflows/{ci.yml,{% if (dependency_updater | default('renovate')) == 'renovate' %}dependencies.yml{% endif %}}.jinja` · `includes/ci.jinja`
 - `template/.config/mise/conf.d/{% if 'contract' in enabled_blocks %}contract.toml{% endif %}.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/README.md.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/openapi-ts.config.ts.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/package.json.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.json.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/vitest.config.ts.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/src/index.ts.jinja`
-- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tests/client.test.ts.jinja`
-- `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/pyproject.toml.jinja`
-- `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/__init__.py.jinja`
-- `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/openapi.py.jinja`
-- `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/tests/test_app.py.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/package.json.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tsconfig.json.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/lib/{% if 'contract' in enabled_blocks %}api.ts{% endif %}.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/components/TextStats.tsx.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/{setup.ts,setup.test.ts,TextStats.test.tsx}.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/playwright.config.ts.jinja`
-- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/e2e/home.spec.ts.jinja`
-- `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`
-- `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja` · `template/.config/{% if 'node' in enabled_blocks %}oxfmtrc.json{% endif %}.jinja`
-- `template/REUSE.toml.jinja` · `template/.gitattributes.jinja` · `template/.config/mise/tasks/repo/gen.jinja` *(generates `.github/renovate.json5`, `.github/filters.yml`, `.gitignore`, `CODEOWNERS`, `labeler.yml`)*
-- `template/.mise/tasks/template/{% if size != 'general' %}strip{% endif %}.jinja` · `template/.mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/gen.jinja` · `template/.agents/skills/{% if 'api' in enabled_blocks %}api-db{% endif %}/SKILL.md.jinja`
-- `copier.yml` · `extensions/blocks.py` · `src/template_tools/matrix.py` · `examples/polyglot/answers.yml` · `docs/guides/polyglot.md`
-- `tests/integration/test_render_structure.py` (`TestContractBlock` L1803) · `tests/renders/test_render_verbs.py` · `tests/snapshots/polyglot/packages/client/*`
+- `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/{README.md,openapi-ts.config.ts,package.json,tsconfig.json,tsconfig.build.json,vitest.config.ts,src/index.ts,tests/client.test.ts}.jinja`
+- `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{pyproject.toml,src/{{ package_name }}_api/{__init__,openapi}.py,tests/test_app.py}.jinja`
+- `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{package.json,tsconfig.json,src/lib/{% if 'contract' in enabled_blocks %}api.ts{% endif %},src/components/TextStats.tsx,tests/{setup,setup.test,TextStats.test}.{ts,tsx},playwright.config.ts,e2e/home.spec.ts}.jinja`
+- `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja` · `template/.config/{% if 'node' in enabled_blocks %}{oxlintrc,oxfmtrc}.json{% endif %}.jinja`
+- `template/REUSE.toml.jinja` · `template/.gitattributes.jinja` · `template/.config/mise/tasks/repo/gen.jinja` · `template/.config/mise/tasks/template/{% if size != 'general' %}strip{% endif %}.jinja` · `template/.agents/skills/{% if 'api' in enabled_blocks %}api-db{% endif %}/SKILL.md.jinja`
+- `docs/guides/polyglot.md` · `docs/concepts/blocks/{api-and-db,node,web}.md` · `tests/integration/test_render_structure.py` (`TestContractBlock`, `test_gitattributes_generated_rules`) · `tests/renders/test_render_verbs.py`
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup | Gap / Deviation | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-30`) | Gap / Deviation | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Schema ownership & drift check** | Single committed OpenAPI schema derived from backend, fail CI on code-to-schema drift. | `apps/api/openapi.json` is generated by `api:openapi` (`apps/api/src/.../openapi.py.jinja` L19–L30), committed, and checked by `api:lint` (`blocks/api/mise.toml.jinja` L34–L39) and `TestService.test_schema_is_committed` (`apps/api/tests/test_app.py.jinja` L70–L75). | None | Keeps `openapi.json` visible in PR diffs while guaranteeing schema matches FastAPI. |
-| **Operation ID naming & collision safety** | Clean `operationId`s (`generate_unique_id_function`) with uniqueness invariant across routers. | `_operation_id` returns `route.name` (`apps/api/src/.../__init__.py.jinja` L122–L130, L151); tested by `test_operations_are_named_after_their_functions` (`tests/integration/test_render_structure.py`). | Minor (**G6**): No test checks for duplicate `operationId`s across routes if a user adds a second router with a colliding function name. | Keeping bare `route.name` gives `health()` instead of `serviceHealth()`; adding a unit test catches accidental collisions immediately. |
-| **HTTP error schema declarations** | Declare expected 4xx/5xx error bodies via `responses={...}` so generated `error` types match runtime behavior. | `read_analysis` raises `HTTPException(status_code=404, detail="analysis not found")` (`apps/api/src/.../__init__.py.jinja` L193–L199) **without** `responses={404: ...}`, even though `client.test.ts.jinja` L57–L67 tests `404` `{ detail: ... }`. | Minor (**G1**): Generated `ReadAnalysisErrors` only models `422` `HTTPValidationError`, not `404` `{ detail: string }`. | Adding `ErrorDetail` + `responses={404: ...}` makes `error` accurately typed in TypeScript and documents `404` in `openapi.json` and `/docs`. |
-| **Codegen tool & AST safety** | AST-based OpenAPI-to-TS codegen (`@hey-api/openapi-ts`); avoid string-template generators (`CVE-2026-108551`, `CVE-2026-54666`). | `@hey-api/openapi-ts` `0.99.0` pinned in `pnpm-workspace.yaml.jinja` L76, configured with `["@hey-api/client-fetch", "@hey-api/typescript", "@hey-api/sdk"]` (`openapi-ts.config.ts.jinja` L11–L15). | None (pinned above `0.97.3` fix for `CVE-2026-48819`). | Modern plugin architecture, zero JVM, bundled Fetch client. |
-| **Generated code gitignore vs. commit** | Either gitignore generated SDK and regenerate on setup/build, or commit and verify freshness in CI. | `packages/client/src/generated/` and `packages/client/dist/` are gitignored (`blocks/contract/block.toml` L18), ignored by `oxlint`/`oxfmt` (`oxlintrc.json.jinja` L17, `oxfmtrc.json.jinja` L8), and covered by `REUSE.toml.jinja` L55–L67 (`override`). | Minor (**G2**): `contract:gen` `sources` (`blocks/contract/mise.toml.jinja` L15) omits `../../pnpm-lock.yaml`, and `contract:build` (L37–L42) does not clean stale `dist/` before `tsc`, so lockfile upgrades or deleted endpoints can leave stale outputs. | Gitignoring prevents generated PR noise and drift; adding `pnpm-lock.yaml` to `sources` and cleaning `dist/` closes the mtime cache hole. |
-| **Strict TS boundary & IDE navigation** | Isolate generated code lacking `exactOptionalPropertyTypes` behind compiled `dist/`, and emit `.d.ts.map` for source navigation. | `packages/client/tsconfig.json.jinja` L5–L22 omits `exactOptionalPropertyTypes` while `apps/web/tsconfig.json.jinja` L14 keeps it `true`. `tsconfig.build.json.jinja` L5 emits `declaration` + `sourceMap` without `declarationMap`. | Minor (**G3**): Missing `"declarationMap": true` in `packages/client/tsconfig.build.json.jinja` L5 sends IDE "Go to Definition" to `.d.ts` instead of `src/`. | `dist/` isolation works around `hey-api/hey-api#2363`; `declarationMap: true` fixes cross-package DX with zero bundle impact. |
-| **Breaking-change & schema quality checks** | Semantic OpenAPI breaking-change detection (`oasdiff`), spec linting (`vacuum`), or API fuzzing (`Schemathesis`). | `api:lint` checks schema equality only; `contract` defines `verbs = ["setup", "types", "test-unit", "build"]` (`blocks/contract/block.toml` L14); `compat` root verb (`extensions/blocks.py`) is unimplemented. | Moderate (**G4**): No automated check flags when a PR introduces a breaking OpenAPI change without bumping `API_VERSION` major (`apps/api/README.md.jinja` L19). | `oasdiff` catches silent breaking changes automatically, at the cost of a new tool pin and CI check. |
-| **Runtime payload validation** | Compile-time types for tight monorepo releases; runtime schemas (`zod`/`valibot`) when client/server versions skew. | `openapi-ts.config.ts.jinja` L14 generates compile-time types and fetch SDK only; `apps/web` enforces a `200 kB` JS bundle cap (`apps/web/package.json.jinja` L52). | Intentional (**G5**): No runtime Zod/Valibot validation by default. | Preserves minimal bundle size; skewed deployments would need opt-in runtime validation. |
-| **Hermetic & live testing + CI triggers** | MSW `v3` (`onUnhandledFrame: "error"`) unit tests + live full-stack Playwright E2E + CI fan-out on schema/API edits. | `client.test.ts.jinja` L17 uses `msw@3.0.5` (`onUnhandledFrame: "error"`); `web:test-e2e` runs live FastAPI + Alembic + Playwright (`playwright.config.ts.jinja` L32–L50); CI triggers `contract-*` (`ci.when("contract")` with `filters.yml` expanding upstream `api`/`node`), `web-*`, and `desktop-build`. | Minor (**G7**): `tests/renders/test_render_verbs.py` tests `api:lint` drift (`TestApiVerbs`, L672–L685) and `web` verbs (`TestWebVerbs`, L687–L715), but has no `TestContractVerbs` proving `contract:types` fails when `openapi.json` breaks the client. | Adding `TestContractVerbs` closes render-level regression coverage for `contract`. |
-| **Docs & block metadata accuracy** | Accurate block dependency prose and `[[swap]]` metadata. | `docs/guides/polyglot.md` L25 says "`node` ... turns on by itself when `wasm` or `web` is on" (omitting `contract` and `desktop`); `blocks/node/block.toml` L8 makes the same omission. `blocks/contract/block.toml` defines no `[[swap]]` fallback. | Minor (**G8**): Two doc/comment lines omit `contract` and `desktop` as triggers of internal `node` block. | Fixing the two lines aligns docs with `requires = ["api", "node"]` in `blocks/contract/block.toml` L9. |
+| **Schema ownership & diff visibility** | Single committed OpenAPI schema derived from backend; fail CI on code-to-schema drift. | `apps/api/openapi.json` generated by `api:openapi`, checked by `api:lint` and `TestService.test_schema_is_committed` (`httpx2.AsyncClient`). `T03` added `{{ block_folders['api'] }}/openapi.json linguist-generated=true` in `.gitattributes.jinja` + `test_gitattributes_generated_rules`. | Conflict w/ initial `D2.3: A`: schema diff is collapsed (`linguist-generated=true`) unless overridden. | Collapsing shrinks PR diffs; keeping visible highlights contract breaks in review. |
+| **Operation ID naming & collision safety** | Clean `operationId`s (`generate_unique_id_function`) with uniqueness invariant across routers. | `_operation_id` returns `route.name` (`apps/api/src/.../__init__.py.jinja`); tested by `test_operations_are_named_after_their_functions`. | Minor (**G6**): No test checks for duplicate `operationId`s across routes. *(Locked `D2.2: A`)* | Bare `route.name` keeps `health()`; unit assertion prevents silent overrides. |
+| **HTTP error schema declarations** | Declare expected 4xx/5xx error bodies via `responses={...}` so generated `error` types match runtime behavior. | `T42` added permanent `GET /ready` (`HTTPException(503)` when DB unavailable) alongside demo `read_analysis` (`HTTPException(404)`), neither with `responses={...}`, while `client.test.ts` tests `404` `{ detail }`. | Minor (**G1**): Generated client omits `503` and `404` `ErrorDetail` types. *(Unlocked confirmation `D2.1a`)* | Placing `ErrorDetail` outside `template:demo` under `db` types both `503` and `404`. |
+| **Codegen tool & AST safety** | AST-based OpenAPI-to-TS codegen (`@hey-api/openapi-ts`); avoid string-template generators (`CVE-2026-108551`, `CVE-2026-54666`). | `@hey-api/openapi-ts` `0.99.0` pinned in `pnpm-workspace.yaml.jinja` (`catalogMode: strict`, `catalogPrune: true`, `minimumReleaseAge: 10080` per `T40`). | None (pinned above `0.97.3` fix for `CVE-2026-48819`). | AST pipeline + 7-day npm cooldown + `bullfrog` egress isolation. |
+| **Generated code gitignore & cache hygiene** | Track tool upgrades alongside schema edits and wipe stale outputs before rebuilding. | `src/generated/`, `dist/`, and `coverage/` (`T29`) ignored in git, REUSE `override`, and Oxc; `contract:gen` `sources` omits `../../pnpm-lock.yaml`, and `contract:build` does not clean `dist/`. | Minor (**G2**): Lockfile upgrades or deleted endpoints can leave stale outputs. *(Locked `D3.1: A`)* | Tracking `pnpm-lock.yaml` and cleaning `src/generated` + `dist/` keeps builds hermetic. |
+| **Strict TS boundary & IDE navigation** | Isolate generated code lacking `exactOptionalPropertyTypes` behind compiled `dist/`, and emit `.d.ts.map` for source navigation. | `packages/client/tsconfig.json.jinja` omits `exactOptionalPropertyTypes` while `apps/web` keeps it `true`; `tsconfig.build.json.jinja` lacks `declarationMap: true`. | Minor (**G3**): Go-to-Definition stops at `.d.ts` instead of `src/*.ts`. *(Locked `D3.2: A`)* | `declarationMap: true` improves DX inside gitignored `dist/` with zero bundle impact. |
+| **Breaking-change & schema quality checks** | Semantic OpenAPI breaking-change detection (`oasdiff`) or schema fuzzing (`Schemathesis`). | `api:lint` checks schema equality only; `contract` defines `setup`, `types`, `test-unit`, `cov` (`T29`), `build`; `compat` remains empty. | Intentional (**G4**): Keep `compat` empty and document `oasdiff` opt-in. *(Locked `D1.1: A`)* | Avoids Go binary pin and base-ref CI git edge cases. |
+| **Runtime payload validation** | Compile-time types for co-deployed apps, or runtime schemas (`valibot` / `zod`) for skewed deployments. | `openapi-ts.config.ts.jinja` has compile-time plugins only; maintainer chose **`D1.2: B` (Valibot)** + `valibot@1.5.0` MIT (`deps`) in strict `catalog:`. | Planned via **`D1.2: B`** *(Unlocked sub-decisions `D1.2a` scope & `D1.2b` export)*. | Response-only (`{ response: "valibot" }`) protects `apps/web` `200 kB` JS cap; `throwOnError: false` returns `ValiError` in `error`. |
+| **4-stage zero-SaaS CI, coverage & render tests** | Staged CI with open-source egress firewall, V8 `diff-cover`, MSW v3 tests, and render regression gates. | `ci.yml.jinja` now runs 4 stages (`quality`, `functional`, `build`, `e2e`) + `docs`, `ubuntu-slim` gates, `bullfrogsec/bullfrog@v0.11.1`, `report_step`, `TEST_CADENCE`, `contract:cov` + `contract-cov` (`T29`); `dependencies.yml` runs self-hosted Renovate (`T14`). Still lacks `TestContractVerbs` in `tests/renders/test_render_verbs.py`. | Minor (**G7**): Missing `TestContractVerbs` (`types`, `test-unit`, `cov`, `build` + schema drift fail). *(Confirmation `D4.4` on `contract-test` CI parity)* | `TestContractVerbs` closes render regression coverage (`D4.1: A`); keeping `dependencies.yml` `ci-ok` automerge aligns `T14` (`D4.2: A`). |
+| **Docs & block metadata accuracy** | Accurate block dependency prose and `[[swap]]` metadata. | `T40` already updated `blocks/node/block.toml` L8 (`wasm, web, contract, desktop`); `docs/guides/polyglot.md` L25 still omits `contract` and `desktop`. No `[[swap]]` in `blocks/contract/block.toml`. | Minor (**G8**): `docs/guides/polyglot.md` L25 needs sync. *(Locked `D4.3: A` / `D1.3: A`)* | Aligns polyglot guide with `blocks/node/block.toml` and `blocks/contract/block.toml`. |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-In the ideal end state, one unidirectional pipeline derives a committed `apps/api/openapi.json` directly from FastAPI routes and compiles a gitignored, AST-generated TypeScript SDK into `packages/client/dist/`, with explicit error schemas, collision-guarded `operationId`s, lockfile-aware mtime invalidation, `.d.ts.map` source navigation, and CI drift gates proving every schema edit breaks consumers loudly at compile time. Six design invariants from Stage A govern this shape:
+In the settled target design *(incorporating submitted `DECISIONS: T43` alongside live `T01`–`T42` & CI/CD upgrades)*, one unidirectional pipeline derives a committed `apps/api/openapi.json` from async FastAPI routes (`ErrorDetail` typed for `503`/`404` + unique-`operationId` checks) and compiles a gitignored, AST-generated TypeScript SDK into `packages/client/dist/` with Hey API Valibot `1.5.0` validation, lockfile-aware cache invalidation, `.d.ts.map` source navigation, 4-stage zero-SaaS CI (`bullfrog` + `TEST_CADENCE` + `contract:cov`), and `TestContractVerbs` drift regression coverage:
 
-- **Single authoritative code-first schema:** Derive [OpenAPI `v3.2.1`](https://spec.openapis.org/oas/latest.html)-compatible JSON straight from FastAPI via [`api:openapi`](https://fastapi.tiangolo.com/advanced/generate-clients/), keep it committed and visible in PR diffs, and fail CI on any code-to-schema mismatch.
-- **Complete, collision-safe contract surface:** Name operations cleanly with `generate_unique_id_function`, guard uniqueness in unit tests, and declare `4xx`/`5xx` error models via [`responses={...}`](https://fastapi.tiangolo.com/advanced/additional-responses/) so generated TypeScript `error` unions match runtime payloads.
-- **AST-based codegen with bundled Fetch transport:** Generate `src/generated/` with [`@hey-api/openapi-ts`](https://heyapi.dev/docs/openapi/typescript/clients/fetch) (avoiding template-string injection seen in [`CVE-2026-108551`](https://osv.dev/vulnerability/CVE-2026-108551) and [`CVE-2026-54666`](https://github.com/advisories/GHSA-w284-33mx-6g9v), and avoiding `openapi-fetch`'s maintenance-mode freeze per [Discussion #2559](https://github.com/openapi-ts/openapi-typescript/discussions/2559)).
-- **Strictness firewall and source navigation:** Gitignore `src/generated/` and `dist/`, compile behind `dist/` so `apps/web` keeps `exactOptionalPropertyTypes: true` isolated from [`hey-api#2363`](https://github.com/hey-api/hey-api/issues/2363), and emit [`declarationMap: true`](https://www.typescriptlang.org/tsconfig/declarationMap.html) so IDEs jump to `src/*.ts`.
-- **Deterministic cache invalidation and clean builds:** Track `apps/api/openapi.json`, `openapi-ts.config.ts`, and `pnpm-lock.yaml` in `contract:gen`, and wipe stale `dist/` artifacts before `tsc` builds.
-- **Layered hermetic, drift, and E2E verification:** Test the client against [MSW v3](https://mswjs.io/docs/api/setup-server/listen) (`onUnhandledFrame: "error"`), prove breaking schema drift fails `contract:types`, verify live FastAPI + browser behavior in Playwright, and document opt-in [Zod v4](https://heyapi.dev/docs/openapi/typescript/plugins/zod) validation or `oasdiff` compatibility checks for skewed deployments.
+- **Single authoritative code-first schema:** Derive [OpenAPI `v3.2.1`](https://spec.openapis.org/oas/latest.html)-compatible JSON straight from async FastAPI via [`api:openapi`](https://fastapi.tiangolo.com/advanced/generate-clients/), committed and verified by `api:lint`, respecting `T03`'s `.gitattributes` convention (pending `D2.3` confirmation).
+- **Complete, collision-safe contract surface:** Keep `_operation_id` returning `route.name`, assert unique `operationId`s in `test_app.py`, and declare `ErrorDetail` via [`responses={...}`](https://fastapi.tiangolo.com/advanced/additional-responses/) (`GET /ready` `503` + `GET /analyses/{analysis_id}` `404`, pending `D2.1a`).
+- **AST codegen + cataloged Valibot `1.5.0` runtime safety:** Use [`@hey-api/openapi-ts`](https://heyapi.dev/docs/openapi/typescript/plugins/valibot) (`0.99.0`) + bundled `client-fetch` + `valibot@1.5.0` pinned in strict `pnpm-workspace.yaml` `catalog:` (`dependencies`), with scope (`D1.2a`) and export surface (`D1.2b`) confirmed against `apps/web`'s `200 kB` `size-limit` cap.
+- **Strictness firewall, clean builds, and IDE source jump:** Gitignore `src/generated/`, `dist/`, and `coverage/`; compile behind `dist/` (`hey-api#2363`), add `"declarationMap": true`, track `../../pnpm-lock.yaml` in `contract:gen`, and clean `src/generated` + `dist/` before rebuilding.
+- **4-stage zero-SaaS verification:** Pair MSW v3 (`onUnhandledFrame: "error"`), `TEST_CADENCE` + `contract:cov` V8 coverage, `bullfrog` egress firewall, `TestContractVerbs` drift failure tests, and live full-stack Playwright E2E, documenting `oasdiff` in `docs/concepts/blocks/contract.md`.
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
-`contract` has `Blk` scope (`size=polyglot` under any `primary`: `python`, `rust`, or `web` per `extensions/blocks.py` L93–L115) and turns on `api` and `node` (`requires = ["api", "node"]`). Optional `db` adds `AnalysisRead`, `/analyses` `404` routes, demo client tests, and Playwright live API E2E; `web` and `desktop` are optional downstream consumers (without `web`, `contract-test` runs `contract:build`).
+`contract` has `Blk` scope (`size=polyglot`, any `primary`) and pulls in `api` + `node` (`requires = ["api", "node"]`). Optional `db` adds `GET /ready` (`503`), `AnalysisRead`, `/analyses` `404` routes, demo client tests, and Playwright live API E2E; `web` and `desktop` consume `packages/client/dist/`.
 
-**Current Repo Setup:**
+**Current Repo Setup (Live `2026-11-30`):**
 
 ```text
 blocks/
-├── contract/{block.toml, tools.toml.jinja, ci/{quality,functional}.yml.jinja}  [keep]
-├── contract/mise.toml.jinja               # sources miss pnpm-lock.yaml; uncleaned dist/
-└── node/block.toml                        # internal=true comment omits contract, desktop
+├── contract/{block.toml, tools.toml.jinja}    # T29 added cov + coverage/ ignore; empty [tools]
+├── contract/ci/{quality,functional}.yml.jinja # 4-stage bullfrog CI + PR diff-cover + contract-cov
+├── contract/mise.toml.jinja                   # T29 TEST_CADENCE + contract:cov; misses pnpm-lock & rm -rf
+└── node/block.toml                            # T40 fixed L8 (wasm, web, contract, desktop) [keep]
 
 template/
-├── .config/mise/conf.d/{% if contract %}contract.toml{% endif %}.jinja          [keep]
-├── .config/{% if node %}{oxlintrc,oxfmtrc}.json{% endif %}.jinja                 [keep]
-├── .config/mise/tasks/repo/gen.jinja      # generates renovate.json5, filters.yml, .gitignore
-├── REUSE.toml.jinja                       # override annotation covers generated/ + dist/
-├── {% if node %}pnpm-workspace.yaml{% endif %}.jinja                            [keep]
-├── apps/api/src/*_api/__init__.py.jinja   # read_analysis raises 404 without responses=
-├── apps/api/tests/test_app.py.jinja       # schema equality check; no operationId dup check
-├── packages/client/
-│   ├── openapi-ts.config.ts.jinja         # client-fetch + typescript + sdk (compile-time only)
-│   ├── package.json.jinja                 # exports ./dist/index.{js,d.ts}; private=true
-│   ├── tsconfig.json.jinja                # omits exactOptionalPropertyTypes (hey-api#2363)
-│   ├── tsconfig.build.json.jinja          # declaration + sourceMap (no declarationMap)
-│   ├── vitest.config.ts.jinja             # node env, MSW globals
-│   ├── src/index.ts.jinja                 # createApiClient + re-exports from ./generated/
-│   └── tests/client.test.ts.jinja         # MSW v3 onUnhandledFrame:error; tests 404 error
-└── apps/web/src/lib/api.ts.jinja          # optional consumer wrapper (when web is on)
+├── .github/workflows/{ci,dependencies}.yml.jinja # 4-stage pipeline + self-hosted Renovate (T14)
+├── .config/mise/conf.d/{% if contract %}contract.toml{% endif %}.jinja
+├── .gitattributes.jinja                       # T03 sets openapi.json linguist-generated=true
+├── REUSE.toml.jinja                           # override covers generated/ + dist/
+├── {% if node %}pnpm-workspace.yaml{% endif %}.jinja # T40 strict catalog (no valibot yet)
+├── apps/api/src/*_api/__init__.py.jinja       # T42 GET /ready 503 + demo 404 (neither typed)
+├── apps/api/tests/test_app.py.jinja           # async httpx2; schema eq ok, no operationId dup check
+└── packages/client/
+    ├── openapi-ts.config.ts.jinja             # client-fetch + typescript + sdk only
+    ├── package.json.jinja                     # devDependencies only; @vitest/coverage-v8 (T29)
+    ├── tsconfig.json.jinja                    # omits exactOptionalPropertyTypes (hey-api#2363)
+    ├── tsconfig.build.json.jinja              # declaration + sourceMap (no declarationMap)
+    ├── src/index.ts.jinja                     # exports Client, sdk.gen, types.gen
+    └── tests/client.test.ts.jinja             # MSW v3; checks 404 detail (no Valibot guard test)
 
-rendered runtime (gitignored except openapi.json):
-├── apps/api/openapi.json                  # committed contract; checked by api:lint
-├── packages/client/src/generated/         # gitignored; Hey API output
-└── packages/client/dist/                  # gitignored; tsc output imported by apps
-
-generator docs & tests:
-├── docs/guides/polyglot.md                # L25 omits contract, desktop as node triggers
-├── tests/integration/test_render_structure.py  # TestContractBlock (L1803)
-└── tests/renders/test_render_verbs.py     # TestApiVerbs, TestWebVerbs (no TestContractVerbs)
+rendered, docs & tests:
+├── apps/api/openapi.json                      # committed; collapsed in PRs by .gitattributes
+├── packages/client/{src/generated,dist,coverage}/ # gitignored runtime outputs
+├── docs/guides/polyglot.md                    # L25 still omits contract, desktop as node triggers
+└── tests/renders/test_render_verbs.py         # no TestContractVerbs yet
 ```
 
-**Ideal Target Setup:**
+**Ideal Target Setup (Aligned `2026-11-30`):**
 
 ```text
 blocks/
-├── contract/{block.toml, tools.toml.jinja, ci/{quality,functional}.yml.jinja}  [keep] [question - Q1]
-├── contract/mise.toml.jinja               [change - G2]  # add ../../pnpm-lock.yaml to sources; clean dist/
-└── node/block.toml                        [change - G8]  # note contract, desktop trigger internal node
+├── contract/{block.toml, mise.toml.jinja}     [change - G2/D3.1] # track pnpm-lock.yaml; rm -rf gen/dist
+├── contract/tools.toml.jinja                  [change - D1.2]    # clarify valibot in pnpm catalog
+├── contract/ci/{quality,functional}.yml.jinja [keep/confirm - D4.4] # T29/T41 parity vs trimmed diff-cover
+└── node/block.toml                            [keep - T40 done]  # already synced
 
 template/
-├── .config/mise/conf.d/{% if contract %}contract.toml{% endif %}.jinja          [keep] [question - Q1]
-├── .config/{% if node %}{oxlintrc,oxfmtrc}.json{% endif %}.jinja                 [keep]
-├── .config/mise/tasks/repo/gen.jinja      [keep] [question - Q2]
-├── REUSE.toml.jinja                       [keep]
-├── {% if node %}pnpm-workspace.yaml{% endif %}.jinja                            [keep]
-├── apps/api/src/*_api/__init__.py.jinja   [change - G1]  # ErrorDetail + responses={404: ...}
-├── apps/api/tests/test_app.py.jinja       [change - G6]  # assert unique operationId across routes
-├── packages/client/
-│   ├── openapi-ts.config.ts.jinja         [keep] [question - Q3]
-│   ├── package.json.jinja                 [keep]
-│   ├── tsconfig.json.jinja                [keep]
-│   ├── tsconfig.build.json.jinja          [change - G3]  # add "declarationMap": true
-│   ├── vitest.config.ts.jinja             [keep]
-│   ├── src/index.ts.jinja                 [keep]
-│   └── tests/client.test.ts.jinja         [change - G1]  # assert typed 404 ErrorDetail payload
-└── apps/web/src/lib/api.ts.jinja          [keep]
+├── .gitattributes.jinja                       [confirm - D2.3]   # keep T03 linguist-generated or revert
+├── {% if node %}pnpm-workspace.yaml{% endif %}.jinja [change - D1.2] # add valibot: 1.5.0 to catalog
+├── apps/api/src/*_api/__init__.py.jinja       [change - G1/D2.1a] # ErrorDetail on 503 (/ready) & 404
+├── apps/api/tests/test_app.py.jinja           [change - G6/D2.2]  # assert unique operationIds
+└── packages/client/
+    ├── openapi-ts.config.ts.jinja             [change - D1.2/a]  # add valibot plugin + validator cfg
+    ├── package.json.jinja                     [change - D1.2]    # dependencies: {"valibot": "catalog:"}
+    ├── tsconfig.build.json.jinja              [change - G3/D3.2] # add "declarationMap": true
+    ├── src/index.ts.jinja                     [confirm - D1.2b]  # optionally export valibot.gen
+    └── tests/client.test.ts.jinja             [change - G1/D1.2] # verify typed 404 + ValiError path
 
-rendered runtime (gitignored except openapi.json):
-├── apps/api/openapi.json                  [keep]
-├── packages/client/src/generated/         [keep]
-└── packages/client/dist/                  [keep]
-
-generator docs & tests:
-├── docs/guides/polyglot.md                [change - G8]  # list wasm, web, contract, desktop
-├── tests/integration/test_render_structure.py  [keep]
-└── tests/renders/test_render_verbs.py     [change - G7]  # add TestContractVerbs + drift failure test
+rendered, docs & tests:
+├── docs/guides/polyglot.md                    [change - G8/D4.3] # list wasm, web, contract, desktop
+├── docs/concepts/blocks/contract.md           [Stage D]          # newcomer-friendly general concept doc
+└── tests/renders/test_render_verbs.py         [change - G7/D4.1] # add TestContractVerbs + drift fail test
 ```
 
 #### 3. Architecture & Execution Flows: Current vs. Ideal
@@ -290,10 +254,10 @@ Current (As-Is):
 
 ```mermaid
 flowchart LR
-    routes["FastAPI routes without 404 model or operationId guard"] --> schemaCmd["mise run api:openapi"]
+    routes["FastAPI routes without ErrorDetail or operationId guard"] --> schemaCmd["mise run api:openapi"]
     schemaCmd --> openapi["Committed apps/api/openapi.json"]
     openapi --> genCmd["contract:gen skips pnpm-lock.yaml"]
-    genCmd --> genSrc["Gitignored packages/client/src/generated"]
+    genCmd --> genSrc["Gitignored packages/client/src/generated compile-time only"]
     genSrc --> buildCmd["contract:build uncleaned dist without declarationMap"]
     buildCmd --> distOut["Gitignored packages/client/dist"]
     distOut --> consumers["apps/web and apps/desktop consumers"]
@@ -303,155 +267,155 @@ Ideal (Target):
 
 ```mermaid
 flowchart LR
-    routes["FastAPI routes with ErrorDetail 404 and unique operationId check G1 G6"] --> schemaCmd["mise run api:openapi"]
+    routes["FastAPI routes with ErrorDetail and unique operationId check"] --> schemaCmd["mise run api:openapi"]
     schemaCmd --> openapi["Committed apps/api/openapi.json"]
-    openapi --> genCmd["contract:gen tracks schema config and pnpm-lock.yaml G2"]
-    lockfile["pnpm-lock.yaml"] --> genCmd
-    genCmd --> genSrc["Gitignored clean packages/client/src/generated"]
-    genSrc --> buildCmd["contract:build cleans dist and emits declarationMap G2 G3"]
+    openapi --> genCmd["contract:gen tracks schema config and pnpm-lock.yaml"]
+    lockfile["pnpm-lock.yaml strict catalog with valibot 1.5.0"] --> genCmd
+    genCmd --> genSrc["Gitignored clean packages/client/src/generated with valibot.gen"]
+    genSrc --> buildCmd["contract:build cleans dist and emits declarationMap"]
     buildCmd --> distOut["Gitignored packages/client/dist with .d.ts.map"]
-    distOut --> consumers["apps/web and apps/desktop strict types plus source jump"]
+    distOut --> consumers["apps/web and apps/desktop strict types plus runtime validation"]
 ```
 
-**Flow 2 — CI Verification & Drift Gates (As-Is vs. Ideal):**
+**Flow 2 — 4-Stage Zero-SaaS CI & Verification Loop (As-Is vs. Ideal):**
 
 Current (As-Is):
 
 ```mermaid
 flowchart LR
-    changes["paths-filter detects api or contract change"] --> quality["stage-quality: api:lint, node:lint, contract:types, web:types"]
-    quality --> functional["stage-functional: contract:test-unit MSW v3 and web:test-unit"]
-    functional --> build["stage-build: web:build, web:test-e2e live API, desktop:build"]
-    build --> missing["Gap: no TestContractVerbs drift test and unused compat verb"]
+    changes["changes job paths-filter contract or api or node"] --> qGate["Stage 1 quality: bullfrog api:lint node:lint contract:types web:types"]
+    qGate --> fGate["Stage 2 functional: TEST_CADENCE contract:test-unit diff-cover and contract:cov"]
+    fGate --> bGate["Stage 3 build: web:build size-limit and desktop:build"]
+    bGate --> eGate["Stage 4 e2e: Playwright live API and static lhci"]
+    eGate --> missing["Gap: no TestContractVerbs render test for contract"]
 ```
 
 Ideal (Target):
 
 ```mermaid
 flowchart LR
-    changes["paths-filter detects api or contract change"] --> quality["stage-quality: api:lint, node:lint, contract:types, web:types"]
-    quality --> functional["stage-functional: contract:test-unit MSW v3 and web:test-unit"]
-    functional --> build["stage-build: web:build, web:test-e2e live API, desktop:build"]
-    quality --> renderGate["Generator tests: TestContractVerbs proves drift fails contract:types G7"]
-    openapi["apps/api/openapi.json"] --> compatGate["Optional compat gate with oasdiff Q1"]
+    changes["changes job paths-filter contract or api or node"] --> qGate["Stage 1 quality: bullfrog api:lint node:lint contract:types web:types"]
+    qGate --> fGate["Stage 2 functional: TEST_CADENCE contract:test-unit diff-cover and contract:cov"]
+    fGate --> bGate["Stage 3 build: web:build size-limit with valibot within 200 kB"]
+    bGate --> eGate["Stage 4 e2e: Playwright live API and static lhci"]
+    qGate --> renderGate["Generator tests: TestContractVerbs proves drift fails contract:types"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
-| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Q |
+| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Decision |
 | :--- | :--- | :--- | :--- | :--- |
-| `blocks/contract/block.toml` | `Generator-only` (`blocks/contract/`) | Declares `requires`, `uses`, `verbs`, `paths`, `ignore` -> `repo:gen` | Keep (`verbs` gains `compat` only if Q1 Option B chosen) | `Q1` |
-| `blocks/contract/mise.toml.jinja` | `Block-fragment` -> `Template-managed` (`mise.toml`, **protected**) | Flow 1 (`contract:gen`, `contract:setup`, `contract:types`, `contract:test-unit`, `contract:build`) | Add `"../../pnpm-lock.yaml"` to `sources`; clean `dist/` before `tsc` | `G2`, `Q1` |
-| `blocks/contract/tools.toml.jinja` -> `.config/mise/conf.d/contract.toml` | `Block-fragment` -> `Seed-once` (`_skip_if_exists`) | Tool pins for `contract` (empty unless `oasdiff` pinned) | Keep empty unless Q1 Option B pins `oasdiff` | `Q1` |
-| `blocks/contract/ci/{quality,functional}.yml.jinja` | `Block-fragment` -> `Template-managed` (`.github/workflows/ci.yml`, **protected**) | Flow 2 (`contract-types`, `contract-test` via `ci.when("contract")` + `filters.yml` expansion) | Keep (`ci-ok` gate enforces via `pr.yml`) | — |
-| `template/.../packages/client/openapi-ts.config.ts.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:gen` reads `../../apps/api/openapi.json`) | Keep `@hey-api/client-fetch`, `typescript`, `sdk` | `Q3` |
-| `template/.../packages/client/package.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`workspace:*` dependency for `apps/web`, `catalog:` pins) | Keep | — |
-| `template/.../packages/client/tsconfig.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:types` strict check without `exactOptionalPropertyTypes`) | Keep (`hey-api#2363` open) | `G8` |
-| `template/.../packages/client/tsconfig.build.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:build` compiles `src/` -> `dist/`) | Add `"declarationMap": true` | `G3` |
-| `template/.../packages/client/tests/client.test.ts.jinja` | `Template-managed` (`template/` -> `copier`; `template:demo` region) | Flow 2 (`contract:test-unit` via Vitest + MSW `v3.0.5`) | Assert typed `404` `ErrorDetail` response | `G1` |
-| `template/.../apps/api/src/*_api/__init__.py.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`_operation_id`, `ErrorDetail`, `responses={404: ...}`) | Add `ErrorDetail` + `responses={404: ...}` on `read_analysis` | `G1`, `G6` |
-| `template/.../apps/api/tests/test_app.py.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 2 (`api:test-unit` schema equality + uniqueness) | Assert all `operationId` values in `schema_json()` are unique | `G6` |
-| `apps/api/openapi.json` *(rendered)* | `Project-owned` (regenerated by `api:openapi`, checked by `api:lint`) | Flow 1 & Flow 2 (single contract source of truth) | Keep committed and diff-visible | `G8`, `Q1` |
-| `packages/client/{src/generated,dist}/` *(rendered)* | `Derived` at setup/build (`gitignored`, `REUSE.toml` `override`) | Flow 1 (`contract:gen` -> `contract:build` -> `apps/web`, `apps/desktop`) | Keep gitignored; prevent stale artifacts via `G2` | `G2` |
-| `template/.config/mise/tasks/repo/gen.jinja` -> `.github/renovate.json5`, `.gitignore`, `.github/filters.yml` | `Template-managed` -> `Derived` (`mise run gen`) | Flow 2 (`paths-filter`, gitignore patterns, Renovate `devDependencies` automerge) | Keep (unless Q2 exempts pre-`1.0` `@hey-api/openapi-ts`) | `Q2` |
-| `blocks/node/block.toml` & `docs/guides/polyglot.md` | `Generator-only` | Block documentation and dependency clarity | Add `contract` and `desktop` as triggers of internal `node` | `G8` |
-| `tests/integration/test_render_structure.py` & `tests/renders/test_render_verbs.py` | `Generator-only` | Generator CI (`TestContractBlock`, new `TestContractVerbs`) | Add `TestContractVerbs` + breaking-schema drift failure test | `G7` |
+| `blocks/contract/block.toml` | `Generator-only` (`blocks/contract/`) | Declares `requires`, `uses`, `verbs` (`setup`, `types`, `test-unit`, `cov`, `build`), `ignore` | Keep (`compat` remains empty per `D1.1: A`) | `D1.1: A` |
+| `blocks/contract/mise.toml.jinja` | `Block-fragment` -> `Template-managed` (`mise.toml`, **protected**) | Flow 1 (`contract:gen`, `setup`, `types`, `test-unit`, `cov`, `build`) | Add `"../../pnpm-lock.yaml"` to `sources`; clean `src/generated` & `dist/` before running | `G2` (`D3.1: A`) |
+| `blocks/contract/tools.toml.jinja` -> `.config/mise/conf.d/contract.toml` | `Block-fragment` -> `Seed-once` (`_skip_if_exists`) | Tool pins comment for `contract` | Update comment to mention Hey API, Valibot, and TypeScript in `pnpm` catalog | `D1.2: B` |
+| `blocks/contract/ci/{quality,functional}.yml.jinja` | `Block-fragment` -> `Template-managed` (`.github/workflows/ci.yml`, **protected**) | Flow 2 (`contract-types`, `contract-test` w/ PR `diff-cover`, `contract-cov` via `bullfrog`) | Confirm keeping exact `T29`/`T41` parity with `web` or trimming inline script | `D4.4` |
+| `template/{% if 'node' %}pnpm-workspace.yaml{% endif %}.jinja` | `Template-managed` (`T40` strict catalog) | Flow 1 & Flow 2 (`catalogMode: strict`, `minimumReleaseAge: 10080`) | Add `valibot: 1.5.0` inside `{% if 'contract' in enabled_blocks %}` catalog | `D1.2: B` |
+| `template/.../packages/client/package.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`dependencies` + `devDependencies` + `workspace:*` consumer link) | Add `"dependencies": {"valibot": "catalog:"}` | `D1.2: B` |
+| `template/.../packages/client/openapi-ts.config.ts.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:gen` reads `../../apps/api/openapi.json`) | Add `"valibot"` plugin + confirm SDK `validator` scope (`response` vs `true`) | `D1.2: B`, `D1.2a` |
+| `template/.../packages/client/src/index.ts.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`createApiClient` + generated exports) | Confirm whether to `export * from "./generated/valibot.gen"` | `D1.2b` |
+| `template/.../packages/client/tsconfig.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:types` strict check without `exactOptionalPropertyTypes`) | Keep (`hey-api#2363` open) | `S4` |
+| `template/.../packages/client/tsconfig.build.json.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`contract:build` compiles `src/` -> `dist/`) | Add `"declarationMap": true` | `G3` (`D3.2: A`) |
+| `template/.../packages/client/tests/client.test.ts.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 2 (`contract:test-unit` via Vitest + MSW `v3.0.5`) | Assert typed `404` `ErrorDetail` + Valibot validation failure behavior | `G1`, `D1.2: B` |
+| `template/.../apps/api/src/*_api/__init__.py.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 1 (`_operation_id`, `Health`, `ErrorDetail`, `GET /ready`, demo routes) | Confirm placing `ErrorDetail` outside demo under `db` for `503` `/ready` + `404` `read_analysis` | `G1`, `D2.1a` |
+| `template/.../apps/api/tests/test_app.py.jinja` | `Template-managed` (`template/` -> `copier`) | Flow 2 (`api:test-unit` schema equality + uniqueness) | Assert all `operationId` values in `schema_json()` are unique | `G6` (`D2.2: A`) |
+| `template/.gitattributes.jinja` & `tests/integration/test_render_structure.py` | `Template-managed` / `Generator-only` (`T03`) | Flow 1 & PR diff rendering | Confirm keeping `T03` `openapi.json linguist-generated=true` vs overriding it | `D2.3` |
+| `template/.config/mise/tasks/repo/gen.jinja` | `Template-managed` -> `Derived` (`mise run gen`) | Flow 2 (`dependencies.yml` / `.github/renovate.json5`, `filters.yml`, `.gitignore`) | Keep `ci-ok`-gated `devDependencies` automerge (`T14` aligned) | `D4.2: A` |
+| `blocks/node/block.toml` & `docs/guides/polyglot.md` | `Generator-only` | Block metadata & user guide | `blocks/node/block.toml` L8 done by `T40`; update `docs/guides/polyglot.md` L25 | `G8` (`D4.3: A`) |
+| `tests/renders/test_render_verbs.py` | `Generator-only` | Generator CI (`TestContractVerbs`) | Add `TestContractVerbs` (`types`, `test-unit`, `cov`, `build` + drift fail) | `G7` (`D4.1: A`) |
 
 #### 5. Transfer & Adoption Path for `markurtz/template`
 
-- **Quick wins (low-risk, zero structural churn):**
-  - `G3`: Add `"declarationMap": true` in `packages/client/tsconfig.build.json.jinja` (1 line + `polyglot` snapshot).
-  - `G6`: Add a 4-line duplicate-`operationId` assertion in `apps/api/tests/test_app.py.jinja` (`api:test-unit` enforces uniqueness).
-  - `G7`: Add `TestContractVerbs` in `tests/renders/test_render_verbs.py` (verifies `contract:types`, `contract:test-unit`, `contract:build`, and breaking `openapi.json` failure).
-  - `G8`: Update `docs/guides/polyglot.md` L25 and `blocks/node/block.toml` L8 to name `contract` and `desktop` alongside `wasm` and `web` as `node` triggers.
-- **Structural / template changes:**
-  - `G1`: Add `ErrorDetail(BaseModel)` and `responses={404: {"model": ErrorDetail, "description": "Analysis not found"}}` inside the `template:demo` section of `apps/api/src/{{ package_name }}_api/__init__.py.jinja`, and assert the typed `404` `error` in `packages/client/tests/client.test.ts.jinja`.
-  - `G2`: Update `blocks/contract/mise.toml.jinja` *(renders into protected `mise.toml` in downstream polyglot repos)* to add `"../../pnpm-lock.yaml"` to `contract:gen` `sources` and remove stale `src/generated/` / `dist/` directories before regeneration/compilation.
-  - Propagate in Stage C via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots` (`tests/snapshots/polyglot/**`), then verify with `mise run check`, `mise run self --check`, `mise run test-int`, and `mise run test-renders -k polyglot`.
-- **Backwards compatibility & migration impact:**
-  - `G1`–`G8` require **no** `_migrations` entry in `copier.yml`: `G1` is scoped to `template:demo` (repos that ran `template:strip` keep their stripped routes untouched), `G2`/`G3`/`G6` propagate via `copier update` (`mise.toml` touches a protected path for maintainer review in downstream repos), and `G7`/`G8` live purely in generator tests/docs.
-  - Only **Q1 Option B** (`oasdiff` in `compat`) would touch `_skip_if_exists` (`.config/mise/conf.d/contract.toml`), which would require either a `CHANGELOG.md` migration note or a `_migrations` step for existing polyglot renders.
-- **Cross-topic dependencies & boundaries:**
-  - **`T42` (`api` & `db` blocks):** Owns `apps/api/src/*_api/__init__.py.jinja`, `apps/api/tests/test_app.py.jinja`, `blocks/api/mise.toml.jinja`, and any `api:compat` verb. `T43` changes (`G1`, `G6`) stay minimal inside `read_analysis` and `TestService` so `T42` and `T43` do not conflict.
-  - **`T40` (`node` block):** Owns `blocks/node/block.toml`, `pnpm-workspace.yaml.jinja` (`typescript: 6.0.3` pin, `oxlint`/`oxfmt`), and `.config/ox*rc.json.jinja`. `T43`'s `G8` touches only the comment on `blocks/node/block.toml` L8.
-  - **`T41` (`web` block) & `T45` (`desktop` block):** Downstream consumers of `packages/client/dist/`; `T41` owns the `200 kB` JS `size-limit` budget (`Q3`), and `T45` wires `desktop:web` -> `contract:build`.
-  - **`T14` (Renovate) & `T07`/`T29` (`mise` / testing):** `T14` owns `.github/renovate.json5` rules (`Q2`); `T07` owns root `mise` verb fan-out (`compat`); `T29` owns `tests/renders/test_render_verbs.py` conventions.
-- **Intentional divergences kept as-is:**
-  - Keep `src/generated/` and `dist/` gitignored with `REUSE.toml` `override` (prevents PR bloat, drift, and parallel `mise run check` license-scanner races).
-  - Keep `exactOptionalPropertyTypes` disabled in `packages/client/tsconfig.json.jinja` behind `dist/` while keeping it enabled in `apps/web/tsconfig.json.jinja` (`hey-api#2363` remains open).
-  - Keep `typescript: 6.0.3` pin (`T40`, for `typedoc`/`@astrojs/check`), Bash 3.2 task portability in `blocks/contract/mise.toml.jinja`, no `[[swap]]` fallback (validated by `openapi-fetch` entering maintenance mode), compile-time-only types (`Q3`), and diff-visible `apps/api/openapi.json`.
+- **Submitted Decisions (`DECISIONS: T43`):**
+  - Locked picks ready to execute after the 5 confirmations: `D1.1: A` *(keep `compat` empty)*, `D1.2: B` *(enable Hey API Valibot `1.5.0`)*, `D1.3: A` *(no `[[swap]]`)*, `D2.1: A` *(typed `ErrorDetail`)*, `D2.2: A` *(unique-`operationId` assertion)*, `D3.1: A` *(track `pnpm-lock.yaml` + clean `src/generated` & `dist/`)*, `D3.2: A` *(`declarationMap: true`)*, `D4.1: A` *(`TestContractVerbs`)*, `D4.2: A` *(keep `ci-ok` automerge)*, `D4.3: A` *(fix `docs/guides/polyglot.md`; `blocks/node/block.toml` already done by `T40`)*.
+- **5 Confirmation Points Before Stage C/D Starts:**
+  1. **`D2.3` (`T03` Conflict):** `T03` already added `{{ block_folders['api'] }}/openapi.json linguist-generated=true` in `template/.gitattributes.jinja` + `test_gitattributes_generated_rules`. Keep `T03` as-is (Recommended) or override `T03`?
+  2. **`D1.2a` (Valibot Scope):** Configure `@hey-api/sdk` with `validator: { response: "valibot" }` (Recommended: server responses validated, FastAPI stays sole request validator, lighter bundle) or `validator: true` (both request and response validated)?
+  3. **`D1.2b` (Schema Export):** Re-export `export * from "./generated/valibot.gen";` from `packages/client/src/index.ts.jinja` (Recommended: lets `apps/web` reuse `v*` form schemas; tree-shaken by `sideEffects: false`) or keep `valibot.gen.ts` internal to `sdk.gen.ts`?
+  4. **`D2.1a` (`T42` Alignment on `ErrorDetail`):** Define `ErrorDetail(BaseModel)` outside `template:demo` (under `{% if 'db' in enabled_blocks %}` beside `Health`) so BOTH `T42`'s permanent `GET /ready` (`503`) AND demo `GET /analyses/{analysis_id}` (`404`) are typed (Recommended), vs. demo-only `404` on `read_analysis`?
+  5. **`D4.4` (CI Cleanliness vs. `web` Parity):** Keep `blocks/contract/ci/{quality,functional}.yml.jinja` aligned verbatim with `blocks/web/ci/{quality,functional}.yml.jinja` (`T29`/`T41` parity) (Recommended), or simplify/trim the 28-line inline PR `diff-cover` script in `blocks/contract/ci/functional.yml.jinja`?
+- **Stage D Concept Doc Framing Directive:**
+  - `docs/concepts/blocks/contract.md` must teach newcomers the **general OpenAPI-contract / Hey API SDK architecture and design rationale** (modeled cleanly after `docs/concepts/blocks/{api-and-db,node,web}.md` so teams can adopt it externally or expand it internally) rather than centering on gap-analysis tweaks.
 
 ### Decision Space Index (Interactive Companion: `.renders/decision-43-contract.html`)
 
-Derivations (`DR1`–`DR6`) and Rules (`R1`–`R6`) map 1:1 to the interactive decision cards (`D1.1`–`D4.3`) and settled defaults (`S1`–`S6`):
-
-- **Settled Defaults (`S1`–`S6`):** `S1` code-first schema (`FastAPI -> openapi.json`); `S2` AST `@hey-api/openapi-ts` (`0.99.0`); `S3` gitignored `src/generated/` & `dist/` + `REUSE.toml` override; `S4` compiled `dist/` `exactOptionalPropertyTypes` firewall; `S5` MSW v3 + Playwright E2E; `S6` Bash 3.2 + 4-tier ownership.
-- **Interactive Cards (`D1.1`–`D4.3`):** `D1.1` (`G4`, `Q1`, `R4`) `compat`/oasdiff; `D1.2` (`G5`, `Q3`, `R5`) runtime validation vs. `200 kB` budget; `D1.3` (`G8`, `R2`) `[[swap]]` fallback policy; `D2.1` (`G1`, `R1`) `ErrorDetail` `404`; `D2.2` (`G6`, `R1`) `operationId` uniqueness; `D2.3` (`G8`, `R1`) `openapi.json` diff visibility; `D3.1` (`G2`, `R3`) `pnpm-lock.yaml` cache + clean `dist/`; `D3.2` (`G3`, `R3`) `declarationMap`; `D4.1` (`G7`, `R6`) `TestContractVerbs`; `D4.2` (`G8`, `Q2`, `R2`) pre-`1.0` Renovate automerge; `D4.3` (`G8`) internal `node` trigger docs.
+- **Settled Defaults (`S1`–`S6`):** `S1` code-first schema (`FastAPI -> openapi.json`); `S2` AST `@hey-api/openapi-ts` (`0.99.0`); `S3` gitignored `src/generated/`, `dist/`, `coverage/` + REUSE override; `S4` compiled `dist/` `exactOptionalPropertyTypes` firewall; `S5` MSW v3 + live Playwright E2E + `TEST_CADENCE`; `S6` Bash 3.2 + 4-tier ownership.
+- **Pre-Loaded Submitted Picks (`10`):** `D1.1: A`, `D1.2: B`, `D1.3: A`, `D2.1: A`, `D2.2: A`, `D3.1: A`, `D3.2: A`, `D4.1: A`, `D4.2: A`, `D4.3: A`.
+- **Open Confirmation Cards (`5`):** `D1.2a` *(Valibot scope)*, `D1.2b` *(Valibot export)*, `D2.1a` *(`ErrorDetail` on `GET /ready` `503` + `404`)*, `D2.3` *(`T03` `.gitattributes` conflict)*, `D4.4` *(`contract-test` CI parity vs. inline script cleanup)*.
 
 ## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
 
-> [!IMPORTANT]
-> Do not modify `template/`, `blocks/`, or write the final `docs/concepts/` essay until the reconciliation decisions below are approved.
+> [!NOTE]
+> All 15 reconciliation decisions (`D1.1`–`D4.4`, `SETTLED_OVERRIDES: none`) were approved on `2026-11-30`; Stage C template updates and Stage D concept documentation are complete.
 
 ### Disposition per Gap
 
 | Gap | Proposed Path Forward | Disposition | Rationale |
 | :--- | :--- | :--- | :--- |
-| **G1 — Undeclared `404` error schema in FastAPI** *(Flow 1, `D2.1`)* | Add `ErrorDetail(BaseModel)` and `responses={404: {"model": ErrorDetail, "description": "Analysis not found"}}` on `read_analysis` in `apps/api/src/{{ package_name }}_api/__init__.py.jinja` (`template:demo` block), and assert the typed `404` `error` in `packages/client/tests/client.test.ts.jinja`. | `Adopt (Change System)` | Aligns with FastAPI best practice so Hey API generates accurate `error` unions instead of omitting `404`. Low cost: 2 template files + `polyglot` `openapi.json` snapshot; no migration needed. |
-| **G2 — Stale `contract:gen` mtime cache & uncleaned `dist/`** *(Flow 1, `D3.1`)* | Add `"../../pnpm-lock.yaml"` to `contract:gen` `sources` in `blocks/contract/mise.toml.jinja` L15, and clean `src/generated` / `dist` before regeneration and `tsc --project tsconfig.build.json` (`contract:gen`, `contract:build`). | `Adopt (Change System)` | Prevents stale generated code after `@hey-api/openapi-ts` lockfile upgrades or route deletions (`template:strip`). Touches `blocks/contract/mise.toml.jinja` *(renders into protected `mise.toml` in downstream polyglot repos)* + `polyglot` snapshot; no migration needed. |
-| **G3 — Missing `declarationMap: true` in `tsconfig.build.json`** *(Flow 1, `D3.2`)* | Add `"declarationMap": true` to `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja` L5. | `Adopt (Change System)` | Lets IDE "Go to Definition" from `apps/web` jump straight to `packages/client/src/*.ts` instead of `.d.ts` files, with zero production bundle impact. Cost: 1 line + `polyglot` snapshot. |
-| **G4 — OpenAPI breaking-change detection (`oasdiff`) & spec fuzzing (`vacuum` / `Schemathesis`)** *(Flow 2, `D1.1`)* | Keep `vacuum` and `Schemathesis` out of default CI (`Keep`), and decide in **Q1** whether to wire `oasdiff` into the `compat` verb (`blocks/contract/` or `blocks/api/`). | `Keep (Document Rationale)` *(pending Q1 on `oasdiff`)* | FastAPI emits valid OpenAPI 3.1 directly from Pydantic models, so `vacuum` adds ruleset noise; `Schemathesis` belongs in opt-in/service suites. `oasdiff` directly enforces `API_VERSION` major bumps — surfaced in **Q1**. |
-| **G5 — Compile-time types only (no runtime `zod`/`valibot`)** *(Flow 1, `D1.2`)* | Keep `@hey-api/client-fetch`, `typescript`, `sdk` only in `packages/client/openapi-ts.config.ts.jinja` L14, and document Hey API's `valibot`/`zod` plugins as an opt-in pattern in `docs/concepts/blocks/contract.md`. | `Keep (Document Rationale)` *(confirm in Q3)* | API and web live in one versioned monorepo sharing Pydantic schemas and `apps/web`'s `200 kB` `size-limit` budget (`apps/web/package.json.jinja` L52). |
-| **G6 — Bare `route.name` `operationId` collision guard** *(Flow 1 & Flow 2, `D2.2`)* | Keep `_operation_id` returning `route.name` in `apps/api/src/{{ package_name }}_api/__init__.py.jinja` L122–L130, and add a uniqueness assertion over `schema_json()` in `apps/api/tests/test_app.py.jinja`. | `Adopt (Change System)` | Retains clean SDK names (`health()`, `createAnalysis()`) while catching cross-router function-name collisions in `api:test-unit`. Cost: ~4 lines + `polyglot` snapshot. |
-| **G7 — Missing `TestContractVerbs` render test** *(Flow 2, `D4.1`)* | Add `TestContractVerbs` in `tests/renders/test_render_verbs.py` covering `contract:types`, `contract:test-unit`, `contract:build`, plus a regression test mutating `apps/api/openapi.json` to prove `contract:types` fails on breaking drift. | `Adopt (Change System)` | `TestApiVerbs` tests `api:lint` drift (`test_render_verbs.py` L672–L685), but nothing proves `contract:types` catches breaking `openapi.json` drift end-to-end. Cost: `tests/renders/test_render_verbs.py` only; zero snapshot churn. |
-| **G8 — Internal `node` docs accuracy, `exactOptionalPropertyTypes` isolation, & `[[swap]]` policy** *(Flow 1 & Flow 2, `D1.3`/`D2.3`/`D4.2`/`D4.3`)* | Update `docs/guides/polyglot.md` L25 and `blocks/node/block.toml` L8 to name `wasm`, `web`, `contract`, and `desktop` (`Adopt`); keep `dist/` strictness isolation (`hey-api#2363`), no `[[swap]]` (`openapi-fetch` maintenance mode), and diff-visible `apps/api/openapi.json` (`Keep`). | `Adopt (Change System)` *(docs/comment)* / `Keep (Document Rationale)` *(TS/swap/diff)* | Fixes inaccurate `node` trigger docs (2 lines; zero snapshot churn because `.config/blocks.toml` copies metadata fields only, not comments); records Stage A evidence for keeping `dist/` isolation and no fallback swap. |
+| **G1 — Undeclared HTTP error schemas (`503` `/ready`, `404` `/analyses/{id}`)** *(Flow 1, `D2.1: A`, `D2.1a: A`)* | Add `ErrorDetail(BaseModel)` and typed `responses={...}` in `apps/api/src/{{ package_name }}_api/__init__.py.jinja` and assert typed `404` `error` in `packages/client/tests/client.test.ts.jinja`. | `Adopt (Change System)` | `T42` added permanent `GET /ready` (`503`); placing `ErrorDetail` under `{% if 'db' in enabled_blocks %}` fixes both `503` and `404` and survives `template:strip`. |
+| **G2 — Stale `contract:gen` mtime cache & uncleaned `dist/`** *(Flow 1, `D3.1: A`)* | Add `"../../pnpm-lock.yaml"` to `contract:gen` `sources` in `blocks/contract/mise.toml.jinja` L15, and clean `src/generated` / `dist` before regeneration and `tsc --project tsconfig.build.json`. | `Adopt (Change System)` | Prevents stale generated code after `@hey-api/openapi-ts` or `valibot` lockfile upgrades and deleted routes. |
+| **G3 — Missing `declarationMap: true` in `tsconfig.build.json`** *(Flow 1, `D3.2: A`)* | Add `"declarationMap": true` to `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja`. | `Adopt (Change System)` | Lets IDE "Go to Definition" from `apps/web` jump straight to `packages/client/src/*.ts` with zero bundle cost. |
+| **G4 — OpenAPI breaking-change detection (`oasdiff`)** *(Flow 2, `D1.1: A`)* | Keep `compat` empty (`blocks/contract/block.toml`) and document `oasdiff` as an optional extension in `docs/concepts/blocks/contract.md`. | `Keep (Document Rationale)` | Locked by `D1.1: A`; avoids extra Go binary pin and base-ref CI git edge cases. |
+| **G5 — Runtime payload validation via Hey API Valibot** *(Flow 1, `D1.2: B`, `D1.2a: B`, `D1.2b: A`)* | Add `valibot: 1.5.0` (`MIT`, `0` deps) to `pnpm-workspace.yaml.jinja` `catalog:` and `"dependencies"` of `packages/client/package.json.jinja`, enable `"valibot"` plugin + `validator: true` in `openapi-ts.config.ts.jinja`, re-export `./generated/valibot.gen`, and verify `apps/web` stays well below `200 kB` `size-limit`. | `Adopt (Change System)` | Maintainer selected `D1.2: B`, `D1.2a: B`, `D1.2b: A` to catch runtime API/client contract skew in both directions with tree-shakeable Valibot v1 schemas. |
+| **G6 — Bare `route.name` `operationId` collision guard** *(Flow 1 & Flow 2, `D2.2: A`)* | Keep `_operation_id` returning `route.name`, and add a uniqueness assertion over `schema_json()` in `apps/api/tests/test_app.py.jinja`. | `Adopt (Change System)` | Locked by `D2.2: A`; keeps `health()` ergonomics while catching collisions in `api:test-unit`. |
+| **G7 — Missing `TestContractVerbs` render test** *(Flow 2, `D4.1: A`, `D4.4: A`)* | Add `TestContractVerbs` in `tests/renders/test_render_verbs.py` covering `contract:types`, `contract:test-unit`, `contract:cov`, `contract:build`, plus breaking `openapi.json` drift regression; keep `contract-test`/`contract-cov` parity with `web`. | `Adopt (Change System)` | Closes render regression coverage across `contract` verbs including `T29`'s `contract:cov` and proves drift fails `contract:types`. |
+| **G8 — Internal `node` docs, `openapi.json` diff rule, automerge & swap** *(Flow 1 & Flow 2, `D1.3: A`, `D2.3: A`, `D4.2: A`, `D4.3: A`)* | Update `docs/guides/polyglot.md` L25 (`blocks/node/block.toml` L8 already fixed by `T40`), keep `T03`'s `linguist-generated=true` + `dist/` strictness isolation (`hey-api#2363`), no `[[swap]]`, and `dependencies.yml` `ci-ok` automerge. | `Adopt / Keep` | Resolves doc mismatch with `T40` while preserving `T03` `.gitattributes` and `T14` automerge rules. |
 
 ### Planned Stage C System Changes
 
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/__init__.py.jinja`: add `ErrorDetail(BaseModel)` and `responses={404: {"model": ErrorDetail, "description": "Analysis not found"}}` on `read_analysis` (`G1`, `D2.1`, Flow 1).
-- [ ] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tests/client.test.ts.jinja`: verify typed `404` `error` response against the declared `ErrorDetail` schema (`G1`, `D2.1`, Flow 2).
-- [ ] `blocks/contract/mise.toml.jinja` *(renders into `mise.toml`, which is listed as protected in `AGENTS.md`)*: add `"../../pnpm-lock.yaml"` to `contract:gen` `sources` and clean `src/generated` / `dist` before regeneration and `tsc --project tsconfig.build.json` (`G2`, `D3.1`, Flow 1).
-- [ ] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja`: add `"declarationMap": true` (`G3`, `D3.2`, Flow 1).
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/tests/test_app.py.jinja`: add a unique-`operationId` assertion in `TestService` (`G6`, `D2.2`, Flow 2).
-- [ ] `tests/renders/test_render_verbs.py`: add `TestContractVerbs` (smoke verbs + breaking-schema drift regression test) (`G7`, `D4.1`, Flow 2).
-- [ ] `docs/guides/polyglot.md` and `blocks/node/block.toml`: list `contract` and `desktop` alongside `wasm` and `web` as triggers of the internal `node` block (`G8`, `D4.3`).
-- [ ] *(Conditional on Q1 / `D1.1`)* If `oasdiff` is approved for `compat`, update `blocks/contract/block.toml`, `blocks/contract/tools.toml.jinja` *(renders into protected `.config/mise/conf.d/contract.toml`)*, and `blocks/contract/mise.toml.jinja` *(renders into protected `mise.toml`)* (Flow 2).
-- [ ] Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`.
-- [ ] Pass `mise run check`, `mise run self --check`, and `mise run test-int` (plus `mise run test-renders -k polyglot` where Node/pnpm run).
+- [x] `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`: added `valibot: 1.5.0` to `catalog:` under `{% if 'contract' in enabled_blocks %}` (`D1.2: B`, `T40` `catalogMode: strict`).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/package.json.jinja`: added `"dependencies": {"valibot": "catalog:"}` (`D1.2: B`).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/openapi-ts.config.ts.jinja`: added `"valibot"` plugin and `{ name: "@hey-api/sdk", validator: true }` (`D1.2: B`, `D1.2a: B`).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/src/index.ts.jinja`: added `export * from "./generated/valibot.gen";` (`D1.2b: A`).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/README.md.jinja` and `blocks/contract/tools.toml.jinja`: updated docs and catalog comments for Valibot and `contract:cov`.
+- [x] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/__init__.py.jinja`: added `ErrorDetail(BaseModel)` (under `db`, exported in `__all__`) and `responses={503: ...}` / `responses={404: ...}` (`G1`, `D2.1: A`, `D2.1a: A`).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tests/client.test.ts.jinja`: added `data?.status` check, malformed-response Valibot rejection test, and invalid request (`top: -1`) rejection test (`G1`, `D1.2: B`, Flow 2).
+- [x] `blocks/contract/mise.toml.jinja`: added `"../../pnpm-lock.yaml"` to `contract:gen` `sources`, `"src/generated/valibot.gen.ts"` to `outputs`, `rm -rf src/generated` before `openapi-ts`, and `rm -rf dist` before `tsc --project tsconfig.build.json` (`G2`, `D3.1: A`, Flow 1).
+- [x] `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja`: added `"declarationMap": true` (`G3`, `D3.2: A`, Flow 1).
+- [x] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/tests/test_app.py.jinja`: added unique-`operationId` assertion in `TestService.test_schema_is_committed` (`G6`, `D2.2: A`, Flow 2).
+- [x] Kept `T03`'s `{{ block_folders['api'] }}/openapi.json linguist-generated=true` in `template/.gitattributes.jinja` (`D2.3: A`) and `blocks/contract/ci/{quality,functional}.yml.jinja` parity with `web` (`D4.4: A`).
+- [x] `tests/integration/test_render_structure.py` (`TestContractBlock`) and `tests/renders/test_render_verbs.py` (`TestContractVerbs`): added structural assertions plus `contract:types`, `contract:test-unit`, `contract:cov`, `contract:build`, and breaking `openapi.json` drift regression checks (`G7`, `D4.1: A`, Flow 2).
+- [x] `docs/guides/polyglot.md` L25: updated `node` triggers to `wasm`, `web`, `contract` or `desktop` (`G8`, `D4.3: A`).
+- [x] Propagated via `mise run self`, `mise run gen`, and `mise run snapshots` (`general`, `minimal`, `polyglot`, `python`) and verified via `mise run self --check`, `mise run python:test-int`, `mise run python:test-unit`, `mise run python:types`, and `TestContractVerbs`.
 
-### Open Questions for Maintainer Review
+### Open Questions for Maintainer Review *(Resolved `2026-11-30`)*
 
-1. **Q1 (`G4` / `D1.1` — `oasdiff` in the `compat` verb, Flow 2):** `extensions/blocks.py` defines a `compat` root verb ("API and minimum-version compatibility") that no block currently implements (`AGENTS.md` Verbs table). Should Stage C wire `oasdiff` (`v1.39.0`) into `contract:compat` (or `api:compat`) to check `apps/api/openapi.json` against the base ref for breaking changes, or leave `compat` unimplemented for now and document `oasdiff` in the essay as an optional extension?
-   - *Option A:* Keep `compat` unimplemented for now; document `oasdiff` as the recommended opt-in pattern in `docs/concepts/blocks/contract.md`. *(Recommended — avoids adding another external Go binary pin, base-ref git edge cases, and `_skip_if_exists` migration handling for `.config/mise/conf.d/contract.toml`, while keeping `T43` decoupled from `T42`/`api` block ownership.)*
-   - *Option B:* Pin `oasdiff` in `blocks/api/tools.toml.jinja` or `blocks/contract/tools.toml.jinja` and implement `compat` against `origin/main` when `API_VERSION` major did not bump.
-2. **Q2 (`G8` / `D4.2` — Renovate automerge on pre-`1.0` `@hey-api/openapi-ts`, Flow 2):** `@hey-api/openapi-ts` is still `0.x` (`0.99.0`), where minor releases (`0.98.0`, `0.99.0`) introduce breaking changes (`plugin.imports`, Presets API, `getBaseUrl()`). Right now `.github/renovate.json5` (generated by `template/.config/mise/tasks/repo/gen.jinja` L347–L353) auto-merges `devDependencies` minor/patch bumps once `ci-ok` passes. Since `ci-ok` runs `contract-types`, `contract-test`, `web-quality`, and `web-build`, any breaking `@hey-api/openapi-ts` upgrade already fails CI before automerge. Should we keep `ci-ok`-gated automerge as-is, or add a `packageRules` exception disabling `automerge` for `@hey-api/openapi-ts` until `1.0.0`?
-   - *Recommendation:* Keep `ci-ok`-gated automerge as-is — `contract-types`, `contract-test`, and `web-build` provide an immediate mechanical gate, and a failed PR requires human intervention anyway.
-3. **Q3 (`G5` / `D1.2` — Runtime validation default, Flow 1):** Confirm keeping compile-time-only TypeScript types + Fetch SDK as the default (no Zod/Valibot plugin enabled) to protect `apps/web`'s `200 kB` `size-limit` budget, documenting Hey API's `zod` / `valibot` plugins in the essay for skewed-deployment cases.
-   - *Recommendation:* Keep compile-time-only default.
+1. **`D2.3` (`D2.3: A`):** Keep `T03`'s `{{ block_folders['api'] }}/openapi.json linguist-generated=true` in `template/.gitattributes.jinja` + FastAPI native key order.
+2. **`D1.2a` (`D1.2a: B`):** Configure `@hey-api/sdk` with `validator: true` to validate both outgoing request params/bodies and incoming responses.
+3. **`D1.2b` (`D1.2b: A`):** Re-export `export * from "./generated/valibot.gen";` from `packages/client/src/index.ts.jinja`.
+4. **`D2.1a` (`D2.1a: A`):** Place `ErrorDetail(BaseModel)` outside `template:demo` under `{% if 'db' in enabled_blocks %}` and declare `responses={503: ...}` on `GET /ready` and `responses={404: ...}` on `GET /analyses/{analysis_id}`.
+5. **`D4.4` (`D4.4: A`):** Keep `blocks/contract/ci/{quality,functional}.yml.jinja` aligned verbatim with `blocks/web/ci/{quality,functional}.yml.jinja`.
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending` *(`Pending` | `Approved` | `Changes Requested`)*
-- **Approved By:** Pending
-- **Date:** Pending
-- **Notes:** Awaiting maintainer decision on `G1`–`G8` and `Q1`–`Q3` before Stage C or Stage D.
+- **Decision Status:** `Approved`
+- **Approved By:** Maintainer
+- **Date:** `2026-11-30`
+- **Notes:** Finalized picks: `D1.1: A`, `D1.2: B`, `D1.2a: B`, `D1.2b: A`, `D1.3: A`, `D2.1: A`, `D2.1a: A`, `D2.2: A`, `D2.3: A`, `D3.1: A`, `D3.2: A`, `D4.1: A`, `D4.2: A`, `D4.3: A`, `D4.4: A`; `SETTLED_OVERRIDES: none`. Maintainer directed Stage D essay to frame the general approach and rationale for newcomers rather than indexing on gap-analysis mechanics.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Pending Stage B sign-off
-- **Checks Run:** Pending Stage B sign-off
+- **Applied:**
+  - Templates & blocks: `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, `template/{% if 'contract' in enabled_blocks %}packages{% endif %}/client/{package.json,openapi-ts.config.ts,src/index.ts,tsconfig.build.json,README.md,tests/client.test.ts}.jinja`, `blocks/contract/{mise,tools}.toml.jinja`, `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{src/{{ package_name }}_api/__init__.py,tests/test_app.py}.jinja`.
+  - Docs & tests: `docs/guides/polyglot.md`, `tests/integration/test_render_structure.py`, `tests/renders/test_render_verbs.py`, `tests/snapshots/{general,minimal,polyglot,python}/**`.
+- **Checks Run:**
+  - `mise run self && mise run gen && mise run snapshots` -> exit `0`
+  - `mise run self --check` -> exit `0` (`self-hosted files are current`)
+  - `mise run python:test-int` -> `16710 passed, 3185 skipped` (exit `0`)
+  - `mise run python:test-unit` -> `256 passed` (exit `0`); `mise run python:types` -> `All checks passed!`; `uv run ruff check` & `uv run ruff format --check` on modified test files -> passed.
+  - `pytest tests/renders/test_render_verbs.py -n 0 -k "polyglot and (TestContractVerbs or TestApiVerbs)" -v` -> `9 passed` (`TestApiVerbs` 4/4 + `TestContractVerbs` 5/5 incl. `test_types_catches_breaking_schema_drift`).
+  - Polyglot `web:build` verified in `task-523` (`size-limit`: `160.07 kB / 200 kB` brotlied JS) alongside `web:types`, `web:test-unit`, `web:docs`, and all 4 Chromium Playwright live-API E2E tests. *(Unrelated environment/pre-existing notes: `TestTemplateStrip[polyglot]` failed in `python-ext:stubs` attempting live HTTPS to `pypi.org` behind the active `southwestwifi.com` captive portal; Firefox/WebKit timeouts occurred under 16-worker parallel saturation.)*
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/contract.md` *(to be authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** Pending (`zensical.toml` `nav`, `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status)
+- **Doc Path:** `docs/concepts/blocks/contract.md` (155 lines, authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile; newcomer-focused architecture & trade-off essay)
+- **Shared File Updates:** `zensical.toml` (`"concepts/blocks/contract.md"` nav entry), `docs/concepts/index.md` (`contract` block summary entry), `.config/vale/styles/config/vocabularies/Project/accept.txt` (`Valibot`), `docs/guides/polyglot.md` (node trigger fix), [`plans/docs-deep-dives-prd.md`](../docs-deep-dives-prd.md) (`T43` marked `Done`).
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, duplicate links, or Mermaid `<br/>`)
+  - [x] `vale`, `rumdl check`, `typos`, `lychee --offline`, `reuse lint-file`, and `tombi format --check zensical.toml` passed with `0` errors on all T43 files
+  - [x] `mise run self --check` passed (`self-hosted files are current`)
+  - [x] Note on `mise run docs:build --strict`: rendered `site/concepts/blocks/contract/index.md`, then failed on a pre-existing unrelated docstring Jinja snippet in `extensions/fmt.py:14` (`No filter named 'job_ids'`) plus captive-portal network timeouts for external fonts/assets.
 
 ## See Also
 

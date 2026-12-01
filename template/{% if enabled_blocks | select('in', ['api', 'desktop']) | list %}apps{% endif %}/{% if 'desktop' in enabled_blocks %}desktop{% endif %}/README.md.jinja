@@ -11,12 +11,14 @@ The web app (`{{ block_folders['web'] }}`) in a native window, built with [Tauri
 | Task | What it does |
 | :-- | :-- |
 | `mise run desktop:serve` | Run the app against the web dev server, with live reload |
-| `mise run desktop:lint` | rustfmt check and clippy on `src-tauri` |
-| `mise run desktop:test-unit` | `cargo test` on `src-tauri` |
-| `mise run desktop:build` | Unsigned installers for this OS in `src-tauri/target/release/bundle/` |
+| `mise run desktop:format --check` | Check Rust formatting (`rustfmt`) on `src-tauri` |
+| `mise run desktop:lint` | Lint `src-tauri` with `clippy` (`pedantic`, warnings fail) |
+| `mise run desktop:security` | Check `src-tauri` advisories, licenses, bans, and sources (`cargo-deny`) |
+| `mise run desktop:test-unit` | `cargo test` on `src-tauri` (includes `tauri::test::mock_builder()` IPC tests) |
+| `mise run desktop:build` | Build installers for this OS into `src-tauri/target/**/release/bundle/` |
 
-Linux builds need the system webview libraries: on Debian or Ubuntu, `sudo apt-get install libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev`. macOS and Windows have theirs.
+Linux builds need the system webview and bundler libraries: on Debian or Ubuntu, `sudo apt-get install file wget libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev`. macOS and Windows have theirs.
 
-Releases attach the installers to the GitHub release, unsigned: macOS asks to confirm the first launch (right-click, Open) and Windows SmartScreen shows a warning. Signing needs certificates; see the [Tauri distribution guide](https://tauri.app/distribute/).
+Releases attach the installers to the GitHub release: macOS bundles are ad-hoc signed (`signingIdentity: "-"`) for Apple Silicon and require confirming first launch under **System Settings > Privacy & Security > Open Anyway**, while Windows installers trigger SmartScreen warnings. Adding full notarized signing requires Apple/Windows certificates; see the [Tauri distribution guide](https://tauri.app/distribute/).
 
 The icons in `src-tauri/icons/` are placeholders: replace them with `pnpm exec tauri icon <your-1024px.png>` in this folder.

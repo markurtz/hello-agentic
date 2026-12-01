@@ -92,7 +92,7 @@ def page(title: str, description: str, body: list[str]) -> str:
     Assemble a generated page: frontmatter, a note on where it comes from, the body.
 
     :param title: The page title.
-    :param description: One line for search, social cards and llms.txt.
+    :param description: One line for search and social cards.
     :param body: The Markdown lines after the H1.
     :returns: The page text.
     """

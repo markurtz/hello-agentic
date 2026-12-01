@@ -319,6 +319,23 @@ python-version = "3.11"
 
 
 # ==============================================================================
+# marimo: Notebooks
+# ==============================================================================
+
+[tool.marimo.formatting]
+line_length = 88
+
+[tool.marimo.package_management]
+manager = "uv"
+
+[tool.marimo.diagnostics]
+enabled = true
+
+[tool.marimo.language_servers.ty]
+enabled = true
+
+
+# ==============================================================================
 # pytest: Tests
 # ==============================================================================
 # Tiers live in folders (tests/unit, tests/integration, tests/e2e) and carry a

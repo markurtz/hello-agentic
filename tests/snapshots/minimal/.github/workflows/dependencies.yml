@@ -102,7 +102,7 @@ jobs:
           # postUpgradeTasks trusts mise configs before regenerating derived files.
           RENOVATE_ALLOWED_UNSAFE_EXECUTIONS: '["mise"]'
           RENOVATE_ALLOWED_COMMANDS: '["^mise (trust --all|run --quiet gen)$"]'
-          # copier update runs the template's tasks (scoped to matchManagers: ["copier"]).
+          # copier update loads template extensions and runs versioned migrations.
           RENOVATE_ALLOW_SCRIPTS: "true"
           LOG_LEVEL: info
       - name: Write dependency run summary

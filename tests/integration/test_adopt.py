@@ -265,6 +265,24 @@ class TestInferPolyglot:
         assert answers["primary"] == "rust"
         assert answers["blocks"] == ["rust", "cli"]
 
+    @pytest.mark.regression
+    def test_nested_notebooks_detected(self, tmp_path: Path) -> None:
+        """Nested marimo apps under notebooks/ subdirs enable the notebooks block."""
+        repo = tmp_path / "nb"
+        (repo / "src/pkg").mkdir(parents=True)
+        (repo / "notebooks/analysis").mkdir(parents=True)
+        (repo / "pyproject.toml").write_text(
+            '[project]\nname = "nb"\ndependencies = []\n'
+            '[dependency-groups]\nnotebooks = ["marimo>=0.25"]\n',
+            encoding="utf-8",
+        )
+        (repo / "src/pkg/__init__.py").write_text('"""pkg."""\n', encoding="utf-8")
+        (repo / "notebooks/analysis/explore.py").write_text(
+            "import marimo\napp = marimo.App()\n", encoding="utf-8"
+        )
+        answers, _ = infer_answers(repo)
+        assert "notebooks" in answers["blocks"]
+
 
 class TestAdoptRustRoot:
     """A Rust-first repo adopts as a polyglot repo rooted on its crate."""
@@ -329,9 +347,47 @@ class TestPlanAdoption:
         assert any("environment `release`" in entry for entry in plan.publishers)
         body = plan.checklist()
         assert "- [ ] `README.md`" in body
-        assert "logger.add() has no stdlib form" in body
-        assert not any(path.startswith("scripts/") for path in plan.loguru)
+        assert "from loguru import logger" in body
+        assert "logger.add()" in body
+        assert "logger.success()" in body
+        assert not any(path.startswith("scripts/") for path in plan.manual)
         assert yaml.safe_load(plan.answers_yaml())["owner"] == "someone"
+
+    @pytest.mark.regression
+    def test_hey_api_openapi_ts_infers_contract(self, tmp_path: Path) -> None:
+        """@hey-api/openapi-ts in package.json turns on the contract block."""
+        repo = tmp_path / "web-openapi"
+        (repo / "apps/web").mkdir(parents=True)
+        (repo / "package.json").write_text('{"name": "app"}\n', encoding="utf-8")
+        (repo / "apps/web/package.json").write_text(
+            '{"dependencies": {"@hey-api/openapi-ts": "^0.60.0"}}\n',
+            encoding="utf-8",
+        )
+        answers, _ = infer_answers(repo)
+        assert "contract" in answers["blocks"]
+
+    @pytest.mark.regression
+    def test_synced_legacy_paths(self, legacy: Path, tmp_path: Path) -> None:
+        """Legacy files aligned with template cleanups appear in plan.moves."""
+        for rel, content in {
+            ".config/actionlint.yaml": "self-hosted-runner: {}\n",
+            ".config/taplo.toml": "column_width = 88\n",
+            "docs/DEVELOPING.md": "# Developing\n",
+            ".github/workflows/renovate.yml": "name: renovate\n",
+            "llms-full.txt": "stale\n",
+        }.items():
+            path = legacy / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(content, encoding="utf-8")
+        _git(legacy, "add", ".")
+        _git(legacy, "commit", "-q", "-m", "add legacy paths")
+        plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
+        moved = {(move.action, move.path) for move in plan.moves}
+        assert ("replace", ".config/actionlint.yaml") in moved
+        assert ("replace", ".config/taplo.toml") in moved
+        assert ("move", "docs/DEVELOPING.md") in moved
+        assert ("replace", ".github/workflows/renovate.yml") in moved
+        assert ("remove", "llms-full.txt") in moved
 
 
 class TestApplyAdoption:
@@ -339,7 +395,7 @@ class TestApplyAdoption:
 
     @pytest.mark.sanity
     def test_apply(self, legacy: Path, tmp_path: Path) -> None:
-        """Moves, codemod, new files and .rej diffs land on template/adopt."""
+        """Moves, new files and .rej diffs land on adopt branch cleanly."""
         plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
         apply_adoption(plan)
         assert _git(legacy, "branch", "--show-current").strip() == "template/adopt"
@@ -353,8 +409,7 @@ class TestApplyAdoption:
         assert rejected.startswith("--- a/README.md (repo)")
         assert (legacy / "pyproject.toml.rej").is_file()
         module = (legacy / "src/legacy_lib/__init__.py").read_text(encoding="utf-8")
-        assert "logging.getLogger(__name__)" in module
-        assert 'logger.info("greeting %s", name)' in module
+        assert module == FILES["src/legacy_lib/__init__.py"]
         answers = yaml.safe_load(
             (legacy / ".copier-answers.yml").read_text(encoding="utf-8")
         )

@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1
+# check=error=true
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict

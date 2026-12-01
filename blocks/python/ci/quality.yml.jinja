@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   python-quality:
     name: quality | python
-    if: {{ ci.when("python", "python-ext") }}
+    if: {{ ci.when("python", "python-ext", "notebooks") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
@@ -20,5 +20,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run python:lint
       - run: mise run python:types
       - run: mise run python:security
+{%- if 'notebooks' in enabled_blocks %}
+      - run: mise run notebooks:lint
+{%- endif %}
 {{ ci.prune_uv() }}
 {{ ci.report_step("quality", "python-quality") }}

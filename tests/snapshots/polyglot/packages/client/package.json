@@ -18,6 +18,9 @@
     "generate": "openapi-ts --file openapi-ts.config.ts",
     "test": "vitest run"
   },
+  "dependencies": {
+    "valibot": "catalog:"
+  },
   "devDependencies": {
     "@hey-api/openapi-ts": "catalog:",
     "@vitest/coverage-v8": "catalog:",

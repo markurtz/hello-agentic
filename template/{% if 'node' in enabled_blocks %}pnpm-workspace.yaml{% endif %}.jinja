@@ -34,6 +34,7 @@ catalog:
 {%- endif %}
 {%- if 'wasm' in enabled_blocks %}
   "@vitest/browser-playwright": 5.1.0
+  publint: 0.3.25
 {%- endif %}
 {%- if 'web' in enabled_blocks or 'contract' in enabled_blocks %}
   "@vitest/coverage-v8": 5.1.0
@@ -62,29 +63,40 @@ catalog:
   "@axe-core/playwright": 4.14.0
   size-limit: 14.3.0
   "@size-limit/file": 14.3.0
+  serve: 14.2.8
   "@lhci/cli": 0.16.1
+{%- if 'docs' in enabled_blocks %}
   typedoc: 0.28.20
 {%- endif %}
-{%- if 'web' in enabled_blocks or 'contract' in enabled_blocks %}
-  # TypeScript 6, the last JavaScript-API line, which TypeDoc and astro check need.
+{%- endif %}
+{%- if enabled_blocks | select('in', ['wasm', 'web', 'contract']) | list %}
+  # TypeScript 6, the last JavaScript-API line, which TypeDoc, astro check, and wasm type checks need.
   typescript: 6.0.3
+{%- endif %}
+{%- if 'web' in enabled_blocks or 'contract' in enabled_blocks %}
   # Mocks every request in unit tests.
   msw: 3.0.5
 {%- endif %}
 {%- if 'contract' in enabled_blocks %}
   # The API client (packages/client), generated from apps/api/openapi.json.
   "@hey-api/openapi-ts": 0.99.0
+  valibot: 1.5.0
 {%- endif %}
 {%- if 'desktop' in enabled_blocks %}
   # The desktop app (apps/desktop); its tauri crates are pinned in its Cargo.lock.
-  "@tauri-apps/cli": 2.12.4
+  "@tauri-apps/cli": 2.12.6
 {%- endif %}
 
-# Supply chain: never install a version younger than 7 days (matching dependency
-# automation cooldowns), require provenance non-downgrade checks, block exotic
-# sub-dependencies, and run no dependency's install scripts unless in allowBuilds.
+# Supply chain and catalog hygiene: reject dependencies from non-catalog adds,
+# auto-prune unused catalog/exclude entries, wait 7 days before installing new
+# releases (matching dependency automation cooldowns), verify provenance
+# non-downgrade, block exotic sub-dependencies, and block unlisted install scripts.
+catalogMode: strict
+catalogPrune: true
 minimumReleaseAge: 10080
+minimumReleaseAgeExcludePrune: true
 strictDepBuilds: true
 blockExoticSubdeps: true
 trustPolicy: no-downgrade
 trustPolicyIgnoreAfter: 10080
+trustPolicyExcludePrune: true

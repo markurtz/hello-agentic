@@ -43,7 +43,7 @@ The template runs code (extensions and post-render tasks), so copier asks for tr
 
 ```yaml
 trust:
-  - gh:markurtz/template
+  - https://github.com/markurtz/template
 ```
 
 ## Verifying

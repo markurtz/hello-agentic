@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T38` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/python-ext.md`
 - **Priority / Scope:** `P4` · `Blk` *(Block-Rendered Only — inactive at root; active in `polyglot` with `primary = "python"`)*
-- **Current Stage:** `Reconcile` *(Stages A and B complete; awaiting maintainer sign-off before Stage C/D)*
+- **Current Stage:** `Done` *(Stages A–D complete, including protected `repo/gen.jinja` sync via `mise run self && mise run snapshots`)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Pending
+- **Reviewer / Decision Sign-Off:** Approved (`2026-11-30`)
 - **Preflight Record:** `2026-11-24`, branch `main`, working tree **dirty** (maintainer's Phases 0–2 baseline uncommitted; left untouched; brief left uncommitted per boundaries).
 
 ## Stage A — Exhaustive Background Research
@@ -325,15 +325,15 @@ flowchart LR
 
 | Gap | Proposed Path Forward | Disposition | Stage A Source & Blueprint Ref | Cost to Change | Cost to Leave |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **`G1`: Missing PEP 639 `license-files` in binding manifest** | Add `license-files = ["LICENSE", "NOTICE"]` to `template/.../crates/python-ext/pyproject.toml.jinja` (matching root `pyproject.toml.jinja:33` and `repo:gen` copies). | `Adopt (Change System)` | [PEP 639](https://github.com/python/peps/blob/main/peps/pep-0639.rst), [`pydantic-core`](https://github.com/pydantic/pydantic-core/blob/main/pyproject.toml); Blueprint Sec 2 & Sec 4 | 1 line + polyglot snapshot refresh; no downstream migration needed. | Apache-2.0 `NOTICE` relies on maturin heuristics instead of explicit PEP 639 metadata. |
-| **`G2`: `[tool.uv] cache-keys` omits workspace `Cargo.toml` & `Cargo.lock`** | Add `{ file = "../../Cargo.toml" }` and `{ file = "../../Cargo.lock" }` to `[tool.uv] cache-keys` in `template/.../crates/python-ext/pyproject.toml.jinja`. | `Adopt (Change System)` | [`uv` Cache Docs](https://github.com/astral-sh/uv/blob/main/docs/concepts/cache.md); Blueprint Flow Pair 1 | 2 lines + polyglot snapshot refresh; no migration. | Renovate bumps to `pyo3` or workspace crates leave `.venv` running stale editable `.so`/`.pyd` builds. |
-| **`G3`: Release/matrix wheels skip `abi3audit`/`twine`/`pydistcheck`/smoketest; `python:lint` skips binding `pyproject.toml`** | Add `pydistcheck` and isolated wheel `pytest` to `blocks/python-ext/mise.toml.jinja`; verify/smoketest every wheel in `blocks/python-ext/ci/build.yml.jinja` (**protected** output) and `template/.github/workflows/release.yml.jinja` (**protected**); check all workspace `pyproject.toml` files in `template/.config/mise/tasks/.../python/lint.jinja` (**protected**). | `Adopt (Change System)` | [`pypa/abi3audit`](https://github.com/pypa/abi3audit/blob/main/README.md), [`cryptography` `wheel-smoketest`](https://github.com/pyca/cryptography/blob/main/.github/actions/wheel-smoketest/action.yml); Blueprint Flow Pairs 1 & 2 | Edits in 4 files (`mise.toml.jinja`, `ci/build.yml.jinja`, **protected** `release.yml.jinja` & `python/lint.jinja`) + `self` + `snapshots`. | Windows/macOS/aarch64/musl wheel regressions or invalid binding metadata reach PyPI unchecked. |
-| **`G4`: No free-threaded Python (`3.14t` / PEP 803 `abi3t`) feature or wheel strategy** | Enable `abi3t-py315` alongside `abi3-py<min>` in `template/.../Cargo.toml.jinja` and add `"Programming Language :: Python :: Free Threading :: 3 - Stable"` in `template/.../crates/python-ext/pyproject.toml.jinja`; decide wheel matrix expansion via **OQ1**. | `Adopt (Change System)` | [PEP 803](https://github.com/python/peps/blob/main/peps/pep-0803.rst), [PEP 779](https://github.com/python/peps/blob/main/peps/pep-0779.rst), [`cryptography`](https://github.com/pyca/cryptography/blob/main/Cargo.toml), [`polars`](https://github.com/pola-rs/polars/blob/main/py-polars/runtime/polars-runtime-32/Cargo.toml); Blueprint Sec 2 & Sec 4 | 2 lines (Option A) or +wheel matrix jobs in `includes/ci.jinja` + **protected** `release.yml.jinja` (Option B). | Free-threaded Python `3.14t`/`3.15t` users compile from source or fall back to pure Python despite `3.14`/`3.15` support. |
-| **`G5`: `manylinux: auto` uses EOL CentOS 7 (`manylinux2014`); `musllinux-aarch64` missing** | Switch `wheel_targets` in `includes/ci.jinja` (**protected** workflow output) from `manylinux: "auto"` to `"2_28"` and add `musllinux-aarch64` (`linux-arm`, `aarch64`, `musllinux_1_2`); see **OQ2** on `windows-arm64`. | `Adopt (Change System)` | [`pypa/manylinux`](https://github.com/pypa/manylinux/blob/main/README.rst), [`maturin-action`](https://github.com/PyO3/maturin-action/blob/v1/src/index.ts), [`cryptography`](https://github.com/pyca/cryptography/blob/main/.github/workflows/wheel-builder.yml); Blueprint Flow Pair 2 | 2–4 lines in `includes/ci.jinja` + polyglot snapshot refresh + `CHANGELOG.md` glibc `2.28` note. | Release builds run on EOL CentOS 7 (`2024-06-30`); Alpine ARM64 images lack prebuilt `-core` wheels. |
-| **`G6`: `PyO3/maturin-action` omits `maturin-version`** | Read the pinned `maturin` version from `.config/mise/conf.d/python-ext.toml` and pass `maturin-version` to `PyO3/maturin-action` in `blocks/python-ext/ci/build.yml.jinja` and **protected** `template/.github/workflows/release.yml.jinja`. | `Adopt (Change System)` | [`maturin-action/src/index.ts`](https://github.com/PyO3/maturin-action/blob/v1/src/index.ts); Blueprint Flow Pair 2 | ~6 lines across 2 workflow templates + snapshot refresh. | Release builds bypass `mise` pin and Renovate cooldown, pulling mutable upstream `main` / `latest`. |
-| **`G7`: `.github/SECRETS.md` omits `<slug>-core` PyPI Trusted Publisher; `fast` extra unpinned** | Update `template/.config/mise/tasks/repo/gen.jinja` (**protected** `.config/mise/**`) to instruct registering both `<slug>` and `<slug>-core` on PyPI; decide `fast` extra coupling via **OQ3**. | `Adopt (Change System)` *(partial — see OQ3)* | [`repo/gen.jinja`](../../template/.config/mise/tasks/repo/gen.jinja), [`pydantic`](https://github.com/pydantic/pydantic/blob/main/pyproject.toml); Blueprint Flow Pair 2 | ~3 lines in `repo/gen.jinja` + `self` + snapshots; no migration. | First PyPI release of a `python-ext` repo fails 403 on `<slug>-core` upload due to missing publisher setup. |
+| **`G1`: PEP 639 `license-files` in binding manifest** | Baseline (`T23`) already added `license-files = ["LICENSE", "NOTICE"]` to `template/.../crates/python-ext/pyproject.toml.jinja:23` and `test_render_structure.py:1409` asserts it. | `Resolved in baseline` | [PEP 639](https://github.com/python/peps/blob/main/peps/pep-0639.rst), [`pydantic-core`](https://github.com/pydantic/pydantic-core/blob/main/pyproject.toml); Blueprint Sec 2 & Sec 4 | Zero. | Already resolved in working baseline. |
+| **`G2`: `[tool.uv] cache-keys` omits workspace `Cargo.toml` & `Cargo.lock`** | Add `{ file = "../../Cargo.toml" }`, `{ file = "../../Cargo.lock" }`, and dynamic `block_folders['rust']` to `[tool.uv] cache-keys` in `template/.../crates/python-ext/pyproject.toml.jinja`. | `Locked (D3.2: A)` | [`uv` Cache Docs](https://github.com/astral-sh/uv/blob/main/docs/concepts/cache.md); Blueprint Flow Pair 1 | 2 lines + polyglot snapshot refresh; no migration. | Renovate bumps to `pyo3` or workspace crates leave `.venv` running stale editable `.so`/`.pyd` builds. |
+| **`G3`: Release/matrix wheels skip `abi3audit`/`twine`/`pydistcheck`/smoketest** | `T30` already wired `crates/python-ext/pyproject.toml` into `python/lint.jinja:25`. Remaining Stage C adds shared `python-ext:check-wheel` + wheel `pytest` across `blocks/python-ext/mise.toml.jinja`, `ci/build.yml.jinja`, and **protected** `release.yml.jinja` *(confirm layout via `C2`)*. | `Locked (D3.1: A · C2)` *(lint resolved by `T30`)* | [`pypa/abi3audit`](https://github.com/pypa/abi3audit/blob/main/README.md), [`cryptography` `wheel-smoketest`](https://github.com/pyca/cryptography/blob/main/.github/actions/wheel-smoketest/action.yml); Blueprint Flow Pairs 1 & 2 | Edits in 3 files (`mise.toml.jinja`, `ci/build.yml.jinja`, **protected** `release.yml.jinja`) + `self` + `snapshots`. | Windows/macOS/aarch64/musl wheel regressions reach PyPI unchecked. |
+| **`G4`: No free-threaded Python (`3.14t` / PEP 803 `abi3t`) feature or wheel strategy** | Enable `abi3t-py315` alongside `abi3-py<min>` in `template/.../Cargo.toml.jinja` and add `"Programming Language :: Python :: Free Threading :: 3 - Stable"` in `template/.../crates/python-ext/pyproject.toml.jinja`; defer wheel-matrix expansion until `abi3audit#233`. | `Locked (D1.2: A)` | [PEP 803](https://github.com/python/peps/blob/main/peps/pep-0803.rst), [PEP 779](https://github.com/python/peps/blob/main/peps/pep-0779.rst), [`cryptography`](https://github.com/pyca/cryptography/blob/main/Cargo.toml), [`polars`](https://github.com/pola-rs/polars/blob/main/py-polars/runtime/polars-runtime-32/Cargo.toml); Blueprint Sec 2 & Sec 4 | 2 lines + polyglot snapshot refresh. | Free-threaded Python `3.14t`/`3.15t` users compile from source or fall back to pure Python despite `3.14`/`3.15` support. |
+| **`G5`: `manylinux: auto` uses EOL CentOS 7 (`manylinux2014`); ARM64 targets missing** | Switch `wheel_targets` in `includes/ci.jinja` (**protected** workflow output) from `manylinux: "auto"` to `"2_28"` and add `musllinux-aarch64` (`linux-arm`, `aarch64`, `musllinux_1_2`) + `windows-arm64` (`windows-11-arm`, `aarch64`). | `Locked (D2.1: A, D2.2: B)` | [`pypa/manylinux`](https://github.com/pypa/manylinux/blob/main/README.rst), [`maturin-action`](https://github.com/PyO3/maturin-action/blob/v1/src/index.ts), [`cryptography`](https://github.com/pyca/cryptography/blob/main/.github/workflows/wheel-builder.yml); Blueprint Flow Pair 2 | 4 lines in `includes/ci.jinja` + polyglot snapshot refresh + `CHANGELOG.md` glibc `2.28` note. | Release builds run on EOL CentOS 7 (`2024-06-30`); Alpine ARM64 and Windows ARM64 lack prebuilt `-core` wheels. |
+| **`G6`: `PyO3/maturin-action` omits `maturin-version`** | Read the pinned `maturin` version from `.config/mise/conf.d/python-ext.toml` and pass `maturin-version` to `PyO3/maturin-action` in `blocks/python-ext/ci/build.yml.jinja` and **protected** `template/.github/workflows/release.yml.jinja` *(confirm via `C3`)*. | `Locked (D2.3: A · C3)` | [`maturin-action/src/index.ts`](https://github.com/PyO3/maturin-action/blob/v1/src/index.ts); Blueprint Flow Pair 2 | ~6 lines across 2 workflow templates + snapshot refresh. | Release builds bypass `mise` pin and Renovate cooldown, pulling mutable upstream `main` / `latest`. |
+| **`G7`: `.github/SECRETS.md` omits `<slug>-core` PyPI Trusted Publisher; `fast` extra unpinned** | Update `template/.config/mise/tasks/repo/gen.jinja` (**protected** `.config/mise/**`) to list both `<slug>` and `<slug>-core` in `.github/SECRETS.md` when `python-ext` is enabled; keep `fast = ["<slug>-core"]` unpinned and document contract. | `Locked (D4.1: A, D4.2: A)` | [`repo/gen.jinja`](../../template/.config/mise/tasks/repo/gen.jinja), [`pydantic`](https://github.com/pydantic/pydantic/blob/main/pyproject.toml); Blueprint Flow Pair 2 | ~3 lines in `repo/gen.jinja` + `self` + snapshots; no migration. | First PyPI release of a `python-ext` repo fails 403 on `<slug>-core` upload due to missing publisher setup. |
 | **`G8`: `pipx:abi3audit` uses compatibility alias instead of `pypi:abi3audit`** | Baseline already updated `blocks/python-ext/tools.toml.jinja:11` to `"pypi:abi3audit" = "0.0.26"`. | `Resolved in baseline` | `blocks/python-ext/tools.toml.jinja:11`, `T07` brief ([`07-mise-and-standard-verbs.md`](07-mise-and-standard-verbs.md)); Blueprint Sec 4 | Zero. | Already resolved in working baseline. |
-| **`G9`: `[tool.maturin]` omits `strip = true`, `locked = true`, keeps `__pycache__` exclude** | Retain current `[tool.maturin]` settings: unstripped binaries preserve symbols for `abi3audit`; CLI `--locked` avoids breaking `copier copy` bootstrap order (`uv lock` before `Cargo.lock`). | `Keep (Document Rationale)` | [`pypa/abi3audit`](https://github.com/pypa/abi3audit/blob/main/README.md), [`copier.yml`](../../copier.yml); Blueprint Sec 5 | Zero. | Deliberate trade-off: slightly larger wheels in exchange for sound `abi3audit` coverage and clean `copier copy`. |
+| **`G9`: `[tool.maturin]` omits `strip = true`, `locked = true`, keeps `__pycache__` exclude** | Keep `[tool.maturin]` unstripped for sound `abi3audit` and pass `--locked` on CLI for `copier copy` ordering, then post-strip shipped release wheels after audit *(confirm mechanism via `C1`)*. | `Locked (D3.4: B · C1)` | [`pypa/abi3audit`](https://github.com/pypa/abi3audit/blob/main/README.md), [`copier.yml`](../../copier.yml); Blueprint Sec 5 | Post-audit strip step (`C1`) in `mise.toml.jinja` / release. | Larger wheels if kept unstripped, or missed non-`abi3` symbols if stripped pre-audit. |
 | **`G10`: `pyo3-stub-gen` (`0.23.3`) vs PyO3 `experimental-inspect`** | Keep `pyo3-stub-gen` until `PyO3/pyo3#5137` stabilizes and supports non-inline modules; document the migration horizon in `docs/concepts/blocks/python-ext.md`. | `Keep (Document Rationale)` | [PyO3 Type Stub Guide](https://github.com/PyO3/pyo3/blob/main/guide/src/type-stub.md), [`Jij-Inc/pyo3-stub-gen`](https://github.com/Jij-Inc/pyo3-stub-gen/blob/main/README.md); Blueprint Sec 4 & Sec 5 | Zero. | Retains `rlib` crate-type and `stub_gen` binary in exchange for stable, docstring-preserving stubs today. |
 
 ### Planned Stage C System Changes *(If Any)*
@@ -367,52 +367,77 @@ Paths marked ***(protected)*** touch or render into files listed under `AGENTS.m
   - *Option B:* Add a hatch metadata hook (or `release:stamp` edit) pinning `<slug>-core==<version>` in built distributions while preserving `{ workspace = true }` locally.
   - *Option C:* Keep `fast` unpinned in metadata and add a runtime version check in `stats.py` that falls back to pure Python on version mismatch.
 
-### Interactive Decision Space Map
+### Interactive Decision Space Map & Pre-Stage C Alignment (`2026-11-30`)
 
-An interactive Turn 1 decision package is available in `.renders/decision-38-python-ext.html` (gitignored) covering **5 Settled Defaults (`S1`–`S5`)** and **13 Decision Cards (`D1.1`–`D4.3`)** across all gaps (`G1`–`G10`), open questions (`OQ1`–`OQ3`), and architectural axes:
+An updated Turn 1.5 alignment package in `.renders/decision-38-python-ext.html` (gitignored) reflects the **live `2026-11-30` disk state** after `T01`–`T37` and the zero-SaaS CI/CD simplification, pre-loads your **13 locked `DECISIONS: T38`**, and surfaces **4 Pre-Stage C Confirmation Points (`C1`–`C4`)**:
 
-- **Settled Defaults (`S1`–`S5`, overridable):** `S1` PyO3 `0.30.1` + Maturin `1.16.0` (advisory-clear + auto PEP 770 SBOMs); `S2` Feature-free extension linking (`PYO3_BUILD_EXTENSION_MODULE` + Windows `raw-dylib`); `S3` Mixed `_native` submodule + PEP 561 `py.typed` + `.venv` `PYO3_PYTHON`; `S4` Canonical `pypi:abi3audit` (`G8` resolved); `S5` OCI wheel hooks, `template:strip` stub refresh, and bash 3.2 portability.
-- **Decision Cards (`D1.1`–`D4.3`):**
+- **Live Baseline Changes Already Landed by `T01`–`T37`:**
+  - `G1` (`D3.3: A`) **Resolved in baseline (`T23`):** `crates/python-ext/pyproject.toml.jinja:23` now includes `license-files = ["LICENSE", "NOTICE"]`, and `tests/integration/test_render_structure.py:1409` asserts it.
+  - `G3` workspace `validate-pyproject` **Resolved in baseline (`T30`):** `template/.config/mise/tasks/.../python/lint.jinja:25` now validates `crates/python-ext/pyproject.toml` automatically.
+  - **Zero-SaaS CI/CD Alignment (`T09`, `T10`, `T13`, `T35`, `T36`, `T37`):** `bullfrogsec/bullfrog@v0.11.1` replaced `harden-runner`, 4-stage `ci.yml` DAG + `ci.report_step` + `diff-cover` are live in `blocks/python-ext/ci/`, and `includes/ci.jinja:66` already defines `ci.pinned["windows-arm"] = "windows-11-arm"`.
+- **Settled Defaults (`S1`–`S6`, overridable):** `S1` PyO3 `0.30.1` + Maturin `1.16.0`; `S2` Feature-free linking (`PYO3_BUILD_EXTENSION_MODULE` + `raw-dylib`); `S3` Mixed `_native` + `py.typed` + `.venv` `PYO3_PYTHON`; `S4` Canonical `pypi:abi3audit`; `S5` Zero-SaaS `bullfrog` + OCI + bash 3.2; `S6` Live baseline `G1` + `T30` `validate-pyproject`.
+- **Pre-Stage C Confirmation Points (`C1`–`C4` — awaiting final confirmation):**
 
-| Group | Card | Topic / Scope | Maps To | Recommended Default |
+| Card | Question / Alignment Check | Options | Recommended |
+| :--- | :--- | :--- | :--- |
+| `C1` | Post-`abi3audit` strip mechanism (`D3.4: B`) | `A` `maturin build --strip` re-pack · `B` Unpack + OS `strip` + `RECORD` hash · `C` Pivot `D3.4: A` | `A` *(Clean cross-OS `RECORD` + SBOM)* |
+| `C2` | Concise DRY wheel gate & smoketest architecture (`D3.1: A` + concise CI) | `A` One shared `python-ext:check-wheel` verb (all static checks + native-host `pytest`) · `B` Add Alpine Docker `musllinux` `pytest` · `C` Post-matrix Linux verify only | `A` *(DRY task, concise YAML, native tests)* |
+| `C3` | `PyO3/maturin-action` pinning & minimal external deps (`D2.3: A`) | `A` SHA-pinned `maturin-action` + 3-line `python-ext.toml` read · `B` Drop `maturin-action` for manual Docker script · `C` Static Jinja pin + Renovate regex | `A` *(Reuses 1 pinned action cleanly)* |
+| `C4` | Newcomer-focused Stage D essay blueprint (`docs/concepts/blocks/python-ext.md`) & post-strip smoketest | `A` Match `python.md`/`rust.md`/`cli.md` (zero gap jargon) + `pytest crates/python-ext/tests` · `B` + dual-workspace Mermaid · `C` Import-only smoketest | `A` *(Consistent newcomer arc + real wheel test)* |
+
+- **Submitted Decisions (`D1.1`–`D4.3` — Pre-Loaded):**
+
+| Group | Card | Topic / Scope | Maps To | Submitted Pick |
 | :--- | :--- | :--- | :--- | :--- |
 | `L1` | `D1.1` | Split `-core` + `fast` extra + `NATIVE` fallback vs. single mixed package | `G7`, `OQ3`, `R3` | `A` *(Keep split + fallback)* |
-| `L1` | `D1.2` | Free-threaded Python (`3.14t`) & PEP 803 `abi3t` adoption scope | `G4`, `OQ1`, `R4` | `A` *(Enable `abi3t-py315` + classifier, defer matrix)* |
+| `L1` | `D1.2` | Free-threaded Python (`3.14t`) & PEP 803 `abi3t` adoption scope | `G4`, `OQ1`, `R4` | `A` *(Enable `abi3t-py315` + FT classifier)* |
 | `L1` | `D1.3` | Type stub generation pipeline (`pyo3-stub-gen` vs. `experimental-inspect`) | `G10`, `R3` | `A` *(Keep `pyo3-stub-gen` + `--check`)* |
 | `L2` | `D2.1` | Linux `manylinux` baseline (CentOS 7 EOL migration) | `G5`, `OQ2`, `R5` | `A` *(Move `auto` -> `"2_28"` + `CHANGELOG.md`)* |
-| `L2` | `D2.2` | Additional wheel targets (`musllinux-aarch64` & `windows-arm64`) | `G5`, `OQ2`, `R5` | `A` *(Add `musllinux-aarch64`)* |
-| `L2` | `D2.3` | CI `PyO3/maturin-action` `maturin-version` pinning | `G6`, `R6` | `A` *(Read dynamically from `python-ext.toml`)* |
-| `L3` | `D3.1` | Pre-publish wheel verification, smoketests & workspace `pyproject` lint | `G3`, `R7` | `A` *(Full local + matrix/release + lint gate)* |
+| `L2` | `D2.2` | Additional wheel targets (`musllinux-aarch64` & `windows-arm64`) | `G5`, `OQ2`, `R5` | `B` *(Add `musllinux-aarch64` + `windows-arm64`)* |
+| `L2` | `D2.3` | CI `PyO3/maturin-action` `maturin-version` pinning | `G6`, `R6` | `A` *(Pin from `python-ext.toml` — see `C3`)* |
+| `L3` | `D3.1` | Pre-publish wheel verification, smoketests & workspace `pyproject` lint | `G3`, `R7` | `A` *(Full gate — see `C2`; `python:lint` done)* |
 | `L3` | `D3.2` | `uv` editable build `[tool.uv] cache-keys` completeness | `G2`, `R2` | `A` *(Add root `Cargo.{toml,lock}` + `block_folders['rust']`)* |
-| `L3` | `D3.3` | PEP 639 `license-files` in binding `pyproject.toml` | `G1`, `R6` | `A` *(Declare `["LICENSE", "NOTICE"]`)* |
-| `L3` | `D3.4` | Wheel symbol stripping & `[tool.maturin] locked` placement | `G9`, `R7` | `A` *(Keep unstripped + CLI `--locked`)* |
+| `L3` | `D3.3` | PEP 639 `license-files` in binding `pyproject.toml` | `G1`, `R6` | `A` *(Resolved in baseline on disk)* |
+| `L3` | `D3.4` | Wheel symbol stripping & `[tool.maturin] locked` placement | `G9`, `R7` | `B` *(Audit unstripped -&gt; post-strip — see `C1`)* |
 | `L4` | `D4.1` | `fast` extra `<slug>-core` version coupling | `G7`, `OQ3`, `R8` | `A` *(Keep unpinned + document contract)* |
 | `L4` | `D4.2` | `.github/SECRETS.md` dual PyPI Trusted Publisher checklist | `G7`, `R8` | `A` *(Update `repo:gen` for `<slug>` & `<slug>-core`)* |
 | `L4` | `D4.3` | Protected-path Stage C rollout & `CHANGELOG.md` migration note | `G3`, `G5`–`G7` | `A` *(Approve protected Stage C + `CHANGELOG` note)* |
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending`
-- **Approved By:** Pending
-- **Date:** Pending
-- **Notes:** Awaiting maintainer sign-off on `G1`–`G7`, `G9`–`G10` (`G8` resolved in baseline), and `OQ1`–`OQ3` (including explicit approval for changes touching or rendering into protected `.github/workflows/**` and `.config/mise/**`).
+- **Decision Status:** `Approved`
+- **Approved By:** Maintainer (`DECISIONS: T38` on `2026-11-30`)
+- **Date:** `2026-11-30`
+- **Notes:** Approved all 17 decisions (`C1:A, C2:A, C3:A, C4:A, D1.1:A, D1.2:A, D1.3:A, D2.1:A, D2.2:B, D2.3:A, D3.1:A, D3.2:A, D3.3:A, D3.4:B, D4.1:A, D4.2:A, D4.3:A`, `SETTLED_OVERRIDES: none`). Protected `template/.config/mise/tasks/repo/gen.jinja` (`D4.2: A`) and `.github/SECRETS.md` assertion applied cleanly by maintainer and synced via `mise run self && mise run snapshots`.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Not started — awaiting Stage B sign-off
-- **Checks Run:** Not started — awaiting Stage B sign-off
+- **Applied:**
+  - `template/{% if 'rust' in enabled_blocks %}Cargo.toml{% endif %}.jinja`: added `"abi3t-py315"` feature alongside `"abi3-py<min>"` on `pyo3`.
+  - `template/{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/pyproject.toml.jinja`: added `"Programming Language :: Python :: Free Threading :: 3 - Stable"` classifier and updated `[tool.uv] cache-keys` to watch `../../Cargo.toml`, `../../Cargo.lock`, and dynamic `block_folders['rust']` core paths (`G1` `license-files = ["LICENSE", "NOTICE"]` already landed in baseline).
+  - `blocks/python-ext/mise.toml.jinja`: added shared Bash 3.2–safe `python-ext:check-wheel` verb (`twine`, `check-wheel-contents`, `pydistcheck`, unstripped `abi3audit --strict`, and isolated `pytest -c crates/python-ext/pyproject.toml --noconftest crates/python-ext/tests`) and updated `python-ext:build` to audit unstripped first then re-pack stripped via `maturin build --strip`.
+  - `includes/ci.jinja`: upgraded `wheel_targets` from `manylinux: "auto"` (`2014` EOL) to `"2_28"`, added `musllinux-aarch64` (`musllinux_1_2`) and `windows-arm64` (`windows-11-arm`), and added reusable `maturin_version()` macro reading `.config/mise/conf.d/python-ext.toml`.
+  - `blocks/python-ext/ci/build.yml.jinja` & `template/.github/workflows/release.yml.jinja`: wired `ci.setup(tools=...)`, `ci.maturin_version()`, `maturin-version`, unstripped `python-ext:check-wheel` (with `--skip-runtime` on cross-libc `musllinux-*` and cross-arch `macos-x86_64`), and `--strip` repack prior to `actions/attest` and upload.
+  - `template/.config/mise/tasks/repo/gen.jinja` & `.config/mise/tasks/repo/gen`: updated `secrets()` to emit the dual `<slug>` and `<slug>-core` PyPI Trusted Publisher checklist bullet whenever `python-ext` is enabled (`D4.2: A`), applied via maintainer patch and propagated with `mise run self && mise run snapshots`.
+  - `CHANGELOG.md`: documented the `manylinux_2_28` (`glibc 2.28`) upgrade, new ARM64 targets, `abi3t-py315`, audit-then-strip `python-ext:check-wheel`, and dual PyPI publisher reminder under `## [Unreleased] -> ### Migrations`.
+  - `tests/integration/test_render_structure.py`: updated `TestPythonExtBlock` assertions for `abi3t-py315`, Free Threading classifier, `../../Cargo.{toml,lock}` `cache-keys`, `.github/SECRETS.md` `<slug>-core`, 8-target `wheel_targets`, `maturin-version`, `python-ext:check-wheel`, and `--strip` (plus wrapped baseline E501 docstring at line 1129); refreshed snapshots via `mise run self && mise run snapshots`.
+- **Checks Run:**
+  - `mise run self --check && mise run check`: passed (`0` errors; `self --check`, `format --check`, `core:lint`, `python:lint`, `python:types`, `gen --check`, `docs:prose`, `256` unit tests)
+  - `uv run pytest tests/integration/test_render_structure.py -k TestPythonExtBlock`: `65 passed, 245 skipped`
+  - `uv run pytest tests/integration/test_github_files.py tests/integration/test_docs_site.py -k "TestWorkflowPolicy or test_release_hardening or TestSiteConfig"`: `1764 passed, 160 skipped`
+  - `uv run pytest tests/renders/test_render_verbs.py -n 0 -k "polyglot and TestBindingAndCliVerbs and (python or root)"`: `4 passed, 281 deselected` (`python-ext:lint`, `python-ext:test-unit`, `python-ext:build` audit-then-strip + isolated wheel `pytest`, `test_root_package_uses_the_binding`)
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/python-ext.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/blocks/python-ext.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile; newcomer-focused with zero internal gap-analysis jargon)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) (`T38` -> `Done`, `34 / 44`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
+  - [x] `mise run format --check && mise run check` (`161` MD, `59` Python, `6363` link entries / `1017` OK / `0` Errors)
+  - [x] `mise run docs:build && mise run docs:links && mise run docs:prose` (`No issues found`; `14970 OK, 0 Errors`; `0` Vale errors in `91` files)
+  - [x] `mise run self --check` (`self-hosted files are current`)
 
 ## See Also
 

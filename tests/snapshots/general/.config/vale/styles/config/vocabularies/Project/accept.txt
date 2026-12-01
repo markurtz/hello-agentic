@@ -9,15 +9,19 @@ template_apache2_0
 (?i)agnix
 (?i)antigravity
 Astral('s)?
+Brotli
 binaryen
 (?i)biome
 (?i)changelog('s)?
 (?i)claude
+(?i)clippy
 CODEOWNERS
 (?i)codex
+Context7
 (?i)copilot
 (?i)cursor
 DCO
+Deque
 devcontainer
 Dependabot
 doctests?
@@ -46,6 +50,7 @@ OpenSSF
 OSV('s)?
 (?i)osv-scanner
 neurodiversity
+nextest
 oxfmt
 oxlint
 pnpm

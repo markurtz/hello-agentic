@@ -33,8 +33,6 @@ path = [
   "examples/**/*.txt",
   # GitHub copies the PR template verbatim into new PR bodies and squash commits.
   ".github/PULL_REQUEST_TEMPLATE.md",
-  "llms.txt",
-  "llms-full.txt",
   # Vale reads every line of a vocabulary as a term, so it has no room for a header.
   ".config/vale/styles/config/vocabularies/**",
   "apps/desktop/src-tauri/icons/**",

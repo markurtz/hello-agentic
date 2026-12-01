@@ -93,7 +93,7 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 ## Docs
 
 - The docs site is built from `docs/` with Zensical; `mise run docs:serve` previews it. Write pages with the update-docs skill.
-- The published docs, as Markdown for agents: <https://markurtz.github.io/template/latest/llms.txt> (one line per page); every page also has a Markdown copy.
+- The published docs, as Markdown for agents: <https://markurtz.github.io/template/latest/llms.txt> (one line per page); every page also has a Markdown copy (append `index.md` or use Copy as Markdown).
 
 ## Reference
 

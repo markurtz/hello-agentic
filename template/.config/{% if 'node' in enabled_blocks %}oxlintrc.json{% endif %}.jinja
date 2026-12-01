@@ -11,8 +11,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set config = {
   "plugins": plugins,
   "categories": {"correctness": "error", "suspicious": "error", "perf": "error"},
-  "env": {"browser": true, "node": true, "es2024": true},
+  "env": {"browser": true, "node": true, "es2026": true},
   "rules": rules,
   "ignorePatterns": ["**/pkg/**", "**/dist/**", "**/out/**", "**/.next/**", "**/.astro/**", "packages/client/src/generated/**", "**/node_modules/**"],
 } -%}
+{%- if 'web' in enabled_blocks and web_framework | default('next') == 'next' and block_folders['web'] != '.' -%}
+{%- set _ = config.update({"settings": {"next": {"rootDir": block_folders['web'] ~ "/"}}}) -%}
+{%- endif -%}
 {{ config | json_doc }}

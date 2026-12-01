@@ -1,7 +1,7 @@
 {
   "name": "@markurtz/template-polyglot",
   "version": "0.0.0",
-  "description": "WebAssembly build of template-polyglot, for browsers and bundlers",
+  "description": "WebAssembly build of template-polyglot, for browsers, bundlers and Node",
   "license": "Apache-2.0",
   "author": "Mark Kurtz",
   "repository": {
@@ -14,15 +14,23 @@
     "pkg/index.d.ts",
     "pkg/index_bg.wasm",
     "pkg/index_bg.wasm.d.ts",
+    "pkg/node.js",
+    "pkg/node.d.ts",
     "NOTICE"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": ["./pkg/node.js"],
   "types": "./pkg/index.d.ts",
   "exports": {
     ".": {
-      "types": "./pkg/index.d.ts",
-      "default": "./pkg/index.js"
+      "node": {
+        "types": "./pkg/node.d.ts",
+        "default": "./pkg/node.js"
+      },
+      "default": {
+        "types": "./pkg/index.d.ts",
+        "default": "./pkg/index.js"
+      }
     },
     "./index_bg.wasm": "./pkg/index_bg.wasm"
   },
@@ -35,6 +43,8 @@
   "devDependencies": {
     "@vitest/browser-playwright": "catalog:",
     "playwright": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {

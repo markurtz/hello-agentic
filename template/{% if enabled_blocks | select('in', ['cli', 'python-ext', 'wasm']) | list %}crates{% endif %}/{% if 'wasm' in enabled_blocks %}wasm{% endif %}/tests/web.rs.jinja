@@ -18,10 +18,11 @@ fn reports_the_crate_version() {
 
 #[wasm_bindgen_test]
 fn analyze_returns_a_stats_object() {
-    let stats = {{ package_name }}_wasm::analyze("the cat and the hat", Some(1)).unwrap();
-    let words = js_sys::Reflect::get(&stats, &"words".into()).unwrap();
-    assert_eq!(words.as_f64(), Some(5.0));
-    let top = js_sys::Reflect::get(&stats, &"topWords".into()).unwrap();
-    assert_eq!(js_sys::Array::from(&top).length(), 1);
+    let stats = {{ package_name }}_wasm::analyze("the cat and the hat", Some(1))
+        .unwrap()
+        .to_rust()
+        .unwrap();
+    assert_eq!(stats.words, 5);
+    assert_eq!(stats.top_words, vec![("the".to_string(), 2)]);
 }
 // <<< template:demo

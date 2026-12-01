@@ -44,7 +44,7 @@ usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=
 run = """
 set -e
 cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
-cargo machete
+cargo machete --with-metadata{% if 'desktop' in enabled_blocks %} --skip apps/desktop{% endif %}
 """
 
 [tasks."rust:test-unit"]
@@ -187,27 +187,35 @@ done
 """
 
 [tasks."rust:docs"]
-description = "Write the crates' rustdoc HTML into docs/api/rust/, which the docs site serves at /api/rust/"
+description = "Build workspace rustdoc with warnings as errors; copy into docs/api/rust/ when docs is enabled"
 run = """
 set -e
+RUSTDOCFLAGS="${RUSTDOCFLAGS:--D warnings}" cargo doc --workspace --no-deps --locked --quiet
 if [ ! -f zensical.toml ]; then
-  echo "-- rust: docs skipped, the docs block is off"
+  echo "-- rust: docs copy skipped, the docs block is off"
   exit 0
 fi
-cargo doc --workspace --no-deps --locked --quiet
 rm -rf docs/api/rust && mkdir -p docs/api
 cp -R target/doc docs/api/rust
 """
 
 [tasks."rust:compat"]
-description = "Check the workspace builds on its rust-version (the oldest supported toolchain) with cargo-hack"
+description = "Check the workspace builds on its rust-version across feature combinations with cargo-hack"
 run = """
 set -e
 msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
 rustup toolchain install "$msrv" --profile minimal --no-self-update
-cargo hack check --rust-version --workspace --all-targets --locked
+cargo hack check --rust-version --feature-powerset --workspace --all-targets --locked
 """
 
 [tasks."rust:semver"]
-description = "Check the public API against the last published release with cargo-semver-checks (release PRs)"
-run = "cargo semver-checks --workspace"
+description = "Check the public API against the latest v* git tag with cargo-semver-checks"
+run = """
+set -e
+last_tag=$(git tag -l 'v*' --sort=-v:refname | head -n 1)
+if [ -z "$last_tag" ]; then
+  echo "rust:semver: skipped, no v* release tag yet"
+  exit 0
+fi
+cargo semver-checks --workspace --baseline-rev "$last_tag" --release-type minor
+"""

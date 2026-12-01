@@ -66,7 +66,7 @@ RUST_MSRV: Annotated[
 RUST_STABLE: Annotated[
     str,
     "The exact toolchain rust-toolchain.toml pins in new renders; "
-    "Renovate (toolchain group) moves it to each new stable release.",
+    "Renovate (rust toolchain group) moves it to each new stable release.",
 ] = "1.100.0"
 
 

@@ -7,13 +7,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 // Count a text with the WebAssembly package in Node, and check the counts.
 import { strict as assert } from "node:assert";
-import { readFile } from "node:fs/promises";
 
-import init, { analyze } from "{{ npm_name }}";
+import { analyze } from "{{ npm_name }}";
 
-// In Node the module is loaded from its file; a browser fetches it itself.
-const wasm = new URL(import.meta.resolve("{{ npm_name }}/index_bg.wasm"));
-await init({ module_or_path: await readFile(wasm) });
 const stats = analyze("The cat and the hat.\nThe end.", 2);
 console.log(`${stats.words} words, ${stats.chars} characters, ${stats.lines} lines`);
 for (const [word, count] of stats.topWords) {

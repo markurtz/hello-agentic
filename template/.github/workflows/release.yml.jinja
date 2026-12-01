@@ -107,6 +107,8 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.maturin_endpoints + ci.rust_endpoints + ci.sigstore_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup(tools="uv twine check-wheel-contents pydistcheck abi3audit", cache="none") }}
+{{ ci.maturin_version() }}
       - name: Stamp the tag's version into the Cargo workspace
         shell: bash
         run: .config/mise/tasks/release/stamp "$TAG"
@@ -115,6 +117,7 @@ jobs:
           working-directory: crates/python-ext
           target: {{ ci.gh("matrix.target") }}
           manylinux: {{ ci.gh("matrix.manylinux") }}
+          maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
           args: --release --locked --out dist
       - name: Build the sdist
         if: matrix.name == 'linux-x86_64'
@@ -122,7 +125,27 @@ jobs:
         with:
           working-directory: crates/python-ext
           command: sdist
+          maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
           args: --out dist
+      - name: Verify the unstripped wheel and sdist
+        shell: bash
+        env:
+          WHEEL_NAME: {{ ci.gh("matrix.name") }}
+        run: |
+          case "$WHEEL_NAME" in
+            musllinux-* | macos-x86_64) mise run python-ext:check-wheel --skip-runtime crates/python-ext/dist ;;
+            *) mise run python-ext:check-wheel crates/python-ext/dist ;;
+          esac
+      - name: Strip symbols from the verified wheel
+        shell: bash
+        run: rm -f crates/python-ext/dist/*.whl
+      - uses: {{ ci.uses.maturin }}
+        with:
+          working-directory: crates/python-ext
+          target: {{ ci.gh("matrix.target") }}
+          manylinux: {{ ci.gh("matrix.manylinux") }}
+          maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
+          args: --release --locked --strip --out dist
       - name: Attest build provenance
         uses: {{ ci.uses.attest }}
         with:
@@ -137,7 +160,8 @@ jobs:
 {%- if 'cli' in enabled_blocks %}
 {%- set _ = built.append('cli') %}
 
-  # The CLI's archives, one native runner per target, then dist's installers.
+  # The CLI's archives per target (Linux GNU linked via zigbuild + musl, macOS, Windows),
+  # then a dedicated post-matrix job for installers and dist-manifest.json.
   cli:
     name: release | cli ({{ ci.gh("matrix.target") }})
     needs: [verify]
@@ -156,9 +180,9 @@ jobs:
           - {{ t | tojson }}
 {%- endfor %}
     steps:
-{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.rust_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.rust_endpoints + ci.cli_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(tools="cargo-dist" ~ (" uv" if 'python-ext' in enabled_blocks else ""), cache="none") }}
+{{ ci.setup(tools="cargo-dist" ~ (" uv" if 'python-ext' in enabled_blocks else "") ~ " " ~ ci.gh("runner.os == 'Linux' && 'zig github:rust-cross/cargo-zigbuild' || ''"), cache="none") }}
 {{ ci.rust_setup(cache=false) }}
       - shell: bash
         env:
@@ -166,19 +190,15 @@ jobs:
         run: |
           rustup target add "$TARGET"
           mise run release:stamp "$TAG"
+          mise run cli:assets
       - name: Build the archive
         shell: bash
         env:
           TARGET: {{ ci.gh("matrix.target") }}
         run: dist build --tag "$TAG" --artifacts=local --allow-dirty --target "$TARGET"
-      # Installers and checksums are the same on every runner: build them once.
-      - name: Build the installers
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
-        shell: bash
-        run: dist build --tag "$TAG" --artifacts=global --allow-dirty
-      # dist's source archive and sha256.sum are left out: release:build makes the
-      # source archive, and the release's SHA256SUMS covers every file.
-      - name: Collect the release files
+      # dist's source archive, global manifests, and sha256.sum are left out here; cli-global
+      # and github-release assemble the global installers and release-wide checksums cleanly.
+      - name: Collect the target release files
         shell: bash
         run: |
           mkdir -p cli-dist
@@ -194,13 +214,55 @@ jobs:
           path: cli-dist/
           retention-days: 14
           if-no-files-found: error
+
+  cli-global:
+    name: release | cli global
+    needs: [cli]
+    runs-on: {{ ci.pinned.linux }}
+    timeout-minutes: 15
+    cache-mode: none
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    steps:
+{{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.rust_endpoints + ci.sigstore_endpoints, disable_sudo=true) }}
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.setup(tools="cargo-dist" ~ (" uv" if 'python-ext' in enabled_blocks else ""), cache="none") }}
+{{ ci.rust_setup(cache=false) }}
+      - uses: {{ ci.uses.download_artifact }}
+        with:
+          pattern: cli-*
+          path: target/distrib/
+          merge-multiple: true
+      - name: Build the installers and dist manifest
+        shell: bash
+        run: |
+          mise run release:stamp "$TAG"
+          dist build --tag "$TAG" --artifacts=global --allow-dirty
+      - name: Collect the global installer files
+        shell: bash
+        run: |
+          mkdir -p cli-global
+          find target/distrib -maxdepth 1 -type f \( -name '*-installer.*' -o -name 'dist-manifest.json' \) -exec cp {} cli-global/ \;
+          ls cli-global
+      - name: Attest build provenance
+        uses: {{ ci.uses.attest }}
+        with:
+          subject-path: cli-global/*
+      - uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: cli-global
+          path: cli-global/
+          retention-days: 14
+          if-no-files-found: error
 {%- endif %}
 {%- if 'desktop' in enabled_blocks %}
 {%- set _ = built.append('desktop') %}
 
-  # The desktop app's installers, unsigned, one native runner per OS.
+  # The desktop app's installers, ad-hoc signed on macOS, across Linux/macOS/Windows targets.
   desktop:
-    name: release | desktop ({{ ci.gh("matrix.os") }})
+    name: release | desktop ({{ ci.gh("matrix.name") }})
     needs: [verify]
     runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 60
@@ -212,25 +274,35 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [{{ ci.pinned.linux }}, {{ ci.pinned.macos }}, {{ ci.pinned.windows }}]
+        include:
+{%- for t in ci.desktop_targets %}
+          - {{ t | tojson }}
+{%- endfor %}
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.rust_endpoints + ci.desktop_endpoints + ci.sigstore_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.setup(cache="none") }}
-{{ ci.rust_setup(cache=false) }}
+{{ ci.rust_setup(cache=false, pyo3=false) }}
 {{ ci.webview_libs(only_linux=true) }}
+      - name: Install Apple universal targets
+        if: matrix.target == 'universal-apple-darwin'
+        shell: bash
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - shell: bash
         run: |
           mise run node:setup
           mise run release:stamp "$TAG"
       - name: Build the installers
         shell: bash
+        env:
+          DESKTOP_TARGET: {{ ci.gh("matrix.target") }}
+          DESKTOP_BUNDLES: {{ ci.gh("matrix.bundles") }}
         run: mise run desktop:build
       - name: Collect the installers
         shell: bash
         run: |
           mkdir -p desktop-dist
-          find apps/desktop/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} desktop-dist/ \;
+          find apps/desktop/src-tauri/target -path '*/release/bundle/*' -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} desktop-dist/ \;
           ls desktop-dist
       - name: Attest build provenance
         uses: {{ ci.uses.attest }}
@@ -238,7 +310,7 @@ jobs:
           subject-path: desktop-dist/*
       - uses: {{ ci.uses.upload_artifact }}
         with:
-          name: desktop-{{ ci.gh("matrix.os") }}
+          name: desktop-{{ ci.gh("matrix.name") }}
           path: desktop-dist/
           retention-days: 14
           if-no-files-found: error
@@ -246,7 +318,7 @@ jobs:
 
   approve:
     name: release | approve
-    needs: {{ built | tojson }}
+    needs: {{ (built + (['cli-global'] if 'cli' in enabled_blocks else [])) | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 5
     cache-mode: none
@@ -479,7 +551,7 @@ jobs:
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
-            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS) continue ;; esac
+            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS | */dist-manifest.json) continue ;; esac
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
@@ -573,4 +645,4 @@ jobs:
 {%- endif %}
 
 {#- A dispatch on a branch skips every job: that is no success, so the open notice stays. #}
-{{ ci.failure_notice(["verify"] + built + ["approve"] + publish + finish, skip_if="github.ref_type != 'tag'") }}
+{{ ci.failure_notice(["verify"] + built + (["cli-global"] if 'cli' in enabled_blocks else []) + ["approve"] + publish + finish, skip_if="github.ref_type != 'tag'") }}

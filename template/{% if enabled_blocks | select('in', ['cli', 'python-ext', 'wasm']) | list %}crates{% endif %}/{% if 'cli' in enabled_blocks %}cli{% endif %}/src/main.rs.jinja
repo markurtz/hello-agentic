@@ -8,65 +8,59 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 //!
 //! Logs go to stderr through `tracing`; `--log-level` or `RUST_LOG` sets the level.
 
-use anyhow::Result;
-use clap::{Parser, Subcommand};
+mod cli;
+
+use anyhow::{Context, Result};
+use clap::Parser;
+use cli::Cli;
 // >>> template:demo
-use anyhow::Context;
+use cli::Command;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 // <<< template:demo
+use std::io::{ErrorKind, IsTerminal, Write};
 use tracing_subscriber::EnvFilter;
 
-/// {{ description }}
-#[derive(Debug, Parser)]
-// The command name is the crate name, {{ slug }}.
-#[command(name = "{{ slug }}")]
-#[command(version, about, arg_required_else_help = true)]
-struct Cli {
-    /// Log level for messages on stderr (overridden by `RUST_LOG`).
-    #[arg(long, global = true, default_value = "warn")]
-    log_level: String,
-
-    #[command(subcommand)]
-    command: Option<Command>,
-}
-
-#[derive(Debug, Subcommand)]
-enum Command {
-    // >>> template:demo
-    /// Count the words, characters and lines of a file, and list its most common words.
-    Stats {
-        /// The file to read, or `-` for standard input.
-        path: PathBuf,
-        /// How many of the most common words to list.
-        #[arg(long, default_value_t = 10)]
-        top: usize,
-        /// Print JSON instead of text.
-        #[arg(long)]
-        json: bool,
-    },
-    // <<< template:demo
-}
-
-#[allow(
-    clippy::unnecessary_wraps,
-    reason = "commands return errors, so main keeps its Result once none are left"
-)]
 fn main() -> Result<()> {
+    if let Err(err) = try_main() {
+        if err.chain().any(|cause| {
+            cause
+                .downcast_ref::<std::io::Error>()
+                .is_some_and(|io_err| io_err.kind() == ErrorKind::BrokenPipe)
+        }) {
+            return Ok(());
+        }
+        return Err(err);
+    }
+    Ok(())
+}
+
+fn try_main() -> Result<()> {
     let cli = Cli::parse();
-    let filter =
-        EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(&cli.log_level));
+    let filter = match std::env::var_os("RUST_LOG") {
+        Some(_) => {
+            EnvFilter::try_from_default_env().context("invalid RUST_LOG filter directive")?
+        }
+        None => EnvFilter::try_new(&cli.log_level)
+            .with_context(|| format!("invalid --log-level filter {:?}", cli.log_level))?,
+    };
+    let ansi = std::io::stderr().is_terminal()
+        && std::env::var_os("NO_COLOR").is_none_or(|value| value.is_empty());
     tracing_subscriber::fmt()
+        .with_ansi(ansi)
         .with_env_filter(filter)
         .with_writer(std::io::stderr)
-        .init();
+        .try_init()
+        .map_err(|err| anyhow::anyhow!("initializing tracing subscriber: {err}"))?;
     tracing::debug!(?cli, "parsed the command line");
-    match cli.command {
-        // >>> template:demo
-        Some(Command::Stats { path, top, json }) => stats(&path, top, json),
-        // <<< template:demo
-        None => Ok(()),
+    if let Some(command) = cli.command {
+        match command {
+            // >>> template:demo
+            Command::Stats { path, top, json } => stats(&path, top, json)?,
+            // <<< template:demo
+        }
     }
+    Ok(())
 }
 // >>> template:demo
 
@@ -83,6 +77,7 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
     };
     tracing::debug!(chars = text.len(), "read the text");
     let stats = {{ core_lib }}::analyze(&text, top);
+    let mut stdout = std::io::stdout().lock();
     if json {
         let top_words: Vec<_> = stats
             .top_words
@@ -95,13 +90,13 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
             "lines": stats.lines,
             "top_words": top_words,
         });
-        println!("{value}");
+        writeln!(stdout, "{value}")?;
     } else {
-        println!("words  {}", stats.words);
-        println!("chars  {}", stats.chars);
-        println!("lines  {}", stats.lines);
+        writeln!(stdout, "words  {}", stats.words)?;
+        writeln!(stdout, "chars  {}", stats.chars)?;
+        writeln!(stdout, "lines  {}", stats.lines)?;
         for (word, count) in &stats.top_words {
-            println!("{count:>6}  {word}");
+            writeln!(stdout, "{count:>6}  {word}")?;
         }
     }
     Ok(())

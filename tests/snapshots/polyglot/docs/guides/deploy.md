@@ -14,16 +14,16 @@ The API ships as a container image built from [`apps/api/Dockerfile`](https://gi
 
 ## Run It With Compose
 
-[`compose.deploy.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.deploy.yaml) runs the released image with production settings:
+[`compose.deploy.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.yaml):
 
 ```bash
-docker compose -f compose.deploy.yaml up -d
+docker compose -f compose.yaml -f compose.deploy.yaml up -d
 ```
 
 ## Configure It
 
-The service reads its settings from environment variables; the [configuration reference](../reference/configuration.md) lists every key. Set secrets through your platform's secret store, never in the compose file.
+The service reads its settings from environment variables; the [configuration reference](../reference/configuration.md) lists every key. Set `POSTGRES_PASSWORD` in your environment before deploying so Postgres and the API fail closed rather than falling back to a local password. Set secrets through your platform's secret store, never in the compose file.
 
 ## Check It
 
-The service answers health checks at `/health`, and serves its interactive API docs at `/docs`. The [HTTP API reference](../reference/api.md) lists every endpoint.
+The service answers shallow liveness checks at `/health`, database readiness checks at `/ready`, and interactive API docs at `/docs` (set `API_DOCS_ENABLED=false` to disable `/docs`, `/redoc`, and `/openapi.json` in production). The [HTTP API reference](../reference/api.md) lists every endpoint.

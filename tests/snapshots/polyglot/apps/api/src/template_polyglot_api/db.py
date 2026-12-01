@@ -2,32 +2,43 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 """
-The API's database: SQLModel tables and the sessions routes use.
+The API's database: async SQLAlchemy 2.1 tables and sessions.
 
 The URL comes from ``DATABASE_URL`` (a SQLite file in the working folder when it
-is unset). Alembic owns the schema: change a table here, then write its migration
-with ``mise run db:revision "<what changed>"``; ``mise run db:lint`` fails until
-the migrations match the tables.
+is unset). Plain ``sqlite://`` and ``postgresql://`` schemes normalize cleanly to
+``sqlite+aiosqlite://`` and ``postgresql+psycopg://``. Alembic owns the schema:
+change a table here, then write its migration with
+``mise run db:revision "<what changed>"``; ``mise run db:lint`` fails until the
+migrations match the tables.
 """
 
 from __future__ import annotations
 
 import os
 import threading
-from collections.abc import Iterator
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime  # template:demo
 from typing import Annotated, Any
 
-import sqlmodel  # template:demo
-from sqlalchemy import JSON, Column, DateTime  # template:demo
-from sqlalchemy.engine import Engine
+from sqlalchemy import JSON, DateTime, String  # template:demo
+from sqlalchemy import MetaData
+from sqlalchemy.engine import make_url
 from sqlalchemy.event import listen
-from sqlmodel import Session, SQLModel, create_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
+from sqlalchemy.orm import DeclarativeBase
+from sqlalchemy.orm import Mapped, mapped_column  # template:demo
 
 __all__ = [
     "DEFAULT_URL",
     "NAMING_CONVENTION",
     "Analysis",  # template:demo
+    "Base",
+    "async_database_url",
     "create_db_engine",
     "database_url",
     "dispose_engine",
@@ -48,51 +59,82 @@ NAMING_CONVENTION: Annotated[
     "fk": "fk_%(table_name)s_%(column_0_name)s_%(referred_table_name)s",
     "pk": "pk_%(table_name)s",
 }
-# Set before any table is declared: the names are given as constraints attach.
-SQLModel.metadata.naming_convention = NAMING_CONVENTION
+
+
+class Base(DeclarativeBase):
+    """Declarative base carrying the shared constraint naming convention."""
+
+    metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
 def database_url() -> str:
     """
-    Return the database URL the API connects to.
+    Return the raw database URL configured for the API.
 
     :returns: DATABASE_URL, or the SQLite default.
     """
     return os.environ.get("DATABASE_URL") or DEFAULT_URL
 
 
-def create_db_engine(url: str | None = None, **options: Any) -> Engine:
+def async_database_url(url: str | None = None) -> str:
     """
-    Create an engine for the database.
+    Normalize a database URL onto an async SQLAlchemy driver.
 
-    SQLite connections may be shared across threads and enforce foreign keys,
-    which SQLite leaves off by default.
+    :param url: Raw URL, or None to read ``DATABASE_URL``.
+    :returns: Async SQLAlchemy URL using ``aiosqlite`` or ``psycopg``.
+    """
+    parsed = make_url(url or database_url())
+    if parsed.drivername == "sqlite":
+        parsed = parsed.set(drivername="sqlite+aiosqlite")
+    elif parsed.drivername in {"postgresql", "postgres"}:
+        parsed = parsed.set(drivername="postgresql+psycopg")
+    return parsed.render_as_string(hide_password=False)
+
+
+def create_db_engine(url: str | None = None, **options: Any) -> AsyncEngine:
+    """
+    Create an async engine for the database.
+
+    SQLite connections enable foreign keys and lock timeouts (plus WAL on
+    file-backed databases); non-SQLite pools enable connection recycling.
 
     :param url: A SQLAlchemy URL; None reads DATABASE_URL.
-    :param options: More ``create_engine`` options, such as ``poolclass``.
-    :returns: The engine.
+    :param options: Additional ``create_async_engine`` options, such as ``poolclass``.
+    :returns: The async engine.
     """
-    url = url or database_url()
-    sqlite = url.startswith("sqlite")
-    args = {"check_same_thread": False} if sqlite else {}
-    engine = create_engine(url, connect_args=args, pool_pre_ping=True, **options)
-    if sqlite:
-        listen(engine, "connect", _sqlite_pragmas)
+    resolved = async_database_url(url)
+    parsed = make_url(resolved)
+    is_sqlite = parsed.get_backend_name() == "sqlite"
+    file_backed = is_sqlite and parsed.database not in {None, "", ":memory:"}
+
+    kwargs: dict[str, Any] = dict(options)
+    kwargs.setdefault("pool_pre_ping", True)
+    if is_sqlite:
+        connect_args = dict(kwargs.pop("connect_args", {}))
+        connect_args.setdefault("check_same_thread", False)
+        kwargs["connect_args"] = connect_args
+    else:
+        kwargs.setdefault("pool_recycle", 1800)
+
+    engine = create_async_engine(resolved, **kwargs)
+    if is_sqlite:
+        listen(
+            engine.sync_engine,
+            "connect",
+            lambda conn, record: _sqlite_pragmas(conn, record, wal=file_backed),
+        )
     return engine
 
 
-_engine: Engine | None = None
+_engine: AsyncEngine | None = None
 _engine_lock = threading.Lock()
 
 
-def get_engine() -> Engine:
+def get_engine() -> AsyncEngine:
     """
-    Return the process's engine, made on first use.
+    Return the process's async engine, created on first use.
 
-    FastAPI runs sync dependencies in a thread pool, so the first requests can
-    arrive together; the lock makes sure only one engine (and pool) is made.
-
-    :returns: The shared engine.
+    :returns: The shared async engine.
     """
     global _engine  # noqa: PLW0603 - one engine per process
     with _engine_lock:
@@ -101,49 +143,57 @@ def get_engine() -> Engine:
         return _engine
 
 
-def dispose_engine() -> None:
-    """Close the shared engine's pooled connections (the app calls it on shutdown)."""
+async def dispose_engine() -> None:
+    """Close the shared engine's pooled connections on application shutdown."""
     global _engine  # noqa: PLW0603 - one engine per process
     with _engine_lock:
-        if _engine is not None:
-            _engine.dispose()
-            _engine = None
+        engine = _engine
+        _engine = None
+    if engine is not None:
+        await engine.dispose()
 
 
-def get_session() -> Iterator[Session]:
+async def get_session() -> AsyncIterator[AsyncSession]:
     """
-    Yield a session for one request (a FastAPI dependency).
+    Yield an async session for one request (a FastAPI dependency).
 
-    :returns: An iterator over one session, closed after the request.
+    :returns: An async iterator over one session, closed after the request.
     """
-    with Session(get_engine()) as session:
+    session_factory = async_sessionmaker(get_engine(), expire_on_commit=False)
+    async with session_factory() as session:
         yield session
 
 
-def _sqlite_pragmas(connection: Any, _record: Any) -> None:
+def _sqlite_pragmas(
+    connection: Any, _record: Any, *, wal: bool = False
+) -> None:
     cursor = connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+    try:
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute("PRAGMA busy_timeout=5000")
+        if wal:
+            cursor.execute("PRAGMA journal_mode=WAL")
+    finally:
+        cursor.close()
 
 
 # >>> template:demo
-class Analysis(sqlmodel.SQLModel, table=True):
+class Analysis(Base):
     """One saved analysis: the text, its options and its statistics."""
 
     __tablename__ = "analyses"
 
-    id: int | None = sqlmodel.Field(default=None, primary_key=True)
-    text: str
-    top: int
-    words: int
-    chars: int
-    lines: int
-    top_words: list[tuple[str, int]] = sqlmodel.Field(
-        sa_column=Column(JSON, nullable=False)
-    )
-    created_at: datetime = sqlmodel.Field(
-        default_factory=lambda: datetime.now(UTC),
-        sa_column=Column(DateTime(timezone=True), nullable=False),
+    id: Mapped[int] = mapped_column(primary_key=True)
+    text: Mapped[str] = mapped_column(String, nullable=False)
+    top: Mapped[int] = mapped_column(nullable=False)
+    words: Mapped[int] = mapped_column(nullable=False)
+    chars: Mapped[int] = mapped_column(nullable=False)
+    lines: Mapped[int] = mapped_column(nullable=False)
+    top_words: Mapped[list[tuple[str, int]]] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(UTC),
+        nullable=False,
     )
 
 

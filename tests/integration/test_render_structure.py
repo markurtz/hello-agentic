@@ -1079,9 +1079,14 @@ class TestOciBlock:
         for name in ("compose.yaml", "compose.override.yaml", "compose.deploy.yaml"):
             data = yaml.safe_load((oci / name).read_text(encoding="utf-8"))
             names.add(data["name"])
-            # The database runs a published image, so only compose.yaml names it.
-            extra = database if name == "compose.yaml" else set()
+            # Production deploy also fails closed on POSTGRES_PASSWORD for db.
+            extra = (
+                database if name in {"compose.yaml", "compose.deploy.yaml"} else set()
+            )
             assert set(data["services"]) == services | extra
+            if name == "compose.deploy.yaml" and migrations:
+                pwd = data["services"]["db"]["environment"]["POSTGRES_PASSWORD"]
+                assert "POSTGRES_PASSWORD:?" in pwd
         assert len(names) == 1
 
     @pytest.mark.regression
@@ -1123,6 +1128,51 @@ class TestOciBlock:
         paths = {item["path"] for item in cst["fileExistenceTests"]}
         assert any(p.endswith("/LICENSE") for p in paths), paths
         assert any(p.endswith("/NOTICE") for p in paths), paths
+
+    @pytest.mark.regression
+    def test_buildkit_check_directive_is_second(self, oci: Path) -> None:
+        """Dockerfiles enforce `# check=error=true` on line 2."""
+        dockerfiles = [oci / "Dockerfile"]
+        api_dockerfile = oci / "apps/api/Dockerfile"
+        if api_dockerfile.is_file():
+            dockerfiles.append(api_dockerfile)
+        for path in dockerfiles:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            assert lines[0] == "# syntax=docker/dockerfile:1", path
+            assert lines[1] == "# check=error=true", path
+
+    @pytest.mark.regression
+    def test_dclint_and_compose_hardening(self, oci: Path) -> None:
+        """Compose files enforce CIS bounds, loopback ports and DCLint coverage."""
+        dclint = yaml.safe_load(
+            (oci / ".config/dclint.yaml").read_text(encoding="utf-8")
+        )
+        assert dclint["rules"]["no-unbound-port-interfaces"] == 2
+
+        compose = yaml.safe_load((oci / "compose.yaml").read_text(encoding="utf-8"))
+        for service_name, service in compose["services"].items():
+            assert service["cap_drop"] == ["ALL"], service_name
+            assert service["read_only"] is True, service_name
+            assert "no-new-privileges:true" in service["security_opt"], service_name
+            assert service["pids_limit"] >= 100, service_name
+            for mount in service["tmpfs"]:
+                assert "noexec" in mount, f"{service_name}:{mount}"
+                assert "nosuid" in mount, f"{service_name}:{mount}"
+                assert "nodev" in mount, f"{service_name}:{mount}"
+
+        mise_text = (oci / ".config/mise/config.toml").read_text(encoding="utf-8")
+        examples_compose = oci / "examples/compose.yaml"
+        if examples_compose.is_file():
+            ex_data = yaml.safe_load(examples_compose.read_text(encoding="utf-8"))
+            files_svc = ex_data["services"]["files"]
+            assert files_svc["cap_drop"] == ["ALL"]
+            assert files_svc["read_only"] is True
+            assert "no-new-privileges:true" in files_svc["security_opt"]
+            assert files_svc["pids_limit"] >= 100
+            assert "examples/compose.yaml" in mise_text
+
+        if (oci / "apps/api").is_dir():
+            assert "--security-opt no-new-privileges:true" in mise_text
 
 
 class TestRustBlock:
@@ -1217,12 +1267,29 @@ class TestRustBlock:
 
     @pytest.mark.sanity
     def test_ci_runs_every_rust_stage(self, rust: Path) -> None:
-        """ci.yml has every rust stage: quality, tests, coverage, security, build."""
+        """ci.yml runs rust-quality (with security), rust-compat+semver, test, cov."""
         jobs = yaml.safe_load(
             (rust / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         )["jobs"]
-        expected = {"rust-quality", "rust-test", "rust-cov", "rust-security"}
-        assert expected | {"rust-compat", "rust-build"} <= set(jobs)
+        expected = {
+            "rust-quality",
+            "rust-test",
+            "rust-cov",
+            "rust-compat",
+            "rust-build",
+        }
+        assert expected <= set(jobs)
+        assert "rust-security" not in jobs
+        quality_runs = [step.get("run", "") for step in jobs["rust-quality"]["steps"]]
+        assert any("mise run rust:security" in cmd for cmd in quality_runs)
+        assert not any("mise run rust:docs" in cmd for cmd in quality_runs)
+        compat_steps = jobs["rust-compat"]["steps"]
+        assert any(
+            step.get("with", {}).get("fetch-depth") == 0 for step in compat_steps
+        )
+        compat_runs = [step.get("run", "") for step in compat_steps]
+        assert any("mise run rust:compat" in cmd for cmd in compat_runs)
+        assert any("mise run rust:semver" in cmd for cmd in compat_runs)
 
     @pytest.mark.regression
     def test_deny_and_about_allowlists_match(self, rust: Path) -> None:
@@ -1230,6 +1297,31 @@ class TestRustBlock:
         deny = tomllib.loads((rust / ".config/deny.toml").read_text(encoding="utf-8"))
         about = tomllib.loads((rust / ".config/about.toml").read_text(encoding="utf-8"))
         assert deny["licenses"]["allow"] == about["accepted"]
+
+    @pytest.mark.regression
+    def test_workspace_lints_and_mise_tasks(self, rust: Path) -> None:
+        """Cargo workspace lints and rust mise tasks enforce hardened flags."""
+        workspace = tomllib.loads((rust / "Cargo.toml").read_text(encoding="utf-8"))
+        answers = yaml.safe_load(
+            (rust / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        rust_lints = workspace["workspace"]["lints"]["rust"]
+        assert rust_lints["unsafe_code"] == "forbid"
+        assert rust_lints["missing_docs"] == "warn"
+        assert rust_lints["unreachable_pub"] == "warn"
+        assert ("unexpected_cfgs" in rust_lints) is bool(answers.get("fuzzing"))
+        assert (
+            workspace["workspace"]["lints"]["rustdoc"]["broken_intra_doc_links"]
+            == "warn"
+        )
+        tasks = tomllib.loads(
+            (rust / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )["tasks"]
+        assert "cargo machete --with-metadata" in tasks["rust:lint"]["run"]
+        assert "RUSTDOCFLAGS=" in tasks["rust:docs"]["run"]
+        assert "--feature-powerset" in tasks["rust:compat"]["run"]
+        assert "--baseline-rev" in tasks["rust:semver"]["run"]
+        assert "--release-type minor" in tasks["rust:semver"]["run"]
 
     @pytest.mark.regression
     def test_target_is_ignored_everywhere(self, rust: Path) -> None:
@@ -1320,17 +1412,23 @@ class TestPythonExtBlock:
         assert binding["project"]["dependencies"] == []
         assert binding["project"]["license"] == "Apache-2.0"
         assert binding["project"]["license-files"] == ["LICENSE", "NOTICE"]
+        assert (
+            "Programming Language :: Python :: Free Threading :: 3 - Stable"
+            in binding["project"]["classifiers"]
+        )
+        cache_files = {entry["file"] for entry in binding["tool"]["uv"]["cache-keys"]}
+        assert {"../../Cargo.toml", "../../Cargo.lock"} <= cache_files
 
     @pytest.mark.sanity
     def test_abi3_floor_is_the_oldest_python(self, ext: Path) -> None:
-        """pyo3's abi3 feature and requires-python name the same oldest version."""
+        """pyo3's abi3 feature names the oldest Python alongside abi3t-py315."""
         workspace = tomllib.loads((ext / "Cargo.toml").read_text(encoding="utf-8"))
         binding = tomllib.loads(
             (ext / "crates/python-ext/pyproject.toml").read_text(encoding="utf-8")
         )
         floor = binding["project"]["requires-python"].removeprefix(">=")
         features = workspace["workspace"]["dependencies"]["pyo3"]["features"]
-        assert features == [f"abi3-py{floor.replace('.', '')}"]
+        assert features == [f"abi3-py{floor.replace('.', '')}", "abi3t-py315"]
 
     @pytest.mark.regression
     def test_pyo3_builds_against_the_project_venv(self, ext: Path) -> None:
@@ -1349,14 +1447,37 @@ class TestPythonExtBlock:
 
     @pytest.mark.regression
     def test_release_builds_every_wheel(self, ext: Path) -> None:
-        """release.yml builds the wheel matrix and publishes the binding to PyPI."""
+        """release.yml and ci.yml pin maturin, verify wheels, strip, and cover ARM64."""
         release = yaml.safe_load(
             (ext / ".github/workflows/release.yml").read_text(encoding="utf-8")
         )
+        ci = yaml.safe_load(
+            (ext / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )
         wheels = release["jobs"]["wheels"]
-        names = {entry["name"] for entry in wheels["strategy"]["matrix"]["include"]}
-        assert {"linux-x86_64", "macos-arm64", "windows-x64"} <= names
+        by_name = {
+            entry["name"]: entry for entry in wheels["strategy"]["matrix"]["include"]
+        }
+        assert {
+            "linux-x86_64",
+            "linux-aarch64",
+            "musllinux-x86_64",
+            "musllinux-aarch64",
+            "macos-arm64",
+            "macos-x86_64",
+            "windows-x64",
+            "windows-arm64",
+        } == set(by_name)
+        assert by_name["linux-x86_64"]["manylinux"] == "2_28"
+        assert by_name["linux-aarch64"]["manylinux"] == "2_28"
+        assert by_name["musllinux-aarch64"]["manylinux"] == "musllinux_1_2"
+        assert by_name["windows-arm64"]["os"] == "windows-11-arm"
         assert "wheels" in release["jobs"]["approve"]["needs"]
+        for job_yaml in (wheels, ci["jobs"]["python-ext-wheels"]):
+            text = yaml.dump(job_yaml)
+            assert "maturin-version" in text
+            assert "python-ext:check-wheel" in text
+            assert "--strip" in text
         if "pypi" in release["jobs"]:
             assert "wheels-*" in str(release["jobs"]["pypi"]["steps"])
 
@@ -1392,26 +1513,58 @@ class TestCliBlock:
 
     @pytest.mark.sanity
     def test_dist_never_writes_its_workflow(self, cli: Path) -> None:
-        """dist plans GitHub releases but its own workflow is not used."""
-        dist = tomllib.loads((cli / "Cargo.toml").read_text(encoding="utf-8"))[
-            "workspace"
-        ]["metadata"]["dist"]
+        """dist configures releases in dist-workspace.toml without dist.yml."""
+        cargo = tomllib.loads((cli / "Cargo.toml").read_text(encoding="utf-8"))
+        assert "dist" not in cargo.get("workspace", {}).get("metadata", {})
+        dist = tomllib.loads((cli / "dist-workspace.toml").read_text(encoding="utf-8"))[
+            "dist"
+        ]
         assert dist["ci"] == "github"
         assert dist["allow-dirty"] == ["ci"]
         assert dist["precise-builds"] is True
+        assert dist["install-path"] == [
+            "$XDG_BIN_HOME/",
+            "$XDG_DATA_HOME/../bin",
+            "~/.local/bin",
+        ]
+        assert dist["min-glibc-version"] == {
+            "*": "2.17",
+            "aarch64-unknown-linux-gnu": "2.28",
+        }
+        assert "NOTICE" in dist["include"]
+        assert "target/cli-assets/completions" in dist["include"]
+        assert "target/cli-assets/man" in dist["include"]
         assert not (cli / ".github/workflows/dist.yml").exists()
 
     @pytest.mark.regression
     def test_release_targets_match_dist(self, cli: Path) -> None:
-        """The release's cli matrix builds exactly the targets dist lists."""
-        dist = tomllib.loads((cli / "Cargo.toml").read_text(encoding="utf-8"))[
-            "workspace"
-        ]["metadata"]["dist"]
+        """Release cli matrix matches dist targets and feeds cli-global."""
+        dist = tomllib.loads((cli / "dist-workspace.toml").read_text(encoding="utf-8"))[
+            "dist"
+        ]
         release = yaml.safe_load(
             (cli / ".github/workflows/release.yml").read_text(encoding="utf-8")
         )
         matrix = release["jobs"]["cli"]["strategy"]["matrix"]["include"]
         assert sorted(entry["target"] for entry in matrix) == sorted(dist["targets"])
+        assert len(matrix) == 8
+        assert release["jobs"]["cli-global"]["needs"] == ["cli"]
+        assert "cli-global" in release["jobs"]["approve"]["needs"]
+
+    @pytest.mark.regression
+    def test_readme_and_renovate_track_dist(self, cli: Path) -> None:
+        """CLI README lists both installers and Renovate groups cargo-dist."""
+        cli_readme = (cli / "crates/cli/README.md").read_text(encoding="utf-8")
+        assert "-installer.sh | sh" in cli_readme
+        assert "-installer.ps1 | iex" in cli_readme
+        root_readme = (cli / "README.md").read_text(encoding="utf-8")
+        if "-installer.sh | sh" in root_readme:
+            assert "-installer.ps1 | iex" in root_readme
+        renovate_path = cli / ".github/renovate.json5"
+        if renovate_path.is_file():
+            renovate = renovate_path.read_text(encoding="utf-8")
+            assert '"groupName": "cargo-dist"' in renovate
+            assert "dist-workspace\\\\.toml" in renovate
 
 
 class TestRustRelease:
@@ -1512,12 +1665,54 @@ class TestNodeWorkspace:
 
     @pytest.mark.regression
     def test_supply_chain_settings(self, node: Path) -> None:
-        """pnpm waits 7 days for new versions and runs no unlisted build scripts."""
+        """pnpm waits 7 days, enforces strict catalogs, and prunes stale excludes."""
         workspace = yaml.safe_load(
             (node / "pnpm-workspace.yaml").read_text(encoding="utf-8")
         )
+        assert workspace["catalogMode"] == "strict"
+        assert workspace["catalogPrune"] is True
         assert workspace["minimumReleaseAge"] == 10080
+        assert workspace["minimumReleaseAgeExcludePrune"] is True
         assert workspace["strictDepBuilds"] is True
+        assert workspace["blockExoticSubdeps"] is True
+        assert workspace["trustPolicy"] == "no-downgrade"
+        assert workspace["trustPolicyIgnoreAfter"] == 10080
+        assert workspace["trustPolicyExcludePrune"] is True
+
+    @pytest.mark.regression
+    def test_oxlint_and_editor_config(self, node: Path) -> None:
+        """Oxlint targets es2026 (plus Next rootDir) and VS Code fixes on save."""
+        oxlint = json.loads(
+            (node / ".config/oxlintrc.json").read_text(encoding="utf-8")
+        )
+        assert oxlint["env"]["es2026"] is True
+        if (node / "apps/web/next.config.ts").is_file():
+            assert oxlint["settings"]["next"]["rootDir"] == "apps/web/"
+        vscode = json.loads(
+            (node / ".vscode/settings.json").read_text(encoding="utf-8")
+        )
+        for lang in (
+            "[javascript]",
+            "[javascriptreact]",
+            "[typescript]",
+            "[typescriptreact]",
+        ):
+            assert (
+                vscode[lang]["editor.codeActionsOnSave"]["source.fixAll.oxc"]
+                == "explicit"
+            )
+
+    @pytest.mark.regression
+    def test_npmrc_is_protected(self, node: Path) -> None:
+        """Protected-path and node-block path rules cover .npmrc in node renders."""
+        agents = tomllib.loads(
+            (node / ".config/agents.toml").read_text(encoding="utf-8")
+        )
+        assert ".npmrc" in agents["protected"]["paths"]
+        blocks = tomllib.loads(
+            (node / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert ".npmrc" in blocks["node"]["paths"]
 
     @pytest.mark.regression
     def test_node_pin_is_the_newest_lts_line(self, node: Path) -> None:
@@ -1548,7 +1743,7 @@ class TestWasmBlock:
 
     @pytest.mark.smoke
     def test_package_is_the_scoped_slug(self, wasm: Path) -> None:
-        """The npm package is <scope>/<slug> and ships only the built files."""
+        """The npm package is <scope>/<slug> with multi-target ESM and tsc."""
         answers = yaml.safe_load(
             (wasm / ".copier-answers.yml").read_text(encoding="utf-8")
         )
@@ -1557,25 +1752,80 @@ class TestWasmBlock:
         )
         assert package["name"] == f"{answers['npm_scope']}/{answers['slug']}"
         assert package["version"] == "0.0.0"
+        assert package["sideEffects"] == ["./pkg/node.js"]
         assert all(
             path.startswith("pkg/") or path == "NOTICE" for path in package["files"]
         )
-        assert package["exports"]["."]["types"] == package["types"]
+        assert {"pkg/node.js", "pkg/node.d.ts"} <= set(package["files"])
+        dot_export = package["exports"]["."]
+        assert dot_export["default"] == {
+            "types": package["types"],
+            "default": "./pkg/index.js",
+        }
+        assert dot_export["node"] == {
+            "types": "./pkg/node.d.ts",
+            "default": "./pkg/node.js",
+        }
+        assert {
+            "publint": "catalog:",
+            "typescript": "catalog:",
+        }.items() <= package["devDependencies"].items()
+        assert (wasm / "crates/wasm/tsconfig.json").is_file()
 
     @pytest.mark.sanity
     def test_bindgen_crate_and_cli_agree(self, wasm: Path) -> None:
-        """wasm-bindgen is pinned exactly, at the CLI version mise installs."""
-        deps = tomllib.loads((wasm / "Cargo.toml").read_text(encoding="utf-8"))[
-            "workspace"
-        ]["dependencies"]
+        """wasm-bindgen is pinned cleanly, tsify drives types, and tasks stay scoped."""
+        cargo_root = tomllib.loads((wasm / "Cargo.toml").read_text(encoding="utf-8"))
+        deps = cargo_root["workspace"]["dependencies"]
         pins = tomllib.loads(
             (wasm / ".config/mise/conf.d/wasm.toml").read_text(encoding="utf-8")
         )["tools"]
         assert deps["wasm-bindgen"] == "=" + pins["github:wasm-bindgen/wasm-bindgen"]
+        wasm_release = cargo_root["profile"]["wasm-release"]
+        assert wasm_release["inherits"] == "release"
+        assert wasm_release["opt-level"] == "z"
+        crate_toml = tomllib.loads(
+            (wasm / "crates/wasm/Cargo.toml").read_text(encoding="utf-8")
+        )
+        assert "tsify" in crate_toml["dependencies"]
+        assert "serde-wasm-bindgen" not in crate_toml["dependencies"]
+        assert (
+            crate_toml["package"]["metadata"]["wasm-pack"]["profile"]["release"][
+                "wasm-opt"
+            ]
+            is False
+        )
+        assert "wasm-release" not in crate_toml["package"]["metadata"]["wasm-pack"].get(
+            "profile", {}
+        )
         toolchain = tomllib.loads(
             (wasm / "rust-toolchain.toml").read_text(encoding="utf-8")
         )
         assert toolchain["toolchain"]["targets"] == ["wasm32-unknown-unknown"]
+        mise_cfg = (wasm / ".config/mise/config.toml").read_text(encoding="utf-8")
+        assert "awk -F'\"'" in mise_cfg
+        assert "--profile wasm-release" in mise_cfg
+        assert "--no-opt" in mise_cfg
+        assert "tsc --noEmit" in mise_cfg
+        assert 'if [ "${CI:-}" != "true" ]; then' in mise_cfg
+        assert "publint --strict" in mise_cfg
+        assert "rm -f dist/" in mise_cfg
+        ci_jobs = yaml.safe_load(
+            (wasm / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        browser_setup = next(
+            step
+            for step in ci_jobs["wasm-test-browser"]["steps"]
+            if "actions/setup" in step.get("uses", "")
+        )
+        assert "github:WebAssembly/binaryen" in browser_setup["with"]["tools"]
+        build_setup = next(
+            step
+            for step in ci_jobs["wasm-build"]["steps"]
+            if "actions/setup" in step.get("uses", "")
+        )
+        assert "npm:npm" in build_setup["with"]["tools"]
+        assert "github:WebAssembly/binaryen" in build_setup["with"]["tools"]
 
     @pytest.mark.regression
     def test_build_output_is_ignored(self, wasm: Path) -> None:
@@ -1604,6 +1854,10 @@ class TestWasmBlock:
             assert ("--dry-run" in steps) is dry
             assert ("id-token" in jobs["npm"]["permissions"]) is not dry
             assert "npm" in jobs["github-release"]["needs"]
+            if not dry and (wasm / ".github/SECRETS.md").is_file():
+                secrets = (wasm / ".github/SECRETS.md").read_text(encoding="utf-8")
+                assert "--allow-stage-publish" not in secrets
+                assert "Trusted Publisher" in secrets
         stamp = (wasm / ".config/mise/tasks/release/stamp").read_text(encoding="utf-8")
         assert "crates/wasm/package.json" in stamp
 
@@ -1635,8 +1889,10 @@ class TestWebBlock:
         app = _folder(web, "web")
         assert (app / "next.config.ts").is_file() is next_app
         assert (app / "src/app/page.tsx").is_file() is next_app
+        assert (app / "src/app/not-found.tsx").is_file() is next_app
         assert (app / "astro.config.mjs").is_file() is not next_app
         assert (app / "src/pages/index.astro").is_file() is not next_app
+        assert (app / "src/pages/404.astro").is_file() is not next_app
         package = json.loads((app / "package.json").read_text(encoding="utf-8"))
         assert package["private"] is True
         assert ("next" in package["dependencies"]) is next_app
@@ -1651,6 +1907,7 @@ class TestWebBlock:
         assert options["strict"] is True
         assert options["noUncheckedIndexedAccess"] is True
         assert options["exactOptionalPropertyTypes"] is True
+        assert options["erasableSyntaxOnly"] is True
 
     @pytest.mark.regression
     def test_size_budget_reads_the_build_output(self, web: Path) -> None:
@@ -1659,11 +1916,66 @@ class TestWebBlock:
         package = json.loads(
             (_folder(web, "web") / "package.json").read_text(encoding="utf-8")
         )
-        assert package["size-limit"][0]["path"] == f"{out}/**/*.js"
+        assert package["size-limit"] == [
+            {"name": "JavaScript", "path": f"{out}/**/*.js", "limit": "200 kB"},
+            {"name": "CSS", "path": f"{out}/**/*.css", "limit": "50 kB"},
+        ]
         blocks = tomllib.loads(
             (web / ".config/blocks.toml").read_text(encoding="utf-8")
         )
         assert f"/{_prefix(web, 'web')}{out}/" in blocks["web"]["ignore"]
+
+    @pytest.mark.regression
+    def test_web_hardening_a11y_and_conditional_docs(self, web: Path) -> None:
+        """Web checks WCAG 2.2 AA, 404, telemetry, serve, and gated TypeDoc."""
+        answers = yaml.safe_load(
+            (web / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        next_app = self._framework(web) == "next"
+        has_docs = "docs" in answers["blocks"]
+        app = _folder(web, "web")
+
+        if next_app:
+            next_cfg = (app / "next.config.ts").read_text(encoding="utf-8")
+            assert "typedRoutes: true" in next_cfg
+            assert "reactStrictMode" not in next_cfg
+
+        spec = (app / "e2e/home.spec.ts").read_text(encoding="utf-8")
+        assert "wcag22aa" in spec
+        assert "best-practice" in spec
+        assert "./missing-page/" in spec
+
+        assert not (app / "e2e/serve.mjs").exists()
+        pw_cfg = (app / "playwright.config.ts").read_text(encoding="utf-8")
+        assert "pnpm exec serve out" in pw_cfg
+        assert "NO_UPDATE_CHECK" in pw_cfg
+        for browser in ("chromium", "firefox", "webkit"):
+            assert f'name: "{browser}"' in pw_cfg
+
+        mise_cfg = tomllib.loads(
+            (web / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
+        telemetry_key = (
+            "NEXT_TELEMETRY_DISABLED" if next_app else "ASTRO_TELEMETRY_DISABLED"
+        )
+        assert mise_cfg["env"][telemetry_key] == "1"
+        assert "web:docs" in mise_cfg["tasks"]
+        e2e_run = mise_cfg["tasks"]["web:test-e2e"]["run"]
+        assert "--project=chromium" in e2e_run
+        assert "chromium firefox webkit" in e2e_run
+        assert "size-limit --ignore-missing" in mise_cfg["tasks"]["web:build"]["run"]
+
+        env_example = (web / ".env.example").read_text(encoding="utf-8")
+        assert "WEB_BASE_PATH=" in env_example
+        assert "WEB_E2E_SKIP_BUILD=" in env_example
+
+        package = json.loads((app / "package.json").read_text(encoding="utf-8"))
+        assert (app / "typedoc.json").is_file() is has_docs
+        assert ("typedoc" in package["devDependencies"]) is has_docs
+        assert "serve" in package["devDependencies"]
+
+        ci_text = (web / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        assert "playwright install --with-deps chromium firefox webkit" in ci_text
 
     @pytest.mark.regression
     def test_pages_deploys_the_app_and_scores_static_site(self, web: Path) -> None:
@@ -1917,6 +2229,24 @@ class TestApiBlock:
             assert "uv sync --frozen --no-install-project" in dockerfile
         assert "target=apps/api/pyproject.toml" in dockerfile
 
+    @pytest.mark.sanity
+    def test_runtime_guardrails_and_deploy_guide(self, api: Path) -> None:
+        """The API sets body limits, docs toggle, workers, drain, and Compose docs."""
+        pkg = next((api / "apps/api/src").glob("*_api"))
+        init_text = (pkg / "__init__.py").read_text(encoding="utf-8")
+        settings_text = (pkg / "settings.py").read_text(encoding="utf-8")
+        main_text = (pkg / "__main__.py").read_text(encoding="utf-8")
+        assert "max_body_size=" in init_text
+        assert "docs_enabled" in settings_text
+        assert "WEB_CONCURRENCY" in settings_text
+        assert "timeout_graceful_shutdown=30" in main_text
+        deploy = api / "docs/guides/deploy.md"
+        if deploy.is_file():
+            assert (
+                "docker compose -f compose.yaml -f compose.deploy.yaml up -d"
+                in deploy.read_text(encoding="utf-8")
+            )
+
 
 class TestContractBlock:
     """The contract block's generated client package and the web app's save path."""
@@ -1936,15 +2266,36 @@ class TestContractBlock:
         )
         assert manifest["name"].endswith("-client")
         assert manifest["private"] is True
+        assert manifest["dependencies"] == {"valibot": "catalog:"}
         assert manifest["exports"]["."]["default"] == "./dist/index.js"
         config = (contract / "packages/client/openapi-ts.config.ts").read_text(
             encoding="utf-8"
         )
         assert '"../../apps/api/openapi.json"' in config
+        assert '"valibot"' in config
+        assert "validator: true" in config
+        index_ts = (contract / "packages/client/src/index.ts").read_text(
+            encoding="utf-8"
+        )
+        assert './generated/valibot.gen"' in index_ts
+        tsconfig_build = json.loads(
+            (contract / "packages/client/tsconfig.build.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert tsconfig_build["compilerOptions"]["declarationMap"] is True
+        mise_cfg = tomllib.loads(
+            (contract / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )
+        contract_gen = mise_cfg["tasks"]["contract:gen"]
+        assert "../../pnpm-lock.yaml" in contract_gen["sources"]
+        assert "rm -rf src/generated" in contract_gen["run"]
+        assert "rm -rf dist" in mise_cfg["tasks"]["contract:build"]["run"]
         workspace = yaml.safe_load(
             (contract / "pnpm-workspace.yaml").read_text(encoding="utf-8")
         )
         assert "packages/client" in workspace["packages"]
+        assert "valibot" in workspace["catalog"]
 
     @pytest.mark.sanity
     def test_generated_code_is_never_committed(self, contract: Path) -> None:
@@ -1996,9 +2347,19 @@ class TestContractBlock:
     def test_operations_are_named_after_their_functions(self, contract: Path) -> None:
         """The API names operations by route function, so the client reads health()."""
         source = next((contract / "apps/api/src").glob("*_api/__init__.py"))
-        assert "generate_unique_id_function=_operation_id" in source.read_text(
+        init_text = source.read_text(encoding="utf-8")
+        assert "generate_unique_id_function=_operation_id" in init_text
+        blocks = tomllib.loads(
+            (contract / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        if "db" in blocks:
+            assert "class ErrorDetail(BaseModel):" in init_text
+            assert "503:" in init_text
+            assert "404:" in init_text
+        app_tests = (contract / "apps/api/tests/test_app.py").read_text(
             encoding="utf-8"
         )
+        assert 'operation["operationId"]' in app_tests
 
 
 class TestNotebooksBlock:
@@ -2024,12 +2385,62 @@ class TestNotebooksBlock:
     @pytest.mark.sanity
     def test_dependency_group(self, notebooks: Path) -> None:
         """marimo and altair come from a notebooks group that dev includes."""
-        groups = tomllib.loads(
+        pyproject = tomllib.loads(
             (notebooks / "pyproject.toml").read_text(encoding="utf-8")
-        )["dependency-groups"]
+        )
+        groups = pyproject["dependency-groups"]
         names = {dep.split(">")[0] for dep in groups["notebooks"]}
         assert names == {"marimo", "altair"}
         assert {"include-group": "notebooks"} in groups["dev"]
+        marimo = pyproject["tool"]["marimo"]
+        assert marimo["formatting"]["line_length"] == 88
+        assert marimo["package_management"]["manager"] == "uv"
+        assert marimo["diagnostics"]["enabled"] is True
+        assert marimo["language_servers"]["ty"]["enabled"] is True
+
+    @pytest.mark.sanity
+    def test_tasks_ci_and_env_docs(self, notebooks: Path) -> None:
+        """notebooks:run, fail-fast CI quality gate, and API_URL docs stay wired."""
+        mise_tasks = tomllib.loads(
+            (notebooks / ".config/mise/config.toml").read_text(encoding="utf-8")
+        )["tasks"]
+        assert "notebooks:run" in mise_tasks
+        assert "--all-packages" in mise_tasks["notebooks:lint"]["run"]
+        readme = (notebooks / "notebooks/README.md").read_text(encoding="utf-8")
+        assert "notebooks:run" in readme
+
+        ci_jobs = yaml.safe_load(
+            (notebooks / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        )["jobs"]
+        assert (
+            "needs.changes.outputs.notebooks == 'true'"
+            in ci_jobs["python-quality"]["if"]
+        )
+        py_runs = [s.get("run") for s in ci_jobs["python-quality"]["steps"]]
+        assert "mise run notebooks:lint" in py_runs
+        nb_runs = [s.get("run") for s in ci_jobs["notebooks-test"]["steps"]]
+        assert "mise run notebooks:lint" not in nb_runs
+        assert "mise run notebooks:test-int" in nb_runs
+
+        if (notebooks / "apps/api").is_dir():
+            env_text = (notebooks / ".env.example").read_text(encoding="utf-8")
+            assert "# API_URL=" in env_text
+
+    @pytest.mark.sanity
+    def test_gitignore_scoping(self, rendered: Path) -> None:
+        """Marimo ignores belong solely in notebooks-enabled repositories."""
+        gitignore = (rendered / ".gitignore").read_text(encoding="utf-8")
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "marimo/_static/" not in gitignore
+        assert "marimo/_lsp/" not in gitignore
+        assert "__marimo__/" not in gitignore
+        if (rendered / "notebooks").is_dir():
+            assert "__marimo__/" in blocks["notebooks"]["ignore"]
+            assert "/notebooks/__marimo__/" in blocks["notebooks"]["ignore"]
+        else:
+            assert "notebooks" not in blocks
 
 
 class TestDesktopBlock:
@@ -2044,7 +2455,7 @@ class TestDesktopBlock:
 
     @pytest.mark.smoke
     def test_tauri_config(self, desktop: Path) -> None:
-        """The window loads the web build, and every bundle icon exists."""
+        """Window loads the web build with locked caps and ad-hoc signing."""
         config = json.loads(
             (desktop / "apps/desktop/src-tauri/tauri.conf.json").read_text(
                 encoding="utf-8"
@@ -2060,42 +2471,112 @@ class TestDesktopBlock:
             config["build"]["beforeBuildCommand"]
             == "mise run --quiet --skip-deps desktop:web"
         )
+        assert config["build"]["removeUnusedCommands"] is True
+        assert config["app"]["security"]["capabilities"] == ["default"]
         assert re.fullmatch(r"io\.github\.[a-z0-9-]+\.[a-z0-9-]+", config["identifier"])
         assert config["bundle"]["license"] == "Apache-2.0"
         assert config["bundle"]["licenseFile"] == "../../../LICENSE"
+        assert config["bundle"]["macOS"] == {"signingIdentity": "-"}
         for icon in config["bundle"]["icon"]:
             assert (desktop / "apps/desktop/src-tauri" / icon).is_file(), icon
+        default_cap = json.loads(
+            (desktop / "apps/desktop/src-tauri/capabilities/default.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert default_cap["local"] is True
+        assert default_cap["permissions"] == ["core:default"]
 
     @pytest.mark.sanity
     def test_own_cargo_workspace(self, desktop: Path) -> None:
-        """src-tauri is a workspace of its own, apart from the root crates."""
+        """src-tauri has an isolated workspace, release profile, test, and env docs."""
         crate = tomllib.loads(
             (desktop / "apps/desktop/src-tauri/Cargo.toml").read_text(encoding="utf-8")
         )
         assert "workspace" in crate
         assert crate["package"]["publish"] is False
+        assert crate["profile"]["release"]["panic"] == "abort"
+        assert crate["dependencies"]["tauri"]["version"] == "2.12.7"
+        assert crate["build-dependencies"]["tauri-build"]["version"] == "2.7.6"
+        assert crate["dev-dependencies"]["tauri"] == {
+            "version": "2.12.7",
+            "features": ["test"],
+        }
+        lib_rs = (desktop / "apps/desktop/src-tauri/src/lib.rs").read_text(
+            encoding="utf-8"
+        )
+        assert "tauri::test::mock_builder()" in lib_rs
         root = tomllib.loads((desktop / "Cargo.toml").read_text(encoding="utf-8"))
         assert "apps/desktop/src-tauri" not in root["workspace"].get("members", [])
         stamp = (desktop / ".config/mise/tasks/release/stamp").read_text(
             encoding="utf-8"
         )
         assert "apps/desktop/src-tauri" in stamp
+        blocks = tomllib.loads(
+            (desktop / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert blocks["desktop"]["ecosystems"] == ["cargo@apps/desktop/src-tauri"]
+        assert {"file", "wget"} <= set(blocks["desktop"]["system"])
+        env_example = (desktop / ".env.example").read_text(encoding="utf-8")
+        for key in ("DESKTOP_BUNDLES=", "DESKTOP_TARGET=", "DESKTOP_BUILD="):
+            assert key in env_example
 
     @pytest.mark.sanity
     def test_ci_and_release_jobs(self, desktop: Path) -> None:
-        """PRs build a .deb; releases build every OS's installers and attach them."""
-        jobs = yaml.safe_load(
-            (desktop / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        )["jobs"]
+        """CI builds desktop across OS matrices; releases build 5 platform targets."""
+        ci_text = (desktop / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        jobs = yaml.safe_load(ci_text)["jobs"]
+        desktop_build = jobs["desktop-build"]
         assert "desktop-build" in jobs
-        release = yaml.safe_load(
-            (desktop / ".github/workflows/release.yml").read_text(encoding="utf-8")
-        )["jobs"]
-        assert release["desktop"]["strategy"]["matrix"]["os"] == [
-            "ubuntu-26.04",
-            "macos-26",
-            "windows-2025",
+        assert "inputs.matrix" in desktop_build["strategy"]["matrix"]["os"]
+        steps_yaml = yaml.safe_dump(desktop_build["steps"])
+        assert "Create the Python environment pyo3 builds against" not in steps_yaml
+        assert "report-build-desktop-build-" in steps_yaml
+
+        release_text = (desktop / ".github/workflows/release.yml").read_text(
+            encoding="utf-8"
+        )
+        release = yaml.safe_load(release_text)["jobs"]
+        targets = release["desktop"]["strategy"]["matrix"]["include"]
+        assert targets == [
+            {
+                "name": "linux-x86_64",
+                "os": "ubuntu-22.04",
+                "target": "",
+                "bundles": "",
+            },
+            {
+                "name": "linux-aarch64",
+                "os": "ubuntu-22.04-arm",
+                "target": "",
+                "bundles": "",
+            },
+            {
+                "name": "macos-universal",
+                "os": "macos-26",
+                "target": "universal-apple-darwin",
+                "bundles": "",
+            },
+            {
+                "name": "windows-x64",
+                "os": "windows-2025",
+                "target": "",
+                "bundles": "",
+            },
+            {
+                "name": "windows-arm64",
+                "os": "windows-11-arm",
+                "target": "",
+                "bundles": "nsis",
+            },
         ]
+        release_steps_yaml = yaml.safe_dump(release["desktop"]["steps"])
+        assert "ports.ubuntu.com" in release_steps_yaml
+        assert (
+            "Create the Python environment pyo3 builds against"
+            not in release_steps_yaml
+        )
+        assert "*/release/bundle/*" in release_steps_yaml
         assert "desktop" in release["approve"]["needs"]
 
 
@@ -2114,18 +2595,27 @@ class TestDbBlock:
         """Alembic finds the migrations and the first one creates the demo table."""
         ini = (db / "apps/api/alembic.ini").read_text(encoding="utf-8")
         assert "script_location = %(here)s/migrations" in ini
-        first = db / "apps/api/migrations/versions/0001_create_analyses.py"
-        assert 'op.create_table(\n        "analyses"' in first.read_text(
+        first = (db / "apps/api/migrations/versions/0001_create_analyses.py").read_text(
             encoding="utf-8"
         )
+        assert 'op.create_table(\n        "analyses"' in first
+        assert 'op.f("pk_analyses")' in first
+        env_text = (db / "apps/api/migrations/env.py").read_text(encoding="utf-8")
+        assert "compare_server_default=True" in env_text
+        assert "run_async_migrations" in env_text
         assert (db / "apps/api/migrations/versions/README.md").is_file()
+        blocks_cfg = tomllib.loads(
+            (db / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "apps/api/src/*/migrate.py" in blocks_cfg["db"]["paths"]
         member = tomllib.loads(
             (db / "apps/api/pyproject.toml").read_text(encoding="utf-8")
         )
         names = {
             dep.split(">")[0].split("[")[0] for dep in member["project"]["dependencies"]
         }
-        assert {"sqlmodel", "alembic", "psycopg"} <= names
+        assert {"sqlalchemy", "aiosqlite", "alembic", "psycopg"} <= names
+        assert "sqlmodel" not in names
 
     @pytest.mark.sanity
     def test_compose_database(self, db: Path) -> None:

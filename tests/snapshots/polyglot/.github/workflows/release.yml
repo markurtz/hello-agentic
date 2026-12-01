@@ -159,12 +159,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"manylinux": "auto", "name": "linux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
-          - {"manylinux": "auto", "name": "linux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
+          - {"manylinux": "2_28", "name": "linux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "2_28", "name": "linux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
           - {"manylinux": "musllinux_1_2", "name": "musllinux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "musllinux_1_2", "name": "musllinux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
           - {"manylinux": "auto", "name": "macos-arm64", "os": "macos-26", "target": "aarch64"}
           - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-26", "target": "x86_64"}
           - {"manylinux": "auto", "name": "windows-x64", "os": "windows-2025", "target": "x64"}
+          - {"manylinux": "auto", "name": "windows-arm64", "os": "windows-11-arm", "target": "aarch64"}
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -202,6 +204,20 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv twine check-wheel-contents pydistcheck abi3audit
+          cache: none
+      - name: Read the pinned maturin version
+        id: maturin
+        shell: bash
+        run: |
+          ver=$(sed -n 's/^[[:space:]]*"github:PyO3\/maturin"[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' .config/mise/conf.d/python-ext.toml)
+          if [ -z "$ver" ]; then
+            echo "::error::Missing github:PyO3/maturin pin in .config/mise/conf.d/python-ext.toml"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
       - name: Stamp the tag's version into the Cargo workspace
         shell: bash
         run: .config/mise/tasks/release/stamp "$TAG"
@@ -210,6 +226,7 @@ jobs:
           working-directory: crates/python-ext
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
+          maturin-version: ${{ steps.maturin.outputs.version }}
           args: --release --locked --out dist
       - name: Build the sdist
         if: matrix.name == 'linux-x86_64'
@@ -217,7 +234,27 @@ jobs:
         with:
           working-directory: crates/python-ext
           command: sdist
+          maturin-version: ${{ steps.maturin.outputs.version }}
           args: --out dist
+      - name: Verify the unstripped wheel and sdist
+        shell: bash
+        env:
+          WHEEL_NAME: ${{ matrix.name }}
+        run: |
+          case "$WHEEL_NAME" in
+            musllinux-* | macos-x86_64) mise run python-ext:check-wheel --skip-runtime crates/python-ext/dist ;;
+            *) mise run python-ext:check-wheel crates/python-ext/dist ;;
+          esac
+      - name: Strip symbols from the verified wheel
+        shell: bash
+        run: rm -f crates/python-ext/dist/*.whl
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: crates/python-ext
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          maturin-version: ${{ steps.maturin.outputs.version }}
+          args: --release --locked --strip --out dist
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -229,7 +266,8 @@ jobs:
           retention-days: 14
           if-no-files-found: error
 
-  # The CLI's archives, one native runner per target, then dist's installers.
+  # The CLI's archives per target (Linux GNU linked via zigbuild + musl, macOS, Windows),
+  # then a dedicated post-matrix job for installers and dist-manifest.json.
   cli:
     name: release | cli (${{ matrix.target }})
     needs: [verify]
@@ -246,9 +284,100 @@ jobs:
         include:
           - {"os": "ubuntu-26.04", "target": "x86_64-unknown-linux-gnu"}
           - {"os": "ubuntu-26.04-arm", "target": "aarch64-unknown-linux-gnu"}
+          - {"os": "ubuntu-26.04", "target": "x86_64-unknown-linux-musl"}
+          - {"os": "ubuntu-26.04-arm", "target": "aarch64-unknown-linux-musl"}
           - {"os": "macos-26", "target": "aarch64-apple-darwin"}
           - {"os": "macos-26", "target": "x86_64-apple-darwin"}
           - {"os": "windows-2025", "target": "x86_64-pc-windows-msvc"}
+          - {"os": "windows-11-arm", "target": "aarch64-pc-windows-msvc"}
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
+            static.rust-lang.org
+            index.crates.io
+            static.crates.io
+            crates.io
+            ziglang.org
+            fulcio.sigstore.dev
+            rekor.sigstore.dev
+            tuf-repo-cdn.sigstore.dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
+        with:
+          tools: cargo-dist uv ${{ runner.os == 'Linux' && 'zig github:rust-cross/cargo-zigbuild' || '' }}
+          cache: none
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          rustup target add "$TARGET"
+          mise run release:stamp "$TAG"
+          mise run cli:assets
+      - name: Build the archive
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+        run: dist build --tag "$TAG" --artifacts=local --allow-dirty --target "$TARGET"
+      # dist's source archive, global manifests, and sha256.sum are left out here; cli-global
+      # and github-release assemble the global installers and release-wide checksums cleanly.
+      - name: Collect the target release files
+        shell: bash
+        run: |
+          mkdir -p cli-dist
+          find target/distrib -maxdepth 1 -type f ! -name 'source.tar.gz*' ! -name 'sha256.sum' ! -name '*.json' -exec cp {} cli-dist/ \;
+          ls cli-dist
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: cli-dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cli-${{ matrix.target }}
+          path: cli-dist/
+          retention-days: 14
+          if-no-files-found: error
+
+  cli-global:
+    name: release | cli global
+    needs: [cli]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    cache-mode: none
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -295,44 +424,36 @@ jobs:
       - name: Create the Python environment pyo3 builds against
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
-      - shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: cli-*
+          path: target/distrib/
+          merge-multiple: true
+      - name: Build the installers and dist manifest
+        shell: bash
         run: |
-          rustup target add "$TARGET"
           mise run release:stamp "$TAG"
-      - name: Build the archive
-        shell: bash
-        env:
-          TARGET: ${{ matrix.target }}
-        run: dist build --tag "$TAG" --artifacts=local --allow-dirty --target "$TARGET"
-      # Installers and checksums are the same on every runner: build them once.
-      - name: Build the installers
-        if: matrix.target == 'x86_64-unknown-linux-gnu'
-        shell: bash
-        run: dist build --tag "$TAG" --artifacts=global --allow-dirty
-      # dist's source archive and sha256.sum are left out: release:build makes the
-      # source archive, and the release's SHA256SUMS covers every file.
-      - name: Collect the release files
+          dist build --tag "$TAG" --artifacts=global --allow-dirty
+      - name: Collect the global installer files
         shell: bash
         run: |
-          mkdir -p cli-dist
-          find target/distrib -maxdepth 1 -type f ! -name 'source.tar.gz*' ! -name 'sha256.sum' ! -name '*.json' -exec cp {} cli-dist/ \;
-          ls cli-dist
+          mkdir -p cli-global
+          find target/distrib -maxdepth 1 -type f \( -name '*-installer.*' -o -name 'dist-manifest.json' \) -exec cp {} cli-global/ \;
+          ls cli-global
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-path: cli-dist/*
+          subject-path: cli-global/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: cli-${{ matrix.target }}
-          path: cli-dist/
+          name: cli-global
+          path: cli-global/
           retention-days: 14
           if-no-files-found: error
 
-  # The desktop app's installers, unsigned, one native runner per OS.
+  # The desktop app's installers, ad-hoc signed on macOS, across Linux/macOS/Windows targets.
   desktop:
-    name: release | desktop (${{ matrix.os }})
+    name: release | desktop (${{ matrix.name }})
     needs: [verify]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -344,7 +465,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-26.04, macos-26, windows-2025]
+        include:
+          - {"bundles": "", "name": "linux-x86_64", "os": "ubuntu-22.04", "target": ""}
+          - {"bundles": "", "name": "linux-aarch64", "os": "ubuntu-22.04-arm", "target": ""}
+          - {"bundles": "", "name": "macos-universal", "os": "macos-26", "target": "universal-apple-darwin"}
+          - {"bundles": "", "name": "windows-x64", "os": "windows-2025", "target": ""}
+          - {"bundles": "nsis", "name": "windows-arm64", "os": "windows-11-arm", "target": ""}
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -376,6 +502,7 @@ jobs:
             azure.archive.ubuntu.com
             archive.ubuntu.com
             security.ubuntu.com
+            ports.ubuntu.com
             esm.ubuntu.com
             packages.microsoft.com
             ppa.launchpadcontent.net
@@ -392,28 +519,30 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - name: Install the webview libraries
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+          sudo apt-get install -y -q file wget libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+      - name: Install Apple universal targets
+        if: matrix.target == 'universal-apple-darwin'
+        shell: bash
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - shell: bash
         run: |
           mise run node:setup
           mise run release:stamp "$TAG"
       - name: Build the installers
         shell: bash
+        env:
+          DESKTOP_TARGET: ${{ matrix.target }}
+          DESKTOP_BUNDLES: ${{ matrix.bundles }}
         run: mise run desktop:build
       - name: Collect the installers
         shell: bash
         run: |
           mkdir -p desktop-dist
-          find apps/desktop/src-tauri/target/release/bundle -maxdepth 2 -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} desktop-dist/ \;
+          find apps/desktop/src-tauri/target -path '*/release/bundle/*' -type f \( -name '*.deb' -o -name '*.rpm' -o -name '*.AppImage' -o -name '*.dmg' -o -name '*.msi' -o -name '*-setup.exe' \) -exec cp {} desktop-dist/ \;
           ls desktop-dist
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -421,14 +550,14 @@ jobs:
           subject-path: desktop-dist/*
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: desktop-${{ matrix.os }}
+          name: desktop-${{ matrix.name }}
           path: desktop-dist/
           retention-days: 14
           if-no-files-found: error
 
   approve:
     name: release | approve
-    needs: ["build", "wheels", "cli", "desktop"]
+    needs: ["build", "wheels", "cli", "desktop", "cli-global"]
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     cache-mode: none
@@ -907,7 +1036,7 @@ jobs:
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
-            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS) continue ;; esac
+            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS | */dist-manifest.json) continue ;; esac
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
@@ -1029,7 +1158,7 @@ jobs:
   ci-failure:
     name: ci-failure
     if: always() && github.event_name != 'pull_request'
-    needs: ["verify", "build", "wheels", "cli", "desktop", "approve", "pypi", "crates", "npm", "ghcr", "ghcr-api", "github-release", "docs-release"]
+    needs: ["verify", "build", "wheels", "cli", "desktop", "cli-global", "approve", "pypi", "crates", "npm", "ghcr", "ghcr-api", "github-release", "docs-release"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.

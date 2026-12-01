@@ -10,6 +10,10 @@ services:
   files:
     # The project's own image, as `mise run oci:build` tags it, serving data/.
     image: ghcr.io/markurtz/template-python:${IMAGE_TAG:-dev}
+    volumes:
+      - ./served-text/data:/srv:ro
+    ports:
+      - '127.0.0.1:8765:8000'
     entrypoint:
       - python
       - -m
@@ -17,15 +21,6 @@ services:
       - '8000'
       - --directory
       - /srv
-    ports:
-      - '127.0.0.1:8765:8000'
-    volumes:
-      - ./served-text/data:/srv:ro
-    read_only: true
-    cap_drop:
-      - ALL
-    security_opt:
-      - no-new-privileges:true
     healthcheck:
       test:
         - CMD
@@ -35,3 +30,9 @@ services:
       interval: 2s
       timeout: 2s
       retries: 15
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

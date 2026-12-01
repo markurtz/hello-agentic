@@ -3,28 +3,55 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 #}
 # ------------------------------------------------------------------ notebooks
+{%- set py_dir = block_folders['python'] %}
+{%- set workspace = py_dir != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks %}
+{%- set all_pkg = ' --all-packages' if workspace else '' %}
 # Each notebook in notebooks/ is a marimo app: a plain Python file, so ruff and
 # git diff read it like any module.
 [tasks."notebooks:serve"]
 description = "Open the notebooks in marimo's editor (marimo edit)"
-run = "uv run marimo edit notebooks"
+run = "uv run{{ all_pkg }} marimo edit notebooks"
+
+[tasks."notebooks:run"]
+description = "Serve the notebooks in read-only app mode (marimo run)"
+run = "uv run{{ all_pkg }} marimo run notebooks"
 
 [tasks."notebooks:lint"]
 description = "Check every notebook's structure with marimo check (cycles, redefinitions, format)"
-run = "uv run marimo check --strict notebooks"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+targets=()
+if [ -d notebooks ]; then
+  targets+=(notebooks)
+fi
+if [ -d examples ]; then
+  while IFS= read -r notebook; do
+    targets+=("$notebook")
+  done < <(find examples -name 'notebook.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+fi
+if [ "${targets[0]+set}" != "set" ]; then
+  echo "-- notebooks: no notebooks to lint"
+  exit 0
+fi
+uv run{{ all_pkg }} marimo check --strict --ignore-scripts ${targets[@]+"${targets[@]}"}
+"""
 
 [tasks."notebooks:test-int"]
 description = "Run every notebook top to bottom, headless; a cell that raises fails the task"
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
-# Every notebook, nested ones too; an empty folder is not an error.
+# Every marimo app in notebooks/ (nested ones too), skipping plain helper modules.
 found=0
-while IFS= read -r notebook; do
-  found=1
-  echo "-- notebooks: $notebook"
-  uv run --quiet python "$notebook"
-done < <(find notebooks -name '*.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+if [ -d notebooks ]; then
+  while IFS= read -r notebook; do
+    grep -q 'app = marimo\\.App(' "$notebook" || continue
+    found=1
+    echo "-- notebooks: $notebook"
+    uv run{{ all_pkg }} --quiet python "$notebook"
+  done < <(find notebooks -name '*.py' -not -path '*/__pycache__/*' -not -path '*/__marimo__/*' | LC_ALL=C sort)
+fi
 if [ "$found" = 0 ]; then
   echo "-- notebooks: no notebooks in notebooks/"
 fi

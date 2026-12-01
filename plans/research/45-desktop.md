@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T45` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/desktop.md`
 - **Priority / Scope:** `P4` · `Blk`
-- **Current Stage:** `Reconcile` *(Stage A complete; paused at Stage B sign-off gate)*
+- **Current Stage:** `Complete` *(Stages A–D complete, including maintainer-applied `C3` protected patch)*
 - **Implementor:** `Antigravity`
-- **Reviewer / Decision Sign-Off:** `Pending`
+- **Reviewer / Decision Sign-Off:** `Approved (2026-12-01)`
 
 ## Stage A — Exhaustive Background Research
 
@@ -127,7 +127,7 @@ The following leads could not be verified from primary sources in this session a
 
 ### Audited Repository Artifacts
 
-*(Initial audit `2026-11-24`; live-disk re-verified `2026-11-27` after `.config/mise/`, `.config/deny.toml`, `apps/`, and Dev Container updates.)*
+*(Initial audit `2026-11-24`; live-disk re-verified `2026-11-27` and `2026-11-30` after `T01`–`T42` completed and CI/CD workflows were simplified.)*
 
 - `blocks/desktop/{block.toml,mise.toml.jinja,tools.toml.jinja,ci/build.yml.jinja}`
 - `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/{README.md.jinja,package.json.jinja,src-tauri/{Cargo.toml.jinja,build.rs.jinja,tauri.conf.json.jinja,capabilities/default.json.jinja,src/{lib.rs,main.rs}.jinja,icons/*.{png,icns,ico}}}`
@@ -139,270 +139,255 @@ The following leads could not be verified from primary sources in this session a
 - `template/{Cargo.toml,pnpm-workspace.yaml,REUSE.toml,rust-toolchain.toml,ACCESSIBILITY.md,DEVELOPING.md,.env.example}.jinja`, `template/.config/{deny.toml,mise/config.toml}.jinja`, and `template/.devcontainer/devcontainer.json.jinja`
 - `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{next.config.ts,astro.config.mjs}.jinja`
 - `blocks/{core/gitignore,rust/mise.toml,rust/tools.toml,node/mise.toml,node/ci/quality.yml,web/mise.toml}.jinja`
+- `docs/concepts/blocks/{web,cli}.md` and `docs/concepts/workflows/{release-workflows,ci-pipeline-and-pr-checks}.md`
 - `copier.yml`, `extensions/{blocks,versions}.py`, `src/template_tools/{adopt,matrix}.py`
-- `tests/integration/test_render_structure.py`, `tests/renders/test_render_verbs.py`, and `tests/snapshots/polyglot/**`
+- `tests/integration/test_render_structure.py` (`TestDesktopBlock` L2446–L2510), `tests/renders/test_render_verbs.py`, and `tests/snapshots/polyglot/**`
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-27`) | Gap / Deviation | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-30`) | Gap / Deviation | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Cargo workspace isolation** | Isolate `src-tauri/` when core Rust crates have non-GUI CI jobs that should not install WebKitGTK (`v2.tauri.app/start/prerequisites/`). | `blocks/desktop/block.toml` L12–L14 (`ecosystems = ["cargo@src-tauri"]`); `Cargo.toml.jinja` L37 (`[workspace]`); `desktop/_cargo.sh.jinja` L13–L16 passes `--manifest-path` + `--locked` if `Cargo.lock` exists; `release/stamp` & `release/notices` cover `src-tauri`. | `desktop:security` (`blocks/desktop/mise.toml.jinja` L68–L80) omits `--locked`; `repo/_metadata.py.jinja` L504–L546 omits `apps/desktop/src-tauri/Cargo.lock` from `NOTICE`; `cargo@src-tauri` causes `gen.jinja` L481 Dependabot config to emit `/src-tauri` instead of `/apps/desktop/src-tauri`. | Keeps core Rust CI fast and Linux-headless, at the cost of explicitly plumbing `src-tauri` into lock/audit/notice/dependabot scripts (`G3`, `G5`, `D3.1`). |
+| **Cargo workspace isolation & licensing (`T23` aligned)** | Isolate `src-tauri/` when core Rust crates have non-GUI CI jobs that should not install WebKitGTK (`v2.tauri.app/start/prerequisites/`); cover `src-tauri` in third-party license notices and Dependabot. | `blocks/desktop/block.toml` L12–L14 (`ecosystems = ["cargo@src-tauri"]`); `Cargo.toml.jinja` L37 (`[workspace]`); `desktop/_cargo.sh.jinja` L13–L16 passes `--manifest-path` + `--locked` if `Cargo.lock` exists; `release/stamp` L36–L50 & `release/notices` L49–L56 cover `src-tauri` (`## Rust (desktop app)`); **`T23` removed `notice()`/`lock_components()` from `_metadata.py.jinja`**. | `desktop:security` (`blocks/desktop/mise.toml.jinja` L68–L80) omits `--locked`; `cargo@src-tauri` causes `gen.jinja` L557 Dependabot config to emit `/src-tauri` instead of `/apps/desktop/src-tauri` (`C3`); `_metadata.py.jinja` L419–L421 still emits `publiccode` `platforms: ["web"]`. | `NOTICE` stays minimal per `T23`, while fixing `block.toml` + `publiccode()` aligns Dependabot and metadata (`G3`, `G5`, `C3`). |
 | **Capabilities & ACL hardening** | Deny-by-default `capabilities/` with explicit `app.security.capabilities` allowlist (`jan`), `build.removeUnusedCommands: true` (`clash-verge-rev`, `tauri/examples/api`), `local: true`, and zero `shell.open`. | `capabilities/default.json.jinja` L5–L11 grants `["core:default"]` to `["main"]`; `tauri.conf.json.jinja` L10–L25 leaves `app.security.capabilities` unset (directory auto-discovery) and omits `removeUnusedCommands`; no `shell`/`fs`/`updater` plugins enabled. | Implicit capability auto-discovery and unused core commands remain compiled in; no `"local": true` marker. | Adding explicit `"capabilities": ["default"]`, `"local": true`, and `"removeUnusedCommands": true` tightens the attack surface (`G4`, `D2.1`, `D2.2`). |
-| **WebView CSP & prototype hardening** | Strict compile-time CSP covering `ipc: http://ipc.localhost` (`v2.tauri.app/security/csp/`); optional `freezePrototype` / Isolation Pattern for untrusted third-party JS. | `tauri.conf.json.jinja` L18 sets `"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"`; `freezePrototype` and Isolation Pattern are off. | None on CSP (clean and strict); intentional omission of Isolation Pattern & `freezePrototype` (`G9`, `Q2`, `D2.2`). | Starter shell loads only local `apps/web/out` static assets; `'unsafe-inline'` style-src matches Next.js/Astro and Tauri's own API example. |
+| **WebView CSP & prototype hardening** | Strict compile-time CSP covering `ipc: http://ipc.localhost` (`v2.tauri.app/security/csp/`); optional `freezePrototype` / Isolation Pattern for untrusted third-party JS. | `tauri.conf.json.jinja` L18 sets `"default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"`; `freezePrototype` and Isolation Pattern are off. | None on CSP (clean and strict); intentional omission of Isolation Pattern & `freezePrototype` (`G9`, `D2.2`). | Starter shell loads only local `apps/web/out` static assets; `'unsafe-inline'` style-src matches Next.js/Astro and Tauri's own API example. |
 | **Web frontend integration** | Static export (`output: "export"` in Next.js, static in Astro) pointed at `frontendDist`, clearing base path overrides (`v2.tauri.app/start/frontend/nextjs/`). | `tauri.conf.json.jinja` L11–L14 points `frontendDist` at `(block_folders['web'] ~ '/out') \| relpath("apps/desktop/src-tauri")`, `beforeBuildCommand: "mise run --quiet --skip-deps desktop:web"`, `beforeDevCommand: "mise run web:serve"`; `blocks/desktop/mise.toml.jinja` L65–L66 waits for `web:types` and runs `web:build` if `out/index.html` is missing. | `desktop:web` (`L66`) does not clear `WEB_BASE_PATH=` (if set in `.env`, Next/Astro prefixes assets with `/<repo>/app` and breaks Tauri's `/` root). | Clearing `WEB_BASE_PATH=` inside `desktop:web` prevents local `.env` state from breaking desktop builds (`G5`, `D3.2`). |
-| **Linux `glibc` release compatibility** | Build Linux `.deb`/`.AppImage` on the oldest supported base OS with `libwebkit2gtk-4.1-dev` (`ubuntu-22.04` or `ubuntu-24.04`, per `v2.tauri.app/distribute/appimage/` & `debian/`). | `includes/ci.jinja` L64 & `release.yml.jinja` L215 build `release | desktop` on `ubuntu-26.04` (cutting-edge `glibc`). | Major: Linux release `.AppImage`/`.deb`/`.rpm` risk `GLIBC_X.XX not found` on Ubuntu 24.04/22.04 and Debian 12/13. | Pinning `ubuntu-22.04` (or `ubuntu-24.04`, `Q1`, `D1.1`) restores LTS Linux portability (`G1`). |
-| **macOS & Windows unsigned UX** | Ad-hoc `"signingIdentity": "-"` for unsigned Apple Silicon bundles (`v2.tauri.app/distribute/sign/macos/`, `Handy`); accurate Gatekeeper/SmartScreen notes. | `tauri.conf.json.jinja` L20–L25 omits `bundle.macOS.signingIdentity`; `apps/desktop/README.md.jinja` L20 tells macOS users to "right-click, Open" (removed in macOS Sequoia/26). | Moderate: Apple Silicon `.dmg` downloads can fail Gatekeeper as "damaged", and README gives stale macOS guidance. | Adding `"macOS": {"signingIdentity": "-"}` and updating README L20 fixes unsigned Apple Silicon launches at zero cost (`G2`, `D1.2`). |
-| **Release packaging, licensing & metadata** | `[profile.release]` optimization (`v2.tauri.app/concept/size/`), SBOM/provenance/SHA256SUMS, `REUSE.toml`, and accurate `publiccode.yml` + `NOTICE`. | `Cargo.toml.jinja` L39–L42 has `codegen-units = 1`, `lto = true`, `strip = true` (omits `panic = "abort"`); `REUSE.toml.jinja` covers `icons/**`; `release.yml.jinja` L230–L244 creates SPDX 3.0 SBOMs, `SHA256SUMS`, and attestations; `repo/_metadata.py.jinja` L446 sets `standalone/desktop` but L405 sets `platforms: ["web"]`. | Missing `panic = "abort"`, `publiccode.yml` `platforms` mismatch, and missing `src-tauri/Cargo.lock` in `NOTICE`. | Fixing `repo/_metadata.py.jinja` and adding `panic = "abort"` makes licensing, metadata, and release binaries consistent (`G3`, `G7`, `D3.1`, `D3.3`). |
-| **Tauri & CLI version currency** | Track latest `2.12.x` patch fixes (`CVE-2026-42184` patched since `2.11.1`; `2.12.7` fixes MIME sniffing and accessibility). | `Cargo.toml.jinja` L25, L28 pins `tauri-build = "2.7.4"`, `tauri = "2.12.5"`; `pnpm-workspace.yaml.jinja` L80 pins `@tauri-apps/cli: 2.12.4`; Renovate `cargo` + `npm` managers handle ongoing bumps. | 2 patch releases behind `2.12.7`/`2.7.6`/`2.12.6` (`2.12.6` released `2026-11-18`, now 9 days old on `2026-11-27`, clearing the 7-day `minimumReleaseAge: 10080` cooldown on `2026-11-25`). | Bumping now picks up MIME, deadlock, and Windows a11y fixes while respecting the 7-day supply-chain policy (`G6`, `D3.4`). |
-| **CI, Dev Container & DX** | Linux `apt` prereqs (`file`, `wget`, `libwebkit2gtk-4.1-dev`, ...), cross-OS CI matrix on full runs, accurate task docs & `.env.example`. | `desktop-build` (`blocks/desktop/ci/build.yml.jinja` L9 triggers on `desktop`, `wasm`, `contract`, `api`—plus `web` via `filters.yml` upstream) runs Linux `.deb` on PRs; `rust_setup` builds an unused `pyo3` `.venv`; **Dev Container (`devcontainer.json.jinja` L15–L32) now installs `block(b).system` on disk (`Q3a` resolved `2026-11-27`)**; `block.toml` omits `file`/`wget`; `README.md.jinja` L14 misdescribes `desktop:lint`; no `env.example.jinja`. | Minor/Moderate across DX, CI efficiency, and `matrix == 'full'` cross-OS compile coverage. | Fixing `block.toml`, `README.md`, `env.example.jinja`, `rust_setup(pyo3=false)`, and `matrix == 'full'` closes all remaining DX/CI gaps (`G5`, `G8`, `D3.2`, `D4.1`). |
+| **Linux `glibc` release compatibility & 5-target matrix (`CI/CD` refactor)** | Build Linux `.deb`/`.AppImage` on LTS Ubuntu (`22.04` for Debian 12+ portability); keep `release.yml` concise using `includes/ci.jinja` target tables and `bullfrog` egress allowlists. | `includes/ci.jinja` L66 & `release.yml.jinja` L277 build `release | desktop` on `ubuntu-26.04`, `macos-26`, `windows-2025` (with `pinned["windows-arm"]` already defined for CLI/wheels); `desktop_endpoints` L111 omits `"ports.ubuntu.com"` needed by `ubuntu-22.04-arm`; `release.yml` L295 scans `target/release/bundle` only (missing `--target` paths). | `ubuntu-26.04` risks `GLIBC` errors (`G1`, `D1.1=A`); expanding to the chosen 5-target matrix (`D1.3=D`) needs `ci.desktop_targets`, `ports.ubuntu.com`, NSIS-only `windows-11-arm`, and `target/*/release/bundle/*` collection (`C1`). | Keeps `release.yml` concise like `wheel_targets`/`cli_targets` while eliminating hidden ARM Ubuntu / ARM Windows / `--target` release failures (`G1`, `G9`, `C1`). |
+| **macOS & Windows unsigned UX** | Ad-hoc `"signingIdentity": "-"` for unsigned Apple Silicon bundles (`v2.tauri.app/distribute/sign/macos/`, `Handy`); accurate Gatekeeper/SmartScreen notes. | `tauri.conf.json.jinja` L20–L25 omits `bundle.macOS.signingIdentity`; `apps/desktop/README.md.jinja` L20 tells macOS users to "right-click, Open" (removed in macOS Sequoia/26). | Moderate: Apple Silicon `.dmg` downloads can fail Gatekeeper as "damaged", and README gives stale macOS guidance. | Adding `"macOS": {"signingIdentity": "-"}` and updating README L20 fixes unsigned Apple Silicon launches at zero cost (`G2`, `D1.2=A`). |
+| **Release packaging, profile & metadata** | `[profile.release]` optimization (`v2.tauri.app/concept/size/`), SBOM/provenance/SHA256SUMS, `REUSE.toml`, and accurate `publiccode.yml`. | `Cargo.toml.jinja` L39–L42 has `codegen-units = 1`, `lto = true`, `strip = true` (omits `panic = "abort"`); `REUSE.toml.jinja` covers `icons/**`; `release.yml.jinja` emits SPDX 3.0/2.3 SBOMs & attestations; `repo/_metadata.py.jinja` L460 sets `standalone/desktop` but L419 sets `platforms: ["web"]`. | Missing `panic = "abort"` and `publiccode.yml` `platforms` mismatch (no `NOTICE` gap remains after `T23`). | Fixing `publiccode()` and adding `panic = "abort"` keeps metadata and release binaries aligned (`G3`, `G7`, `C3`, `D3.3=A`). |
+| **Tauri & CLI version currency** | Track latest `2.12.x` patch fixes (`CVE-2026-42184` patched since `2.11.1`; `2.12.7` fixes MIME sniffing and accessibility). | `Cargo.toml.jinja` L25, L28 pins `tauri-build = "2.7.4"`, `tauri = "2.12.5"`; `pnpm-workspace.yaml.jinja` L87 pins `@tauri-apps/cli: 2.12.4`; strict catalog + 7-day cooldown enforced in `pnpm-workspace.yaml.jinja` L94–L102. | 2 patch releases behind `2.12.7`/`2.7.6`/`2.12.6` (`2.12.6` released `2026-11-18`, now 12 days old on `2026-11-30`). | Bumping now picks up MIME, deadlock, and Windows a11y fixes while staying inside strict 7-day supply-chain rules (`G6`, `D3.4=A`). |
+| **CI, Dev Container, IPC tests & DX** | Concise CI aligned with `ci.yml`'s `matrix: pr \| os \| full` and `ci.report_step`, Dev Container parity, headless IPC test example, accurate docs & `.env.example`. | `desktop-build` (`blocks/desktop/ci/build.yml.jinja`) runs Linux-only, builds an unused `pyo3` `.venv`, and calls `ci.report_step("build", "desktop-build")` without matrix suffix; Dev Container (`ubuntu-26.04`) already installs `block(b).system` (`S4`); `block.toml` omits `file`/`wget`; `README.md.jinja` L14 misdescribes `desktop:lint`; no `env.example.jinja`; `src/lib.rs.jinja` lacks `mock_builder()` test. | Multi-OS CI matrix expansion must pass `matrix.os` to `report_step` (`C2`); `mock_builder()` belongs in `[dev-dependencies]` (`C4`); `block.toml`/`mise.toml`/`README`/`env.example` hygiene (`G5`). | Aligns cleanly with zero-SaaS `bullfrog` + staged CI summaries while giving starters a working headless IPC test (`G5`, `G8`, `G9`, `C2`, `C4`). |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-The ideal `desktop` block wraps the `web` block's static `out/` export inside an isolated Tauri 2 Cargo workspace (`apps/desktop/src-tauri/`) with explicit compile-time capabilities, strict CSP, complete lockfile/license/metadata/Dependabot plumbing, and portable cross-OS release installers—all without introducing Linux WebKitGTK headers into core Rust CI.
+The ideal `desktop` block wraps the `web` block's static `out/` export inside an isolated Tauri 2 Cargo workspace (`apps/desktop/src-tauri/`) with explicit compile-time capabilities, strict CSP, `T23`/`T26`-aligned metadata and Dependabot wiring, and a concise declarative 5-target release matrix running under zero-SaaS `bullfrog` isolation—all without introducing Linux WebKitGTK headers into core Rust CI.
 
-- **Isolated Cargo workspace with end-to-end lockfile parity:** Keep `apps/desktop/src-tauri/` as its own `[workspace]` and `Cargo.lock` so headless `rust:*` jobs never install Linux webview libraries ([Tauri Prerequisites](https://v2.tauri.app/start/prerequisites/)), while wiring `src-tauri/Cargo.lock` into every consumer (`desktop:security --locked`, `release:stamp`, `release:notices`, `repo:gen` `NOTICE`, `cargo@apps/desktop/src-tauri` for Dependabot, `copier.yml`, and `template:init`).
-- **Explicit deny-by-default capabilities and dead-command stripping:** List `"capabilities": ["default"]` under `app.security` to disable implicit `capabilities/` auto-discovery ([Capabilities](https://v2.tauri.app/security/capabilities/)), set `"removeUnusedCommands": true` ([`config.rs`](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-utils/src/config.rs)), declare `"local": true`, and ship zero filesystem/shell plugins by default (guiding opt-in URL opening to [`tauri-plugin-opener`](https://v2.tauri.app/plugin/opener/)).
-- **Strict compile-time CSP and root-relative static web builds:** Retain the strict `ipc: http://ipc.localhost` + `object-src 'none'` CSP ([CSP](https://v2.tauri.app/security/csp/)) and force `WEB_BASE_PATH=` when `desktop:web` triggers `web:build` ([Next.js Guide](https://v2.tauri.app/start/frontend/nextjs/)) so GitHub Pages subpaths in `.env` never break Tauri's `/` asset root.
-- **Portable LTS Linux `glibc` builds and Apple Silicon ad-hoc signing:** Build Linux `.deb`/`.rpm`/`.AppImage` release bundles on an LTS Ubuntu baseline (`ubuntu-22.04` or `ubuntu-24.04`) instead of bleeding-edge Ubuntu to avoid `GLIBC_X.XX not found` ([AppImage](https://v2.tauri.app/distribute/appimage/), [Debian](https://v2.tauri.app/distribute/debian/)), set `"macOS": {"signingIdentity": "-"}` so unsigned Apple Silicon `.dmg` releases do not trigger "damaged" errors ([macOS Signing](https://v2.tauri.app/distribute/sign/macos/)), and document macOS Privacy & Security whitelisting accurately.
-- **Lean release profile and patched `2.12.x` pins:** Add `panic = "abort"` to `[profile.release]` ([App Size](https://v2.tauri.app/concept/size/)) while keeping desktop-only `crate-type = ["rlib"]`, and pin `tauri 2.12.7`, `tauri-build 2.7.6`, and `@tauri-apps/cli 2.12.6` ([`CHANGELOG.md`](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri/CHANGELOG.md), 9 days old on `2026-11-27`).
-- **Clean CI, Dev Container parity, and honest contributor docs:** Skip unused `pyo3` `.venv` creation in desktop CI jobs, include `file` and `wget` in Linux `system` packages (automatically inherited by `.devcontainer/devcontainer.json`), document `DESKTOP_BUNDLES`/`DESKTOP_BUILD` in `.env.example`, align `apps/desktop/README.md` with actual verbs, and decide `matrix == 'full'` cross-OS checks (`Q3` / `D4.1`).
+- **Isolated Cargo workspace with `T23`/`T26`/Dependabot parity:** Keep `apps/desktop/src-tauri/` as its own `[workspace]` and `Cargo.lock` so headless `rust:*` jobs never install Linux webview libraries ([Tauri Prerequisites](https://v2.tauri.app/start/prerequisites/)). Honor `T23` by keeping `NOTICE` minimal and relying on `release:notices` for `THIRD_PARTY_LICENSES.txt`, while fixing `publiccode()` OS `platforms` (`_metadata.py.jinja`) and `ecosystems = ["cargo@apps/desktop/src-tauri"]` (`block.toml`) for Dependabot (`C3`).
+- **Explicit deny-by-default capabilities and dead-command stripping:** List `"capabilities": ["default"]` under `app.security` to disable implicit `capabilities/` auto-discovery ([Capabilities](https://v2.tauri.app/security/capabilities/)), set `"removeUnusedCommands": true` ([`config.rs`](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-utils/src/config.rs)), declare `"local": true`, and ship zero filesystem/shell plugins by default (`D2.1=A`, `D2.2=A`).
+- **Strict compile-time CSP and root-relative static web builds:** Retain the strict `ipc: http://ipc.localhost` + `object-src 'none'` CSP ([CSP](https://v2.tauri.app/security/csp/)) and force `WEB_BASE_PATH=` when `desktop:web` triggers `web:build` ([Next.js Guide](https://v2.tauri.app/start/frontend/nextjs/)) so GitHub Pages subpaths in `.env` never break Tauri's `/` asset root (`D3.2=A`).
+- **Portable 5-target release matrix compatible with `bullfrog` & `--target`:** Declare `ci.desktop_targets` in `includes/ci.jinja` covering Ubuntu `22.04` x64, `22.04-arm` ARM64 (adding `"ports.ubuntu.com"` to `desktop_endpoints` for `bullfrog`), `macos-26` (`--target universal-apple-darwin` + `"signingIdentity": "-"`), `windows-2025`, and `windows-11-arm` (`DESKTOP_BUNDLES=nsis`), collecting bundles from `target` regardless of `<triple>/` nesting (`D1.1=A`, `D1.2=A`, `D1.3=D`, `C1`).
+- **Lean release profile, `mock_builder()` `[dev-dependencies]`, and `2.12.7` pins:** Add `panic = "abort"` to `[profile.release]` ([App Size](https://v2.tauri.app/concept/size/)) keeping `rlib`, add `tauri` `features = ["test"]` in `[dev-dependencies]` with a `tauri::test::mock_builder()` unit test in `src/lib.rs` (`D4.2=B`, `C4`), and bump to `tauri 2.12.7` / `tauri-build 2.7.6` / `@tauri-apps/cli 2.12.6` (12 days old on `2026-11-30`, `D3.3=A`, `D3.4=A`).
+- **Concise staged CI aligned with `matrix: pr | os | full` and newcomer Stage D framing:** Use one clean `desktop-build` job (`pyo3=false`, matrix expanding on `os`/`full`, `report_step` suffixed with `matrix.os`, `.deb` built on Linux x64, `C2`), inherit `+file +wget` into Dev Containers automatically via `block.toml`, sync workflow concept docs (`release-workflows.md`, `ci-pipeline-and-pr-checks.md`), and write `docs/concepts/blocks/desktop.md` as a newcomer-friendly architectural overview and rationale (`C4`).
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
 Conditional scope: `desktop` is a `Blk` (`polyglot`-only) block requiring `web` and `rust` (`size == 'polyglot'`, supported under `primary = python`, `rust`, or `web`; when `primary == 'web'`, `block_folders['web']` resolves to `.` and `frontendDist` resolves to `../../../out`).
 
-**Current Repo Setup (`2026-11-27`):**
+**Current Repo Setup (`2026-11-30`):**
 
 ```text
 markurtz/template/
 ├── blocks/desktop/
-│   ├── block.toml                         # system omits file, wget; ecosystems="cargo@src-tauri" [change - G5, D3.1]
-│   ├── mise.toml.jinja                    # desktop:security lacks --locked; desktop:web keeps WEB_BASE_PATH [change - G5]
+│   ├── block.toml                         # system omits file, wget; ecosystems="cargo@src-tauri" [change - G5, C3]
+│   ├── mise.toml.jinja                    # desktop:security lacks --locked; desktop:web keeps WEB_BASE_PATH; no --target [change - G5, C1]
 │   ├── tools.toml.jinja                   # [keep] empty [tools]; CLI via pnpm catalog
-│   └── ci/build.yml.jinja                 # rust_setup creates unused pyo3 venv; Linux-only even on matrix=full [change - G8, D4.1]
-├── includes/ci.jinja                      # pinned.linux=ubuntu-26.04; rust_setup always creates pyo3 venv [change - G1, G8]
+│   └── ci/build.yml.jinja                 # rust_setup creates pyo3 venv; Linux-only; un-suffixed report_step [change - G8, C2]
+├── includes/ci.jinja                      # ubuntu-26.04 pinned; missing ports.ubuntu.com; no desktop_targets; pyo3 on [change - G1, C1, C2]
 ├── template/
 │   ├── .agents/skills/.../desktop/SKILL.md.jinja          # [keep]
 │   ├── .config/mise/conf.d/.../desktop.toml.jinja         # [keep] seed-once
-│   ├── .devcontainer/devcontainer.json.jinja              # [resolved 2026-11-27] already installs block(b).system via onCreateCommand
-│   ├── .github/workflows/release.yml.jinja                # desktop uses ubuntu-26.04 + unused pyo3 venv [change - G1, G8, D1.1, D1.3]
+│   ├── .devcontainer/devcontainer.json.jinja              # [resolved] ubuntu-26.04 + installs block(b).system via onCreateCommand
+│   ├── .github/workflows/release.yml.jinja                # 3-OS matrix; target/release/bundle fixed path [change - G1, C1, C2]
 │   ├── .config/mise/tasks/.../desktop/_cargo.sh.jinja     # [keep] --manifest-path + conditional --locked
-│   ├── .config/mise/tasks/release/{build,notices,stamp}.jinja    # [keep] skips DESKTOP_BUILD, stamps & lists licenses
-│   ├── .config/mise/tasks/repo/_metadata.py.jinja         # misses src-tauri/Cargo.lock in NOTICE; platforms=["web"] [change - G3, D3.1]
-│   ├── .config/mise/tasks/template/init.jinja             # [keep] generates src-tauri/Cargo.lock
+│   ├── .config/mise/tasks/release/{build,notices,stamp}.jinja    # [keep] release:notices covers src-tauri; release:stamp versions it
+│   ├── .config/mise/tasks/repo/_metadata.py.jinja         # T23 dropped NOTICE; publiccode platforms=["web"] [change - G3, C3]
+│   ├── .config/mise/tasks/repo/gen.jinja                  # L469 has stale NOTICE comment; L557 exposes cargo@src-tauri bug [check - C3]
 │   ├── pnpm-workspace.yaml.jinja                          # @tauri-apps/cli: 2.12.4 [change - G6, D3.4]
 │   ├── REUSE.toml.jinja                                   # [keep] covers apps/desktop/src-tauri/icons/**
 │   └── apps/desktop/                                      # (conditional on 'api' or 'desktop' in enabled_blocks / 'desktop')
 │       ├── README.md.jinja                                # stale desktop:lint, apt list, macOS right-click note [change - G2, G5]
 │       ├── package.json.jinja                             # [keep] @tauri-apps/cli via catalog:
 │       └── src-tauri/
-│           ├── Cargo.toml.jinja                           # tauri 2.12.5, tauri-build 2.7.4, no panic=abort [change - G6, G7]
+│           ├── Cargo.toml.jinja                           # 2.12.5/2.7.4, no panic=abort, no dev-dep tauri test [change - G6, G7, C4]
 │           ├── build.rs.jinja                             # [keep]
-│           ├── tauri.conf.json.jinja                      # implicit capabilities, no removeUnusedCommands, no macOS signingIdentity [change - G2, G4, D2.1]
-│           ├── capabilities/default.json.jinja            # core:default, omits local: true [change - G4, D2.2]
-│           ├── src/{lib.rs,main.rs}.jinja                 # [keep]
-│           └── icons/*.{png,icns,ico}                     # [keep] placeholder icons
-├── copier.yml                                             # [keep] generates apps/desktop/src-tauri/Cargo.lock on copy
-└── tests/{integration/test_render_structure.py,snapshots/polyglot/**}  # asserts ubuntu-26.04 [change - G1-G8]
+│           ├── tauri.conf.json.jinja                      # auto-caps, no removeUnusedCommands, no "-" signing [change - G2, G4]
+│           ├── capabilities/default.json.jinja            # core:default, omits local: true [change - G4, D2.1]
+│           ├── src/{lib.rs,main.rs}.jinja                 # title() test only; add mock_builder() [change - C4]
+│           └── icons/*.{png,icns,ico}                     # [keep]
+├── docs/concepts/workflows/{release-workflows,ci-pipeline-and-pr-checks}.md  # brief desktop mentions [sync - C4]
+└── tests/{integration/test_render_structure.py,snapshots/polyglot/**}       # TestDesktopBlock L2446-2510 [change - C1-C4]
 ```
 
-**Ideal Target Setup:**
+**Ideal Target Setup (`2026-11-30` Aligned):**
 
 ```text
 markurtz/template/
 ├── blocks/desktop/
-│   ├── block.toml                         # [change - G5, D3.1] system adds file, wget; ecosystems=["cargo@apps/desktop/src-tauri"]
-│   ├── env.example.jinja                  # [add - G5] documents DESKTOP_BUNDLES and DESKTOP_BUILD
-│   ├── mise.toml.jinja                    # [change - G5] desktop:security uses --locked; desktop:web clears WEB_BASE_PATH=
+│   ├── block.toml                         # [change - G5, C3] +file, +wget; ecosystems=["cargo@apps/desktop/src-tauri"]
+│   ├── env.example.jinja                  # [add - G5] documents DESKTOP_BUNDLES, DESKTOP_BUILD (+DESKTOP_TARGET if C1)
+│   ├── mise.toml.jinja                    # [change - G5, C1] security --locked; WEB_BASE_PATH=; --target support
 │   ├── tools.toml.jinja                   # [keep]
-│   └── ci/build.yml.jinja                 # [change - G8, D4.1] pyo3=false; matrix=full macOS/Windows check
-├── includes/ci.jinja                      # [change - G1, G8, D1.1] LTS Linux runner key + rust_setup(pyo3=false)
+│   └── ci/build.yml.jinja                 # [change - C2] pyo3=false; matrix on os/full; report_step with matrix.os suffix
+├── includes/ci.jinja                      # [change - C1, C2] linux-lts, +ports.ubuntu.com, desktop_targets, pyo3 flag
 ├── template/
 │   ├── .agents/skills/.../desktop/SKILL.md.jinja          # [keep]
 │   ├── .config/mise/conf.d/.../desktop.toml.jinja         # [keep] seed-once
 │   ├── .devcontainer/devcontainer.json.jinja              # [resolved] auto-installs file/wget once added to block.toml system
-│   ├── .github/workflows/release.yml.jinja                # [change - G1, G8, D1.1, D1.3] ubuntu-22.04 or 24.04, pyo3=false, arch matrix
+│   ├── .github/workflows/release.yml.jinja                # [change - C1, C2] ci.desktop_targets loop + target/*/bundle collect + pyo3=false
 │   ├── .config/mise/tasks/.../desktop/_cargo.sh.jinja     # [keep]
 │   ├── .config/mise/tasks/release/{build,notices,stamp}.jinja    # [keep]
-│   ├── .config/mise/tasks/repo/_metadata.py.jinja         # [change - G3, D3.1] NOTICE reads src-tauri/Cargo.lock; publiccode platforms adds linux/mac/windows
-│   ├── .config/mise/tasks/template/init.jinja             # [keep]
-│   ├── pnpm-workspace.yaml.jinja                          # [change - G6, D3.4] @tauri-apps/cli: 2.12.6
+│   ├── .config/mise/tasks/repo/_metadata.py.jinja         # [change - C3] publiccode platforms adds linux/mac/windows (keep T23 NOTICE)
+│   ├── .config/mise/tasks/repo/gen.jinja                  # [change - C3] update stale NOTICE comment
+│   ├── pnpm-workspace.yaml.jinja                          # [change - G6] @tauri-apps/cli: 2.12.6
 │   ├── REUSE.toml.jinja                                   # [keep]
-│   └── apps/desktop/                                      # (conditional on 'desktop' in enabled_blocks)
-│       ├── README.md.jinja                                # [change - G2, G5, D1.2] accurate verbs, apt list, Privacy & Security guidance
+│   └── apps/desktop/
+│       ├── README.md.jinja                                # [change - G2, G5] accurate verbs, apt list, Privacy & Security guidance
 │       ├── package.json.jinja                             # [keep]
 │       └── src-tauri/
-│           ├── Cargo.toml.jinja                           # [change - G6, G7, D3.3] tauri 2.12.7, tauri-build 2.7.6, panic = "abort", keep rlib
+│           ├── Cargo.toml.jinja                           # [change - G6, G7, C4] 2.12.7/2.7.6, panic="abort", dev-dep tauri test feature
 │           ├── build.rs.jinja                             # [keep]
-│           ├── tauri.conf.json.jinja                      # [change - G2, G4, D2.1] removeUnusedCommands, capabilities:["default"], macOS signingIdentity:"-"
-│           ├── capabilities/default.json.jinja            # [change - G4, D2.2] adds local: true; keep core:default
-│           ├── src/{lib.rs,main.rs}.jinja                 # [keep]
+│           ├── tauri.conf.json.jinja                      # [change - G2, G4] removeUnusedCommands, capabilities:["default"], macOS signingIdentity:"-"
+│           ├── capabilities/default.json.jinja            # [change - G4] adds local: true; keep core:default
+│           ├── src/{lib.rs,main.rs}.jinja                 # [change - C4] add mock_builder() unit test
 │           └── icons/*.{png,icns,ico}                     # [keep]
-├── copier.yml                                             # [keep]
-└── tests/{integration/test_render_structure.py,snapshots/polyglot/**}  # [change - G1-G8] updated assertions + refreshed snapshots
+├── docs/concepts/
+│   ├── blocks/desktop.md                                  # [add - C4] high-level newcomer overview & rationale (matching web.md/cli.md)
+│   └── workflows/{release-workflows,ci-pipeline-and-pr-checks}.md  # [sync - C4] align desktop runner & target descriptions
+└── tests/{integration/test_render_structure.py,snapshots/polyglot/**}  # [change - C1-C4] updated assertions + refreshed snapshots
 ```
 
 #### 3. Architecture & Execution Flows: Current vs. Ideal
 
-**Flow 1 — Local Dev, CI Quality/Build & Lockfile Metadata Flow (`F1`):**
+**Flow 1 — Local Dev, Single-Matrix CI Checks, Metadata & Dependabot (`F1`):**
 
-*Current (As-Is):*
+*Current (As-Is `2026-11-30`):*
 
 ```mermaid
 flowchart LR
-    webSrc["apps web source"] --> webBuild["desktop web runs web build inheriting env"]
-    webBuild --> tauriChecks["desktop format lint test-unit and unlocked security"]
-    tauriChecks --> ciJob["CI desktop-build Linux only with unused pyo3 venv"]
-    srcLock["src-tauri Cargo.lock"] --> relNotices["release notices THIRD_PARTY_LICENSES"]
-    rootLocks["uv Cargo pnpm lockfiles"] --> repoGen["repo gen NOTICE and publiccode web only"]
+    webSrc["apps web source"] --> webBuild["desktop web inherits WEB_BASE_PATH"]
+    webBuild --> tauriChecks["desktop lint test and unlocked security"]
+    tauriChecks --> ciJob["CI desktop-build Linux only with pyo3 venv"]
+    srcLock["src-tauri Cargo.lock"] --> relNotices["T23 release notices THIRD_PARTY_LICENSES"]
+    repoSrc["repo gen and _metadata"] --> metaGap["publiccode web only and Dependabot /src-tauri"]
 ```
 
-*Ideal (Target):*
+*Ideal (Target `2026-11-30`):*
 
 ```mermaid
 flowchart LR
-    webSrc["apps web source"] --> webBuild["desktop web resets WEB_BASE_PATH and builds out"]
-    webBuild --> tauriChecks["desktop format lint test-unit and locked security"]
-    tauriChecks --> ciJob["CI desktop-build without pyo3 venv plus Q3 full matrix"]
-    srcLock["src-tauri Cargo.lock"] --> relNotices["release notices THIRD_PARTY_LICENSES"]
-    srcLock --> repoGen["repo gen NOTICE plus desktop OS platforms in publiccode"]
-    rootLocks["uv Cargo pnpm lockfiles"] --> repoGen
+    webSrc["apps web source"] --> webBuild["desktop web clears WEB_BASE_PATH and builds out"]
+    webBuild --> tauriChecks["desktop lint mock_builder test and locked security"]
+    tauriChecks --> ciJob["CI desktop-build pyo3 false and os full matrix with report suffix"]
+    srcLock["src-tauri Cargo.lock"] --> relNotices["T23 release notices THIRD_PARTY_LICENSES"]
+    repoSrc["repo gen and _metadata"] --> metaOk["publiccode OS platforms and Dependabot apps desktop src-tauri"]
 ```
 
-**Flow 2 — Capability Trust Boundary & Cross-OS Release Flow (`F2`):**
+**Flow 2 — Security Boundary, `bullfrog` Egress & 5-Target Release Flow (`F2`):**
 
-*Current (As-Is):*
+*Current (As-Is `2026-11-30`):*
 
 ```mermaid
 flowchart LR
-    staticOut["apps web out static assets"] --> tauriCfg["tauri conf implicit capabilities and all commands"]
+    staticOut["apps web out static assets"] --> tauriCfg["tauri conf auto capabilities all cmds unsigned macOS"]
     tauriCfg --> relStamp["release stamp writes tag version into src-tauri"]
-    relStamp --> relMatrix["release desktop ubuntu-26.04 macos-26 windows-2025"]
-    relMatrix --> riskOut["New glibc Linux bundles and unsigned Apple Silicon dmg"]
-    riskOut --> ghRel["actions attest SBOM SHA256SUMS and GitHub Release"]
+    relStamp --> relMatrix["release desktop 3 OSes ubuntu-26.04 target release bundle"]
+    relMatrix --> riskOut["New glibc Linux bundles and unsigned ARM64 dmg"]
+    riskOut --> ghRel["approve attest SPDX SBOMs SHA256SUMS and Immutable Release"]
 ```
 
-*Ideal (Target):*
+*Ideal (Target `2026-11-30` Aligned per `D1.3=D` + `C1`):*
 
 ```mermaid
 flowchart LR
-    staticOut["apps web out static assets"] --> tauriCfg["tauri conf explicit default capability removeUnusedCommands ad-hoc macOS sign"]
+    staticOut["apps web out static assets"] --> tauriCfg["tauri conf explicit default removeUnusedCommands ad-hoc macOS sign"]
     tauriCfg --> relStamp["release stamp writes tag version into src-tauri"]
-    relStamp --> relMatrix["release desktop LTS Ubuntu Q1 macos-26 windows-2025"]
-    relMatrix --> portOut["LTS-portable Linux bundles and ad-hoc signed macOS dmg"]
-    portOut --> ghRel["actions attest SBOM SHA256SUMS and GitHub Release"]
+    relStamp --> relMatrix["ci desktop_targets 5 legs ubuntu-22.04 plus arm univ mac win plus arm"]
+    relMatrix --> bullFix["bullfrog plus ports ubuntu com and find target bundle path"]
+    bullFix --> ghRel["approve attest SPDX SBOMs SHA256SUMS and Immutable Release"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
 | Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Decision |
 | :--- | :--- | :--- | :--- | :--- |
-| `blocks/desktop/block.toml` | `Block-fragment` (`blocks/desktop/`) | `F1`: drives `blocks.toml`, `filters.yml`, `CODEOWNERS`, `renovate.json5`, `dependabot.yml`, `agents-verify.yml`, `devcontainer.json`, and `ci.webview_libs()` | Add `file` and `wget` to `system`; fix `cargo@src-tauri` -> `cargo@apps/desktop/src-tauri` | `G3`, `G5`, `D3.1`, `D3.2` |
-| `blocks/desktop/mise.toml.jinja` | `Block-fragment` (`blocks/desktop/`) | `F1`/`F2`: renders `desktop:{serve,format,lint,test-unit,web,security,build}` into `.config/mise/config.toml`; enforced by `TestShellPortability` | Pass `--locked` in `desktop:security` when `Cargo.lock` exists; prefix `WEB_BASE_PATH=` in `desktop:web` | `G5`, `D3.2` |
-| `blocks/desktop/env.example.jinja` | `Block-fragment` (`blocks/desktop/`) | `F1`/`F2`: feeds `.env.example` and `DEVELOPING.md` Environment table via `agents:gen` | Add file documenting `DESKTOP_BUNDLES` and `DESKTOP_BUILD` | `G5`, `D3.2` |
+| `blocks/desktop/block.toml` | `Block-fragment` (`blocks/desktop/`) | `F1`: drives `blocks.toml`, `filters.yml`, `CODEOWNERS`, `renovate.json5`, `dependabot.yml`, `agents-verify.yml`, `devcontainer.json`, and `ci.webview_libs()` | Add `file` and `wget` to `system`; fix `cargo@src-tauri` -> `cargo@apps/desktop/src-tauri` | `G3`, `G5`, `C3`, `D3.2` |
+| `blocks/desktop/mise.toml.jinja` | `Block-fragment` (`blocks/desktop/`) | `F1`/`F2`: renders `desktop:{serve,format,lint,test-unit,web,security,build}` into `.config/mise/config.toml`; enforced by `TestShellPortability` | Pass `--locked` in `desktop:security` when `Cargo.lock` exists; prefix `WEB_BASE_PATH=` in `desktop:web`; add `--target` support for `DESKTOP_TARGET` | `G5`, `D3.2`, `C1` |
+| `blocks/desktop/env.example.jinja` | `Block-fragment` (`blocks/desktop/`) | `F1`/`F2`: feeds `.env.example` and `DEVELOPING.md` Environment table via `agents:gen` | Add file documenting `DESKTOP_BUNDLES`, `DESKTOP_BUILD`, and `DESKTOP_TARGET` | `G5`, `D3.2`, `C1` |
 | `blocks/desktop/tools.toml.jinja` | `Block-fragment` (`blocks/desktop/`) | `F1`: renders seed-once `.config/mise/conf.d/desktop.toml` | Keep as-is (`@tauri-apps/cli` lives in pnpm catalog) | — |
-| `blocks/desktop/ci/build.yml.jinja` | `Block-fragment` (`blocks/desktop/`, protected) | `F1`: renders `desktop-build` job in `.github/workflows/ci.yml` | Pass `pyo3=false` to `ci.rust_setup()`; optional `matrix == 'full'` macOS/Windows check | `G8`, `Q3`, `D4.1` |
-| `includes/ci.jinja` | `Template-managed` (`includes/`, protected) | `F1`/`F2`: supplies `pinned` runner map, `rust_setup()`, `webview_libs()`, and apt `registry_endpoints` | Add LTS Linux runner entry for `desktop` release; add `pyo3=true` flag to `rust_setup()` | `G1`, `G8`, `Q1`, `D1.1`, `D4.1` |
-| `template/.github/workflows/release.yml.jinja` | `Template-managed` (`template/`, protected) | `F2`: builds cross-OS installers, runs `actions/attest`, SPDX 3.0 SBOMs, `SHA256SUMS`, and publishes draft release | Switch Linux runner to LTS Ubuntu (`Q1`), pass `pyo3=false`, optional multi-arch (`Q4`) | `G1`, `G8`, `Q1`, `Q4`, `D1.1`, `D1.3`, `D4.1` |
-| `template/.config/mise/tasks/repo/_metadata.py.jinja` | `Template-managed` (`template/`, protected; synced by `mise run self`) | `F1`: `repo:gen` writes `Derived` `NOTICE`, `publiccode.yml`, `codemeta.json`, and `security-insights.yml` | Include `apps/desktop/src-tauri/Cargo.lock` in `NOTICE`; include desktop OS `platforms` in `publiccode.yml` | `G3`, `D3.1` |
-| `template/.devcontainer/devcontainer.json.jinja` | `Template-managed` (`template/`, protected) | `F1`: Codespaces / VS Code Dev Container bootstrap (`onCreateCommand` + `postCreateCommand`) | **Already resolved on disk (`2026-11-27`):** `onCreateCommand` installs `block(b).system` (auto-picks up `file`/`wget` from `block.toml`) | `Q3a` (Resolved) |
-| `template/.../apps/desktop/src-tauri/tauri.conf.json.jinja` | `Template-managed` (`template/`, becomes `Project-owned` app config) | `F1`/`F2`: configures `frontendDist`, CSP, capabilities, and cross-OS bundles; checked by `TestDesktopBlock::test_tauri_config` | Add `build.removeUnusedCommands: true`, `app.security.capabilities: ["default"]`, `bundle.macOS.signingIdentity: "-"`; optional `freezePrototype` (`Q2`) | `G2`, `G4`, `Q2`, `D1.2`, `D2.1`, `D2.2` |
-| `template/.../apps/desktop/src-tauri/capabilities/default.json.jinja` | `Template-managed` (`template/`, becomes `Project-owned` ACL) | `F2`: compiled by `tauri-build` into runtime IPC ACL | Add `"local": true`; decide `"core:default"` vs narrowed core permissions (`Q2`) | `G4`, `Q2`, `D2.1`, `D2.2` |
-| `template/.../apps/desktop/src-tauri/Cargo.toml.jinja` | `Template-managed` (`template/`, becomes `Project-owned` manifest) | `F1`/`F2`: isolated `[workspace]`, lints, release profile; checked by `TestDesktopBlock::test_own_cargo_workspace` & `desktop:security` | Add `panic = "abort"` in `[profile.release]`; bump `tauri` to `2.12.7` and `tauri-build` to `2.7.6`; keep `crate-type = ["rlib"]` | `G6`, `G7`, `D3.3`, `D3.4` |
+| `blocks/desktop/ci/build.yml.jinja` | `Block-fragment` (`blocks/desktop/`, protected) | `F1`: renders `desktop-build` job in `.github/workflows/ci.yml` | Pass `pyo3=false` to `ci.rust_setup()`, expand to macOS/Windows on `matrix != 'pr'`, and pass `ci.gh("matrix.os")` to `ci.report_step()` | `G8`, `D4.1`, `C2` |
+| `includes/ci.jinja` | `Template-managed` (`includes/`, protected) | `F1`/`F2`: supplies `pinned` runner map, `rust_setup()`, `webview_libs()`, `desktop_targets`, and `bullfrog` `desktop_endpoints` | Add `linux-lts` / `linux-lts-arm`, `"ports.ubuntu.com"` in `desktop_endpoints`, declarative `desktop_targets` (`5` legs), and `pyo3=true` flag on `rust_setup()` | `G1`, `G8`, `D1.1`, `C1`, `C2` |
+| `template/.github/workflows/release.yml.jinja` | `Template-managed` (`template/`, protected) | `F2`: builds cross-OS installers, runs `actions/attest`, SPDX 3.0/2.3 SBOMs, `SHA256SUMS`, and publishes draft release | Loop over `ci.desktop_targets`, pass `pyo3=false`, install `x86_64-apple-darwin` target when universal, collect `target` `*/release/bundle/*`, upload `desktop-{{ matrix.name }}` | `G1`, `G8`, `G9`, `C1`, `C2` |
+| `template/.config/mise/tasks/repo/{_metadata.py,gen}.jinja` | `Template-managed` (`template/`, protected; synced by `mise run self`) | `F1`: `repo:gen` writes `Derived` `publiccode.yml`, `codemeta.json`, `security-insights.yml`, and `dependabot.yml` | Honor `T23` (minimal `NOTICE`); add desktop OS `platforms` in `publiccode()`, clean stale `NOTICE` comment in `gen.jinja` L469 | `G3`, `C3` |
+| `template/.devcontainer/devcontainer.json.jinja` | `Template-managed` (`template/`, protected) | `F1`: Codespaces / VS Code Dev Container bootstrap (`ubuntu-26.04`, `onCreateCommand` + `updateContentCommand`) | **Resolved on disk (`T28`):** `onCreateCommand` installs `block(b).system` (auto-picks up `file`/`wget` from `block.toml`) | `S4` (Resolved) |
+| `template/.../apps/desktop/src-tauri/tauri.conf.json.jinja` | `Template-managed` (`template/`, becomes `Project-owned` app config) | `F1`/`F2`: configures `frontendDist`, CSP, capabilities, and cross-OS bundles; checked by `TestDesktopBlock::test_tauri_config` | Add `build.removeUnusedCommands: true`, `app.security.capabilities: ["default"]`, `bundle.macOS.signingIdentity: "-"` | `G2`, `G4`, `D1.2`, `D2.1` |
+| `template/.../apps/desktop/src-tauri/capabilities/default.json.jinja` | `Template-managed` (`template/`, becomes `Project-owned` ACL) | `F2`: compiled by `tauri-build` into runtime IPC ACL | Add `"local": true`; keep `"core:default"` | `G4`, `D2.1`, `D2.2` |
+| `template/.../apps/desktop/src-tauri/Cargo.toml.jinja` & `src/lib.rs.jinja` | `Template-managed` (`template/`, becomes `Project-owned` crate) | `F1`/`F2`: isolated `[workspace]`, lints, release profile, unit tests; checked by `TestDesktopBlock::test_own_cargo_workspace` | Add `panic = "abort"`, bump `tauri` `2.12.7` / `tauri-build` `2.7.6`, keep `rlib`, add `[dev-dependencies]` `tauri` `features = ["test"]` + `mock_builder()` unit test | `G6`, `G7`, `G9`, `D3.3`, `D3.4`, `C4` |
 | `template/.../apps/desktop/README.md.jinja` | `Template-managed` (`template/`) | `F1`/`F2`: developer & user instructions; feeds `docs:gen` package reference | Separate `desktop:format --check`, `desktop:lint`, and `desktop:security`; add `file`/`wget`; update macOS Privacy & Security note | `G2`, `G5`, `D1.2`, `D3.2` |
-| `template/pnpm-workspace.yaml.jinja` | `Template-managed` (`template/`) | `F1`: root pnpm workspace & catalog (`apps/desktop`, `@tauri-apps/cli`, 7-day `minimumReleaseAge`) | Bump `@tauri-apps/cli` to `2.12.6` (9 days old on `2026-11-27`, cleared 7-day cooldown on `2026-11-25`) | `G6`, `D3.4` |
-| `template/.config/mise/tasks/.../desktop/_cargo.sh.jinja` | `Template-managed` (`template/`) | `F1`: sourced helper passing `--manifest-path` + conditional `--locked`; checked by `TestShellPortability` | Keep as-is (and source from `desktop:security`) | `G5`, `D3.2` |
-| `template/.agents/skills/.../desktop/SKILL.md.jinja` | `Template-managed` (`template/`) | `F1`: agent instructions for `apps/desktop/**` | Keep as-is | — |
-| `template/.config/mise/conf.d/.../desktop.toml.jinja` | `Seed-once` (`_skip_if_exists`) | `F1`: per-block pin slot checked by `TestBlockWiring::test_blocks_toml_and_pins` | Keep as-is | — |
-| `template/.config/mise/tasks/release/{build,notices,stamp}.jinja` & `template/init.jinja` | `Template-managed` (`template/`, protected) | `F2`: skips desktop in `release:build`, stamps `src-tauri/Cargo.toml`, writes `THIRD_PARTY_LICENSES.txt`, initializes `Cargo.lock` | Keep as-is | — |
-| `apps/desktop/src-tauri/Cargo.lock` & `icons/*` | `Project-owned` (written by `copier.yml` `_tasks` / replaced via `tauri icon`) | `F1`/`F2`: locked crate graph (Renovate `cargo` manager, `osv-scanner`, `cargo-deny`, `NOTICE`) and bundle icons (`REUSE.toml`) | Keep ownership; `NOTICE` now reads `Cargo.lock` (`G3`) | `G3`, `D3.1` |
-| `NOTICE`, `publiccode.yml`, `.github/{renovate.json5,dependabot.yml,filters.yml,CODEOWNERS}`, `README.md`, `DEVELOPING.md` | `Derived` (`mise run gen` -> `repo:gen` & `agents:gen`) | `F1`/`F2`: drift-checked by `gen --check` in `mise run check` | Automatically refreshed once `G3` and `G5` land | `G3`, `G5`, `D3.1`, `D3.2` |
-| `copier.yml`, `extensions/blocks.py`, `src/template_tools/{adopt,matrix}.py`, `tests/integration/test_render_structure.py`, `tests/snapshots/polyglot/**` | `Generator-only` | `F1`/`F2`: template copy tasks, block composition, brownfield adoption, pairwise matrix, structural tests & snapshot diff gate | Update `TestDesktopBlock` assertions and refresh `tests/snapshots/polyglot/**` via `mise run snapshots` | `G1`–`G8` |
+| `template/pnpm-workspace.yaml.jinja` | `Template-managed` (`template/`) | `F1`: root pnpm workspace & strict catalog (`apps/desktop`, `@tauri-apps/cli`, 7-day cooldown) | Bump `@tauri-apps/cli` to `2.12.6` (12 days old on `2026-11-30`) | `G6`, `D3.4` |
+| `template/.config/mise/tasks/.../desktop/_cargo.sh.jinja` | `Template-managed` (`template/`) | `F1`: sourced helper passing `--manifest-path` + conditional `--locked`; checked by `TestShellPortability` | Keep as-is and source from `desktop:security` | `G5`, `D3.2` |
+| `template/.agents/skills/.../desktop/SKILL.md.jinja` & `conf.d/desktop.toml.jinja` | `Template-managed` / `Seed-once` | `F1`: agent instructions and pin slot | Keep as-is | — |
+| `template/.config/mise/tasks/release/{build,notices,stamp}.jinja` & `template/init.jinja` | `Template-managed` (`template/`, protected) | `F2`: skips desktop in `release:build`, stamps `src-tauri/Cargo.toml`, writes `THIRD_PARTY_LICENSES.txt` (`## Rust (desktop app)`), initializes `Cargo.lock` | Keep as-is (`T23` aligned) | `S6` |
+| `apps/desktop/src-tauri/Cargo.lock` & `icons/*` | `Project-owned` | `F1`/`F2`: locked crate graph (Renovate/Dependabot, `cargo-deny`, `release:notices`) and bundle icons | Dependabot directory fixed via `block.toml` (`C3`) | `G3`, `C3` |
+| `publiccode.yml`, `.github/{renovate.json5,dependabot.yml,filters.yml,CODEOWNERS}`, `README.md`, `DEVELOPING.md` | `Derived` (`mise run gen` -> `repo:gen` & `agents:gen`) | `F1`/`F2`: drift-checked by `gen --check` in `mise run check` | Automatically refreshed once Stage C changes land | `G3`, `G5`, `C3` |
+| `docs/concepts/blocks/desktop.md` & `docs/concepts/workflows/{release-workflows,ci-pipeline-and-pr-checks}.md` | Stage D documentation | Concept docs site (`Zensical`) | Author newcomer-focused high-level overview & rationale in `desktop.md`; sync brief desktop mentions in finished workflow docs | `C4` |
+| `copier.yml`, `extensions/blocks.py`, `src/template_tools/{adopt,matrix}.py`, `tests/integration/test_render_structure.py`, `tests/snapshots/polyglot/**` | `Generator-only` | `F1`/`F2`: template copy tasks, composition, tests & snapshot gate | Update `TestDesktopBlock` (`L2446–L2510`) and refresh `tests/snapshots/polyglot/**` via `mise run snapshots` | `G1`–`G9`, `C1`–`C4` |
 
 #### 5. Transfer & Adoption Path for `markurtz/template`
 
-- **Quick wins / low-risk alignments (non-protected files):** Land `G2` (`signingIdentity: "-"` + README Gatekeeper note, `D1.2`), `G4` (`removeUnusedCommands`, explicit `capabilities: ["default"]`, `"local": true`, `D2.1`/`D2.2`), `G5` (`block.toml` `file`/`wget`, `env.example.jinja`, `desktop:security --locked`, `WEB_BASE_PATH=`, README task table, `D3.2`), `G6` (`tauri 2.12.7`, `tauri-build 2.7.6`, `@tauri-apps/cli 2.12.6` — all 9 days old on `2026-11-27`, `D3.4`), `G7` (`panic = "abort"`, `D3.3`), and the `blocks/desktop/block.toml` `cargo@apps/desktop/src-tauri` fix (`D3.1`). None of these alter root self-hosted workflows or affect `general`/`python` renders.
-- **Structural / protected template changes (require maintainer approval):** Land `G1` (`includes/ci.jinja` + `release.yml.jinja` Linux LTS runner per `Q1`/`D1.1` & arch matrix `Q4`/`D1.3`), `G3` (`template/.config/mise/tasks/repo/_metadata.py.jinja` `NOTICE` + `publiccode.yml`, `D3.1`), and `G8` (`rust_setup(pyo3=false)` plus `Q3b` `matrix == 'full'` macOS/Windows compile check, `D4.1`). Note: `Q3a` (Dev Container `apt` setup) is **already implemented on disk (`2026-11-27`)** in `template/.devcontainer/devcontainer.json.jinja`. Propagate in order: `mise run self` (syncs root `.config/mise/tasks/repo/_metadata.py` and `.github/`), `mise run gen`, `mise run format`, and `mise run snapshots`, then verify `mise run check`, `mise run self --check`, and `mise run test-int -k polyglot`.
-- **Backwards compatibility & migration impact:** No `copier.yml` `_migrations` step is needed—no paths move and no `_skip_if_exists` seed file changes shape. Existing downstream `polyglot` repos adopt every change through a normal `copier update` followed by `mise run gen` (repos that customized `tauri.conf.json` or `apps/desktop/src-tauri/Cargo.toml` may resolve standard 3-way merge markers; add a `CHANGELOG.md` note reminding `desktop` adopters to run `mise run gen` after updating so `NOTICE` picks up `apps/desktop/src-tauri/Cargo.lock`).
-- **Cross-topic dependencies & boundaries:**
-  - `T03` (four-tier ownership), `T23` (REUSE/`NOTICE`), and `T26` (`publiccode.yml`/metadata) own the overall `_metadata.py` design; `T45` (`G3` / `D3.1`) adds only the `apps/desktop/src-tauri/Cargo.lock` and desktop-platform branches.
-  - `T10` (CI pipeline) and `T13` (release workflows) own `includes/ci.jinja`, `ci.yml`, and `release.yml`; `T45` (`G1`, `G8`) touches only the `desktop` runner pin and `rust_setup(pyo3=false)`.
-  - `T28` (Dev Containers) owns `.devcontainer/devcontainer.json.jinja` (where `Q3a` `block(b).system` installation landed on disk).
-  - `T36` (`rust`), `T40` (`node`), and `T41` (`web`) own root `Cargo.toml`/`.config/deny.toml`/`about.toml`, `pnpm-workspace.yaml` (`G6` touches only `@tauri-apps/cli`), and `apps/web` configs.
-- **What we intentionally keep as-is:** Isolated `apps/desktop/src-tauri/` Cargo workspace (`[workspace]` + own `Cargo.lock`) to keep WebKitGTK out of core Rust CI; direct `mise run desktop:build` + `release:publish` instead of `tauri-apps/tauri-action` to preserve unified `actions/attest`, SPDX 3.0 SBOMs, `SHA256SUMS`, and immutable-release drafting; Bash 3.2-safe inline tasks in `blocks/desktop/mise.toml.jinja`; desktop-only `crate-type = ["rlib"]` (`G7`); and a zero-plugin starter shell without WebDriver E2E, `tauri-plugin-updater`, or the Isolation Pattern (`G9` / `D4.2`).
+- **Quick wins / low-risk alignments (non-protected files):** Land `D1.2=A` (`signingIdentity: "-"` + README Gatekeeper note), `D2.1=A` (`removeUnusedCommands`, explicit `capabilities: ["default"]`, `"local": true`), `D3.2=A` (`block.toml` `file`/`wget`, `env.example.jinja`, `desktop:security --locked`, `WEB_BASE_PATH=`, README task table), `D3.4=A` (`tauri 2.12.7`, `tauri-build 2.7.6`, `@tauri-apps/cli 2.12.6`), `D3.3=A` (`panic = "abort"`), `block.toml` `cargo@apps/desktop/src-tauri` (`C3`), and `[dev-dependencies]` `mock_builder()` (`C4`). None alter root self-hosted workflows or affect `general`/`python` renders.
+- **Structural / protected template changes (require confirmation of `C1`–`C3`):** Land `D1.1=A` + `C1` (`includes/ci.jinja` + `release.yml.jinja` 5-target `ci.desktop_targets` + `ports.ubuntu.com` + nested bundle collection + `DESKTOP_TARGET`), `C2` (`rust_setup(pyo3=false)` + concise `desktop-build` matrix on `os`/`full` + `report_step` suffix), and `C3` (`_metadata.py.jinja` `publiccode()` OS platforms + optional `gen.jinja` comment cleanup, respecting `T23` minimal `NOTICE`). Propagate in order: `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`, then verify `mise run check`, `mise run self --check`, and `mise run test-int -k polyglot`.
+- **Backwards compatibility & migration impact:** No `copier.yml` `_migrations` step is needed—no paths move and no `_skip_if_exists` seed file changes shape. Downstream `polyglot` repos adopt every change via `copier update` + `mise run gen`.
+- **Cross-topic dependencies & boundaries (`T01`–`T42` completed):**
+  - `T23` (`licensing-reuse-and-notices.md`) settled minimal `NOTICE` and delegated third-party license attribution to `release:notices` (`THIRD_PARTY_LICENSES.txt`); `T26` (`publiccode.yml`) + `T03` own `_metadata.py.jinja` shape.
+  - `T10`–`T13` (`ci-pipeline-and-pr-checks.md`, `release-workflows.md`) established `bullfrog`, `ubuntu-slim` stage gates, `ci.report_step`, and `wheel_targets` / `cli_targets` patterns; Stage C syncs the brief desktop references in those two docs (`C4`).
+  - `T28` (`git-hooks-editor-and-devcontainer.md`) landed Dev Container `block(b).system` installation on `ubuntu-26.04` (`S4`).
+  - `T36` (`rust`), `T40` (`node`), and `T41` (`web`) settled Cargo lints/tests, strict pnpm catalogs, and static `out/` budgets.
 
-## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
+## Stage B — Reconciliation Decision *(Confirmation Checkpoint `2026-11-30`)*
 
 > [!IMPORTANT]
-> Do not modify `template/`, `blocks/`, or write the final `docs/concepts/` essay until the reconciliation decisions below are approved. For interactive option cards, previews, and conflict checks, open [the T45 interactive decision package](../../.renders/decision-45-desktop.html).
+> Maintainer submitted `DECISIONS: T45` covering `D1.1`–`D4.2`. Four alignment confirmations (`C1`–`C4`) arising from `T01`–`T42` completion and the CI/CD refactor are awaiting sign-off in [the updated T45 decision package](../../.renders/decision-45-desktop.html) before Stage C/D execution begins.
 
-### Disposition per Gap
+### Submitted Decisions (`D1.1`–`D4.2`) & Alignment Confirmations (`C1`–`C4`)
 
-| Gap | Decision Card | Proposed Path Forward | Disposition | Rationale & Cost |
+| ID | Gap / Topic | Submitted Choice / Proposed Alignment | Status | Notes & Impact |
 | :--- | :--- | :--- | :--- | :--- |
-| **G1: Linux release `glibc` baseline** | `D1.1` | Pin `ubuntu-22.04` (or `ubuntu-24.04` per `Q1`) for the `desktop` job's Linux leg in `template/.github/workflows/release.yml.jinja` L215 (`F2`, via `includes/ci.jinja`), and update `tests/integration/test_render_structure.py` L1970–L1974. | `Adopt (Change System)` | **Stage A:** [Tauri AppImage](https://v2.tauri.app/distribute/appimage/) & [Debian](https://v2.tauri.app/distribute/debian/) warn that building on newer Ubuntu breaks `GLIBC_X.XX` on older LTS distros. **Cost to change:** 2 protected files (`includes/ci.jinja`, `template/.github/workflows/release.yml.jinja`), 1 test, `polyglot` snapshot. **Cost to leave:** Released `.AppImage`/`.deb` crash on Ubuntu 24.04/22.04 and Debian 12/13. |
-| **G2: Unsigned macOS ad-hoc signing & README** | `D1.2` | Add `"macOS": {"signingIdentity": "-"}` under `bundle` in `template/.../apps/desktop/src-tauri/tauri.conf.json.jinja` L20–L25 (`F2`), and update `template/.../apps/desktop/README.md.jinja` L20 from "right-click, Open" to macOS Privacy & Security ("Open Anyway") guidance. | `Adopt (Change System)` | **Stage A:** [Tauri macOS Signing](https://v2.tauri.app/distribute/sign/macos/) & [GitHub Pipelines](https://v2.tauri.app/distribute/pipelines/github/) state unsigned Apple Silicon apps fail as "damaged" without `"signingIdentity": "-"`. **Cost to change:** 2 non-protected template files + `polyglot` snapshot. **Cost to leave:** Apple Silicon users cannot launch downloaded `.dmg` releases. |
-| **G3: `repo:gen` `NOTICE`, `publiccode.yml` & Dependabot** | `D3.1` | Update `template/.config/mise/tasks/repo/_metadata.py.jinja` (`F1`): include `apps/desktop/src-tauri/Cargo.lock` in `lock_components()` (L504–L546) and return `["web", "linux", "mac", "windows"]` in `publiccode()` (L405–L407) when `apps/desktop` exists; fix `blocks/desktop/block.toml` L14 `ecosystems` to `["cargo@apps/desktop/src-tauri"]` so Dependabot targets `/apps/desktop/src-tauri` rather than `/src-tauri` (`gen.jinja` L481). | `Adopt (Change System)` | **Stage A & Repo Audit:** Apache 2.0 `NOTICE` consistency with `release:notices`, accurate `publiccode.yml` platforms, and valid Dependabot Cargo directory. **Cost to change:** 1 protected file (`_metadata.py.jinja`), `block.toml`, tests, `mise run self`, and `polyglot` snapshot. |
-| **G4: Explicit capabilities & `removeUnusedCommands`** | `D2.1`, `D2.2` | In `template/.../apps/desktop/src-tauri/tauri.conf.json.jinja` (`F2`), add `"removeUnusedCommands": true` under `build` and `"capabilities": ["default"]` under `app.security`; add `"local": true` in `capabilities/default.json.jinja`. | `Adopt (Change System)` | **Stage A:** [Capabilities](https://v2.tauri.app/security/capabilities/), [`config.rs`](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri-utils/src/config.rs), `jan`, `clash-verge-rev`, and `tauri/examples/api` strip dead IPC commands and prevent accidental activation of stray files in `capabilities/`. **Cost to change:** 2 non-protected files + `polyglot` snapshot. |
-| **G5: Task hygiene, `apt` prereqs, README & `.env.example`** | `D3.2` | In `F1`/`F2`: (1) fix `apps/desktop/README.md.jinja` L11–L16 to separate `desktop:format --check`, `desktop:lint`, and `desktop:security`; (2) add `file` and `wget` to `blocks/desktop/block.toml` `system` (automatically picked up by CI and `.devcontainer/devcontainer.json`) and `README.md.jinja` L18; (3) add `blocks/desktop/env.example.jinja` documenting `DESKTOP_BUNDLES` and `DESKTOP_BUILD`; (4) pass `--locked` (when `Cargo.lock` exists) in `desktop:security`; (5) prefix `WEB_BASE_PATH=` in `desktop:web`. | `Adopt (Change System)` | **Stage A & Repo Conventions:** [Tauri Prerequisites](https://v2.tauri.app/start/prerequisites/) includes `file` and `wget`; `AGENTS.md` requires every env setting documented in `.env.example`; clearing `WEB_BASE_PATH` prevents broken desktop asset paths if `.env` sets a Pages subpath. |
-| **G6: Tauri `2.12.7` / `2.7.6` / `@tauri-apps/cli 2.12.6` bumps** | `D3.4` | Bump `tauri-build` -> `2.7.6`, `tauri` -> `2.12.7` (`Cargo.toml.jinja` L25, L28) and `@tauri-apps/cli` -> `2.12.6` (`pnpm-workspace.yaml.jinja` L80) across `F1`/`F2` (`2.12.6` is 9 days old on `2026-11-27`, clearing its 7-day cooldown on `2026-11-25`). | `Adopt (Change System)` | **Stage A:** [`CHANGELOG.md`](https://github.com/tauri-apps/tauri/blob/dev/crates/tauri/CHANGELOG.md) fixes MIME sniffing (`tauri-utils 2.10.4`), `tracing` deadlock, Linux touch-drag crash, macOS restart focus theft, and Windows screen-reader hit-testing. |
-| **G7: `[profile.release]` `panic = "abort"` vs `rlib` crate-type** | `D3.3` | Add `panic = "abort"` to `[profile.release]` in `template/.../apps/desktop/src-tauri/Cargo.toml.jinja` L39–L42 (`F2`); keep `[lib] crate-type = ["rlib"]` (L20–L22) and `opt-level` default documented as intentional. | `Adopt` (`panic = "abort"`) / `Keep` (`rlib`) | **Stage A:** [Tauri App Size](https://v2.tauri.app/concept/size/) recommends `panic = "abort"`; keeping `rlib` avoids Windows Cargo `#8519` stem collisions (documented in `hoppscotch`). |
-| **G8: `desktop` CI `pyo3` skip & `matrix == 'full'` OS check** | `D4.1` (`S4`) | Skip creating the unused `pyo3` `.venv` in `includes/ci.jinja` `rust_setup()` (`L217–L239`) via `pyo3=false` in `desktop-build` (`F1`) and `release \| desktop` (`F2`); decide `matrix == 'full'` macOS/Windows `desktop` compile checks in `Q3b` (`Q3a` Dev Container `apt` install is already live on disk as of `2026-11-27`). | `Adopt` (`pyo3` skip) / `Open Question` (`Q3b`) | **Stage A & Repo Audit:** `src-tauri` is an isolated non-`pyo3` crate; skipping `.venv` saves CI setup time while `matrix == 'full'` avoids release-tag-only macOS/Windows surprises. |
-| **G9: Omitted optional features (WebDriver E2E, `tauri-plugin-updater`, Isolation Pattern, multi-arch, `mock_builder`)** | `D1.3`, `D4.2` | Keep the minimal zero-plugin starter shell without WebDriver E2E, `tauri-plugin-updater`, or the Isolation Pattern across `F1`/`F2` (document rationale + opt-in guidance in Stage D; decide multi-arch release bundles in `Q4` / `D1.3`). | `Keep (Document Rationale)` | **Stage A:** Web UI is already Playwright + `axe` tested via `web:test-e2e`; updater requires signing keys and manifest endpoints; Isolation Pattern targets untrusted third-party JS frontends. |
-
-### Planned Stage C System Changes *(Pending Approval)*
-
-Paths marked **[PROTECTED]** fall under `AGENTS.md`'s protected-paths rule and require explicit approval here before editing in Stage C:
-
-- [ ] **[PROTECTED]** `includes/ci.jinja` and `template/.github/workflows/release.yml.jinja` (`F1`, `F2`, `D1.1`, `D1.3`, `D4.1`): pin the `release | desktop` Linux runner to the approved LTS image (`ubuntu-22.04` or `ubuntu-24.04` per `Q1`), add a `pyo3=true` flag to `rust_setup()` (passing `pyo3=false` from `desktop-build` and `release | desktop`), and apply any approved multi-arch release matrix (`Q4`).
-- [ ] **[PROTECTED]** `blocks/desktop/ci/build.yml.jinja` *(renders `.github/workflows/ci.yml`)* (`F1`, `D4.1`): pass `pyo3=false` to `ci.rust_setup()`, and if `Q3b` is approved, run `desktop:lint` + `desktop:test-unit` on macOS/Windows when `inputs.matrix == 'full'`.
-- [ ] **[RESOLVED `2026-11-27`]** `template/.devcontainer/devcontainer.json.jinja` (`F1`, `S4`): already installs `block(b).system` for non-`core` enabled blocks via `onCreateCommand`; no extra Dev Container change needed once `file` and `wget` are added to `blocks/desktop/block.toml`.
-- [ ] **[PROTECTED]** `template/.config/mise/tasks/repo/_metadata.py.jinja` *(renders `.config/mise/tasks/repo/_metadata.py`)* (`F1`, `D3.1`): read `apps/desktop/src-tauri/Cargo.lock` in `lock_components()` for `NOTICE`, and include desktop OS platforms in `publiccode()` when `apps/desktop` exists (`G3`).
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/tauri.conf.json.jinja` (`F2`, `D1.2`, `D2.1`): add `"removeUnusedCommands": true` under `build`, `"capabilities": ["default"]` under `app.security`, and `"macOS": {"signingIdentity": "-"}` under `bundle` (`G2`, `G4`).
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/capabilities/default.json.jinja` (`F2`, `D2.1`, `D2.2`): add `"local": true` (`G4`).
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/Cargo.toml.jinja` (`F1`, `F2`, `D3.3`, `D3.4`): add `panic = "abort"` to `[profile.release]`, and bump `tauri` to `2.12.7` and `tauri-build` to `2.7.6` (`G6`, `G7`).
-- [ ] `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja` (`F1`, `D3.4`): bump `@tauri-apps/cli` to `2.12.6` (`G6`).
-- [ ] `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/README.md.jinja` (`F1`, `F2`, `D1.2`, `D3.2`): fix `desktop:lint` vs `desktop:format --check` + `desktop:security` rows, add `file` and `wget` to `apt-get install`, and replace "right-click, Open" with Privacy & Security guidance (`G2`, `G5`).
-- [ ] `blocks/desktop/block.toml`, `blocks/desktop/mise.toml.jinja`, and new `blocks/desktop/env.example.jinja` (`F1`, `F2`, `D3.1`, `D3.2`): add `file` and `wget` to `system`, change `cargo@src-tauri` to `cargo@apps/desktop/src-tauri`, add `--locked` (when `Cargo.lock` exists) in `desktop:security`, prefix `WEB_BASE_PATH=` in `desktop:web`, and document `DESKTOP_BUNDLES` and `DESKTOP_BUILD` in `env.example.jinja`.
-- [ ] `tests/unit/` and `tests/integration/test_render_structure.py` (`F1`, `F2`): update `TestDesktopBlock::test_ci_and_release_jobs` (`L1961–L1975`) for the Linux LTS release runner and add assertions for `G2`, `G3`, `G4`, and `G5`.
-- [ ] Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`, then verify `mise run check`, `mise run self --check`, and `mise run test-int -k polyglot`.
-
-### Open Questions for Maintainer Review
-
-- **Q1 (`D1.1` / `G1` — Linux release runner baseline in `includes/ci.jinja` & `release.yml.jinja`, `F2`):** Should `release | desktop` build Linux installers on `ubuntu-22.04` (broadest `glibc` compatibility covering Ubuntu 22.04+ and Debian 12+, per Tauri's own AppImage/Debian guides; standard support ends April 2027) or `ubuntu-24.04` (runner supported through 2029, covers Ubuntu 24.04+ and Debian 13+ while dropping Ubuntu 22.04 / Debian 12)?
-  - *Recommendation (`D1.1=A`):* `ubuntu-22.04` today for maximum LTS/Debian 12 compatibility, with a comment noting migration to `ubuntu-24.04` before Ubuntu 22.04 EOL in April 2027.
-- **Q2 (`D2.2` / `G4` — `freezePrototype` & `core:default` scope in `tauri.conf.json.jinja` & `capabilities/default.json.jinja`, `F2`):** Should `tauri.conf.json` also enable `"freezePrototype": true`, and should `capabilities/default.json` narrow `"core:default"` to explicit `core:{window,app,event}:default`?
-  - *Recommendation (`D2.2=A`):* Keep `"core:default"` (read-only for window APIs) and leave `freezePrototype` unset by default until tested against both Next.js 16 and Astro 7 hydration bundles.
-- **Q3 (`D4.1` / `G8` — `matrix == 'full'` cross-OS CI in `blocks/desktop/ci/build.yml.jinja`, `F1`):** *(Note: `Q3a` Dev Container `apt` installation landed on disk in `template/.devcontainer/devcontainer.json.jinja` L15–L32 as of `2026-11-27`.)* For `Q3b`, should `blocks/desktop/ci/build.yml.jinja` run `desktop:lint` and `desktop:test-unit` on macOS and Windows when `inputs.matrix == 'full'` (nightly / `ci:full-os`)?
-  - *Recommendation (`D4.1=A`):* Yes—without cross-OS `matrix == 'full'` coverage, platform-specific macOS/Windows `cfg()` Rust/Tauri breaks are only caught on a release tag.
-- **Q4 (`D1.3` / `G9` — Multi-arch release installers in `release.yml.jinja`, `F2`):** Should `release.yml`'s `desktop` job build universal macOS binaries (`--target universal-apple-darwin` on `macos-26`) and/or add `ubuntu-22.04-arm` (or `ubuntu-24.04-arm`) for Linux ARM64?
-  - *Recommendation (`D1.3=A`):* Keep single-arch (`macos-26` arm64, Linux x86_64, Windows x64) for the template default to limit release runner minutes, unless Intel Mac or Linux ARM64 desktop users are a stated target.
+| **`D1.1`** | `G1` Linux `glibc` baseline | `A` (`ubuntu-22.04` LTS baseline) | `Locked` | Pins `linux-lts` in `includes/ci.jinja` for Ubuntu 22.04+ / Debian 12+ portability. |
+| **`D1.2`** | `G2` macOS ad-hoc signing & README | `A` (`"signingIdentity": "-"` + Privacy & Security README) | `Locked` | Unblocks Apple Silicon unsigned `.dmg` launches; updates Sequoia+ README. |
+| **`D1.3` / `C1`** | `G9` 5-target release matrix + CI/CD refactor | Submitted `D` (5 targets including `windows-11-arm`) -> **Confirm `C1`** | `Confirm C1` | Recommended `C1=A`: declarative `ci.desktop_targets` in `includes/ci.jinja`, `"ports.ubuntu.com"` in `desktop_endpoints` for `ubuntu-22.04-arm`, `DESKTOP_TARGET=universal-apple-darwin`, `DESKTOP_BUNDLES=nsis` on `windows-11-arm`, and `find target -path '*/release/bundle/*'`. |
+| **`D2.1` / `D2.2`** | `G4` Capabilities & CSP hardening | `D2.1=A` (`capabilities: ["default"]`, `removeUnusedCommands: true`, `"local": true`), `D2.2=A` (`core:default`, no `freezePrototype`) | `Locked` | Disables directory auto-discovery and strips dead IPC handlers with zero hydration risk. |
+| **`D3.1` / `C3`** | `G3` Metadata & Dependabot (`T23` aligned) | Submitted `A` (`NOTICE` + `publiccode` + `block.toml`) -> **Confirm `C3`** | `Confirm C3` | `T23` removed `NOTICE` scraping from `_metadata.py.jinja` (`release:notices` owns `THIRD_PARTY_LICENSES.txt`). Recommended `C3=A`: skip `NOTICE`, keep `publiccode()` OS `platforms` + `block.toml` `cargo@apps/desktop/src-tauri` + `gen.jinja` L469 comment cleanup. |
+| **`D3.2`** | `G5` Hygiene bundle | `A` (`file`/`wget`, `env.example.jinja`, `--locked` security, `WEB_BASE_PATH=`, README fix) | `Locked` | Closes all DX, container apt, env-doc, and subpath regressions. |
+| **`D3.3`** | `G7` Release profile | `A` (`panic = "abort"`, keep `rlib` & `opt-level = 3`) | `Locked` | Drops unwind tables without Cargo `#8519` stem collisions. |
+| **`D3.4`** | `G6` Version bumps | `A` (`tauri 2.12.7`, `tauri-build 2.7.6`, `@tauri-apps/cli 2.12.6`) | `Locked` | 12 days old as of `2026-11-30`; clears 7-day supply-chain cooldown. |
+| **`D4.1` / `C2`** | `G8` CI `pyo3` skip & cross-OS compile | Submitted `A` -> **Confirm `C2`** | `Confirm C2` | Recommended `C2=A`: `pyo3=false` + one concise `desktop-build` matrix expanding to macOS/Windows on `matrix != 'pr'` (`os` & `full`), running `.deb` only on `linux-x64` and passing `matrix.os` to `ci.report_step()`. |
+| **`D4.2` / `C4`** | `G9` `mock_builder()` & Stage D doc scope | Submitted `B` (`mock_builder()` test) + high-level newcomer Stage D directive -> **Confirm `C4`** | `Confirm C4` | Recommended `C4=A`: add `tauri` `features = ["test"]` in `[dev-dependencies]` (zero release bloat), sync brief desktop mentions in `release-workflows.md` & `ci-pipeline-and-pr-checks.md`, and author high-level `docs/concepts/blocks/desktop.md` matching `web.md`/`cli.md`. |
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending` *(`Pending` | `Approved` | `Changes Requested`)*
-- **Approved By:** Pending maintainer review
-- **Date:** Pending
-- **Notes:** Stage A & B complete (`2026-11-24`); live-disk re-verified (`2026-11-27`, noting `.config/mise/`, `.config/deny.toml`, resolved Dev Container apt setup `Q3a`, and `cargo@src-tauri` Dependabot path finding). Interactive decision package generated at `.renders/decision-45-desktop.html` (gitignored). Awaiting maintainer decisions on `D1.1`–`D4.2`.
+- **Decision Status:** `Approved` *(`Pending` | `Pending Confirmation (C1–C4)` | `Approved` | `Changes Requested`)*
+- **Approved By:** Maintainer (`C1=A`, `C2=A`, `C3=A`, `C4=A`, `D1.1=A`, `D1.2=A`, `D1.3=D`, `D2.1=A`, `D2.2=A`, `D3.1=A`, `D3.2=A`, `D3.3=A`, `D3.4=A`, `D4.1=A`, `D4.2=B`)
+- **Date:** `2026-12-01`
+- **Notes:** Approved choices applied across `includes/ci.jinja`, `template/.github/workflows/release.yml.jinja`, `blocks/desktop/`, `template/.../apps/desktop/`, `template/.../pnpm-workspace.yaml.jinja`, `template/.config/mise/tasks/repo/{_metadata.py,gen}.jinja` (applied by maintainer from the `C3` patch and removed afterward), `tests/integration/test_{render_structure,root_files}.py`, and `docs/concepts/`.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Pending Stage B sign-off
-- **Checks Run:** Pending Stage B sign-off
+- **Applied:**
+  - `includes/ci.jinja`: added `linux-lts` (`ubuntu-22.04`), `linux-lts-arm` (`ubuntu-22.04-arm`), declarative 5-target `desktop_targets` matrix, `"ports.ubuntu.com"` in `desktop_endpoints`, and `pyo3=true` parameter on `rust_setup()`.
+  - `template/.github/workflows/release.yml.jinja`: `desktop` job iterates over `ci.desktop_targets` (`pyo3=false`), adds Apple universal targets when needed, passes `DESKTOP_TARGET`/`DESKTOP_BUNDLES`, collects `target` `*/release/bundle/*`, and uploads `desktop-{{ matrix.name }}`.
+  - `blocks/desktop/ci/build.yml.jinja`: single matrix `desktop-build` job expanding across `pr` | `os` | `full` (`pyo3=false`, `.deb` gated on `pinned.linux`, `ci.report_step("build", "desktop-build", ci.gh("matrix.os"))`).
+  - `blocks/desktop/{block.toml,mise.toml.jinja}` & `blocks/desktop/env.example.jinja`: set `ecosystems = ["cargo@apps/desktop/src-tauri"]`, added `"file"`/`"wget"` system packages, documented `DESKTOP_BUNDLES`/`DESKTOP_TARGET`/`DESKTOP_BUILD`, reset `WEB_BASE_PATH=`, added Bash 3.2-safe `--locked` array to `desktop:security` and `--target` support to `desktop:build`.
+  - `template/{% if enabled_blocks | select('in', ['api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/` & `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`: updated pins (`tauri` `2.12.7`, `tauri-build` `2.7.6`, `@tauri-apps/cli` `2.12.6`), set `removeUnusedCommands: true`, explicit `capabilities: ["default"]`, `macOS.signingIdentity: "-"`, `build.capabilities` `local: true`, `panic = "abort"`, `[dev-dependencies]` `tauri` `test` feature, `configure()` + `mock_builder()` IPC/window unit test in `src/lib.rs.jinja`, and updated Privacy & Security / packaging documentation in `README.md.jinja`.
+  - `template/.config/mise/tasks/repo/{_metadata.py,gen}.jinja` & `tests/integration/test_root_files.py` (`C3`): applied by maintainer (`publiccode()` OS platforms + stale `NOTICE` comment cleanup + assertion update), propagated to `.config/mise/tasks/repo/{_metadata.py,gen}` and snapshots, then `.renders/t45-protected-patches.patch` removed.
+  - `tests/integration/test_render_structure.py`: updated `TestDesktopBlock` assertions to cover Stage C configuration, CI matrix, release bundle targets, `env.example`, and `block.toml`.
+- **Checks Run:**
+  - `mise run self && mise run gen && mise run snapshots && mise run check` *(maintainer post-patch propagation)* -> exit `0` (`256 passed` in `python:test-unit`, `self-hosted files` and all 4 snapshots updated)
+  - `mise exec rust -- cargo fmt --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` on rendered `.renders/polyglot/apps/desktop/src-tauri/Cargo.toml` -> exit `0` (`2 passed; 0 failed` in `src/lib.rs`)
+  - Final verification checks recorded under Verification Results below.
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/desktop.md` *(to be authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile, after Stage B/C)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/blocks/desktop.md` *(high-level newcomer architectural overview and rationale matching [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md) and `web.md` / `cli.md`)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `docs/concepts/workflows/{release-workflows,ci-pipeline-and-pr-checks}.md` (`C4`), `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status (`Done`)
 - **Verification Results:**
-  - Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (pending Stage D)
-  - `mise run format --check && mise run check` (pending Stage D)
-  - `mise run docs:links && mise run docs:prose` (pending Stage D)
-  - `mise run self --check` (pending Stage C/D)
+  - Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown
+  - `mise run format --check && mise run check && mise run self --check` -> exit `0` (`256 passed` in `python:test-unit`, `0` ruff/ty/agnix/link errors, `0 errors, 0 warnings, 0 suggestions in 98 files` in `docs:prose`, `self-hosted files are current`)
+  - `mise run docs:build && mise run docs:prose && mise run docs:links` -> exit `0` (`zensical build --clean --strict`: `No issues found`; `docs:links`: `16904 OK, 0 Errors`)
+  - `mise run python:test-int -- -k "TestDesktopBlock or TestSnapshots or TestShellPortability or TestWorkflows"` -> `722 passed, 208 skipped in 910.45s` (`208` expected skips where `desktop` is disabled or variant examples have no snapshot)
+  - `mise run python:test-int -- -k test_codemeta_and_publiccode` -> `60 passed, 2 errors in 284.41s` (concurrent git-index setup race on `tests/unit/test_codemods.py`); sequential re-run `-n 0 -k "test_codemeta_and_publiccode and (python-one-word or minimal or polyglot)"` -> `10 passed in 80.15s` (`core:test-int` external `lychee` check exited `2` on 5 pre-existing non-`T45` URLs)
 
 ## See Also
 

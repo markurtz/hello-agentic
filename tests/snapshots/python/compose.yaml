@@ -11,8 +11,9 @@ services:
     image: ghcr.io/markurtz/template-python:${IMAGE_TAG:-dev}
     cap_drop:
       - ALL
+    pids_limit: 100
     read_only: true
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp
+      - /tmp:rw,noexec,nosuid,nodev,size=64m

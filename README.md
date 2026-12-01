@@ -85,7 +85,7 @@ uv tool install copier --with copier-template-extensions
 Render a repo (`--trust` lets the template load its Jinja extensions and run `git init` and `mise run gen` after rendering):
 
 ```bash
-copier copy --trust gh:markurtz/template my-project
+copier copy --trust https://github.com/markurtz/template my-project
 cd my-project
 mise run setup
 mise run check
@@ -94,7 +94,7 @@ mise run check
 Answer non-interactively with `--defaults --data`:
 
 ```bash
-copier copy --trust --defaults --data project_name="My Project" gh:markurtz/template my-project
+copier copy --trust --defaults --data project_name="My Project" https://github.com/markurtz/template my-project
 ```
 
 ## Template Sizes
@@ -118,7 +118,7 @@ copier copy --trust --defaults --data project_name="My Project" gh:markurtz/temp
 - [Concepts](https://markurtz.github.io/template/concepts/): how markurtz/template works and why.
 - [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
 - [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template/blob/main/llms-full.txt).
+- [llms.txt](https://markurtz.github.io/template/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

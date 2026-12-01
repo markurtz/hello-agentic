@@ -52,19 +52,27 @@
   "oxc.configPath": ".config/oxlintrc.json",
   "[javascript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "explicit"
+    }
   },
   "[javascriptreact]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "explicit"
+    }
   },
   "[typescript]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "explicit"
+    }
   },
   "[typescriptreact]": {
     "editor.defaultFormatter": "oxc.oxc-vscode",
-    "editor.formatOnSave": true
+    "editor.codeActionsOnSave": {
+      "source.fixAll.oxc": "explicit"
+    }
   },
   "search.exclude": {
     "site": true,

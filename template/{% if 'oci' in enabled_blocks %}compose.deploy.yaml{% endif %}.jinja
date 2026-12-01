@@ -14,11 +14,20 @@ services:
   api:
     restart: unless-stopped
     pull_policy: always
+{%- if 'db' in enabled_blocks %}
+    environment:
+      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/{{ package_name }}
+{%- endif %}
 {%- endif %}
   app:
     restart: "no"
     pull_policy: always
 {%- if 'api' in enabled_blocks and 'db' in enabled_blocks %}
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}
   migrate:
     pull_policy: always
+    environment:
+      DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/{{ package_name }}
 {%- endif %}

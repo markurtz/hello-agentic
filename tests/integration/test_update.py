@@ -287,11 +287,34 @@ class TestMigrations:
         old.parent.mkdir(parents=True)
         old.write_text("def test_old() -> None:\n    pass\n", encoding="utf-8")
         _commit_all(project, "chore: an older layout")
-        self._release(generator, "v0.2.0")
-        self._update(project, "v0.2.0")
+        self._release(generator, "v0.7.0")
+        self._update(project, "v0.7.0")
         _assert_pins_meet_floors(project)
         assert (project / "tests/unit/test_old.py").is_file()
         assert not (project / "tests/python").exists()
+
+    @pytest.mark.regression
+    def test_v07_tools_migration(self, generator: Path, tmp_path: Path) -> None:
+        """Crossing v0.7.0 replaces actionlint with jactionlint and adds oxfmt."""
+        project = self._render(generator, tmp_path)
+        pins_path = project / ".config/mise/conf.d/core.toml"
+        pins_path.write_text(
+            '[tools]\nactionlint = "1.7.12"\ntombi = "1.11.3"\nuv = "0.13.9"\n'
+            '"github:github/gh-aw" = { version = "1.2.2", rename_exe = "gh-aw" }\n',
+            encoding="utf-8",
+        )
+        legacy_cfg = project / ".config/actionlint.yaml"
+        legacy_cfg.parent.mkdir(parents=True, exist_ok=True)
+        legacy_cfg.write_text("self-hosted-runner: {}\n", encoding="utf-8")
+        _commit_all(project, "chore: v0.6 tool pins")
+        self._release(generator, "v0.7.0")
+        self._update(project, "v0.7.0")
+        updated = pins_path.read_text(encoding="utf-8")
+        assert not any(line.startswith("actionlint") for line in updated.splitlines())
+        assert 'jactionlint = "2.6.0"' in updated
+        assert '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"' in updated
+        assert not legacy_cfg.exists()
+        _assert_pins_meet_floors(project)
 
     @pytest.mark.regression
     def test_tests_python_merges_into_existing_tiers(
@@ -319,8 +342,8 @@ class TestMigrations:
         project = self._render(generator, tmp_path)
         self._set_pin(project, "uv", "99.0.0")
         _commit_all(project, "chore: a newer uv")
-        self._release(generator, "v0.2.0")
-        self._update(project, "v0.2.0")
+        self._release(generator, "v0.7.0")
+        self._update(project, "v0.7.0")
         pins = (project / ".config/mise/conf.d/core.toml").read_text(encoding="utf-8")
         assert 'uv = "99.0.0"' in pins
 
@@ -386,8 +409,11 @@ def _assert_pins_meet_floors(project: Path) -> None:
         path = project / f".config/mise/conf.d/{block}.toml"
         text = path.read_text(encoding="utf-8")
         for tool, minimum in tools.items():
-            line = next(x for x in text.splitlines() if x.startswith(f"{tool} = "))
-            pinned = line.split('"')[1]
+            prefixes = (f"{tool} = ", f'"{tool}" = ')
+            line = next((x for x in text.splitlines() if x.startswith(prefixes)), None)
+            if line is None:
+                continue
+            pinned = line.split("=", 1)[1].split('"')[1]
             assert tuple(map(int, pinned.split("."))) >= tuple(
                 map(int, minimum.split("."))
             ), line

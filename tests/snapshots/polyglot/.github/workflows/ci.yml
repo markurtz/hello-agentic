@@ -255,7 +255,7 @@ jobs:
 
   python-quality:
     name: quality | python
-    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.notebooks == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -289,6 +289,7 @@ jobs:
       - run: mise run python:lint
       - run: mise run python:types
       - run: mise run python:security
+      - run: mise run notebooks:lint
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
         run: uv cache prune --ci
@@ -387,7 +388,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
-          tools: github:bnjbvr/cargo-machete
+          tools: github:bnjbvr/cargo-machete cargo-deny
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -402,6 +403,7 @@ jobs:
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:format --check
       - run: mise run rust:lint
+      - run: mise run rust:security
       - name: Record quality summary (rust-quality)
         if: always()
         shell: bash
@@ -420,48 +422,6 @@ jobs:
         with:
           name: report-quality-rust-quality
           path: .reports/quality-rust-quality.json
-          retention-days: 1
-          if-no-files-found: ignore
-
-  rust-security:
-    name: security | rust
-    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
-    needs: ["changes"]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
-        if: runner.os == 'Linux'
-        with:
-          egress-policy: audit
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: $/.github/actions/setup
-        with:
-          tools: cargo-deny
-          cache: ${{ inputs.cache }}
-      - run: mise run rust:security
-      - name: Record quality summary (rust-security)
-        if: always()
-        shell: bash
-        env:
-          REPORT_STAGE: quality
-          REPORT_NAME: rust-security
-          REPORT_STATUS: ${{ job.status }}
-          REPORT_SHA: ${{ github.sha }}
-          REPORT_RUN_ID: ${{ github.run_id }}
-        run: |
-          mkdir -p .reports
-          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
-            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: report-quality-rust-security
-          path: .reports/quality-rust-security.json
           retention-days: 1
           if-no-files-found: ignore
 
@@ -862,8 +822,8 @@ jobs:
 
   stage-quality:
     name: stage | quality
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.core-quality.result != 'skipped' || needs.core-security.result != 'skipped' || needs.core-derived.result != 'skipped' || needs.oci-quality.result != 'skipped' || needs.python-quality.result != 'skipped' || needs.api-quality.result != 'skipped' || needs.rust-quality.result != 'skipped' || needs.rust-security.result != 'skipped' || needs.node-quality.result != 'skipped' || needs.contract-types.result != 'skipped' || needs.db-quality.result != 'skipped' || needs.web-quality.result != 'skipped' || needs.docs-quality.result != 'skipped' || needs.python-ext-quality.result != 'skipped' || needs.wasm-quality.result != 'skipped') }}
-    needs: ["changes", "core-quality", "core-security", "core-derived", "oci-quality", "python-quality", "api-quality", "rust-quality", "rust-security", "node-quality", "contract-types", "db-quality", "web-quality", "docs-quality", "python-ext-quality", "wasm-quality"]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.core-quality.result != 'skipped' || needs.core-security.result != 'skipped' || needs.core-derived.result != 'skipped' || needs.oci-quality.result != 'skipped' || needs.python-quality.result != 'skipped' || needs.api-quality.result != 'skipped' || needs.rust-quality.result != 'skipped' || needs.node-quality.result != 'skipped' || needs.contract-types.result != 'skipped' || needs.db-quality.result != 'skipped' || needs.web-quality.result != 'skipped' || needs.docs-quality.result != 'skipped' || needs.python-ext-quality.result != 'skipped' || needs.wasm-quality.result != 'skipped') }}
+    needs: ["changes", "core-quality", "core-security", "core-derived", "oci-quality", "python-quality", "api-quality", "rust-quality", "node-quality", "contract-types", "db-quality", "web-quality", "docs-quality", "python-ext-quality", "wasm-quality"]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
@@ -1321,11 +1281,11 @@ jobs:
           if-no-files-found: ignore
 
   rust-compat:
-    name: minimum version | rust
+    name: compat & semver | rust
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
@@ -1333,12 +1293,14 @@ jobs:
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
+      # Full history resolves the latest v* tag baseline for rust:semver.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: $/.github/actions/setup
         with:
-          tools: github:taiki-e/cargo-hack
+          tools: github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -1353,6 +1315,7 @@ jobs:
           key: msrv
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run rust:compat
+      - run: mise run rust:semver
       - name: Record functional summary (rust-compat)
         if: always()
         shell: bash
@@ -1888,7 +1851,6 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
       - run: mise run python:setup
-      - run: mise run notebooks:lint
       - run: mise run notebooks:test-int
       - name: Prune the uv cache before it is saved
         if: github.ref == 'refs/heads/main'
@@ -2087,6 +2049,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
+          tools: node pnpm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -2577,14 +2540,18 @@ jobs:
           if-no-files-found: ignore
 
   desktop-build:
-    name: build | desktop
+    name: build | desktop (${{ matrix.os }})
     # The window loads the web build, so a web change rebuilds the app.
     if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.desktop == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality", "stage-functional"]
-    runs-on: ubuntu-26.04
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-26.04", "ubuntu-26.04-arm", "macos-26", "windows-2025"]' || inputs.matrix == 'os' && '["ubuntu-26.04", "macos-26", "windows-2025"]' || '["ubuntu-26.04"]') }}
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -2599,11 +2566,6 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           key: desktop
@@ -2628,17 +2590,19 @@ jobs:
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Install the webview libraries
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+          sudo apt-get install -y -q file wget libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
       - run: mise run node:setup
       - run: mise run desktop:format --check
       - run: mise run desktop:lint
       # src-tauri is its own Cargo workspace, which rust:security never scans.
       - run: mise run desktop:security
       - run: mise run desktop:test-unit
-      # A .deb only on PRs; releases build every format on each OS.
-      - run: mise run desktop:build
+      # A .deb only on Linux x64 PRs/CI; releases build all 5 desktop targets.
+      - if: matrix.os == 'ubuntu-26.04'
+        run: mise run desktop:build
         env:
           DESKTOP_BUNDLES: deb
       - name: Record build summary (desktop-build)
@@ -2646,7 +2610,7 @@ jobs:
         shell: bash
         env:
           REPORT_STAGE: build
-          REPORT_NAME: desktop-build
+          REPORT_NAME: desktop-build-${{ matrix.os }}
           REPORT_STATUS: ${{ job.status }}
           REPORT_SHA: ${{ github.sha }}
           REPORT_RUN_ID: ${{ github.run_id }}
@@ -2657,8 +2621,8 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: report-build-desktop-build
-          path: .reports/build-desktop-build.json
+          name: report-build-desktop-build-${{ matrix.os }}
+          path: .reports/build-desktop-build-${{ matrix.os }}.json
           retention-days: 1
           if-no-files-found: ignore
 
@@ -2730,12 +2694,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {"manylinux": "auto", "name": "linux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
-          - {"manylinux": "auto", "name": "linux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
+          - {"manylinux": "2_28", "name": "linux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "2_28", "name": "linux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
           - {"manylinux": "musllinux_1_2", "name": "musllinux-x86_64", "os": "ubuntu-26.04", "target": "x86_64"}
+          - {"manylinux": "musllinux_1_2", "name": "musllinux-aarch64", "os": "ubuntu-26.04-arm", "target": "aarch64"}
           - {"manylinux": "auto", "name": "macos-arm64", "os": "macos-26", "target": "aarch64"}
           - {"manylinux": "auto", "name": "macos-x86_64", "os": "macos-26", "target": "x86_64"}
           - {"manylinux": "auto", "name": "windows-x64", "os": "windows-2025", "target": "x64"}
+          - {"manylinux": "auto", "name": "windows-arm64", "os": "windows-11-arm", "target": "aarch64"}
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -2744,12 +2710,46 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv twine check-wheel-contents pydistcheck abi3audit
+          cache: ${{ inputs.cache }}
+      - name: Read the pinned maturin version
+        id: maturin
+        shell: bash
+        run: |
+          ver=$(sed -n 's/^[[:space:]]*"github:PyO3\/maturin"[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' .config/mise/conf.d/python-ext.toml)
+          if [ -z "$ver" ]; then
+            echo "::error::Missing github:PyO3/maturin pin in .config/mise/conf.d/python-ext.toml"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
       - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
         with:
           working-directory: crates/python-ext
           target: ${{ matrix.target }}
           manylinux: ${{ matrix.manylinux }}
+          maturin-version: ${{ steps.maturin.outputs.version }}
           args: --release --locked --out dist
+      - name: Verify the unstripped wheel
+        shell: bash
+        env:
+          WHEEL_NAME: ${{ matrix.name }}
+        run: |
+          case "$WHEEL_NAME" in
+            musllinux-* | macos-x86_64) mise run python-ext:check-wheel --skip-runtime crates/python-ext/dist ;;
+            *) mise run python-ext:check-wheel crates/python-ext/dist ;;
+          esac
+      - name: Strip symbols from the verified wheel
+        shell: bash
+        run: rm -f crates/python-ext/dist/*.whl
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: crates/python-ext
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          maturin-version: ${{ steps.maturin.outputs.version }}
+          args: --release --locked --strip --out dist
       - name: Record build summary (python-ext-wheels)
         if: always()
         shell: bash
@@ -2789,6 +2789,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
+          tools: node pnpm npm:npm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -3210,8 +3211,14 @@ jobs:
         with:
           name: web-out
           path: apps/web/out/
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - name: Install Playwright browsers and system libraries
+        shell: bash
+        run: |
+          if [ "${TEST_CADENCE:-pr}" = "pr" ]; then
+            pnpm --dir apps/web exec playwright install --with-deps chromium
+          else
+            pnpm --dir apps/web exec playwright install --with-deps chromium firefox webkit
+          fi
       # Test the Stage 3 web-out bundle directly without rebuilding the site.
       - run: mise run web:test-e2e
         env:
@@ -3375,13 +3382,6 @@ jobs:
       - run: mise run docs:build
       - name: Verify built site local links and heading anchors
         run: DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e
-      - name: llms.txt is current
-        run: |
-          if [ -n "$(git status --porcelain -- llms.txt llms-full.txt)" ]; then
-            echo "::error::llms.txt or llms-full.txt is out of date: run 'mise run docs:build' and commit both."
-            git status --short -- llms.txt llms-full.txt
-            exit 1
-          fi
       # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

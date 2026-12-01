@@ -4,6 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 {%- set versions = python_versions | default(PYTHON_VERSIONS, true) | sort_versions %}
+{%- set rust_dir = block_folders['rust'] %}
 {%- set person = {"name": author_name, "email": author_email} if author_email else {"name": author_name} %}
 
 # The binding's Python package. maturin compiles src/ into {{ package_name }}_core._native
@@ -25,6 +26,7 @@ authors = [{{ person | toml_value }}]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: Free Threading :: 3 - Stable",
   "Programming Language :: Rust",
   "Typing :: Typed",
 ]
@@ -40,12 +42,18 @@ module-name = "{{ package_name }}_core._native"
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
 exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
 
-# Rebuild the editable install when the Rust sources change, not only this file.
+# Rebuild the editable install when the Rust sources or workspace lockfile change.
 [tool.uv]
 cache-keys = [
   { file = "pyproject.toml" },
   { file = "Cargo.toml" },
   { file = "src/**/*.rs" },
-  { file = "../core/Cargo.toml" },
-  { file = "../core/src/**/*.rs" },
+  { file = "../../Cargo.toml" },
+  { file = "../../Cargo.lock" },
+{%- if rust_dir == '.' %}
+  { file = "../../src/**/*.rs" },
+{%- else %}
+  { file = "../../{{ rust_dir }}/Cargo.toml" },
+  { file = "../../{{ rust_dir }}/src/**/*.rs" },
+{%- endif %}
 ]

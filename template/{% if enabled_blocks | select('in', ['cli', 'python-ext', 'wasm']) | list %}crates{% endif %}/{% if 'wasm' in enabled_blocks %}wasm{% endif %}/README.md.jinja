@@ -8,7 +8,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # {{ npm_name }}
 
-WebAssembly build of {{ project_name }}, for browsers and bundlers.
+WebAssembly build of {{ project_name }}, for browsers, bundlers and Node.
 
 {{ pkg.badges('npm', npm_name, published) }}
 
@@ -24,6 +24,8 @@ pnpm add {{ npm_name }}
 <!-- >>> template:demo -->
 ## Usage
 
+In browsers and bundlers, initialize the module once before calling exports:
+
 ```ts
 import init, { analyze } from "{{ npm_name }}";
 
@@ -32,13 +34,13 @@ const stats = analyze("the cat and the hat", 1);
 console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
 
-In Node, which cannot fetch a file URL, pass the module's bytes to `init`:
+In Node, the package's `"node"` export condition loads `index_bg.wasm` automatically (and `await init()` is a safe no-op if sharing code across runtimes):
 
 ```ts
-import { readFile } from "node:fs/promises";
-import init, { analyze } from "{{ npm_name }}";
+import { analyze } from "{{ npm_name }}";
 
-await init({ module_or_path: await readFile(new URL(import.meta.resolve("{{ npm_name }}/index_bg.wasm"))) });
+const stats = analyze("the cat and the hat", 1);
+console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
 <!-- <<< template:demo -->
 

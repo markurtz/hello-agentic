@@ -9,8 +9,15 @@ services:
   api:
     restart: unless-stopped
     pull_policy: always
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
   app:
     restart: "no"
     pull_policy: always
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}
   migrate:
     pull_policy: always
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot

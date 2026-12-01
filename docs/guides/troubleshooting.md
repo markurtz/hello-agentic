@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 | Symptom | Fix |
 | :-- | :-- |
 | copier stops on `extensions/...` or an unknown Jinja extension | Install copier with the loader: `uv tool install copier --with copier-template-extensions` |
-| copier asks to trust the template on every run | Pass `--trust`, or add `gh:markurtz/template` under `trust:` in copier's settings file |
+| copier asks to trust the template on every run | Pass `--trust`, or add `https://github.com/markurtz/template` under `trust:` in copier's settings file |
 | A validator rejects the project name | Names are one line, without `-->` or Jinja markers (`{{`, `{%`) |
 | `primary` hides blocks you wanted | python, rust and web roots offer different blocks; see [Choosing the primary](polyglot.md#choosing-the-primary) |
 

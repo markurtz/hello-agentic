@@ -19,10 +19,14 @@ The `{{ slug }}` command of {{ pkg.project_link() }}, a thin layer over the [{{ 
 cargo install {{ cli_crate }}
 ```
 
-Or a prebuilt binary: each [GitHub release]({{ links.repo }}/releases/latest) carries archives for Linux, macOS and Windows, plus shell and PowerShell installers:
+Or a prebuilt binary: each [GitHub release]({{ links.repo }}/releases/latest) carries archives for Linux (GNU and static musl), macOS and Windows (x64 and ARM64) with shell completions and manpages, plus installers targeting `$XDG_BIN_HOME` / `~/.local/bin` (`%USERPROFILE%\.local\bin` on Windows):
 
 ```bash
 curl --proto '=https' --tlsv1.2 -LsSf {{ links.repo }}/releases/latest/download/{{ cli_crate }}-installer.sh | sh
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -c "irm {{ links.repo }}/releases/latest/download/{{ cli_crate }}-installer.ps1 | iex"
 ```
 
 <!-- >>> template:demo -->
@@ -39,6 +43,7 @@ echo "the cat and the hat" | {{ slug }} stats - --json
 ## Development
 
 ```bash
+mise run cli:assets     # generate shell completions and manpages into target/cli-assets/
 mise run cli:test-e2e   # run the release binary on a sample text
 mise run cli:build      # this platform's release archive, into target/distrib/
 ```

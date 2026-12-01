@@ -323,11 +323,11 @@ jobs:
         if: runner.os == 'Linux'
         with:
           egress-policy: audit
-      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
+      # Full history keeps release tags reachable for test_update_from_last_release (generator only).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - uses: $/.github/actions/setup
         with:
           tools: uv

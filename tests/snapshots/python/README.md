@@ -126,7 +126,7 @@ docker run --rm ghcr.io/markurtz/template-python:latest --help
 - [Concepts](https://markurtz.github.io/template-python/concepts/): how template-python works and why.
 - [Reference](https://markurtz.github.io/template-python/reference/): every module, command and option.
 - [Examples](https://markurtz.github.io/template-python/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template-python/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template-python/blob/main/llms-full.txt).
+- [llms.txt](https://markurtz.github.io/template-python/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-python/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

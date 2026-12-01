@@ -255,6 +255,44 @@ class TestSiteConfig:
             assert "index.md" in plugins["llmstxt"]["markdown_description"]
             assert plugins["mike"] == {"canonical_version": "latest"}
 
+    @pytest.mark.regression
+    def test_agents_gen_custom_domain_and_ai_docs_section(
+        self, rendered: Path, tmp_path: Path
+    ) -> None:
+        """agents:gen emits llms.txt for custom domains and renders AI docs help."""
+        _docs_only(rendered)
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        copy = tmp_path / rendered.name
+        shutil.copytree(rendered, copy)
+        agents_toml = copy / ".config/agents.toml"
+        agents_toml.write_text(
+            re.sub(
+                r'(?m)^docs = ".*"$',
+                'docs = "https://docs.example.com"',
+                agents_toml.read_text(encoding="utf-8"),
+            ),
+            encoding="utf-8",
+        )
+        subprocess.run(
+            [sys.executable, str(copy / ".config/mise/tasks/agents/gen")],
+            cwd=copy,
+            check=True,
+            env={
+                key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"
+            }
+            | {"MISE_TRUSTED_CONFIG_PATHS": str(copy)},
+        )
+        agents_md = (copy / "AGENTS.md").read_text(encoding="utf-8")
+        agents_doc = (copy / "docs/project/agents/index.md").read_text(encoding="utf-8")
+        assert "## Reading These Docs with AI" in agents_doc
+        if answers.get("pages"):
+            assert "<https://docs.example.com/latest/llms.txt>" in agents_md
+            assert "Copy as Markdown" in agents_doc
+        else:
+            assert "/latest/llms.txt" not in agents_md
+
     @pytest.mark.sanity
     def test_no_mkdocs_fallback(self, rendered: Path) -> None:
         """The docs block has no MkDocs swap, and docs:gen replaces gen-files."""

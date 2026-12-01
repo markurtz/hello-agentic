@@ -727,6 +727,14 @@ class TestWorkflowPolicy:
                 and "devcontainer" in rule.get("matchManagers", [])
                 for rule in data["packageRules"]
             )
+        if (rendered / "rust-toolchain.toml").is_file():
+            assert "custom.regex" in data["enabledManagers"]
+            assert any(
+                rule.get("matchManagers") == ["custom.regex"]
+                and rule.get("matchFileNames") == ["rust-toolchain.toml"]
+                and rule.get("groupName") == "rust toolchain"
+                for rule in data["packageRules"]
+            )
         rules = data["packageRules"]
         assert {
             "matchManagers": ["github-actions"],
@@ -770,6 +778,21 @@ class TestWorkflowPolicy:
             and rule.get("enabled") is False
             for rule in rules
         )
+        if (rendered / "crates/wasm").is_dir():
+            assert any(
+                rule.get("groupName") == "wasm-bindgen"
+                and rule.get("automerge") is False
+                and {
+                    "wasm-bindgen",
+                    "wasm-bindgen-test",
+                    "wasm-bindgen-futures",
+                    "js-sys",
+                    "web-sys",
+                    "github:wasm-bindgen/wasm-bindgen",
+                }
+                <= set(rule.get("matchDepNames", []))
+                for rule in rules
+            )
         post_tasks = data["postUpgradeTasks"]
         assert post_tasks["commands"] == ["mise trust --all", "mise run --quiet gen"]
         assert "installTools" not in post_tasks
@@ -787,6 +810,12 @@ class TestWorkflowPolicy:
                 (rendered / ".config/deny.toml").read_text(encoding="utf-8")
             )
             assert deny_cfg["advisories"]["unsound"] == "all"
+            assert deny_cfg["advisories"]["unmaintained"] == "workspace"
+            assert deny_cfg["advisories"]["ignore-expiry"] == "P90D"
+            assert deny_cfg["bans"]["std-replacements"] == {
+                "level": "warn",
+                "scope": "workspace",
+            }
         if "node" in blocks:
             pnpm_ws = yaml.safe_load(
                 (rendered / "pnpm-workspace.yaml").read_text(encoding="utf-8")

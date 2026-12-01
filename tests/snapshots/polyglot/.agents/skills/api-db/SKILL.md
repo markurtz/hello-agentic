@@ -1,6 +1,6 @@
 ---
 name: api-db
-description: Conventions for the FastAPI service in apps/api/, its SQLModel tables and Alembic migrations. Use when you change a route, a model or the database schema.
+description: Conventions for the FastAPI service in apps/api/, its async SQLAlchemy tables and Alembic migrations. Use when you change a route, a model or the database schema.
 paths: ["apps/api/**"]
 ---
 
@@ -14,16 +14,16 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 ## Routes
 
-- Routes live in the API package under `apps/api/src/` and call the root package for their logic; keep handlers thin.
+- Routes live in the API package under `apps/api/src/` and call the root package for their logic; keep handlers thin and `async def`.
 - Request and response bodies are Pydantic models, so the schema documents itself. The operation id is the route function's name.
 - `apps/api/openapi.json` is committed. After changing a route, run `mise run api:openapi` and commit the schema; `api:lint` fails when it drifts, and the TypeScript client in packages/client regenerates from it.
-- Settings come from the environment (`.env.example` lists every key); never hard-code a URL or secret.
+- Settings live on `ApiSettings` (`API_*`, `.env.example` lists every key); never hard-code a URL or secret.
 
 ## Models and Migrations
 
-- Tables are SQLModel classes in the API package. After changing one, write a migration with `mise run db:revision "Add the thing"` and read it before committing; autogenerate misses renames and data moves.
+- Tables are SQLAlchemy 2.1 `DeclarativeBase` models (`Base` in `db.py`) using `Mapped[...]` columns and `AsyncSession`. After changing one, write a migration with `mise run db:revision "Add the thing"` and read it before committing; autogenerate misses renames and data moves.
 - Never edit a migration that is on `main`; add a new one.
-- `mise run db:lint` fails when the models and migrations differ, and `db:test-int` runs every migration up, down and up again on SQLite. `db:test-e2e` repeats that on Postgres.
+- `mise run db:lint` fails when the models and migrations differ, and `db:test-int` runs every migration up, down and up again on SQLite. `db:test-e2e` repeats migrations plus `apps/api/tests` against Postgres.
 
 ## Verbs
 

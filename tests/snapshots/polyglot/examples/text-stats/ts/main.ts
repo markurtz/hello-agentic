@@ -4,13 +4,9 @@
 
 // Count a text with the WebAssembly package in Node, and check the counts.
 import { strict as assert } from "node:assert";
-import { readFile } from "node:fs/promises";
 
-import init, { analyze } from "@markurtz/template-polyglot";
+import { analyze } from "@markurtz/template-polyglot";
 
-// In Node the module is loaded from its file; a browser fetches it itself.
-const wasm = new URL(import.meta.resolve("@markurtz/template-polyglot/index_bg.wasm"));
-await init({ module_or_path: await readFile(wasm) });
 const stats = analyze("The cat and the hat.\nThe end.", 2);
 console.log(`${stats.words} words, ${stats.chars} characters, ${stats.lines} lines`);
 for (const [word, count] of stats.topWords) {

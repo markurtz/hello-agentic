@@ -15,7 +15,7 @@ When `dependency_updater` is set to `renovate` (default), a rendered repo receiv
 ## How a change reaches your repo
 
 1. A generator release tags `vX.Y.Z` and lists any **Migrations** in the changelog.
-1. When self-hosted Renovate is active (`dependencies.yml`), it runs `copier update` with template tasks allowed (so derived files regenerate cleanly) and opens or updates the PR for a person to merge; otherwise run `mise run template:update` manually. Read the release's **Migrations** notes in the generator's changelog while reviewing it.
+1. When self-hosted Renovate is active (`dependencies.yml`), it runs `copier update` (which evaluates template extensions and versioned `_migrations`; copy-only `_tasks` do not run on updates) using the repo's pinned global `mise` tools, then runs `postUpgradeTasks` (`mise run --quiet gen`) so derived files regenerate cleanly before opening a PR for a person to merge. Repos using Dependabot or no updater run `mise run template:update` manually. Read the release's **Migrations** notes in the generator's changelog while reviewing it.
 1. Conflicts stay as inline markers and the PR is labelled for a human or an agent.
 
 ## Local edits
@@ -30,5 +30,8 @@ Migrations live in `src/template_tools/migrations/` and are listed under `_migra
 
 | Step | Since | What it does |
 | :-- | :-- | :-- |
-| `raise-pins` | v0.2.0 | Raises a tool pin in `.config/mise/conf.d/` to the minimum the template needs (uv 0.13.9), and only when the repo's pin is an older plain version |
+| `raise-pins` | v0.2.0 | Raises tool pins in `.config/mise/conf.d/` to the minimum the template needs (`uv`, `gh-aw`) when older plain versions |
 | `move-tests-python` | v0.2.0 | Moves `tests/python/<tier>` to `tests/<tier>`, keeping any file that would overwrite one and reporting it |
+| `migrate-pypi-pins` | v0.7.0 | Upgrades `pipx:` keys and `--with` `uvx_args` in `.config/mise/conf.d/*.toml` to lockable `pypi:` + `with = [...]` |
+| `migrate-taplo-to-tombi` | v0.7.0 | Replaces `taplo` pins in `core.toml` with `tombi` and removes obsolete `.config/taplo.toml` |
+| `migrate-v07-tools` | v0.7.0 | Replaces `actionlint` with `jactionlint`, removes `.config/actionlint.yaml`, adds `oxfmt` when missing, and lifts `uv`/`gh-aw` floors |

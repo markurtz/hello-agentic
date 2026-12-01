@@ -24,17 +24,14 @@ crate-type = ["cdylib", "rlib"]
 # >>> template:demo
 template-polyglot-core.workspace = true
 serde.workspace = true
-serde-wasm-bindgen.workspace = true
+tsify.workspace = true
 # <<< template:demo
 wasm-bindgen.workspace = true
 
 [dev-dependencies]
-# >>> template:demo
-js-sys.workspace = true
-# <<< template:demo
 wasm-bindgen-test.workspace = true
 
-# wasm:build runs the pinned wasm-opt itself, so wasm-pack downloads nothing.
+# wasm:pkg passes --no-opt and runs the pinned wasm-opt itself, so wasm-pack downloads nothing.
 [package.metadata.wasm-pack.profile.release]
 wasm-opt = false
 

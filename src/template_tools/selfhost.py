@@ -135,7 +135,39 @@ REGION: Annotated[
 MANAGED_LINE: Annotated[
     re.Pattern[str],
     "The managed-file notice a render carries, replaced in self-hosted copies.",
-] = re.compile(r"^(?:(?P<prefix>#|//) )?Managed by markurtz/template .*$", re.MULTILINE)
+] = re.compile(
+    r"^(?:(?P<prefix>#|//|<!--) )?Managed by markurtz/template .*?(?P<suffix> -->)?$",
+    re.MULTILINE,
+)
+SELF_NOTICE: Annotated[
+    str,
+    "Marker identifying self-hosted managed files so obsolete orphans are caught.",
+] = "Managed by markurtz/template (its own render):"
+SKIP_ORPHAN_PARTS: Annotated[
+    frozenset[str],
+    "Folders skipped when scanning the generator root for orphaned managed files.",
+] = frozenset(
+    {
+        ".git",
+        ".venv",
+        "venv",
+        "node_modules",
+        "__pycache__",
+        ".pytest_cache",
+        ".ruff_cache",
+        ".mypy_cache",
+        ".cache",
+        "site",
+        "dist",
+        "build",
+        "target",
+        ".next",
+        ".astro",
+        "coverage",
+        "htmlcov",
+        "plans",
+    }
+)
 
 ANSWERS_SOURCE: Annotated[
     list[tuple[re.Pattern[str], str]],
@@ -154,11 +186,13 @@ class Overlay:
 
     :param extend: Array keys (``key = [...]``) and the items to add to each.
     :param replace: Exact text pairs, each of which must occur in the render.
+    :param replace_re: Regex ``(pattern, replacement)`` pairs matched once each.
     :param append: Text added at the end of the file.
     """
 
     extend: dict[str, tuple[str, ...]] = field(default_factory=dict)
     replace: tuple[tuple[str, str], ...] = ()
+    replace_re: tuple[tuple[str, str], ...] = ()
     append: str = ""
 
 
@@ -349,6 +383,27 @@ SELF_HOSTED: Annotated[
     ".github/settings.toml": Overlay(
         extend={"local_workflows": ("generator.yml",)},
     ),
+    # Generator only: run test_update_from_last_release on PRs without slowing
+    # downstream checkouts (python-cov keeps fetch-depth: 2).
+    ".github/workflows/ci.yml": Overlay(
+        replace_re=(
+            (
+                (
+                    r"      # Depth 2 keeps the PR merge commit's base parent for "
+                    r"changed-line unit coverage\.\n"
+                    r"(      - uses: actions/checkout@[^\n]+\n"
+                    r"        with:\n"
+                    r"          persist-credentials: false\n"
+                    r"          fetch-depth: )2\b"
+                ),
+                (
+                    r"      # Full history keeps release tags reachable for "
+                    r"test_update_from_last_release (generator only).\n"
+                    r"\g<1>0"
+                ),
+            ),
+        )
+    ),
 }
 
 
@@ -469,7 +524,37 @@ def self_host(*, check: bool = False, root: Path = ROOT_DIR) -> list[str]:
             line = _sync_text(target, path, text, path in executable, check=check)
         if line:
             lines.append(line)
+    for orphan in _find_orphans(root, wanted):
+        relative = orphan.relative_to(root).as_posix()
+        if check:
+            lines.append(f"{relative} is orphaned (no longer rendered)")
+        else:
+            orphan.unlink()
+            lines.append(f"removed orphan {relative}")
     return lines
+
+
+def _find_orphans(root: Path, wanted: dict[str, str | bytes | Seed]) -> list[Path]:
+    """Return managed files carrying the notice that are no longer rendered."""
+    orphans: list[Path] = []
+    for candidate in sorted(root.rglob("*")):
+        if not candidate.is_file() or candidate.is_symlink():
+            continue
+        parts = candidate.relative_to(root).parts
+        if any(part in SKIP_ORPHAN_PARTS for part in parts):
+            continue
+        relative = candidate.relative_to(root).as_posix()
+        if relative in wanted or not managed(relative):
+            continue
+        if any(fnmatch.fnmatchcase(relative, glob) for glob in GENERATOR_FOLDERS):
+            continue
+        try:
+            head = "\n".join(candidate.read_text(encoding="utf-8").splitlines()[:10])
+        except UnicodeDecodeError:
+            continue
+        if SELF_NOTICE in head:
+            orphans.append(candidate)
+    return orphans
 
 
 def _sync_seed(
@@ -559,6 +644,7 @@ def _overlay(path: str, text: str) -> str:
             f"{match.group('prefix') + ' ' if match.group('prefix') else ''}"
             "Managed by markurtz/template (its own render):"
             " change the template, then run `mise run self`."
+            f"{match.group('suffix') or ''}"
         ),
         text,
     )
@@ -572,6 +658,10 @@ def _overlay(path: str, text: str) -> str:
         if old not in text:
             raise ValueError(f"{path} has no {old!r} to replace")
         text = text.replace(old, new)
+    for pattern, repl in overlay.replace_re:
+        text, count = re.subn(pattern, repl, text, count=1, flags=re.MULTILINE)
+        if count == 0:
+            raise ValueError(f"{path} has no match for {pattern!r} to replace")
     for key, items in overlay.extend.items():
         text = _extend(text, key, items, path)
     if overlay.append:

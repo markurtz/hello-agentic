@@ -18,20 +18,22 @@ services:
       - '127.0.0.1:${API_PORT:-8000}:8000'
     cap_drop:
       - ALL
+    pids_limit: 100
     read_only: true
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
   app:
     image: ghcr.io/markurtz/template-polyglot:${IMAGE_TAG:-dev}
     cap_drop:
       - ALL
+    pids_limit: 100
     read_only: true
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
 
   # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.
   db:
@@ -59,12 +61,13 @@ services:
       - SETUID
     cap_drop:
       - ALL
+    pids_limit: 200
     read_only: true
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp
-      - /var/run/postgresql
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=16m
 
   # Applies the migrations once the database is up, then exits; the API waits for it.
   migrate:
@@ -79,11 +82,12 @@ services:
     restart: 'no'
     cap_drop:
       - ALL
+    pids_limit: 100
     read_only: true
     security_opt:
       - no-new-privileges:true
     tmpfs:
-      - /tmp
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
 
 volumes:
   db-data:

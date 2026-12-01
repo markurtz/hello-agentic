@@ -3,7 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
-{%- set lines = node_lts | default(NODE_LTS) %}
+{%- set lines = node_lts | default(NODE_LTS) | sort_versions | reverse | list %}
   # The npm package supports every LTS line in node_lts: PRs test the apps' line,
   # nightly and release PRs all of them.
   wasm-test:
@@ -41,7 +41,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup() }}
+{{ ci.ci_setup(tools="node pnpm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen") }}
 {{ ci.rust_setup(key="wasm") }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup

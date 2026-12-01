@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # @markurtz/template-polyglot
 
-WebAssembly build of template-polyglot, for browsers and bundlers.
+WebAssembly build of template-polyglot, for browsers, bundlers and Node.
 
 [![GitHub Release](https://img.shields.io/github/v/release/markurtz/template-polyglot?label=Release)](https://github.com/markurtz/template-polyglot/releases)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-blue)](https://github.com/markurtz/template-polyglot/blob/main/LICENSE)
@@ -22,6 +22,8 @@ pnpm add @markurtz/template-polyglot
 <!-- >>> template:demo -->
 ## Usage
 
+In browsers and bundlers, initialize the module once before calling exports:
+
 ```ts
 import init, { analyze } from "@markurtz/template-polyglot";
 
@@ -30,13 +32,13 @@ const stats = analyze("the cat and the hat", 1);
 console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
 
-In Node, which cannot fetch a file URL, pass the module's bytes to `init`:
+In Node, the package's `"node"` export condition loads `index_bg.wasm` automatically (and `await init()` is a safe no-op if sharing code across runtimes):
 
 ```ts
-import { readFile } from "node:fs/promises";
-import init, { analyze } from "@markurtz/template-polyglot";
+import { analyze } from "@markurtz/template-polyglot";
 
-await init({ module_or_path: await readFile(new URL(import.meta.resolve("@markurtz/template-polyglot/index_bg.wasm"))) });
+const stats = analyze("the cat and the hat", 1);
+console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 ```
 <!-- <<< template:demo -->
 

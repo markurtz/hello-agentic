@@ -224,18 +224,21 @@ signature_crossrefs = true
 merge_init_into_class = true
 filters = ["!^_"]
 
-# llms.txt and llms-full.txt for agents, plus a Markdown copy of every page.
-# They need site_url for absolute links, so they ship only with Pages; docs:deploy
-# keeps them on /latest/ and /dev/ only.
+# Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
+# Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
-full_output = "llms-full.txt"
+markdown_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
-# List concepts/index.md explicitly (Zensical's *.md glob matches across `/`),
-# so nested concepts/*/*.md essays stay out of llms-full.txt.
+Home = ["index.md"]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
 Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md", "reference/packages/*.md"]
 Examples = ["examples/*.md"]
+# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
+Optional = [
+  "concepts/*/*.md",
+  "concepts/text-statistics.md", # template:demo
+  "project/*.md",
+]

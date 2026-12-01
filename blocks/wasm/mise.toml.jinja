@@ -11,7 +11,7 @@ usage = 'arg "[files]..." help="Ignored: clippy checks the whole crate" var=#tru
 run = """
 set -eu
 cargo clippy -p {{ slug }}-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
-crate=$(awk '/^name = "wasm-bindgen"$/ { getline; gsub(/[^0-9.]/, ""); print; exit }' Cargo.lock)
+crate=$(awk -F'"' '/^name = "wasm-bindgen"$/ { getline; print $2; exit }' Cargo.lock)
 cli=$(wasm-bindgen --version | awk '{ print $2 }')
 if [ "$crate" != "$cli" ]; then
   echo "wasm:lint: Cargo.lock has wasm-bindgen $crate but the CLI is $cli; bump both together" >&2
@@ -25,7 +25,7 @@ dir = "crates/wasm"
 run = "wasm-pack test --node --mode no-install -- --locked"
 
 [tasks."wasm:test-int"]
-description = "Run the wasm-bindgen tests in headless Chrome, then the Vitest browser tests on the built package"
+description = "Run the wasm-bindgen tests in headless Chrome, type-check the package, then run the Vitest browser tests"
 run = """
 set -eu
 # wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
@@ -43,18 +43,22 @@ else
   echo "-- wasm: headless Chrome tests skipped, no chromedriver (set CHROMEDRIVER or install it)"
 fi
 mise run --quiet wasm:pkg
-pnpm --dir crates/wasm exec playwright install chromium
+pnpm --dir crates/wasm exec tsc --noEmit
+if [ "${CI:-}" != "true" ]; then
+  pnpm --dir crates/wasm exec playwright install chromium
+fi
 pnpm --dir crates/wasm exec vitest run
 """
 
 [tasks."wasm:pkg"]
-description = "Build the npm package's files into crates/wasm/pkg/ (wasm-pack, then wasm-opt -Oz) and check the size budget"
+description = "Build the npm package's files into crates/wasm/pkg/ (wasm-pack, wasm-opt -Oz, Node entrypoint) and check the size budget"
 hide = true
 dir = "crates/wasm"
 run = """
 set -eu
 # --no-pack: crates/wasm/package.json is the package's manifest, not a generated one.
-wasm-pack --quiet build --release --target web --out-dir pkg --out-name index --no-pack --mode no-install -- --locked
+# --no-opt: wasm:pkg runs the pinned wasm-opt binary directly below.
+wasm-pack --quiet build --profile wasm-release --target web --out-dir pkg --out-name index --no-pack --no-opt --mode no-install -- --locked
 # The features rustc turns on for wasm32 by default, all in Baseline browsers.
 wasm-opt -Oz --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext --enable-reference-types --enable-multivalue pkg/index_bg.wasm -o pkg/index_bg.wasm
 size=$(wc -c <pkg/index_bg.wasm | tr -d ' ')
@@ -64,17 +68,38 @@ if [ "$size" -gt "$budget" ]; then
   echo "wasm: over the size budget by $((size - budget)) bytes; raise WASM_SIZE_BUDGET in .config/mise/config.toml only on purpose" >&2
   exit 1
 fi
+# Node entrypoint: auto-load index_bg.wasm from disk while keeping init() a safe no-op.
+cat <<'EOF' >pkg/node.js
+import { readFileSync } from "node:fs";
+import { initSync } from "./index.js";
+
+const wasm = initSync({
+  module: readFileSync(new URL("./index_bg.wasm", import.meta.url)),
+});
+
+export * from "./index.js";
+
+export default async function init() {
+  return wasm;
+}
+EOF
+cat <<'EOF' >pkg/node.d.ts
+export * from "./index.js";
+export { default } from "./index.js";
+EOF
 """
 
 [tasks."wasm:build"]
-description = "Build the npm package into dist/ (npm pack) within the size budget"
+description = "Lint the package exports, pack the npm package into dist/, and verify the tarball contents"
 run = """
 set -eu
 mise run --quiet wasm:pkg
+pnpm --dir crates/wasm exec publint --strict
 mkdir -p dist
+rm -f dist/{{ (npm_scope | default('@' ~ owner)) | replace('@', '') }}-{{ slug }}-*.tgz
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 # The published npm tarball must carry its README, license and attribution notice.
-for tarball in dist/*.tgz; do
+for tarball in dist/{{ (npm_scope | default('@' ~ owner)) | replace('@', '') }}-{{ slug }}-*.tgz; do
   contents=$(tar -tzf "$tarball")
   for file in package/README.md package/LICENSE package/NOTICE; do
     if ! printf '%s\n' "$contents" | grep -qx "$file"; then

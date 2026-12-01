@@ -16,22 +16,26 @@ from contextlib import asynccontextmanager
 from datetime import UTC, datetime  # template:demo
 from typing import Annotated
 
-import fastapi  # template:demo
+import fastapi
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.routing import APIRoute
 from pydantic import BaseModel, Field
-from sqlmodel import Session  # template:demo
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
 from template_polyglot_api import db
-from template_polyglot_api.db import Analysis, get_session  # template:demo
+from template_polyglot_api.db import Analysis  # template:demo
+from template_polyglot_api.db import get_session
 from template_polyglot_api.settings import ApiSettings
 
 __all__ = [
     "API_VERSION",
     "ApiSettings",
+    "ErrorDetail",
     "Health",
     "app",
     "cors_origins",
@@ -49,6 +53,16 @@ class Health(BaseModel):
 
     status: Annotated[str, Field(description="Always ok while the service answers.")]
     version: Annotated[str, Field(description="The version of the package it runs.")]
+
+
+
+class ErrorDetail(BaseModel):
+    """Error response body returned by FastAPI HTTP exceptions."""
+
+    detail: Annotated[str, Field(description="Human-readable error message.")]
+
+
+SessionDep = Annotated[AsyncSession, fastapi.Depends(get_session)]
 
 
 # >>> template:demo
@@ -91,15 +105,12 @@ class AnalysisRead(BaseModel):
         # SQLite drops the zone on the way back; the rows are written in UTC.
         created = row.created_at
         return cls(
-            id=row.id or 0,
+            id=row.id,
             text=row.text,
             top=row.top,
             created_at=created if created.tzinfo else created.replace(tzinfo=UTC),
             stats=stats,
         )
-
-
-SessionDep = Annotated[Session, fastapi.Depends(get_session)]
 
 
 # <<< template:demo
@@ -128,23 +139,29 @@ def _operation_id(route: APIRoute) -> str:
 async def _lifespan(_api: FastAPI) -> AsyncGenerator[None]:
     """Close the database pool when the server stops."""
     yield
-    db.dispose_engine()
+    await db.dispose_engine()
 
 
-def create_app() -> FastAPI:
+def create_app(settings: ApiSettings | None = None) -> FastAPI:
     """
     Build the API application.
 
+    :param settings: Optional pre-loaded API settings.
     :returns: The FastAPI app with every route.
     """
+    cfg = settings or ApiSettings()
     api = FastAPI(
         title="template-polyglot API",
         version=API_VERSION,
         description="HTTP API of template-polyglot.",
         generate_unique_id_function=_operation_id,
+        max_body_size=cfg.max_body_size,
+        docs_url="/docs" if cfg.docs_enabled else None,
+        redoc_url="/redoc" if cfg.docs_enabled else None,
+        openapi_url="/openapi.json" if cfg.docs_enabled else None,
         lifespan=_lifespan,
     )
-    if origins := cors_origins():
+    if origins := list(cfg.cors_origins):
         api.add_middleware(
             CORSMiddleware,
             allow_origins=origins,
@@ -153,37 +170,62 @@ def create_app() -> FastAPI:
         )
 
     @api.get("/health", tags=["service"])
-    def health() -> Health:
-        """Report that the service is up."""
+    async def health() -> Health:
+        """Report that the service process is up."""
+        return Health(status="ok", version=__version__)
+
+    @api.get(
+        "/ready",
+        tags=["service"],
+        responses={
+            503: {"model": ErrorDetail, "description": "Database unavailable"},
+        },
+    )
+    async def ready(session: SessionDep) -> Health:
+        """Verify database connectivity before accepting traffic."""
+        try:
+            await session.execute(text("SELECT 1"))
+        except SQLAlchemyError as exc:
+            raise fastapi.HTTPException(
+                status_code=503, detail="database unavailable"
+            ) from exc
         return Health(status="ok", version=__version__)
 
     # >>> template:demo
     @api.post("/stats", tags=["stats"])
-    def stats(request: AnalyzeRequest) -> Stats:
+    async def stats(request: AnalyzeRequest) -> Stats:
         """Count a text's words, characters and lines, and rank its top words."""
         return analyze(request.text, request.top)
 
     @api.post("/analyses", status_code=201, tags=["analyses"])
-    def create_analysis(request: AnalyzeRequest, session: SessionDep) -> AnalysisRead:
+    async def create_analysis(
+        request: AnalyzeRequest, session: SessionDep
+    ) -> AnalysisRead:
         """Analyze a text and save the result."""
-        stats = analyze(request.text, request.top)
+        computed = analyze(request.text, request.top)
         row = Analysis(
             text=request.text,
             top=request.top,
-            words=stats.words,
-            chars=stats.chars,
-            lines=stats.lines,
-            top_words=list(stats.top_words),
+            words=computed.words,
+            chars=computed.chars,
+            lines=computed.lines,
+            top_words=list(computed.top_words),
         )
         session.add(row)
-        session.commit()
-        session.refresh(row)
+        await session.commit()
+        await session.refresh(row)
         return AnalysisRead.of(row)
 
-    @api.get("/analyses/{analysis_id}", tags=["analyses"])
-    def read_analysis(analysis_id: int, session: SessionDep) -> AnalysisRead:
+    @api.get(
+        "/analyses/{analysis_id}",
+        tags=["analyses"],
+        responses={
+            404: {"model": ErrorDetail, "description": "Analysis not found"},
+        },
+    )
+    async def read_analysis(analysis_id: int, session: SessionDep) -> AnalysisRead:
         """Return a saved analysis, or 404 when there is none with that id."""
-        row = session.get(Analysis, analysis_id)
+        row = await session.get(Analysis, analysis_id)
         if row is None:
             raise fastapi.HTTPException(status_code=404, detail="analysis not found")
         return AnalysisRead.of(row)

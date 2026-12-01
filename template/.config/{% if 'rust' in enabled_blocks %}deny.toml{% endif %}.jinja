@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+{% from 'includes/managed.jinja' import managed with context %}{% from 'includes/rust.jinja' import rust_accepted_licenses %}{{ managed('#') }}
 # cargo-deny: advisories, licenses, bans and sources for every crate in the
 # workspace (mise run rust:security). Docs: https://embarkstudios.github.io/cargo-deny/
 
@@ -10,30 +10,24 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 all-features = true
 
 [advisories]
-# RustSec advisories fail the check; yanked and transitive unsound crates do too.
+# RustSec advisories, yanked crates, transitive unsound crates, and direct unmaintained crates fail the check.
 yanked = "deny"
 unsound = "all"
+unmaintained = "workspace"
+# Temporary ignores must expire within 90 days of being reviewed or fixed.
+ignore-expiry = "P90D"
 # Temporary ignores require a reason and a review date, e.g.:
 # ignore = [{ id = "RUSTSEC-0000-0000", reason = "not reachable; revisit 2026-12-31" }]
 
 [licenses]
 # The allowlist is a policy, not an inventory: entries no crate uses yet are fine.
 unused-allowed-license = "allow"
-# Licenses compatible with distributing an Apache-2.0 project: permissive ones, plus
-# MPL-2.0, whose file-level copyleft covers only the MPL files themselves.
+# Shared with .config/about.toml via includes/rust.jinja (permissive Apache-2.0 compatible
+# licenses plus MPL-2.0; Unicode-DFS-2016 remains active on SPDX 3.29.0 for older crates).
 allow = [
-  "Apache-2.0",
-  "Apache-2.0 WITH LLVM-exception",
-  "MIT",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "ISC",
-  "Unicode-3.0",
-  # Keep in sync with .config/about.toml; Unicode-DFS-2016 remains active on SPDX 3.29.0 for older crates.
-  "Unicode-DFS-2016",
-  "CC0-1.0",
-  "Zlib",
-  "MPL-2.0",
+{%- for license in rust_accepted_licenses %}
+  {{ license | toml_value }},
+{%- endfor %}
 ]
 confidence-threshold = 0.9
 
@@ -42,8 +36,9 @@ confidence-threshold = 0.9
 ignore = false
 
 [bans]
-# Two majors of one crate is worth knowing about, not failing on.
+# Two majors of one crate and non-std replacements for std items are worth flagging, not failing on.
 multiple-versions = "warn"
+std-replacements = { level = "warn", scope = "workspace" }
 wildcards = "deny"
 allow-wildcard-paths = true
 

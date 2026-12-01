@@ -12,10 +12,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     "devUrl": "http://localhost:" ~ ("3000" if (web_framework | default('next')) == 'next' else "4321"),
     "beforeDevCommand": "mise run web:serve",
     "beforeBuildCommand": "mise run --quiet --skip-deps desktop:web",
+    "removeUnusedCommands": true,
   },
   "app": {
     "windows": [{"label": "main", "title": project_name, "width": 1024, "height": 768}],
-    "security": {"csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"},
+    "security": {
+      "capabilities": ["default"],
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'",
+    },
   },
   "bundle": {
     "active": true,
@@ -23,6 +27,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
     "license": "Apache-2.0",
     "licenseFile": "../../../LICENSE",
+    "macOS": {"signingIdentity": "-"},
   },
 } -%}
 {{ config | json_doc }}

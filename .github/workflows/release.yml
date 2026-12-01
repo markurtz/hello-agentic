@@ -215,7 +215,7 @@ jobs:
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
-            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS) continue ;; esac
+            case "$asset" in *.spdx.json | *.txt | */SHA256SUMS | */dist-manifest.json) continue ;; esac
             [ -f "$asset.spdx.json" ] || syft scan "file:$asset" --quiet --output "spdx-json@3.0=$asset.spdx.json"
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/

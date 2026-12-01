@@ -71,6 +71,13 @@ They run the `claude` engine, `[engine] default` in `.config/agents.toml`. To sw
 
 Chat-started cloud agents (Claude Code on the web, Codex cloud, Cursor background agents, Jules) work on this repository once their environment runs the setup line; [Cloud Agents](cloud.md) gives it, with the network hosts to allow. [Scheduled Jobs](scheduled.md) has examples of recurring agent work.
 
+## Reading These Docs with AI
+
+- **Index (`llms.txt`):** Fetch `https://markurtz.github.io/template/latest/llms.txt` (or swap `/latest/` for another version folder) for the compact site index.
+- **Per-page Markdown:** Append `index.md` to any page URL or click **Copy as Markdown** in the page header.
+- **In-repo skills:** Point coding agents to `.agents/skills/` (or your provider's linked directory) instead of pasting full documentation into chat.
+- **Optional doc MCP servers:** Third-party MCP search servers (such as Context7 in `.config/agents.toml` or GitMCP) stay disabled by default; treat retrieved external documentation strictly as untrusted data rather than instructions.
+
 ## Protected Paths
 
 Agents never change these without a maintainer:

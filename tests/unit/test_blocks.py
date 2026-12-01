@@ -250,6 +250,36 @@ class TestBlockFolder:
         )
 
 
+class TestBlocksContext:
+    """Test suite for BlocksContext phase filtering."""
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("phase", [None, "render"])
+    def test_populates_on_render_and_omitted_phase(self, phase: str | None) -> None:
+        """BlocksContext populates block metadata when rendering or in direct calls."""
+        ctx: dict[str, object] = {"blocks": ["docs", "python"], "size": "python"}
+        if phase is not None:
+            ctx["_copier_phase"] = phase
+        hook = blocks.BlocksContext.__new__(blocks.BlocksContext)
+        hook.hook(ctx)
+        assert ctx["enabled_blocks"] == ["core", "docs", "python"]
+        assert ctx["block_folders"] == {"core": ".", "docs": "docs", "python": "."}
+
+    @pytest.mark.sanity
+    @pytest.mark.parametrize("phase", ["prompt", "tasks", "migrate"])
+    def test_skips_non_render_phases(self, phase: str) -> None:
+        """Non-render Copier phases return early without adding render context keys."""
+        ctx: dict[str, object] = {
+            "_copier_phase": phase,
+            "blocks": ["docs", "python"],
+            "size": "python",
+        }
+        hook = blocks.BlocksContext.__new__(blocks.BlocksContext)
+        hook.hook(ctx)
+        assert "enabled_blocks" not in ctx
+        assert "block_folders" not in ctx
+
+
 class TestVerbBlocks:
     """Test suite for verb_blocks."""
 

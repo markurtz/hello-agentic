@@ -2,22 +2,13 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
+{% from 'includes/managed.jinja' import managed with context %}{% from 'includes/rust.jinja' import rust_accepted_licenses %}{{ managed('#') }}
 # cargo-about: the Rust half of THIRD_PARTY_LICENSES.txt (release:notices).
-# The accepted list matches .config/deny.toml's allowlist; cargo-deny enforces it.
+# Shared with .config/deny.toml via includes/rust.jinja (Unicode-DFS-2016 remains active on SPDX 3.29.0).
 accepted = [
-  "Apache-2.0",
-  "Apache-2.0 WITH LLVM-exception",
-  "MIT",
-  "BSD-2-Clause",
-  "BSD-3-Clause",
-  "ISC",
-  "Unicode-3.0",
-  # Matches .config/deny.toml; Unicode-DFS-2016 remains active on SPDX 3.29.0 for older crates.
-  "Unicode-DFS-2016",
-  "CC0-1.0",
-  "Zlib",
-  "MPL-2.0",
+{%- for license in rust_accepted_licenses %}
+  {{ license | toml_value }},
+{%- endfor %}
 ]
 # Only what ships: dev and build dependencies never reach a release artifact.
 ignore-dev-dependencies = true

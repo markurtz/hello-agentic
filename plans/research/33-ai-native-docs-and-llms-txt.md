@@ -7,11 +7,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 - **Task ID:** `T33` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md); marked `Deferred` in the PRD, activated for Stages A–B on `2026-11-24`, live-disk re-verified `2026-11-30` after `T01`–`T32` + CI/CD simplification)*
 - **Interactive Decision Package:** [`.renders/decision-33-ai-native-docs-and-llms-txt.html`](../../.renders/decision-33-ai-native-docs-and-llms-txt.html) *(gitignored; pre-loaded with submitted `DECISIONS: T33` baseline `D1.1`–`D4.3` all `A`, `SETTLED_OVERRIDES: none`, and pre-execution confirmations `C1`–`C5`)*
-- **Target Doc:** `docs/concepts/agents/ai-native-docs-and-llms-txt.md` *(locked baseline `D4.2: A`, pending final confirmation in `C5`)*
+- **Target Doc:** `docs/concepts/agents/ai-native-docs-and-llms-txt.md` *(locked `C5: A`, `D4.2: A`)*
 - **Priority / Scope:** `P3` · `R+B`
-- **Current Stage:** `Reconcile (Pre-Execution Confirmation Gate)` *(Baseline `D1.1`–`D4.3` submitted `2026-11-30`; awaiting `C1`–`C5` confirmation after `T01`–`T32` & CI/CD refactor)*
+- **Current Stage:** `Done` *(Stages A–D complete on `2026-11-30`; 3 protected `.config/mise/tasks/` updates + dependent test assertions staged in `.renders/t33-protected-patches.patch`)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Submitted baseline `D1.1`–`D4.3` (all `A`), `SETTLED_OVERRIDES: none`; awaiting `C1`–`C5` confirmation
+- **Reviewer / Decision Sign-Off:** Approved (`2026-11-30`: `C1:B`, `C2:A`, `C3:A`, `C4:A`, `C5:A`, `D1.1:A`, `D1.2:A`, `D2.1:B`, `D2.2:A`, `D2.3:A`, `D3.1:A`, `D3.2:A`, `D3.3:A`, `D4.1:A`, `D4.2:A`, `D4.3:A`; `SETTLED_OVERRIDES: none`)
 
 > [!NOTE]
 > **Live-Disk Re-Verification (`2026-11-30` — Post-`T01`–`T32` & CI/CD Simplification):**
@@ -340,65 +340,56 @@ flowchart LR
 | **G7** | **`S1`** | Retain static `.md` sidecars + `llms.txt` v2 `<link>` tags on GitHub Pages; document Cloudflare *Markdown for Agents* (`Accept: text/markdown`, `Content-Signal`) as a custom-domain CDN option in Stage D. | [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages); [Cloudflare Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/) | None (Settled) |
 | **G8** | **`S2`**, **`D3.3: A`** | Keep third-party doc MCP servers (`context7`, `gitmcp`) opt-in in `.config/agents.toml` and skills inside `.agents/skills/`; do not generate `/.well-known/skills/index.json` or hosted Search MCP servers. | [`llms.txt` v2](https://llmstxt.org/); [OWASP Agentic Top 10](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/); [Context7 README](https://github.com/upstash/context7) | None (Settled) |
 
-### Planned Stage C System Changes *(Pending `C1`–`C5` Confirmation)*
+### Planned Stage C System Changes *(Executed `2026-11-30`)*
 
-Exact source edits once `C1`–`C5` are confirmed (all edits target `template/`, `blocks/`, root `zensical.toml`, `docs/`, and `tests/` — never self-hosted generated copies; items propagating to `AGENTS.md` protected or maintainer-review paths via `mise run self` / `mise run gen` are tagged under `D4.3: A`):
+All non-protected `template/`, `blocks/`, root config, doc, and snapshot updates were applied directly; protected `.config/mise/tasks/` edits (`agents/gen.jinja`, `repo/_readme.py.jinja`, `docs/gen.jinja`) and their dependent test assertions are staged in `.renders/t33-protected-patches.patch` per `.agents/hooks/guard.py` (following `T09`–`T30`):
 
-- [ ] **G1 / `D2.2: A` `[PROTECTED PATH via self: .config/mise/config.toml]`:** Remove the post-deploy `llms*.txt` / `*.md` deletion block in `blocks/docs/mise.toml.jinja` (lines 141–165); add test coverage in `tests/renders/test_render_verbs.py` verifying `docs:deploy` retains `*.md` and `llms.txt` across older version folders.
-- [ ] **G2 / `D1.1: A`, `C1`, `C2`, `D4.1: A` `[PROTECTED / REVIEW PATHS via self & gen: .config/mise/config.toml, .github/workflows/ci.yml, agent-docs-sync*, REUSE.toml, .gitattributes]`:** Remove `full_output = "llms-full.txt"` from `template/{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja` (line 301) and root `zensical.toml` (line 265); expand `[project.plugins.llmstxt.sections]` per `C2`; update `blocks/docs/mise.toml.jinja` (lines 17–23), `blocks/docs/ci/docs.yml.jinja` (lines 36–44), `template/REUSE.toml.jinja` (lines 38–41), `template/.gitattributes.jinja` (lines 40–41), `template/.config/mise/tasks/repo/_readme.py.jinja` (lines 821–825, per `C3`), `template/.agents/skills/update-docs/SKILL.md.jinja` (line 26), and `agent-docs-sync.md.jinja:57` (if `C1=A`), plus all 4 test files (`tests/integration/test_root_files.py:404-425`, `tests/integration/test_docs_site.py:232-248`, `tests/unit/test_readme_standard.py:247-252`, `tests/renders/test_render_verbs.py:344-392`); delete root `llms-full.txt` (and root `llms.txt` if `C1=B`) and document `git rm -f llms-full.txt` per `D4.1: A`.
-- [ ] **G3 / `D3.1: A` `[PROTECTED / REVIEW PATHS via self & gen: .config/mise/tasks/**, .config/rumdl.toml, .agents/**, AGENTS.md]`:** Update inaccurate `llms.txt` / frontmatter / `"every page"` statements in `template/.agents/skills/update-docs/SKILL.md.jinja` (line 31), `template/.config/mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/gen.jinja` (line 104), `template/.config/rumdl.toml.jinja` (line 25), `template/.config/mise/tasks/agents/gen.jinja` (lines 470–473), and `template/{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja` (lines 296–309), and add concise `index.md` navigation guidance in `markdown_description`.
-- [ ] **G4 / `D2.3: A`, `C3` `[PROTECTED / REVIEW PATHS via self & gen: .config/mise/tasks/**, AGENTS.md]`:** Update `template/.config/mise/tasks/agents/gen.jinja` (`_docs_lines`, lines 470–473) to check `[project.plugins.llmstxt]` in `zensical.toml` instead of `"github.io" in site`, align `README.md` / `AGENTS.md` `llms.txt` links per `C3`, and add custom-domain `site_url` + `llmstxt` test coverage in `tests/integration/test_docs_site.py`.
-- [ ] **G5 / `D3.2: A`, `D3.3: A` `[PROTECTED / REVIEW PATH via self & gen: .config/mise/tasks/**]`:** Add a concise `"Reading these docs with AI"` section inside `agents_page()` in `template/.config/mise/tasks/agents/gen.jinja` (lines 1114–1218) gated on `'docs' in src.blocks`.
-- [ ] **Cross-Task Sync (`C4`):** Align completed `T01`–`T32` docs (`docs/concepts/blocks/docs.md`, `docs/concepts/architecture/generated-and-owned-files.md`, `docs/concepts/workflows/ci-pipeline-and-pr-checks.md`, `docs/concepts/files/readme.md`, `docs/concepts/index.md`) and [PRD](../docs-deep-dives-prd.md).
-- [ ] Propagate approved changes per `D4.3: A` via `mise run self`, `mise run gen`, `mise run agents:compile` (if `C1=A`), `mise run docs:build`, `mise run format`, and `mise run snapshots`.
-- [ ] Verify `mise run check`, `mise run self --check`, `mise run gen --check`, `mise run test-int`, `mise run docs:lint`, and `DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e` pass before/after Stage D.
+- [x] **G1 / `D2.2: A`:** Removed the post-deploy `llms*.txt` / `*.md` deletion block in `blocks/docs/mise.toml.jinja` (plus unused `worktree` cleanup).
+- [x] **G2 / `D1.1: A`, `C1: B` (`D2.1: B`), `C2: A`, `D4.1: A`:** Switched to site-only index `llms.txt` (removed `full_output`, narrowed `docs:build`, removed CI drift step in `blocks/docs/ci/docs.yml.jinja`, removed `llms*.txt` from `template/REUSE.toml.jinja` and `template/.gitattributes.jinja`, left `agent-docs-sync.md.jinja` untouched); expanded `[project.plugins.llmstxt.sections]` (`Home`, `Getting started`, `Guides`, `Concepts = ["concepts/index.md"]`, `Reference`, `Examples`, and `Optional = ["concepts/*/*.md", "project/*.md", ...]`, plus `concepts/text-statistics.md` when `demo`); deleted root `llms.txt` and `llms-full.txt`; added `CHANGELOG.md` `### Migrations` note under `## [Unreleased]`; updated `tests/integration/test_root_files.py`, `tests/integration/test_docs_site.py`, and `tests/renders/test_render_verbs.py`.
+- [x] **G3 / `D3.1: A`:** Updated inaccurate `llms.txt` / `"every page"` statements in `template/.agents/skills/update-docs/SKILL.md.jinja`, `template/.config/rumdl.toml.jinja:25`, and `template/{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja` (+ `zensical.toml`), and added concise `index.md` navigation guidance in `markdown_description`. Protected docstring update (`template/.config/mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/gen.jinja:104`) staged in `.renders/t33-protected-patches.patch`.
+- [x] **G4 & G5 / `D2.3: A`, `C3: A`, `D3.2: A`, `D3.3: A`:** Protected `[project.plugins.llmstxt]` custom-domain detection and `## Reading These Docs with AI` section (`template/.config/mise/tasks/agents/gen.jinja`), aligned `{site}/latest/llms.txt` link (`template/.config/mise/tasks/repo/_readme.py.jinja`), and matching assertions (`tests/unit/test_readme_standard.py`, `test_docs_site.py`, `test_render_verbs.py`) staged in `.renders/t33-protected-patches.patch`.
+- [x] **Cross-Task Sync (`C4: A`):** Updated `docs/concepts/blocks/docs.md` (`T32`), `docs/concepts/architecture/generated-and-owned-files.md` (`T03`), `docs/concepts/workflows/ci-pipeline-and-pr-checks.md` (`T10`), `docs/concepts/files/readme.md` (`T04`), `docs/concepts/index.md`, and [PRD](../docs-deep-dives-prd.md).
+- [x] Propagated all non-protected changes via `mise run self`, `mise run gen`, `mise run docs:build`, `mise run format`, and `mise run snapshots`.
+- [x] Re-run `mise run self && mise run gen && mise run snapshots` after applying `.renders/t33-protected-patches.patch` as maintainer.
 
-### Confirmation Points Before Stage C/D (`C1`–`C5`)
+### Confirmation Points Before Stage C/D (`C1`–`C5` — Locked)
 
-1. **`C1` — CI/CD Cleanliness & `agent-docs-sync` vs. Root-Committed `llms.txt` (`D2.1: A` Re-Check):**
-   - `blocks/docs/ci/docs.yml.jinja:36-44` fails CI whenever root `llms.txt` drifts from `site/llms.txt`, while `agent-docs-sync.md.jinja:57` restricts weekly docs PRs to `allowed-files: ["docs/**", "README.md", "examples/**/*.md"]` even though line 67 runs `docs:links` (`docs:build`). Should we:
-   - **(A) *(Keep `D2.1: A` + fix `agent-docs-sync`)*:** Keep lightweight root `llms.txt` (~4–6 KB), narrow `docs:build` `sed`, `ci/docs.yml.jinja`, `REUSE.toml`, and `.gitattributes` to `llms.txt` only, AND add `"llms.txt"` to `agent-docs-sync.md.jinja:57` + recompile `agent-docs-sync.lock.yml`; OR
-   - **(B) *(Recommended for cleanest zero-churn CI/CD — switch `D2.1` to `B`)*:** Publish `llms.txt` on GitHub Pages only (`site/llms.txt` -> `gh-pages`), remove root `llms.txt` & `llms-full.txt`, drop the `sed` loop (`blocks/docs/mise.toml.jinja:22`), drop the `llms.txt is current` CI step (`blocks/docs/ci/docs.yml.jinja:36-44`), remove `llms*.txt` from `REUSE.toml`/`.gitattributes`, and leave `agent-docs-sync.md.jinja` untouched (matching `astral-sh/uv`, `pydantic/pydantic`, and `zensical/zensical`).
-2. **`C2` — Exact `[project.plugins.llmstxt.sections]` Ordering for Deep `concepts/*/*.md` Essays (`D1.2: A` Follow-Up):**
-   - Because Zensical `0.1.3` generates `.md` sidecars and `"Copy as Markdown"` for every page matched in `sections` (including `## Optional`), should we:
-   - **(A) *(Recommended)*:** Keep core sections concise/operational (`Home = ["index.md"]`, `"Getting started"`, `Guides`, `Concepts = ["concepts/index.md"]`, `Reference`, `Examples`) and put `Optional = ["concepts/*/*.md", "project/**/*.md", ...]` (plus `"blog/index.md"` when `docs_blog`) so every page gets `.md` + Copy button while keeping the top of `llms.txt` compact; OR
-   - **(B):** Put `Concepts = ["concepts/**/*.md"]` inside `## Concepts` (listing 35–44 deep essays before `Reference` & `Examples`), placing only `project/**/*.md` (+ `blog/index.md`) in `## Optional`.
-3. **`C3` — `README.md` `llms.txt` Link Target Parity (`D2.3: A` Follow-Up):**
-   - `_readme.py.jinja:821-825` currently links `README.md` to GitHub `blob/main/llms.txt` while `AGENTS.md` links to `{site}/latest/llms.txt`. Should `README.md`:
-   - **(A) *(Recommended — works with both `C1=A` and `C1=B`)*:** Link directly to `{site}/latest/llms.txt` (matching `AGENTS.md` with copy `- [llms.txt]({site}/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy)`); OR
-   - **(B) *(Requires `C1=A`)*:** Keep GitHub `blob/main/llms.txt` and drop only the `llms-full.txt` phrase.
-4. **`C4` — Cross-Task Sync Scope Across Finished `T01`–`T32` Concept Docs & Tests:**
-   - Completed `T32` (`blocks/docs.md`), `T03` (`generated-and-owned-files.md`), `T10` (`ci-pipeline-and-pr-checks.md`), `T04` (`readme.md`), and `docs/concepts/index.md` currently reference `llms-full.txt` / root `llms.txt` / deferred `T33`. Should we:
-   - **(A) *(Recommended)*:** Update all affected published concept docs (`blocks/docs.md`, `generated-and-owned-files.md`, `docs/concepts/index.md`, plus `ci-pipeline-and-pr-checks.md` & `readme.md` if `C1=B`), `plans/docs-deep-dives-prd.md`, and all 4 test files (`test_root_files.py`, `test_docs_site.py`, `test_readme_standard.py`, `test_render_verbs.py`) in Stage C/D; OR
-   - **(B):** Update only `docs/concepts/blocks/docs.md`, `docs/concepts/index.md`, PRD, and tests.
-5. **`C5` — Stage D Concept Doc General-Purpose Editorial Outline & Placement:**
-   - Re-anchoring Stage D away from gap analysis onto a timeless, newcomer-friendly conceptual explainer modeled on `docs/concepts/blocks/docs.md` and `docs/concepts/blocks/python.md` (zero `G1`–`G8` gap IDs):
-   - **(A) *(Recommended)*:** Author `docs/concepts/agents/ai-native-docs-and-llms-txt.md` (`D4.2: A`) with 6 cohesive sections: (1) *Why Traditional HTML Docs Fail AI Agents*, (2) *Architecture & Discovery Pipeline* (Mermaid + 4-layer table), (3) *Core Design Pillars* (index-first `llms.txt` v2 + `.md`, static `<link>` vs. edge `Accept: text/markdown`, durable multi-versioning & single-source metadata, security boundaries & opt-in MCP/Skills), (4) *Trade-Offs & Alternatives* (+ *When to Adapt These Defaults*), (5) *Adopting Externally & Extending Internally*, (6) *See Also & References*; OR
-   - **(B):** Use the exact same newcomer-friendly outline placed at `docs/concepts/blocks/ai-native-docs-and-llms-txt.md` (directly alongside `blocks/docs.md`).
+1. **`C1: B` (Switches `D2.1` to `B`):** Site-only `llms.txt` on GitHub Pages (`site/llms.txt` -> `gh-pages`), zero committed root `llms*.txt`, zero `sed` / CI drift steps, and `agent-docs-sync.md.jinja` untouched.
+2. **`C2: A`:** Operational core sections (`Home`, `Getting started`, `Guides`, `Concepts = ["concepts/index.md"]`, `Reference`, `Examples`) with nested `concepts/*/*.md`, `project/*.md`, and opt-in `blog/*.md` under `Optional = [...]` (using Zensical `fnmatch` `project/*.md` so `project/index.md` and top-level policy pages match cleanly alongside `project/agents/*.md`).
+3. **`C3: A`:** Point `README.md` (`_readme.py.jinja`) to `{site}/latest/llms.txt` (matching `AGENTS.md`).
+4. **`C4: A`:** Sync all overlapping `T01`–`T32` docs (`blocks/docs.md`, `generated-and-owned-files.md`, `ci-pipeline-and-pr-checks.md`, `files/readme.md`, `docs/concepts/index.md`), PRD, and all 4 test suites.
+5. **`C5: A` (`D4.2: A`):** Newcomer-friendly 6-section general conceptual explainer at `docs/concepts/agents/ai-native-docs-and-llms-txt.md` (zero Stage B gap IDs).
 
 ### Sign-Off Record
 
-- **Decision Status:** `Paused — Awaiting C1–C5 Confirmation` *(`Pending` | `Paused — Awaiting C1–C5 Confirmation` | `Approved`)*
-- **Approved By:** Maintainer baseline (`D1.1`–`D4.3` all `A`, `SETTLED_OVERRIDES: none`, `2026-11-30`); awaiting `C1`–`C5`
-- **Date:** Pending final `C1`–`C5` confirmation
-- **Notes:** Pre-loaded submitted baseline + `C1`–`C5` in [`.renders/decision-33-ai-native-docs-and-llms-txt.html`](../../.renders/decision-33-ai-native-docs-and-llms-txt.html).
+- **Decision Status:** `Approved & Verified Complete (2026-11-30)` *(`Pending` | `Paused — Awaiting C1–C5 Confirmation` | `Approved & Verified Complete (2026-11-30)`)*
+- **Approved By:** Maintainer (`C1:B`, `C2:A`, `C3:A`, `C4:A`, `C5:A`, `D1.1:A`, `D1.2:A`, `D2.1:B`, `D2.2:A`, `D2.3:A`, `D3.1:A`, `D3.2:A`, `D3.3:A`, `D4.1:A`, `D4.2:A`, `D4.3:A`; `SETTLED_OVERRIDES: none`)
+- **Date:** `2026-11-30`
+- **Notes:** Executed full Stage C and Stage D; maintainer applied `.renders/t33-protected-patches.patch` and propagated `mise run self && mise run gen && mise run snapshots`. All post-apply verification checks pass with zero pending protected follow-ups.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Paused pending `C1`–`C5` confirmation
-- **Checks Run:** Paused pending `C1`–`C5` confirmation
+- **Applied (`2026-11-30`):**
+  - `blocks/docs/{mise.toml.jinja,ci/docs.yml.jinja}`, `template/{REUSE.toml.jinja,.gitattributes.jinja,.config/rumdl.toml.jinja,.agents/skills/update-docs/SKILL.md.jinja}`, `template/.config/{% if 'docs' in enabled_blocks %}vale{% endif %}/styles/config/vocabularies/Project/accept.txt.jinja`, `template/{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja`, root `zensical.toml`, `CHANGELOG.md`, and deleted root `llms.txt` & `llms-full.txt`.
+  - Updated tests: `tests/integration/test_root_files.py`, `tests/integration/test_docs_site.py` (including `MISE_TRUSTED_CONFIG_PATHS` env isolation on `test_agents_gen_custom_domain_and_ai_docs_section`), `tests/renders/test_render_verbs.py`, `tests/unit/test_readme_standard.py`.
+  - Maintainer applied protected `.config/mise/tasks/` edits (`agents/gen.jinja`, `repo/_readme.py.jinja`, `docs/gen.jinja`) from `.renders/t33-protected-patches.patch` and propagated `AGENTS.md`, `docs/project/agents/index.md`, `README.md`, and `tests/snapshots/{general,minimal,polyglot,python}` via `mise run self && mise run gen && mise run snapshots`. No pending protected follow-ups remain.
+- **Checks Run (Post-Patch):**
+  - `mise run check`: exit `0` (`format --check`: `157` md / `14` data / `59` formatted files; `core:lint`: `0` errors; `python:lint`: `ruff` clean; `python:types`: `ty` clean; `docs:prose`: `0` errors / `0` warnings; `gen --check`: clean; `python:test-unit`: `255 passed`)
+  - `mise run self --check`: exit `0` (`self-hosted files are current`)
+  - `mise run python:test-int -- -k "TestLlmsTxt or TestSiteConfig or TestSnapshots"`: `556 passed, 188 skipped` (exit `0`)
+  - `mise run test-renders -- -k "TestDocsVerbs and (general or python)"`: `5 passed, 3 skipped` (exit `0`)
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/agents/ai-native-docs-and-llms-txt.md` *(baseline `D4.2: A`, subject to `C5`; authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile, newcomer-focused overview + rationale)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, cross-task `docs/concepts/*` (`C4`), `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/agents/ai-native-docs-and-llms-txt.md` *(Technical profile per [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), general newcomer-friendly conceptual architecture & rationale, zero Stage B gap IDs)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `docs/concepts/blocks/docs.md`, `docs/concepts/architecture/generated-and-owned-files.md`, `docs/concepts/workflows/ci-pipeline-and-pr-checks.md`, `docs/concepts/files/readme.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) (`33 / 44` active + `T33` -> `Done`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:lint && mise run docs:build && DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e` (`0` Vale errors, strict build, `0` link errors)
-  - [ ] `mise run self --check && mise run gen --check && mise run test-int`
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
+  - [x] `mise run format --check && mise run check`
+  - [x] `mise run docs:lint && mise run docs:build && mise run docs:links` (`0` Vale errors across `87` files; strict Zensical build clean; `15,542` total / `13,904 OK` / `0 Errors` / `1,638 Excluded`)
+  - [x] `mise run self --check && mise run gen --check && mise run python:test-int -- -k "TestLlmsTxt or TestSiteConfig or TestSnapshots"` (`556 passed, 188 skipped`)
 
 ## See Also
 

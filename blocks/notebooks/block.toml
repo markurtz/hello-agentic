@@ -15,7 +15,7 @@ verbs = ["lint", "test-int"]
 paths = ["notebooks/**"]
 owners = "@{owner}"
 # marimo's per-notebook caches and exports, never committed.
-ignore = ["/notebooks/__marimo__/"]
+ignore = ["/notebooks/__marimo__/", "__marimo__/"]
 
 [editor]
 extensions = ["marimo-team.vscode-marimo"]

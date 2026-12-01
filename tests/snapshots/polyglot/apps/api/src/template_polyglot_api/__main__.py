@@ -23,7 +23,9 @@ def main() -> None:
         "template_polyglot_api:app",
         host=settings.host,
         port=settings.port,
+        workers=settings.workers,
         proxy_headers=True,
+        timeout_graceful_shutdown=30,
     )
 
 

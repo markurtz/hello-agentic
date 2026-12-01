@@ -10,11 +10,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 [tasks."contract:gen"]
 description = "Write the client in packages/client/src/generated/ from apps/api/openapi.json"
 dir = "packages/client"
-# Skipped while the client is newer than the schema, so parallel checks (lint
-# reads the client while types runs this) never see it half written.
-sources = ["../../apps/api/openapi.json", "openapi-ts.config.ts"]
-outputs = ["src/generated/sdk.gen.ts"]
-run = "pnpm exec openapi-ts --file openapi-ts.config.ts --silent --no-log-file"
+# Skipped while the client is newer than the schema, config and lockfile, so parallel
+# checks (lint reads the client while types runs this) never see it half written.
+sources = ["../../apps/api/openapi.json", "openapi-ts.config.ts", "../../pnpm-lock.yaml"]
+outputs = ["src/generated/sdk.gen.ts", "src/generated/valibot.gen.ts"]
+run = """
+set -e
+rm -rf src/generated
+pnpm exec openapi-ts --file openapi-ts.config.ts --silent --no-log-file
+"""
 
 [tasks."contract:setup"]
 description = "Generate and compile the client for the apps that import it"
@@ -100,4 +104,8 @@ description = "Generate the client and compile it into packages/client/dist/ (Ja
 # A dependency, not a nested mise run, so one run generates the client only once.
 depends = ["contract:gen"]
 dir = "packages/client"
-run = "pnpm exec tsc --project tsconfig.build.json"
+run = """
+set -e
+rm -rf dist
+pnpm exec tsc --project tsconfig.build.json
+"""

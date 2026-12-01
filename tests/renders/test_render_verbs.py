@@ -278,13 +278,16 @@ class TestDocsVerbs:
         assert not (project / "site/llms-full.txt").exists()
         assert not (project / "llms.txt").exists()
         assert not (project / "llms-full.txt").exists()
-        # Every section (including Home and Project) has a Markdown copy alongside the 7 tabs.
+        # Home, Concepts, and Project all get Markdown copies alongside 7 tabs.
         assert (project / "site/index.md").is_file()
         assert (project / "site/concepts/index.md").is_file()
         assert (project / "site/concepts/index.html").is_file()
         assert (project / "site/project/index.md").is_file()
         assert (project / "site/project/index.html").is_file()
         assert (project / "site/project/agents/index.html").is_file()
+        assert "## Reading These Docs with AI" in (
+            project / "docs/project/agents/index.md"
+        ).read_text(encoding="utf-8")
         for agent_doc in ("index.md", "cloud.md", "scheduled.md"):
             text = (project / "docs/project/agents" / agent_doc).read_text(
                 encoding="utf-8"
@@ -609,7 +612,15 @@ class TestRustVerbs:
     @pytest.mark.smoke
     @pytest.mark.parametrize(
         "verb",
-        ["rust:test-int", "rust:cov", "rust:security", "rust:build", "rust:compat"],
+        [
+            "rust:docs",
+            "rust:semver",
+            "rust:test-int",
+            "rust:cov",
+            "rust:security",
+            "rust:build",
+            "rust:compat",
+        ],
     )
     def test_verb(self, project: Path, run: Runner, verb: str) -> None:
         """Each Rust verb passes on the rendered workspace."""
@@ -737,6 +748,8 @@ class TestWasmVerbs:
             "NOTICE",
             "pkg/index_bg.wasm",
             "pkg/index.d.ts",
+            "pkg/node.js",
+            "pkg/node.d.ts",
         } <= names
         assert not any(name.startswith(("src/", "tests/")) for name in names)
 
@@ -767,6 +780,83 @@ class TestApiVerbs:
             schema.write_text(original, encoding="utf-8")
         assert result.returncode != 0
         assert "out of date" in _output(result)
+
+
+class TestDbVerbs:
+    """The db block's Alembic checks pass and detect un-migrated model drift."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize("verb", ["db:lint", "db:test-int"])
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each db verb passes on SQLite in a fresh render."""
+        if not (project / "apps/api/migrations").is_dir():
+            pytest.skip("db block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_lint_catches_model_drift(self, project: Path, run: Runner) -> None:
+        """db:lint fails when a model column changes without a migration."""
+        db_modules = list((project / "apps/api/src").glob("*_api/db.py"))
+        if not db_modules or not (project / "apps/api/migrations").is_dir():
+            pytest.skip("db block is off for this example")
+        db_file = db_modules[0]
+        original = db_file.read_text(encoding="utf-8")
+        marker = "    top: Mapped[int] = mapped_column(nullable=False)"
+        assert marker in original
+        updated = original.replace(
+            marker,
+            marker
+            + "\n    extra_note: Mapped[str | None] = mapped_column(default=None)",
+            1,
+        )
+        db_file.write_text(updated, encoding="utf-8")
+        try:
+            result = run("db:lint")
+        finally:
+            db_file.write_text(original, encoding="utf-8")
+        assert result.returncode != 0, _output(result)
+
+
+class TestContractVerbs:
+    """The contract block's codegen, tests, coverage and drift gate pass."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize(
+        "verb",
+        ["contract:types", "contract:test-unit", "contract:cov", "contract:build"],
+    )
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """Each contract verb passes on the rendered client package."""
+        if not (project / "packages/client").is_dir():
+            pytest.skip("contract block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_types_catches_breaking_schema_drift(
+        self, project: Path, run: Runner
+    ) -> None:
+        """contract:types fails when apps/api/openapi.json drops a field tests read."""
+        schema = project / "apps/api/openapi.json"
+        marker = project / "packages/client/src/generated/sdk.gen.ts"
+        if not (project / "packages/client").is_dir():
+            pytest.skip("contract block is off for this example")
+        original = schema.read_text(encoding="utf-8")
+        # Break the Health response property so data?.status fails strict tsc.
+        broken = original.replace('"status": {', '"state": {', 1).replace(
+            '"status", "version"', '"state", "version"', 1
+        )
+        assert broken != original
+        schema.write_text(broken, encoding="utf-8")
+        marker.unlink(missing_ok=True)
+        try:
+            result = run("contract:types")
+        finally:
+            schema.write_text(original, encoding="utf-8")
+            marker.unlink(missing_ok=True)
+            assert run("contract:build").returncode == 0
+        assert result.returncode != 0, _output(result)
 
 
 class TestWebVerbs:
@@ -849,6 +939,57 @@ class TestPythonVerbs:
             bad.unlink()
         assert result.returncode != 0
         assert "S602" in _output(result)
+
+
+class TestNotebooksVerbs:
+    """The notebooks block's lint and execution verbs pass and catch DAG errors."""
+
+    @pytest.mark.smoke
+    @pytest.mark.parametrize("verb", ["notebooks:lint", "notebooks:test-int"])
+    def test_verb(self, project: Path, run: Runner, verb: str) -> None:
+        """notebooks:lint and notebooks:test-int pass on the rendered notebooks."""
+        if not (project / "notebooks").is_dir():
+            pytest.skip("notebooks block is off for this example")
+        result = run(verb)
+        assert result.returncode == 0, _output(result)
+
+    @pytest.mark.regression
+    def test_lint_rejects_mb002_and_ignores_helpers(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
+        """Helpers pass lint and test-int; duplicate defs fail lint with MB002."""
+        if not (project / "notebooks").is_dir():
+            pytest.skip("notebooks block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        helper = repo / "notebooks/helper_utils.py"
+        helper.write_text(
+            '"""Shared helper."""\n\n\ndef add(a: int, b: int) -> int:\n'
+            '    """Add two integers."""\n    return a + b\n',
+            encoding="utf-8",
+        )
+        for verb in ("notebooks:lint", "notebooks:test-int"):
+            clean = run(verb)
+            assert clean.returncode == 0, f"{verb}\n{_output(clean)}"
+
+        bad = repo / "notebooks/bad_dup.py"
+        bad.write_text(
+            '"""Duplicate variable test."""\n\n'
+            "import marimo\n\n"
+            "app = marimo.App()\n\n\n"
+            "@app.cell\n"
+            "def _():\n"
+            "    dup = 1\n"
+            "    return (dup,)\n\n\n"
+            "@app.cell\n"
+            "def _():\n"
+            "    dup = 2\n"
+            "    return (dup,)\n",
+            encoding="utf-8",
+        )
+        result = run("notebooks:lint")
+        out = _output(result)
+        assert result.returncode != 0, out
+        assert "multiple-definitions" in out or "MB002" in out
 
 
 class TestPythonRelease:

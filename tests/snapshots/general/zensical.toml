@@ -160,17 +160,19 @@ assets_exclude = [
 [project.plugins.redirects]
 redirect_maps = {}
 
-# llms.txt and llms-full.txt for agents, plus a Markdown copy of every page.
-# They need site_url for absolute links, so they ship only with Pages; docs:deploy
-# keeps them on /latest/ and /dev/ only.
+# Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
+# Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license"
-full_output = "llms-full.txt"
+markdown_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
-# List concepts/index.md explicitly (Zensical's *.md glob matches across `/`),
-# so nested concepts/*/*.md essays stay out of llms-full.txt.
+Home = ["index.md"]
 "Getting started" = ["getting-started/*.md"]
 Guides = ["guides/*.md"]
 Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md"]
+# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
+Optional = [
+  "concepts/*/*.md",
+  "project/*.md",
+]

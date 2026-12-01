@@ -19,7 +19,7 @@ describe("package", () => {
 
   test("analyze counts a text like the Python package", async () => {
     await init();
-    const stats = wasm.analyze("The cat and the hat.\nThe end.", 2);
+    const stats: wasm.Stats = wasm.analyze("The cat and the hat.\nThe end.", 2);
     expect(stats).toEqual({
       words: 7,
       chars: 29,

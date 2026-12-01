@@ -318,6 +318,9 @@ class TestGeneratedMetadata:
         )
         assert publiccode["publiccodeYmlVersion"] == "0"
         assert publiccode["legal"]["license"] == "Apache-2.0"
+        if (generated / "apps/desktop").is_dir():
+            assert publiccode["softwareType"] == "standalone/desktop"
+            assert publiccode["platforms"] == ["web", "linux", "mac", "windows"]
         description = publiccode["description"]["en"]
         assert len(description["shortDescription"]) <= 150
         assert len(description["longDescription"]) >= 150
@@ -406,7 +409,7 @@ class TestLlmsTxt:
 
     @pytest.mark.sanity
     def test_site_only_and_version_retention(self, rendered: Path) -> None:
-        """docs:build writes site/llms.txt without root copies, and docs:deploy keeps *.md."""
+        """Site-only llms.txt on Pages without root copies, keeping *.md."""
         answers = _answers(rendered)
         if "docs" not in (rendered / ".config/blocks.toml").read_text(
             encoding="utf-8"
@@ -427,8 +430,6 @@ class TestLlmsTxt:
         attrs = (rendered / ".gitattributes").read_text(encoding="utf-8")
         assert "llms.txt linguist-generated" not in attrs
         assert "llms-full.txt linguist-generated" not in attrs
-        agents_md = (rendered / "AGENTS.md").read_text(encoding="utf-8")
-        assert "/latest/llms.txt" in agents_md
 
 
 class TestBaselinePage:

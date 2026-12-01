@@ -20,6 +20,7 @@ authors = [{ name = "Mark Kurtz" }]
 classifiers = [
   "Development Status :: 3 - Alpha",
   "Programming Language :: Python :: 3 :: Only",
+  "Programming Language :: Python :: Free Threading :: 3 - Stable",
   "Programming Language :: Rust",
   "Typing :: Typed",
 ]
@@ -35,12 +36,14 @@ module-name = "template_polyglot_core._native"
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
 exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
 
-# Rebuild the editable install when the Rust sources change, not only this file.
+# Rebuild the editable install when the Rust sources or workspace lockfile change.
 [tool.uv]
 cache-keys = [
   { file = "pyproject.toml" },
   { file = "Cargo.toml" },
   { file = "src/**/*.rs" },
-  { file = "../core/Cargo.toml" },
-  { file = "../core/src/**/*.rs" },
+  { file = "../../Cargo.toml" },
+  { file = "../../Cargo.lock" },
+  { file = "../../crates/core/Cargo.toml" },
+  { file = "../../crates/core/src/**/*.rs" },
 ]

@@ -142,7 +142,10 @@ def adopt(
     ] = None,
     source: Annotated[
         str,
-        typer.Option("--source", help="copier source, such as gh:markurtz/template."),
+        typer.Option(
+            "--source",
+            help="copier source, such as https://github.com/markurtz/template.",
+        ),
     ] = str(ROOT_DIR),
 ) -> None:
     """

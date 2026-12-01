@@ -416,7 +416,11 @@ def publiccode(
         "name": project.name,
         "url": project.repo,
         "landingURL": project.docs or project.repo,
-        "platforms": ["web"]
+        "platforms": (
+            ["web", "linux", "mac", "windows"]
+            if (root / "apps/desktop").is_dir()
+            else ["web"]
+        )
         if (root / "apps/web").is_dir()
         else ["linux", "mac", "windows"],
         "categories": ["it-development"],

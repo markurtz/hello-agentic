@@ -61,26 +61,29 @@ hide = true
 depends = ["contract:build"]
 {%- endif %}
 # next build rewrites .next/types, which web:types reads: in one run (check),
-# build only after the type check is done.
+# build only after the type check is done. Reset WEB_BASE_PATH so a Pages subpath
+# in .env never breaks Tauri's `/` asset root.
 wait_for = ["web:types"]
-run = "if [ ! -f {{ web_out }}/index.html ]; then mise run --quiet --skip-deps web:build; fi"
+run = "if [ ! -f {{ web_out }}/index.html ]; then WEB_BASE_PATH= mise run --quiet --skip-deps web:build; fi"
 
 [tasks."desktop:security"]
 description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
 # src-tauri is its own workspace, so rust:security never sees its dependencies;
 # .config/deny.toml applies to both.
 run = """
-set -e
-manifest=apps/desktop/src-tauri/Cargo.toml
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/desktop/_cargo.sh
+args=(--config .config/deny.toml ${cargo_args[@]+"${cargo_args[@]}"} --all-features)
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
-  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check bans licenses sources
+  cargo deny ${args[@]+"${args[@]}"} check bans licenses sources
 else
-  cargo deny --config .config/deny.toml --manifest-path "$manifest" --all-features check
+  cargo deny ${args[@]+"${args[@]}"} check
 fi
 """
 
 [tasks."desktop:build"]
-description = "Build the unsigned installers for this OS into apps/desktop/src-tauri/target/release/bundle/ (DESKTOP_BUNDLES picks formats)"
+description = "Build the OS installers into apps/desktop/src-tauri/target/**/release/bundle/ (DESKTOP_BUNDLES / DESKTOP_TARGET customize)"
 # The web build runs here, in this run, so it never races the one release:build
 # runs; tauri's beforeBuildCommand then finds it and builds nothing.
 depends = ["web:build"]
@@ -95,5 +98,6 @@ if [ "${DESKTOP_BUILD:-}" = "skip" ]; then
 fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
-pnpm exec tauri build ${args[@]+"${args[@]}"}
+if [ -n "${DESKTOP_TARGET:-}" ]; then args+=(--target "$DESKTOP_TARGET"); fi
+WEB_BASE_PATH= pnpm exec tauri build ${args[@]+"${args[@]}"}
 """

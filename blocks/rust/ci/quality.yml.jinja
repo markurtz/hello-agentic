@@ -14,23 +14,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="github:bnjbvr/cargo-machete") }}
+{{ ci.ci_setup(tools="github:bnjbvr/cargo-machete cargo-deny") }}
 {{ ci.rust_setup() }}
       - run: mise run rust:format --check
       - run: mise run rust:lint
-{{ ci.report_step("quality", "rust-quality") }}
-
-  rust-security:
-    name: security | rust
-    if: {{ ci.when("rust") }}
-    needs: {{ needs | tojson }}
-    runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-{{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="cargo-deny") }}
       - run: mise run rust:security
-{{ ci.report_step("quality", "rust-security") }}
+{{ ci.report_step("quality", "rust-quality") }}

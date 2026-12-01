@@ -80,19 +80,21 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.report_step("functional", "rust-test", ci.gh("matrix.os")) }}
 
   rust-compat:
-    name: minimum version | rust
+    name: compat & semver | rust
     if: {{ ci.when("rust") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
-    timeout-minutes: 20
+    timeout-minutes: 25
     permissions:
       contents: read
     steps:
 {{ ci.harden() }}
-{{ ci.checkout() }}
-{{ ci.ci_setup(tools="github:taiki-e/cargo-hack") }}
+      # Full history resolves the latest v* tag baseline for rust:semver.
+{{ ci.checkout(fetch_depth=0) }}
+{{ ci.ci_setup(tools="github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks") }}
 {{ ci.rust_setup(key="msrv") }}
       - run: mise run rust:compat
+      - run: mise run rust:semver
 {{ ci.report_step("functional", "rust-compat") }}
 
   rust-cov:

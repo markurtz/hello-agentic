@@ -142,7 +142,7 @@ requires = ["rust"]
 uses = ["rust"]
 ecosystems = []
 verbs = ["test-e2e", "build"]
-paths = ["crates/cli/**", ".config/mise/tasks/cli/**"]
+paths = ["crates/cli/**", "dist-workspace.toml", ".config/mise/tasks/cli/**"]
 owners = "@markurtz"
 ignore = []
 
@@ -154,7 +154,7 @@ requires = ["core"]
 uses = []
 ecosystems = ["npm"]
 verbs = ["setup", "format", "lint", "security"]
-paths = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".config/oxlintrc.json", ".config/mise/tasks/node/**"]
+paths = ["package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".npmrc", ".config/oxlintrc.json", ".config/mise/tasks/node/**"]
 owners = "@markurtz"
 ignore = ["node_modules/"]
 hosts = ["nodejs.org", "registry.npmjs.org"]
@@ -172,14 +172,14 @@ owners = "@markurtz"
 ignore = ["/packages/client/src/generated/", "/packages/client/dist/", "/packages/client/coverage/"]
 
 [db]
-description = "The API's database: SQLModel tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service"
+description = "The API's database: SQLAlchemy 2.1 async tables, Alembic migrations in apps/api/migrations checked against the models, and a Postgres compose service"
 kind = "lib"
 folder = "apps/api/migrations"
 requires = ["api"]
 uses = []
 ecosystems = []
 verbs = ["lint", "test-int", "test-e2e"]
-paths = ["apps/api/migrations/**", "apps/api/alembic.ini", "apps/api/src/*/db.py", ".config/mise/tasks/db/**"]
+paths = ["apps/api/migrations/**", "apps/api/alembic.ini", "apps/api/src/*/db.py", "apps/api/src/*/migrate.py", ".config/mise/tasks/db/**"]
 owners = "@markurtz"
 ignore = ["/apps/api/*.db"]
 
@@ -202,12 +202,12 @@ kind = "app"
 folder = "apps/desktop"
 requires = ["web", "rust"]
 uses = ["web"]
-ecosystems = ["cargo@src-tauri"]
+ecosystems = ["cargo@apps/desktop/src-tauri"]
 verbs = ["format", "lint", "test-unit", "security", "build"]
 paths = ["apps/desktop/**", ".config/mise/tasks/desktop/**"]
 owners = "@markurtz"
 ignore = ["/apps/desktop/src-tauri/target/", "/apps/desktop/src-tauri/gen/"]
-system = ["libwebkit2gtk-4.1-dev", "librsvg2-dev", "libxdo-dev", "libssl-dev", "libayatana-appindicator3-dev"]
+system = ["file", "wget", "libwebkit2gtk-4.1-dev", "librsvg2-dev", "libxdo-dev", "libssl-dev", "libayatana-appindicator3-dev"]
 
 [docs]
 description = "Zensical documentation site published to GitHub Pages"
@@ -232,7 +232,7 @@ ecosystems = []
 verbs = ["lint", "test-int"]
 paths = ["notebooks/**"]
 owners = "@markurtz"
-ignore = ["/notebooks/__marimo__/"]
+ignore = ["/notebooks/__marimo__/", "__marimo__/"]
 
 [python-ext]
 description = "Python binding of the core crate: PyO3 built by maturin as an abi3 wheel, with committed pyo3-stub-gen stubs"

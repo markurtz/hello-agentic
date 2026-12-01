@@ -8,12 +8,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T41` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/web.md`
 - **Priority / Scope:** `P4` · `Blk`
-- **Current Stage:** `Reconcile`
+- **Current Stage:** `Done`
 - **Implementor:** `Antigravity`
-- **Reviewer / Decision Sign-Off:** `Pending`
+- **Reviewer / Decision Sign-Off:** `Approved (2026-11-30 — DECISIONS: T41 CONFIRMED)`
 
 > [!NOTE]
-> **Preflight Record:** Executed on `2026-11-24` on branch `main`. The working tree had pre-existing uncommitted changes from Phases 0–2 and `plans/research/01`–`17`, so per workspace rules this brief is left uncommitted and no other files were modified.
+> **Preflight & Sync Record:** Initial Stage A–B audit executed on `2026-11-24` (refinement pass `2026-11-27`). Re-audited on `2026-11-30` on branch `implementation` after completed edits from `T01`–`T40` (with `T34` scheduled last), incorporating the staged CI overhaul, docs-only `previews.yml`, Stage 4 `web-test-e2e` static Lighthouse CI, `web:cov` + `TEST_CADENCE`, `bullfrogsec/bullfrog` egress firewall, and `T40` `node` catalog/Oxc updates. Pre-existing uncommitted changes on disk belong to `T33`–`T40` and are left untouched while awaiting maintainer confirmation on `D1.1`–`D4.2`.
 
 ## Stage A — Exhaustive Background Research
 
@@ -155,271 +155,227 @@ Comparing row `T41` (`plans/docs-deep-dives-prd.md:201`) against the verified so
 
 ## Stage B — Current Repository Audit & Gap Analysis
 
-### Audited Repository Artifacts
+### Audited Repository Artifacts (`2026-11-30` Post-T40 Sync)
 
-- `blocks/web/block.toml`, `blocks/web/mise.toml.jinja`, `blocks/web/tools.toml.jinja`, `blocks/web/ci/{build,functional,quality}.yml.jinja`
+- `blocks/web/block.toml`, `blocks/web/mise.toml.jinja`, `blocks/web/tools.toml.jinja`, `blocks/web/ci/{quality,functional,build,e2e}.yml.jinja`
 - `blocks/node/block.toml`, `blocks/node/mise.toml.jinja`, `blocks/node/tools.toml.jinja`
 - `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/package.json.jinja`, `tsconfig.json.jinja`, `lighthouserc.json.jinja`, `playwright.config.ts.jinja`, `vitest.config.ts.jinja`, `typedoc.json.jinja`, `{% if block_folders['web'] != '.' %}README.md{% endif %}.jinja`, `{% if web_framework == 'next' %}next.config.ts{% endif %}.jinja`, `{% if web_framework == 'astro' %}astro.config.mjs{% endif %}.jinja`
 - `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/components/TextStats.tsx.jinja`, `src/lib/{site,stats}.ts.jinja`, `src/lib/{% if 'contract' in enabled_blocks %}api.ts{% endif %}.jinja`, `src/site.json.jinja`, `src/{% if web_framework == 'next' %}app{% endif %}/{globals.css,layout.tsx,page.tsx}.jinja`, `src/{% if web_framework == 'astro' %}pages{% endif %}/{404,index}.astro.jinja`, `src/{% if web_framework == 'astro' %}styles{% endif %}/globals.css.jinja`
 - `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/{TextStats.test.tsx,setup.ts,setup.test.ts,stats.test.ts}.jinja`, `e2e/{home.spec.ts,serve.mjs}.jinja`
 - `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja`, `template/.config/mise/conf.d/{% if 'web' in enabled_blocks %}web.toml{% endif %}.jinja`
-- `template/.github/workflows/{ci,main,previews,pr-report}.yml.jinja`, `template/.github/actions/pr-info/action.yml.jinja`, `includes/ci.jinja`
-- `template/.agents/skills/{% if 'web' in enabled_blocks %}web{% endif %}/SKILL.md.jinja`, `template/.github/ACCESSIBILITY.md.jinja`, `template/.env.example.jinja`, `template/.config/mise/config.toml.jinja`, `template/{% if 'docs' in enabled_blocks %}docs{% endif %}/reference/{% if 'web' in enabled_blocks %}ts.md{% endif %}.jinja`, `template/{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja`, `template/.config/mise/tasks/{node/{lint,format},docs/_pages.sh,template/strip}.jinja`
-- `copier.yml`, `extensions/versions.py`, `tests/integration/test_render_structure.py`, `tests/renders/test_render_verbs.py`
+- `template/.github/workflows/{ci,pr,main,nightly,weekly,previews,pr-report}.yml.jinja`, `includes/ci.jinja`
+- `template/.agents/skills/{% if 'web' in enabled_blocks %}web{% endif %}/SKILL.md.jinja`, `template/.github/ACCESSIBILITY.md.jinja`, `template/.env.example.jinja`, `template/.config/mise/config.toml.jinja`, `template/{% if 'docs' in enabled_blocks %}docs{% endif %}/reference/{% if 'web' in enabled_blocks %}ts.md{% endif %}.jinja`, `template/.config/mise/tasks/{node/{lint,format},docs/_pages.sh}.jinja`, `docs/concepts/blocks/node.md`, `docs/concepts/workflows/post-merge-and-preview-workflows.md`, `docs/concepts/index.md`
+- `extensions/blocks.py`, `tests/integration/test_render_structure.py`, `tests/renders/test_render_verbs.py`
 
 > [!NOTE]
-> **Live-Disk Cross-Task Updates Verified `2026-11-27`:** `T01`/`T07` relocated `mise.toml.jinja` -> `.config/mise/config.toml.jinja` and `.mise/tasks/` -> `.config/mise/tasks/` (with `blocks/web/mise.toml.jinja` now calling `pages_noindex`); `T25` moved `ACCESSIBILITY.md.jinja` -> `.github/ACCESSIBILITY.md.jinja`; `T02` added `uses = ["wasm", "contract"]` and removed `swap = {}` in `blocks/web/block.toml`; and `T11` split `previews.yml.jinja` into isolated `deploy` + read-only `lighthouse` (`permissions: {}`, `cache-mode: none`) with a hard 300s `version.txt` timeout exit and `$GITHUB_STEP_SUMMARY` score table.
+> **Live-Disk Cross-Task Updates Verified `2026-11-30` (Post-T01–T40):**
+>
+> 1. **Stage 4 `web-test-e2e` Split & Static Lighthouse CI Live (`T10`/`T11`/`T29`):** `blocks/web/ci/build.yml.jinja` now builds `out/`, enforces `size-limit`, and uploads `web-out` (`retention-days: 1`). New `blocks/web/ci/e2e.yml.jinja` downloads `web-out`, installs Chromium, runs `WEB_E2E_SKIP_BUILD=1 mise run web:test-e2e`, runs `lhci autorun --collect.staticDistDir=./out` (`lighthouserc.json.jinja` already sets `"upload": {"target": "filesystem", "outputDir": ".lighthouseci"}`), posts scores to `$GITHUB_STEP_SUMMARY`, and uploads `playwright-report` (on failure) and `lighthouse` (14 days).
+> 2. **`previews.yml` Now Docs-Only (`G4` Superseded / Resolved):** `template/.github/workflows/{% if 'docs' in enabled_blocks and pages %}previews.yml{% endif %}.jinja` no longer previews `web` apps or runs a `lighthouse` job; `web:preview` was removed from `blocks/web/mise.toml.jinja` (keeping `web:deploy --push` in `main.yml`); `README.md.jinja:20` already states `web-test-e2e` runs Lighthouse CI. Only one stale summary clause in `docs/concepts/index.md:65` still mentions unprivileged Lighthouse CI on `previews.yml`.
+> 3. **Zero-SaaS Egress Firewall (`bullfrogsec/bullfrog`):** `includes/ci.jinja` replaced StepSecurity Harden-Runner with open-source [`bullfrogsec/bullfrog`](https://github.com/bullfrogsec/bullfrog) (`egress-policy: audit` in CI stages; `egress-policy: block` + granular allowlists + `disable_sudo=true` in `main.yml`).
+> 4. **Coverage (`web:cov` + PR `diff-cover`) & `TEST_CADENCE`:** `blocks/web/mise.toml.jinja`, `vitest.config.ts.jinja` (`@vitest/coverage-v8`), `e2e/home.spec.ts.jinja` (`@smoke` / `@sanity`), `blocks/web/ci/functional.yml.jinja`, `nightly.yml.jinja`, and `weekly.yml.jinja` filter suites by `TEST_CADENCE` (`pr`/`main`/`nightly`/`weekly`) and feed `.coverage-baseline.json` (`0.5`-point deadband).
+> 5. **`T40` `node` Block Upgrades:** `pnpm-workspace.yaml.jinja` enforces `catalogMode: strict`, `catalogPrune: true`, `minimumReleaseAge: 10080`, `strictDepBuilds: true`, `blockExoticSubdeps: true`, and `trustPolicy: no-downgrade` (`trustPolicyIgnoreAfter: 10080`); `oxlint 1.95.0` moved to `mise` (`blocks/node/tools.toml.jinja`); `oxlintrc.json.jinja` sets `es2026: true` and `settings.next.rootDir`.
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup | Gap / Deviation | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-30`) | Gap / Status | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Static Export & Subpath** | Static export (`output: "export"` / `"static"`), `basePath`/`base`, `trailingSlash`, `.nojekyll` | `next.config.ts.jinja:14-23` (`output: "export"`, `basePath`, `trailingSlash: true`, `images: { unoptimized: true }`); `astro.config.mjs.jinja:16-27` (`output: "static"`, `outDir: "out"`, `trailingSlash: "always"`); `typedRoutes` omitted and redundant `reactStrictMode: true` set | **Minor** (`next.config.ts` missing `typedRoutes: true`, sets now-default `reactStrictMode: true`) | `typedRoutes` catches broken `<Link>` hrefs at `web:types`; requires static href types for custom links |
-| **404 Handling** | Branded static `404.html` matching `basePath` / `BASE_URL` | Astro renders `src/{% if web_framework == 'astro' %}pages{% endif %}/404.astro.jinja:1-27`; Next.js has no `not-found.tsx.jinja` (relies on Next's bare default 404); `e2e/serve.mjs.jinja:43-50` serves `out/404.html` | **Minor** (Next.js vs. Astro asymmetry) | Adding `not-found.tsx.jinja` gives both frameworks an accessible, branded 404 with home link |
-| **Telemetry & Egress** | Disable framework telemetry in CI/egress-blocked environments | No `NEXT_TELEMETRY_DISABLED` or `ASTRO_TELEMETRY_DISABLED` in `template/.config/mise/config.toml.jinja:19-24` or `blocks/web/`; `main.yml.jinja:55,68-80` runs `web:deploy` -> `web:build` under `harden-runner` `egress-policy: block` | **Moderate** (unwanted blocked/audited telemetry attempts) | Two env lines in `blocks/web/env.toml.jinja` silence telemetry cleanly everywhere |
-| **TypeScript Strictness** | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` | `tsconfig.json.jinja:12-22,32` enables `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `isolatedModules`, `astro/tsconfigs/strictest`; omits `erasableSyntaxOnly` | **Minor** (`erasableSyntaxOnly` missing) | Enforcing erasable syntax future-proofs for Node type-stripping and TS 7 without hurting existing code |
-| **TS 6 -> TS 7 Bridge** | Stay on TS 6 when downstream static-analysis tools require `<= 6.0.x` peer deps | `pnpm-workspace.yaml.jinja:69-70` intentionally pins `typescript: 6.0.3` with comment explaining `typedoc` (`0.28.20`) and `@astrojs/check` (`0.9.12`) need TS 6 | **None** | Deliberate bridge pin; easy to bump once both tools release TS 7 support |
-| **Linting & Formatting** | Fast unified JS/TS linter (`react`, `jsx-a11y`, `nextjs`) + formatter | `oxlintrc.json.jinja:5-18` enables `react`, `jsx-a11y`, and `nextjs` (when Next); `node/lint.jinja:24` runs `--deny-warnings`; `node/format.jinja:20-35` runs `oxfmt` | **None** | `.astro` markup isn't linted by `oxlint`, covered by `astro check` instead |
-| **Unit / Component Tests** | Vitest + Testing Library + MSW blocking unhandled network requests | `vitest.config.ts.jinja:12-20` runs `jsdom`; `tests/setup.ts.jinja:16` enforces `server.listen({ onUnhandledFrame: "error" })` (MSW 3 API); `tests/setup.test.ts.jinja:9-12` proves stray `fetch()` fails | **None** | `jsdom` skips real CSS layout; Playwright covers real rendering in `stage-build` |
-| **E2E & Accessibility** | Real-browser E2E against built output + `axe-core` explicitly including WCAG 2.2 AA (`wcag22aa`) | `e2e/home.spec.ts.jinja:15` calls `new AxeBuilder({ page }).analyze()` without `.withTags(...)` (so `target-size` / `wcag22aa` is skipped), contradicting `.github/ACCESSIBILITY.md.jinja:14` (`WCAG 2.2` AA); `e2e/serve.mjs.jinja:15-25` lacks `.mjs`/`.woff2`/image MIME types | **Major** (WCAG 2.2 AA gap) + **Minor** (MIME types) | Adding `.withTags` enforces `target-size`; small test-harness update |
-| **Bundle Size Budget** | Compressed artifact budget checked in build verb | `package.json.jinja:52` sets `size-limit` on `out/**/*.js` (`200 kB` Brotli via `@size-limit/file`); `blocks/web/mise.toml.jinja:59-63` skips cleanly when `out/` has 0 JS (stripped Astro); tested by `test_render_verbs.py:702-715` | **None** | Single aggregate JS glob (`200 kB`) is simple for starters; apps with many routes should split per-route |
-| **Lighthouse CI Previews** | Isolated read-only preview scoring, hard timeout fail, clear skip notice | T11 already isolated `lighthouse` (`previews.yml.jinja:151-222`: `permissions: {}`, `cache-mode: none`, hard 300s `version.txt` fail, score summary); lines `68-70` still emit `"No site artifact"` on app-only PRs | **Minor** (app-only skip notice in `previews.yml.jinja:68-70`) | Preserves T11 `workflow_run` isolation while silencing false app-only notices |
-| **Env Docs & `web`-only Ergonomics** | Document all app env vars; don't promise features disabled when `docs`/`pages` off | No `blocks/web/env.example.jinja` for `WEB_BASE_PATH`/`WEB_API_URL`/`WEB_E2E_API_PORT`; `README.md.jinja:20` claims Lighthouse CI previews even when `docs`/`pages` is off; `lighthouserc.json` & `@lhci/cli` still generated when `pages` is off | **Moderate** (`env.example` + conditional consistency) | Keeps docs/configs faithful to enabled blocks |
+| **Static Export & Subpath** | Static export (`output: "export"` / `"static"`), `basePath`/`base`, `trailingSlash`, `.nojekyll` | `next.config.ts.jinja:14-23` (`output: "export"`, `basePath`, `trailingSlash: true`, `images: { unoptimized: true }`); `astro.config.mjs.jinja:16-27` (`output: "static"`, `outDir: "out"`, `trailingSlash: "always"`); `typedRoutes` omitted and redundant `reactStrictMode: true` set | **Minor (`G7` — Aligned `D2.4: A`)** | `typedRoutes` catches broken `<Link>` hrefs at `web:types` (`next typegen && tsc`) |
+| **404 Handling** | Branded static `404.html` matching `basePath` / `BASE_URL`, verified in E2E | Astro renders `404.astro.jinja`; Next.js has no `not-found.tsx.jinja` and emits Next's default 404; no E2E 404 route test | **Minor (`G5` — Confirm `D2.2: B1`/`B2`)** | Adding `not-found.tsx` + shared 404 E2E verifies `404.html` serving and accessibility on both frameworks |
+| **Telemetry & Egress** | Disable framework telemetry in CI/egress-blocked environments | No `NEXT_TELEMETRY_DISABLED` or `ASTRO_TELEMETRY_DISABLED` in `blocks/web/`; `main.yml.jinja:56,86` runs `web:deploy` under `bullfrog` `egress-policy: block` | **Moderate (`G2` — Aligned `D1.2: A`)** | Two lines in `blocks/web/env.toml.jinja` silence telemetry across all local and CI runs |
+| **TypeScript Strictness** | `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `erasableSyntaxOnly` | `tsconfig.json.jinja:12-24` enables `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, `isolatedModules`, `astro/tsconfigs/strictest`; omits `erasableSyntaxOnly` | **Minor (`G6` — Aligned `D2.3: A`)** | Future-proofs TypeScript for Node native type-stripping and TS 7 without hurting existing files |
+| **TS 6 -> TS 7 Bridge** | Hold TS 6 when downstream static-analysis tools require `<= 6.0.x` peer deps | `pnpm-workspace.yaml.jinja:70-71` intentionally pins `typescript: 6.0.3` for `typedoc` (`0.28.20`) & `@astrojs/check` (`0.9.12`) | **Aligned (`G10` / `D1.3: A`, synced w/ `T40`)** | Consistent with `docs/concepts/blocks/node.md` until TS 7 peer support lands |
+| **Linting & Formatting** | Fast unified JS/TS linter (`react`, `jsx-a11y`, `nextjs`) + formatter | `T40` moved `oxlint 1.95.0` to `mise`; `oxlintrc.json.jinja` enables `es2026`, `react`, `jsx-a11y`, `nextjs`, and `settings.next.rootDir`; `node:format` runs `oxfmt` | **Aligned** | `.astro` markup covered by `astro check`; JS/TS/CSS/JSON covered in sub-second native Rust tools |
+| **Unit Tests & Coverage** | Vitest + Testing Library + MSW blocking unhandled network requests + V8 coverage | `vitest.config.ts.jinja` configures `jsdom` + V8 (`lcov`, `json-summary`); `tests/setup.ts.jinja:16` uses MSW 3 `onUnhandledFrame: "error"`; `functional.yml.jinja` runs PR `diff-cover` + nightly `web-cov` | **Aligned** | Complete post-T29 coverage and network-isolation alignment |
+| **E2E & Accessibility** | Real-browser E2E against `out/` + `axe-core` explicitly including WCAG 2.2 AA (`wcag22aa`) | `e2e/home.spec.ts.jinja:18` calls `new AxeBuilder({ page }).analyze()` without `.withTags(...)` (skipping `target-size`); `e2e/serve.mjs.jinja:15-25` lacks `.mjs`/`.woff2`/image MIME types; Playwright runs Chromium-only (`@smoke`/`@sanity` cadence) | **Major (`G1` — `D2.1: A`) + Confirm `D3.3` & `D4.2`** | Explicit `wcag22aa` closes `.github/ACCESSIBILITY.md` gap; confirm browser cadence (`D3.3`) and zero-dep `serve.mjs` vs external CLI (`D4.2`) |
+| **Bundle Size Budget** | Compressed artifact budget checked in build verb without empty-glob failures | `package.json.jinja:52` budgets `out/**/*.js` (`200 kB` Brotli); `blocks/web/mise.toml.jinja:125` skips `size-limit` when 0 JS exists | **Confirm `D3.2: B` (CSS `50 kB` + zero-CSS guard)** | Adding CSS budget needs bash 3.2 guard so stripped/zero-CSS builds never fail `size-limit` |
+| **Static Lighthouse CI** | Self-contained filesystem LHCI against built bundle (zero SaaS) | `blocks/web/ci/e2e.yml.jinja:39-80` already runs `lhci autorun --collect.staticDistDir=./out` (`upload.target: filesystem`) on `web-out` and `previews.yml` is docs-only (`G4` resolved); `docs/concepts/index.md:65` still carries one stale preview LHCI clause | **Already Live (`D3.1: B`); 1 stale line in `index.md:65`** | Zero protected workflow edits needed |
+| **Env Docs & TypeDoc Gate** | Document every `WEB_*` key; keep configs/verbs honest when `docs` is off | No `blocks/web/env.example.jinja` (4 live keys: `WEB_BASE_PATH`, `WEB_E2E_SKIP_BUILD`, `WEB_API_URL`, `WEB_E2E_API_PORT`); `typedoc` / `web:docs` still rendered when `docs` is off (`extensions/blocks.py` reads static `block.toml` `verbs`) | **Moderate (`G3` — Confirm `D4.1`; Refine `D1.1: A` for TypeDoc only)** | Keeps `lighthouserc.json` always on for Stage 4 `web-test-e2e` while cleanly skipping TypeDoc when `docs` is off |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-An ideal `web` block produces a static-first Next.js or Astro application that compiles with strict, runtime-erasable TypeScript, runs fast network-isolated component tests alongside real-Chromium WCAG 2.2 Level AA E2E checks, enforces deterministic bundle and preview-performance budgets, and builds cleanly in egress-blocked CI without leaking telemetry or orphan documentation.
+An ideal `web` block produces a static-first Next.js or Astro application compiled with strict, runtime-erasable TypeScript, verified across a four-stage zero-SaaS CI pipeline (fast `jsdom` + MSW 3 + V8 `diff-cover` in Stage 2, Brotli bundle budgets in Stage 3, and Stage 4 browser Playwright + WCAG 2.2 AA `axe-core` + static Lighthouse CI consuming `web-out`), without leaking telemetry, orphan dependencies, or stale cross-doc claims.
 
-- **Static-first output eliminates runtime attack surface (`G5`):** Exporting static HTML/CSS/JS via [Next.js Static Exports](https://nextjs.org/docs/app/guides/static-exports) or [Astro static builds](https://astro.build/blog/astro-7/) prevents runtime exploitation of server-only CVEs (`CVE-2025-55182`, `CVE-2025-29927`), while pairing Astro's `404.astro` with a matching Next.js `not-found.tsx` (`G5`) for consistent static `404.html` handling.
-- **Strict, build-decoupled TypeScript with bridge pinning (`G6`, `G7`, `G10`):** Enforcing `strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`, `verbatimModuleSyntax`, and [`erasableSyntaxOnly`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html) (`G6`) alongside `next typegen && tsc --noEmit` + `typedRoutes: true` (`G7`) or `astro check` catches route and type errors fast, while holding [`typescript: 6.0.3`](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) (`G10`) preserves `typedoc` and `@astrojs/check` compatibility until TS 7 peer support lands.
-- **Layered, network-isolated testing (`G8`, `G12`):** Fast `stage-functional` [Vitest](https://vitest.dev/guide/browser/) + Testing Library + `jsdom` tests fail unhandled network requests via [MSW 3 `onUnhandledFrame: "error"`](https://github.com/mswjs/msw/releases) (`G12`), while `stage-build` Playwright runs against the built `out/` directory served with complete static MIME types (`G8`).
-- **Defense-in-depth WCAG 2.2 AA accessibility (`G1`):** Pairing static `oxlint` `jsx-a11y` rules, [`@axe-core/playwright`](https://playwright.dev/docs/accessibility-testing) explicitly tagged with `wcag22aa` and `best-practice` (`G1`, matching `.github/ACCESSIBILITY.md` and overriding [`axe-core`'s disabled-by-default `target-size` rule](https://raw.githubusercontent.com/dequelabs/axe-core/develop/lib/rules/target-size.json)), and Lighthouse accessibility gates (`>= 0.95`) addresses automation's [`57.38%` volume ceiling](https://www.deque.com/automated-accessibility-coverage-report/).
-- **Deterministic budgets and T11-isolated preview scoring (`G4`, `G11`, `OQ3`):** [`size-limit`](https://github.com/ai/size-limit/blob/main/README.md) (`@size-limit/file` Brotli, `G11`) gates bundle growth inside `web:build`, while T11's isolated read-only [Lighthouse CI](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md) job fails cleanly on `version.txt` timeout — needing only an app-only skip-notice fix (`G4`, `OQ3`).
-- **Egress-safe telemetry opt-out and faithful conditional wiring (`G2`, `G3`, `G9`, `OQ1`):** Setting `NEXT_TELEMETRY_DISABLED=1` / `ASTRO_TELEMETRY_DISABLED=1` via `mise` (`G2`) avoids outbound telemetry in `egress-policy: block` jobs, `blocks/web/env.example.jinja` documents every `WEB_*` variable (`G3`), and conditional guards omit Lighthouse/TypeDoc claims or artifacts when `docs` or `pages` is off (`G9`, `OQ1`).
+- **Static-first output eliminates runtime attack surface (`G5` / `D2.2`):** Exporting static HTML/CSS/JS via [Next.js Static Exports](https://nextjs.org/docs/app/guides/static-exports) or [Astro static builds](https://astro.build/blog/astro-7/) neutralizes runtime RSC/middleware CVEs (`CVE-2025-55182`, `CVE-2025-29927`), while pairing `404.astro` with Next.js `not-found.tsx` and Playwright 404 E2E coverage verifies `404.html` delivery.
+- **Strict, build-decoupled TypeScript with TS 6 bridge (`G6`, `G7`, `G10` / `D1.3`, `D2.3`, `D2.4`):** Enforcing [`erasableSyntaxOnly`](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html) and Next.js `typedRoutes: true` alongside `next typegen && tsc --noEmit` or `astro check` catches route and portability errors fast, while [`typescript: 6.0.3`](https://devblogs.microsoft.com/typescript/announcing-typescript-6-0/) preserves `typedoc` and `@astrojs/check` peer compatibility (aligned with `T40`).
+- **Four-stage zero-SaaS CI pipeline (`T10`/`T11`/`T29`/`T40` + `D3.1`):** Stage 1 (`web-quality` + Oxc), Stage 2 (`web-test` + `diff-cover` + nightly `web-cov`), Stage 3 (`web-build` + `size-limit` -> `web-out`), and Stage 4 (`web-test-e2e` + static [`@lhci/cli`](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md) `target: filesystem`) eliminate external SaaS dependencies under `bullfrogsec/bullfrog` while keeping `previews.yml` docs-only.
+- **Explicit WCAG 2.2 AA enforcement (`G1` / `D2.1`):** Pairing `oxlint` `jsx-a11y`, [`@axe-core/playwright`](https://playwright.dev/docs/accessibility-testing) explicitly tagged with `wcag22aa` and `best-practice` (overriding [`axe-core`'s disabled-by-default `target-size`](https://raw.githubusercontent.com/dequelabs/axe-core/develop/lib/rules/target-size.json)), and Lighthouse accessibility `>= 0.95` addresses automation's [`57.38%` volume ceiling](https://www.deque.com/automated-accessibility-coverage-report/).
+- **Egress-safe telemetry, complete env docs & minimal external deps (`G2`, `G3`, `G8`, `G9` / `D1.1`, `D1.2`, `D4.1`, `D4.2`):** Setting `NEXT_TELEMETRY_DISABLED=1` / `ASTRO_TELEMETRY_DISABLED=1` via `mise` protects `bullfrog` `egress-policy: block` deploys, `blocks/web/env.example.jinja` documents all 4 live `WEB_*` variables, and Stage D `docs/concepts/blocks/web.md` presents the high-level architecture and rationale for newcomers.
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
-Conditional paths: `web_app` is `apps/web/` when `primary != 'web'` or `.` (repo root) when `primary = web`; Next.js renders `next.config.ts` and `src/app/`, whereas Astro renders `astro.config.mjs`, `src/pages/`, and `src/styles/`; `src/lib/api.ts` requires `contract`; `previews.yml` requires `docs` and `pages`.
+Conditional paths: `<web_app>` is `apps/web/` when `primary != 'web'` or `.` when `primary = web`; Next.js renders `next.config.ts` + `src/app/`, whereas Astro renders `astro.config.mjs` + `src/pages/` + `src/styles/`.
 
 ```text
-Current Repo Setup (Live 2026-11-27)                 Ideal Target Setup
+Current Repo Setup (Live 2026-11-30 Post-T40)       Ideal Target Setup (Pending Confirmations)
 ──────────────────────────────────────────────────  ──────────────────────────────────────────────────
 blocks/web/                                         blocks/web/
-├── block.toml (uses = wasm, contract)      [keep]  ├── block.toml (uses = wasm, contract)      [keep]
-├── mise.toml.jinja (.config/mise/tasks)   [D1.1]   ├── mise.toml.jinja                 [question - OQ1]
+├── block.toml (verbs include cov, docs)    [keep]  ├── block.toml (verbs include cov, docs)    [keep]
+├── mise.toml.jinja (+cov, TEST_CADENCE) [confirm]  ├── mise.toml.jinja (+skip guard, CSS, cad) [D1.1/3.2/3.3]
 ├── tools.toml.jinja                        [keep]  ├── tools.toml.jinja                        [keep]
-└── ci/{build,functional,quality}.yml.jinja [keep]  ├── env.toml.jinja                      [add - G2]
-                                                    ├── env.example.jinja                   [add - G3]
-                                                    └── ci/{build,functional,quality}.yml.jinja [keep]
-
-blocks/node/                                        blocks/node/
-└── {block,env,mise,tools,env.example}*     [keep]  └── {block,env,mise,tools,env.example}*     [keep]
+└── ci/{quality,functional,build,e2e}*      [keep]  ├── env.toml.jinja (telemetry off)       [add - D1.2]
+                                                    ├── env.example.jinja (4 WEB_* keys) [confirm - D4.1]
+                                                    └── ci/{quality,functional,build,e2e}* [align - D3.3]
 
 template/                                           template/
-├── .config/mise/config.toml.jinja        [change]  ├── .config/mise/config.toml.jinja (env.toml)  [G2]
-├── .config/mise/conf.d/web.toml.jinja      [keep]  ├── .config/mise/conf.d/web.toml.jinja      [keep]
-├── .config/oxlintrc.json.jinja             [keep]  ├── .config/oxlintrc.json.jinja             [keep]
-├── .env.example.jinja (no WEB_* keys)    [change]  ├── .env.example.jinja (includes WEB_* keys) [G3]
-├── .github/ACCESSIBILITY.md.jinja          [keep]  ├── .github/ACCESSIBILITY.md.jinja          [keep]
+├── .config/mise/config.toml.jinja        [change]  ├── .config/mise/config.toml.jinja (env.toml) [D1.2]
+├── .config/oxlintrc.json.jinja (T40)       [keep]  ├── .config/oxlintrc.json.jinja             [keep]
+├── .env.example.jinja (no WEB_* keys)    [change]  ├── .env.example.jinja (4 WEB_* keys)       [D4.1]
 ├── .github/workflows/                              ├── .github/workflows/
-│   ├── main.yml.jinja                      [keep]  │   ├── main.yml.jinja                      [keep]
-│   └── previews.yml.jinja (T11 isolated) [change]  │   └── previews.yml.jinja (fix notice) [change - G4]
-├── pnpm-workspace.yaml.jinja               [keep]  ├── pnpm-workspace.yaml.jinja      [keep - G10/OQ1]
-├── .agents/skills/web/SKILL.md.jinja       [keep]  ├── .agents/skills/web/SKILL.md.jinja       [keep]
-├── docs/reference/ts.md.jinja              [keep]  ├── docs/reference/ts.md.jinja              [keep]
-└── <web_app>/ (apps/web/ or . if primary=web)      └── <web_app>/ (apps/web/ or . if primary=web)
-    ├── README.md.jinja               [change - G9]     ├── README.md.jinja               [change - G9]
-    ├── package.json.jinja         [question - OQ1]     ├── package.json.jinja         [question - OQ1]
-    ├── tsconfig.json.jinja           [change - G6]     ├── tsconfig.json.jinja           [change - G6]
-    ├── next.config.ts.jinja       [change - G7/OQ2]    ├── next.config.ts.jinja       [change - G7/OQ2]
+│   ├── main.yml.jinja (bullfrog block)     [keep]  │   ├── main.yml.jinja (bullfrog block)     [keep]
+│   └── previews.yml.jinja (docs-only)      [keep]  │   └── previews.yml.jinja (docs-only)  [untouched!]
+├── pnpm-workspace.yaml.jinja (T40 strict)[confirm] ├── pnpm-workspace.yaml.jinja      [D1.1/D1.3/D4.2]
+├── .agents/skills/web/SKILL.md.jinja      [check]  ├── .agents/skills/web/SKILL.md.jinja   [sync docs/CSS]
+└── <web_app>/                                      └── <web_app>/
+    ├── README.md.jinja (notes e2e LHCI)    [keep]      ├── README.md.jinja                     [D1.1]
+    ├── package.json.jinja               [confirm]      ├── package.json.jinja         [D1.1 / D3.2 / D4.2]
+    ├── tsconfig.json.jinja               [change]      ├── tsconfig.json.jinja (+erasableSyntaxOnly) [D2.3]
+    ├── next.config.ts.jinja              [change]      ├── next.config.ts.jinja (+typedRoutes) [D2.4]
     ├── astro.config.mjs.jinja              [keep]      ├── astro.config.mjs.jinja              [keep]
-    ├── lighthouserc.json.jinja    [question - OQ1]     ├── lighthouserc.json.jinja    [question - OQ1]
-    ├── typedoc.json.jinja         [question - OQ1]     ├── typedoc.json.jinja         [question - OQ1]
-    ├── vitest.config.ts.jinja              [keep]      ├── vitest.config.ts.jinja              [keep]
-    ├── playwright.config.ts.jinja          [keep]      ├── playwright.config.ts.jinja          [keep]
-    ├── src/app/{layout,page}.tsx.jinja     [keep]      ├── src/app/{layout,page}.tsx.jinja     [keep]
-    ├── (no Next.js not-found.tsx)       [add - G5]     ├── src/app/not-found.tsx.jinja       [add - G5]
-    ├── src/pages/{404,index}.astro.jinja   [keep]      ├── src/pages/{404,index}.astro.jinja   [keep]
-    ├── src/lib/{site,stats,api}.ts.jinja   [keep]      ├── src/lib/{site,stats,api}.ts.jinja   [keep]
-    ├── tests/{setup,stats,TextStats}*      [keep]      ├── tests/{setup,stats,TextStats}*      [keep]
+    ├── lighthouserc.json.jinja (fs)        [keep]      ├── lighthouserc.json.jinja (always)    [D3.1]
+    ├── typedoc.json.jinja               [confirm]      ├── typedoc.json.jinja [if 'docs' in blocks] [D1.1]
+    ├── vitest.config.ts.jinja (+v8 cov)    [keep]      ├── vitest.config.ts.jinja              [keep]
+    ├── playwright.config.ts.jinja       [confirm]      ├── playwright.config.ts.jinja       [confirm D3.3]
+    ├── (no Next.js not-found.tsx)           [add]      ├── src/app/not-found.tsx.jinja         [D2.2]
+    ├── tests/setup.ts.jinja (MSW 3)        [keep]      ├── tests/setup.ts.jinja                [keep]
     └── e2e/                                            └── e2e/
-        ├── home.spec.ts.jinja        [change - G1]         ├── home.spec.ts.jinja        [change - G1]
-        └── serve.mjs.jinja           [change - G8]         └── serve.mjs.jinja           [change - G8]
+        ├── home.spec.ts.jinja            [change]          ├── home.spec.ts.jinja (+wcag22aa + 404) [D2.1/2.2]
+        └── serve.mjs.jinja              [confirm]          └── serve.mjs.jinja [MIME map vs CLI - D4.2]
 
-tests/                                              tests/
-├── integration/test_render_structure.py [change]   ├── integration/test_render_structure.py [G1..G7]
-├── renders/test_render_verbs.py            [keep]  ├── renders/test_render_verbs.py            [keep]
-└── snapshots/polyglot/              [change - G*]  └── snapshots/polyglot/        [refresh - G1..G9]
+docs/concepts/                                      docs/concepts/
+├── index.md:65 (stale preview LHCI)      [change]  ├── index.md:65 (remove stale LHCI note) [D3.1]
+└── (no blocks/web.md)                      [add]   └── blocks/web.md (high-level concept doc) [Stage D]
 ```
 
-#### 3. Architecture & Execution Flows: Current vs. Ideal
+#### 3. Architecture & Execution Flows: Post-T40 Staged Pipeline
 
-**Flow A:** Local & PR CI Quality, Test, Build, and E2E Pipeline
+**Flow A:** Four-stage web CI pipeline across Stages 1 to 4, consuming `web-out` in Stage 4 with static Lighthouse CI already active.
 
-Current (As-Is):
+Current Live State (`2026-11-30`):
 
 ```mermaid
 flowchart LR
-    src["web sources and configs"] --> qual["stage-quality: oxlint and web:types without erasableSyntaxOnly or typedRoutes"]
-    qual --> func["stage-functional: Vitest jsdom and MSW 3 onUnhandledFrame error"]
-    func --> bld["stage-build: web:build with telemetry enabled and size-limit"]
-    bld --> srv["e2e/serve.mjs with partial MIME map and default Next 404"]
-    srv --> e2e["Playwright and axe analyze without wcag22aa tags"]
+    s1["Stage 1 quality: oxlint oxfmt web:types"] --> s2["Stage 2 functional: Vitest MSW3 diff-cover web-cov"]
+    s2 --> s3["Stage 3 build: web:build size-limit telemetry-on web-out"]
+    s3 --> srv["e2e/serve.mjs: partial MIME default Next 404"]
+    srv --> s4["Stage 4 e2e: Chromium axe no-wcag22aa static lhci"]
 ```
 
-Ideal (Target):
+Target Aligned State (After Stage C):
 
 ```mermaid
 flowchart LR
-    src["web sources plus env.toml and env.example G2 G3"] --> qual["stage-quality: oxlint and web:types with erasableSyntaxOnly G6 and typedRoutes G7"]
-    qual --> func["stage-functional: Vitest jsdom and MSW 3 onUnhandledFrame error"]
-    func --> bld["stage-build: web:build with telemetry disabled G2, not-found.tsx G5, size-limit"]
-    bld --> srv["e2e/serve.mjs with full static MIME types G8"]
-    srv --> e2e["Playwright and axe with explicit wcag22aa and best-practice tags G1"]
+    s1["Stage 1 quality: oxlint oxfmt erasableSyntaxOnly typedRoutes"] --> s2["Stage 2 functional: Vitest MSW3 diff-cover web-cov"]
+    s2 --> s3["Stage 3 build: telemetry-off not-found budgets web-out"]
+    s3 --> srv["Static E2E server and TEST_CADENCE browser projects"]
+    srv --> s4["Stage 4 e2e: Playwright wcag22aa 404-test static lhci"]
 ```
 
-**Flow B:** GitHub Pages Deploy and T11-Isolated PR Preview Lighthouse Pipeline
-
-Current (Live 2026-11-27 After T11):
+**Flow B:** Docs-only previews and `bullfrog`-blocked `gh-pages` deployment after `T11` and `T29` retired `web:preview`.
 
 ```mermaid
 flowchart LR
-    pr["pr.yml web-build uploads app artifact"] --> prev["previews.yml deploy: prints No site artifact on app-only PR G4"]
-    prev --> pub["web:preview deploys /pr-n/app/ with noindex"]
-    pub --> lhci["previews.yml lighthouse: perms empty, cache none, 300s version.txt fail"]
-    main["main.yml docs-dev with harden-runner egress block"] --> dep["web:deploy runs web:build with telemetry active G2"]
-    dep --> pages["gh-pages /app/"]
-```
-
-Ideal (Target):
-
-```mermaid
-flowchart LR
-    pr["pr.yml web-build uploads app artifact"] --> prev["previews.yml deploy: checks has-site and has-app before notice G4"]
-    prev --> pub["web:preview deploys /pr-n/app/ with noindex"]
-    pub --> lhci["previews.yml lighthouse: perms empty, cache none, 300s version.txt fail"]
-    main["main.yml docs-dev with harden-runner egress block"] --> dep["web:deploy runs web:build with telemetry disabled G2"]
-    dep --> pages["gh-pages /app/"]
+    pr["PR Stage 4 web-test-e2e: lhci staticDistDir on web-out"] --> prev["previews.yml: docs-only preview site"]
+    main["main.yml docs-dev: bullfrog egress block"] --> dep["web:deploy --push telemetry-off D1.2"]
+    dep --> pages["GitHub Pages /app/"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
-| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Q |
+| Artifact / Path | Ownership Tier & Source | Flow(s) Supported | Current -> Target Action | Decision / Status |
 | :--- | :--- | :--- | :--- | :--- |
-| `blocks/web/{block,mise,tools}.toml.jinja` | `Block-fragment` (`blocks/web/`) | Composes `blocks.toml`, `.config/mise/config.toml`, CI verbs (Flows A & B) | Keep (`web:docs` gating open) | `OQ1` |
-| `blocks/web/ci/{quality,functional,build}.yml.jinja` | `Block-fragment` (`blocks/web/ci/`) | Feeds `.github/workflows/ci.yml` stages `quality`, `functional`, `build` (Flow A) | Keep | `G12` |
-| `blocks/web/env.toml.jinja` | `Block-fragment` (`blocks/web/`) | Included by `template/.config/mise/config.toml.jinja`; disables Next/Astro telemetry (Flows A & B) | Add telemetry env vars | `G2` |
-| `blocks/web/env.example.jinja` | `Block-fragment` (`blocks/web/`) | Feeds `.env.example` & `Derived` `docs/reference/configuration.md` via `docs:gen` | Add `WEB_*` docs | `G3` |
-| `template/.config/mise/conf.d/{% if 'web' in enabled_blocks %}web.toml{% endif %}.jinja` | `Seed-once` (`_skip_if_exists`) | Included in `.config/mise/config.toml`; pins defer to pnpm catalog for Renovate | Keep | — |
-| `template/.../e2e/home.spec.ts.jinja` | `Template-managed` (`template/`) | Flow A `web:test-e2e`; enforces Playwright + axe WCAG 2.2 AA (`.github/ACCESSIBILITY.md`) | Add `wcag22aa` `withTags` | `G1` |
-| `template/.../e2e/serve.mjs.jinja` | `Template-managed` (`template/`) | Flow A `web:test-e2e` Playwright `webServer` serving `out/` | Add `.mjs`/font/image MIME types | `G8` |
-| `template/.../src/{% if web_framework == 'next' %}app{% endif %}/not-found.tsx.jinja` | `Template-managed` (`template/`) | Flow A `web:build` -> `out/404.html` parity with `404.astro.jinja` | Add custom Next.js 404 page | `G5` |
-| `template/.../tsconfig.json.jinja` | `Template-managed` (`template/`) | Flow A `web:types` (`next typegen && tsc` / `astro check`) | Add `erasableSyntaxOnly: true` | `G6` |
-| `template/.../{% if web_framework == 'next' %}next.config.ts{% endif %}.jinja` | `Template-managed` (`template/`) | Flow A `web:build` & `web:types`; sets `output: "export"`, `basePath`, `env` | Add `typedRoutes`, drop default `reactStrictMode` | `G7`, `OQ2` |
-| `template/.../{% if web_framework == 'astro' %}astro.config.mjs{% endif %}.jinja` | `Template-managed` (`template/`) | Flow A `web:build` & `web:types`; sets `output: "static"`, `base`, `vite.define` | Keep | — |
-| `template/.../package.json.jinja` | `Template-managed` (`template/`) | Flow A `node:setup`, `web:build` (`size-limit` `200 kB`), workspace `catalog:` | Keep (`lhci`/`typedoc` gating open) | `G11`, `OQ1` |
-| `template/.../lighthouserc.json.jinja` | `Template-managed` (`template/`) | Flow B `previews.yml` `lhci autorun` (`a11y >= 0.95`, `target: filesystem`) | Keep or gate on `docs and pages` | `OQ1`, `OQ3` |
-| `template/.../typedoc.json.jinja` | `Template-managed` (`template/`) | `web:docs` -> `Derived` `docs/api/ts/` (`docs/reference/ts.md`) | Keep or gate on `docs` | `OQ1` |
-| `template/.../README.md.jinja` | `Template-managed` (`template/`) | Package landing docs (`apps/web/README.md` when `primary != 'web'`) | Guard Lighthouse line on `docs and pages` | `G9`, `OQ1` |
-| `template/.../{vitest,playwright}.config.ts.jinja`, `tests/setup.ts.jinja` | `Template-managed` (`template/`) | Flow A `web:test-unit` (MSW 3 `onUnhandledFrame`) & `web:test-e2e` | Keep | `G12` |
-| `template/.github/workflows/previews.yml.jinja` | `Template-managed` **`[PROTECTED PATH]`** | Flow B PR `/pr-<n>/app/` + T11-isolated `lighthouse` job | Fix app-only `Skip without a site artifact` notice | `G4`, `OQ3` |
-| `template/.github/workflows/main.yml.jinja` | `Template-managed` **`[PROTECTED PATH]`** | Flow B `docs-dev` `web:deploy --push` under `harden-runner` block | Keep (benefits from `G2`) | `G2` |
-| `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja` | `Template-managed` (shared w/ `T40`) | Workspace packages, `minimumReleaseAge: 10080`, `strictDepBuilds`, TS `6.0.3` pin | Keep TS 6 bridge (`lhci`/`typedoc` open) | `G10`, `OQ1` |
-| `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja` | `Template-managed` (shared w/ `T40`) | Flow A `node:lint` (`react`, `jsx-a11y`, `nextjs` plugins) | Keep | `G12` |
-| `template/.agents/skills/.../web/SKILL.md.jinja`, `template/.github/ACCESSIBILITY.md.jinja` | `Template-managed` (`.agents/**` review-protected) | Agent rules & WCAG 2.2 AA commitment enforced by `G1` | Keep | `G1` |
-| `docs/api/ts/` & `docs/reference/configuration.md` | `Derived` (`web:docs`, `docs:gen`) | Published docs site (`reference/ts.md`, `reference/configuration.md`) | Regenerated from `G3` (`OQ1` for `api/ts`) | `G3`, `OQ1` |
-| `tests/integration/test_render_structure.py`, `tests/renders/test_render_verbs.py`, `tests/snapshots/polyglot/` | `Generator-only` (`tests/`) | Enforces structure, strict TS, budgets, verbs, and rendered diffs | Add `G1`–`G7` assertions; refresh `snapshots/` | `G1`–`G9` |
+| `blocks/web/{block,mise,tools}.toml.jinja` | `Block-fragment` (`blocks/web/`) | `web:*` verbs, `TEST_CADENCE`, `web:cov` | Add `web:docs` skip guard (`D1.1`), CSS guard (`D3.2`), cadence browser filter (`D3.3`) | `D1.1`, `D3.2`, `D3.3` |
+| `blocks/web/ci/{quality,functional,build,e2e}.yml.jinja` | `Block-fragment` (`blocks/web/ci/`) | `ci.yml` Stages 1–4, `bullfrog` audit, `web-out`, static `lhci`, `diff-cover` | Already implements static LHCI (`D3.1: B`); update Playwright install if `D3.3: B1/B2` | `D3.1` *(Live)*, `D3.3` |
+| `blocks/web/env.toml.jinja` | `Block-fragment` -> `.config/mise/config.toml.jinja` | Telemetry opt-out in `bullfrog` block deploys & local builds | Add `NEXT_TELEMETRY_DISABLED` / `ASTRO_TELEMETRY_DISABLED = "1"` | `D1.2: A` *(Aligned)* |
+| `blocks/web/env.example.jinja` | `Block-fragment` -> `.env.example.jinja` | `docs:gen` -> `docs/reference/configuration.md` | Document all 4 live keys (`WEB_BASE_PATH`, `WEB_E2E_SKIP_BUILD`, `WEB_API_URL`, `WEB_E2E_API_PORT`) | `D4.1: A` *(Confirm 4th key)* |
+| `template/.../e2e/home.spec.ts.jinja` | `Template-managed` (`template/`) | Stage 4 `web-test-e2e` & local Playwright | Add explicit `wcag22aa` + `best-practice` tags & shared 404 + axe test | `D2.1: A`, `D2.2` |
+| `template/.../e2e/serve.mjs.jinja` | `Template-managed` (`template/`) | Stage 4 & local Playwright `webServer` | Keep zero-dep + 7 MIME types (`A`) OR swap to external npm CLI (`B`) | `D4.2` *(Tension w/ zero-dep)* |
+| `template/.../src/app/not-found.tsx.jinja` | `Template-managed` (`template/`) | Stage 3 `web:build` -> `out/404.html` | Add custom Next.js 404 page matching `404.astro` | `D2.2` |
+| `template/.../tsconfig.json.jinja` | `Template-managed` (`template/`) | Stage 1 `web:types` | Add `"erasableSyntaxOnly": true` | `D2.3: A` *(Aligned)* |
+| `template/.../next.config.ts.jinja` | `Template-managed` (`template/`) | Stage 1 `web:types` & Stage 3 `web:build` | Add `typedRoutes: true`, drop redundant `reactStrictMode: true` | `D2.4: A` *(Aligned)* |
+| `template/.../package.json.jinja` & `pnpm-workspace.yaml.jinja` | `Template-managed` (shared w/ `T40`) | Strict catalog, 7-day cooldown, `no-downgrade`, TS `6.0.3`, budgets | Keep `@lhci/cli` & TS `6.0.3`; gate `typedoc` on `docs`; confirm CSS / `D4.2` | `D1.1`, `D1.3`, `D3.2`, `D4.2` |
+| `template/.../{lighthouserc.json,typedoc.json,README.md}.jinja` | `Template-managed` (`template/`) | Stage 4 LHCI & TypeDoc `docs/api/ts/` | Keep `lighthouserc.json`; gate `typedoc.json` on `docs` | `D1.1`, `D3.1` |
+| `template/.github/workflows/{previews,main}.yml.jinja` | `Template-managed` **`[PROTECTED PATH]`** | Docs-only PR previews & `bullfrog` `web:deploy --push` | **Leave untouched** (`previews.yml` no longer runs `web` or `lighthouse`) | `D3.1: B` *(Live)* |
+| `docs/concepts/index.md` & `docs/concepts/blocks/web.md` | `Repo docs` (`docs:links`, `docs:prose`) | High-level conceptual guide | Fix stale LHCI summary on line 65; author standalone `web.md` | Stage D Directive |
 
 #### 5. Transfer & Adoption Path for `markurtz/template`
 
-- **Quick wins / low-risk alignments:** `G1` (`home.spec.ts.jinja`), `G3` (`blocks/web/env.example.jinja`), `G5` (`not-found.tsx.jinja`), `G6` (`tsconfig.json.jinja`), `G7` (`next.config.ts.jinja`, pending `OQ2`), `G8` (`serve.mjs.jinja`), and `G9` (`README.md.jinja`) are self-contained edits inside `blocks/web/` and `template/.../{{ block_folders['web'] }}/`. None alter `markurtz/template`'s own `python`-size root copy (`web` is `Blk`).
-- **Structural / template changes:** `G2` adds `blocks/web/env.toml.jinja` (included by `template/.config/mise/config.toml.jinja`, changing rendered `.config/mise/config.toml` in `web` repos), `G4` updates **`[PROTECTED PATH]`** `template/.github/workflows/{% if 'docs' in enabled_blocks and pages %}previews.yml{% endif %}.jinja`, and `OQ1` (if Option A is chosen) adds conditional gates across `package.json.jinja`, `pnpm-workspace.yaml.jinja`, `lighthouserc.json.jinja`, `typedoc.json.jinja`, and `blocks/web/mise.toml.jinja`. Stage C propagates via `mise run self` -> `mise run gen` -> `mise run format` -> `mise run snapshots` -> `mise run check` & `mise run test-int`.
-- **Backwards compatibility & migration impact:** No `copier.yml` `_migrations` script is required, and `_skip_if_exists` (`copier.yml:18-29`) does not block any `G1`–`G9` file. Downstream repositories running `copier update` can hit stricter checks from `G1` (`target-size` 24px minimum), `G6` (`erasableSyntaxOnly` disallowing `enum` / parameter properties), and `G7` (`typedRoutes`), so Stage C should record concise upgrade notes under `CHANGELOG.md` `Migrations`.
-- **Cross-topic dependencies & boundaries:** Coordinate shared template files before Stage C merges: `T07` (`.config/mise/config.toml.jinja` and `.config/mise/tasks/`), `T40` (`blocks/node.md` — `pnpm-workspace.yaml.jinja`, `oxlintrc.json.jinja`, `node/{lint,format}.jinja`), `T11` (`previews.yml.jinja` and `main.yml.jinja`), `T25` (`.github/ACCESSIBILITY.md.jinja`), `T32` (`blocks/docs.md` — `_pages.sh.jinja`, `zensical.toml.jinja`, `reference/ts.md.jinja`), `T43` (`blocks/contract.md` — `WEB_API_URL` and `src/lib/api.ts.jinja`), and `T45` (`blocks/desktop.md` — Tauri `frontendDist` `out/` and dev ports `3000`/`4321`).
-- **What we intentionally keep as-is:** `G10` (`typescript: 6.0.3` bridge pin until `typedoc` and `@astrojs/check` add TS 7 peer support), `G11` (single `200 kB` Brotli aggregate `size-limit` rule for starters), `G12` (`jsdom` + MSW 3 in `stage-functional`, Chromium-only Playwright without Linux binary caching, `oxlint` + `astro check` split), and bash 3.2 compatibility in `blocks/web/mise.toml.jinja`.
+- **Protected workflow burden eliminated:** Moving static Lighthouse CI to Stage 4 (`blocks/web/ci/e2e.yml.jinja`) and retiring `web:preview` means `T41` no longer edits **`[PROTECTED PATH]`** `previews.yml.jinja`. Only `blocks/web/env.toml.jinja` affects rendered `.config/mise/config.toml` in downstream `web` repos (`[protected]` there, not root).
+- **Coordination with completed `T01`–`T40` (`T34` runs last):** `T40` (`node`) owns `pnpm-workspace.yaml.jinja` and `.config/oxlintrc.json.jinja`, `T11`/`T29` own `blocks/web/ci/e2e.yml.jinja` and `post-merge-and-preview-workflows.md`, and `T36` (`rust:docs`) sets the sibling convention for skipping `*:docs` safely while keeping static `block.toml` `verbs` intact.
+- **Propagation sequence (when Stage C runs after confirmation):** Edit `blocks/web/` + `template/` + `tests/` -> `mise run self` -> `mise run gen` -> `mise run format` -> `mise run snapshots` -> Stage D (`docs/concepts/blocks/web.md` + `docs/concepts/index.md:65` + `zensical.toml` + `accept.txt` + PRD) -> `mise run check`, `mise run self --check`, `mise run test-int`, `mise run docs:links`, `mise run docs:prose`.
 
-### Derivations (`D1`–`D7`), Rules (`R1`–`R6`) & Interactive Decision Index
-
-> [!NOTE]
-> Interactive decision package generated at `.renders/decision-41-web.html` (gitignored). Settled defaults (`S1`–`S5`) lock static-first `out/` exports (`S1`), `pnpm` 7-day catalog cooldown (`S2`), MSW 3 `onUnhandledFrame: "error"` (`S3`), T11's isolated read-only `lighthouse` job (`S4`), and bash 3.2 / 4-tier ownership (`S5`).
-
-- **Derivations & Rules:** `D1` (static exports neutralize RSC/middleware CVEs) + `D2` (`axe` 57.38% coverage skips `target-size` unless tagged) -> **`R1`** (`D2.1` / `G1`); `D5` (telemetry hits `egress-policy: block`) -> **`R2`** (`D1.2` / `G2`, `D4.1` / `G3`); `D3` (TS 6 peer cap) + `D4` (`erasableSyntaxOnly`/`typedRoutes`) -> **`R3`** (`D1.3` / `G10`, `D2.3` / `G6`, `D2.4` / `G7`); `D1` -> **`R4`** (`D2.2` / `G5`, `D4.2` / `G8`); `D6` (unconditional Lighthouse/TypeDoc mismatch) -> **`R5`** (`D1.1` / `G9`, `D3.1` / `G4`); `D7` (`jsdom` vs Playwright split) -> **`R6`** (`D3.2` / `G11`, `D3.3` / `G12`).
-- **Decision Cards (`12`):** `L1` (`D1.1` -> `G9`/`OQ1`, `D1.2` -> `G2`, `D1.3` -> `G10`); `L2` (`D2.1` -> `G1`, `D2.2` -> `G5`, `D2.3` -> `G6`, `D2.4` -> `G7`/`OQ2`); `L3` (`D3.1` -> `G4`/`OQ3` **`[PROTECTED PATH]`**, `D3.2` -> `G11`, `D3.3` -> `G12`); `L4` (`D4.1` -> `G3`, `D4.2` -> `G8`).
-
-## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
+## Stage B — Reconciliation Decision *(Awaiting Maintainer Confirmation)*
 
 > [!IMPORTANT]
-> Do not modify `template/`, `blocks/`, or write `docs/concepts/blocks/web.md` until the reconciliation decisions below are approved.
+> Stage C and Stage D are paused until the 6 confirmation points below (`D1.1`, `D2.2`, `D3.2`, `D3.3`, `D4.1`, `D4.2`) are confirmed alongside the post-T40 live state.
 
-### Disposition per Gap
+### Submitted Decisions Reconciliation (`2026-11-30`)
 
-| Gap | Proposed Path Forward (File & Flow) | Disposition | Stage A Source | Cost to Change | Cost to Leave |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **G1** *(WCAG 2.2 AA tags omitted in `axe-core`)* | Pass `.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])` in `e2e/home.spec.ts.jinja` (Flow A `web:test-e2e`; `D2.1`) | `Adopt (Change System)` | [`axe-core` `rule-descriptions.md`](https://raw.githubusercontent.com/dequelabs/axe-core/develop/doc/rule-descriptions.md), [`target-size.json`](https://raw.githubusercontent.com/dequelabs/axe-core/develop/lib/rules/target-size.json), [Playwright A11y](https://playwright.dev/docs/accessibility-testing) | 1 template file + `polyglot` snapshot refresh + `test_render_structure.py` assertion; note `CHANGELOG.md` `Migrations` for 24px `target-size` | `web:test-e2e` silently skips WCAG 2.2 AA (`target-size`), creating false confidence against `.github/ACCESSIBILITY.md` |
-| **G2** *(Framework telemetry not disabled)* | Add `blocks/web/env.toml.jinja` setting `NEXT_TELEMETRY_DISABLED = "1"` (or `ASTRO_TELEMETRY_DISABLED = "1"`), included by `template/.config/mise/config.toml.jinja` (Flows A & B; `D1.2`) | `Adopt (Change System)` | [Next.js Telemetry](https://nextjs.org/telemetry), [Astro CLI](https://docs.astro.build/en/reference/cli-reference/) | New `blocks/web/env.toml.jinja` + `polyglot` snapshot; rendered `.config/mise/config.toml` is `[protected]` in downstream `web` repos (not root) | Builds emit outbound telemetry pings during `main.yml` `egress-policy: block` jobs and unpinned CI runs |
-| **G3** *(Web env vars undocumented)* | Add `blocks/web/env.example.jinja` documenting `WEB_BASE_PATH`, `WEB_API_URL` (`contract`), and `WEB_E2E_API_PORT` (`contract` + `db`) for `.env.example` & `docs:gen` (`D4.1`) | `Adopt (Change System)` | Repo convention (`AGENTS.md` + `blocks/*/env.example.jinja` + `docs:gen`) | New `blocks/web/env.example.jinja` + `polyglot` snapshot (`docs/reference/configuration.md` & `.env.example`) | `WEB_BASE_PATH`, `WEB_API_URL`, and `WEB_E2E_API_PORT` remain invisible in `.env.example` and generated `configuration.md` |
-| **G4** *(`previews.yml` app-only skip notice)* | T11 already isolated `lighthouse` (`permissions: {}`, `cache-mode: none`, 300s `version.txt` hard fail); guard `"No site artifact"` in `previews.yml.jinja:68-70` with `&& has-app != 'true'` (Flow B; `D3.1`) | `Adopt (Change System)` | [Playwright/PNPM CI](https://github.com/GoogleChrome/lighthouse-ci/blob/main/docs/configuration.md) | Edits **`[PROTECTED PATH]`** `template/.github/workflows/{% if 'docs' in enabled_blocks and pages %}previews.yml{% endif %}.jinja` + `polyglot` snapshot | App-only PRs emit confusing `"No site artifact"` notice on `deploy` job |
-| **G5** *(Next.js missing `not-found.tsx`)* | Add `template/.../src/{% if web_framework == 'next' %}app{% endif %}/not-found.tsx.jinja` matching `404.astro.jinja` (Flow A `web:build` -> `out/404.html`; `D2.2`) | `Adopt (Change System)` | [Next.js `not-found.js`](https://nextjs.org/docs/app/api-reference/file-conventions/not-found) | 1 new template file + `polyglot` snapshot + `test_render_structure.py` check | Next.js static export emits Next's generic 404 without site title or home link, unlike Astro |
-| **G6** *(`tsconfig.json` lacks `erasableSyntaxOnly`)* | Add `"erasableSyntaxOnly": true` to `compilerOptions` in `tsconfig.json.jinja` (Flow A `web:types`; `D2.3`) | `Adopt (Change System)` | [TypeScript 5.8](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-5-8.html), [`biomejs/website`](https://raw.githubusercontent.com/biomejs/website/main/tsconfig.json) | 1-line edit in `tsconfig.json.jinja` + `polyglot` snapshot; note in `CHANGELOG.md` `Migrations` | Allows non-erasable TS syntax (`enum`, parameter properties) that fails native runtime type-stripping |
-| **G7** *(`next.config.ts` `typedRoutes` / `reactStrictMode`)* | Add `typedRoutes: true` and remove redundant `reactStrictMode: true` in `next.config.ts.jinja` (Flow A `web:types` & `web:build`; `D2.4`) | `Adopt (Change System)` *(see OQ2)* | [`nodejs/nodejs.org` `next.config.mjs`](https://raw.githubusercontent.com/nodejs/nodejs.org/main/apps/site/next.config.mjs), [Next.js `reactStrictMode`](https://nextjs.org/docs/app/api-reference/config/next-config-js/reactStrictMode) | 2-line edit in `next.config.ts.jinja` + `polyglot` snapshot; note in `CHANGELOG.md` `Migrations` | Misses compile-time `<Link>` route checking; keeps redundant default flag |
-| **G8** *(`e2e/serve.mjs` missing common static MIME types)* | Add `.mjs`, `.woff2`, `.webp`, `.avif`, `.jpg`, `.jpeg`, `.webmanifest` to `types` in `e2e/serve.mjs.jinja` (Flow A `web:test-e2e`; `D4.2`) | `Adopt (Change System)` | Standard browser MIME enforcement for ES modules & fonts | 1-block edit in `e2e/serve.mjs.jinja` + `polyglot` snapshot | Future `.mjs` or `.woff2` assets served as `application/octet-stream` fail strict browser checks |
-| **G9** *(`web` rendered without `docs`/`pages`)* | Guard Lighthouse CI sentence in `README.md.jinja:20` behind `{% if 'docs' in enabled_blocks and pages %}`; decide broader `lighthouserc.json`/`@lhci/cli`/`typedoc` gating in `OQ1` (`D1.1`) | `Adopt (Change System)` *(README fix; OQ1 for broader gating)* | Internal template consistency (`block.toml` vs `README.md.jinja`) | 1-line edit in `README.md.jinja` (plus optional `OQ1` files) + snapshot refresh | `apps/web/README.md` promises PR preview Lighthouse scores that do not exist when `docs` or `pages` is off |
-| **G10** *(`typescript: 6.0.3` bridge pin vs TS `7.0.2`)* | Keep `typescript: 6.0.3` in `pnpm-workspace.yaml.jinja` until `typedoc` and `@astrojs/check` declare TS 7 support (Flow A `web:types` & `web:docs`; `D1.3`) | `Keep (Document Rationale)` | [`TypeDoc package.json`](https://raw.githubusercontent.com/TypeStrong/typedoc/master/package.json), `@astrojs/check` npm metadata | None | Upgrading to TS 7 today breaks `web:docs` (`typedoc`) and Astro `web:types` (`@astrojs/check`) |
-| **G11** *(Single `out/**/*.js` `200 kB` `size-limit` budget)* | Keep single `200 kB` Brotli aggregate rule in `package.json.jinja` for the starter app (Flow A `web:build`; `D3.2`); document per-route/CSS split pattern in Stage D essay | `Keep (Document Rationale)` | [`size-limit` README](https://raw.githubusercontent.com/ai/size-limit/main/README.md), [`withastro/starlight` `package.json`](https://raw.githubusercontent.com/withastro/starlight/main/package.json) | None | Per-route budgets break generic framework-agnostic starters once users customize routes |
-| **G12** *(`jsdom`, Chromium-only Playwright, `oxlint` JS/TS scope)* | Keep `jsdom` + MSW 3 in `vitest.config.ts.jinja` / `tests/setup.ts.jinja` (Flow A `web:test-unit`), Chromium-only Playwright without Linux cache (`web:test-e2e`), and `oxlint` + `astro check` split (`D3.3`) | `Keep (Document Rationale)` | [Playwright CI](https://playwright.dev/docs/ci), [Vitest Browser Mode](https://vitest.dev/guide/browser/), [Oxc Plugins](https://oxc.rs/docs/guide/usage/linter/plugins.html) | None | Switching unit tests to browser mode slows `stage-functional`; caching Linux Playwright browsers omits system libs |
+#### Already Aligned & Locked Picks (`6` Decisions)
 
-### Planned Stage C System Changes
+| Decision | Submitted Pick | Post-T40 Status | Planned Action |
+| :--- | :--- | :--- | :--- |
+| **`D1.2`** *(Telemetry opt-out)* | `A` | **Aligned** (`bullfrog` `egress-policy: block`) | Add `blocks/web/env.toml.jinja` (`NEXT_TELEMETRY_DISABLED` / `ASTRO_TELEMETRY_DISABLED = "1"`) |
+| **`D1.3`** *(TS 6.0.3 bridge)* | `A` | **Aligned** w/ `T40` (`node.md`) | Keep `typescript: 6.0.3` in `pnpm-workspace.yaml.jinja`; explain rationale in Stage D |
+| **`D2.1`** *(WCAG 2.2 AA tags)* | `A` | **Aligned** (closes `.github/ACCESSIBILITY.md` gap) | Add `.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])` in `e2e/home.spec.ts.jinja` |
+| **`D2.3`** *(`erasableSyntaxOnly`)* | `A` | **Aligned** | Add `"erasableSyntaxOnly": true` to `tsconfig.json.jinja` |
+| **`D2.4`** *(`typedRoutes` / strict mode)* | `A` | **Aligned** | Enable `typedRoutes: true` and remove redundant `reactStrictMode: true` in `next.config.ts.jinja` |
+| **`D3.1`** *(Static Lighthouse CI)* | `B` | **Already Live** in Stage 4 `web-test-e2e` | Keep `blocks/web/ci/e2e.yml.jinja` & `previews.yml` untouched; fix 1 stale summary line in `docs/concepts/index.md:65` |
 
-1. **`G1` / `D2.1` (`Template-managed`, Flow A):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/e2e/home.spec.ts.jinja` — add `.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])` to `AxeBuilder`.
-2. **`G2` / `D1.2` (`Block-fragment`, Flows A & B):** `blocks/web/env.toml.jinja` *(new file)* — set `NEXT_TELEMETRY_DISABLED = "1"` (or `ASTRO_TELEMETRY_DISABLED = "1"`), included by `template/.config/mise/config.toml.jinja`. *Note: changes rendered `.config/mise/config.toml` in `web`-enabled downstream repos (`[PROTECTED PATH]` in generated repos; `markurtz/template` root does not enable `web`).*
-3. **`G3` / `D4.1` (`Block-fragment`, Derived docs/env):** `blocks/web/env.example.jinja` *(new file)* — document `WEB_BASE_PATH`, `WEB_API_URL`, and `WEB_E2E_API_PORT`.
-4. **`G4` / `D3.1` (`Template-managed`, `[PROTECTED PATH]`, Flow B):** `template/.github/workflows/{% if 'docs' in enabled_blocks and pages %}previews.yml{% endif %}.jinja` — guard `"No site artifact"` notice (`lines 68-70`) with `&& steps.meta.outputs.has-app != 'true'` while preserving T11's `lighthouse` isolation (`permissions: {}`, `cache-mode: none`, 300s `version.txt` hard fail).
-5. **`G5` / `D2.2` (`Template-managed`, Flow A):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'next' %}app{% endif %}/not-found.tsx.jinja` *(new file)* — branded Next.js 404 page with `<Link href="/">`.
-6. **`G6` / `D2.3` (`Template-managed`, Flow A):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tsconfig.json.jinja` — add `"erasableSyntaxOnly": true`.
-7. **`G7` / `D2.4` / `OQ2` (`Template-managed`, Flow A):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{% if web_framework == 'next' %}next.config.ts{% endif %}.jinja` — add `typedRoutes: true` and remove redundant `reactStrictMode: true` (pending `OQ2`).
-8. **`G8` / `D4.2` (`Template-managed`, Flow A):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/e2e/serve.mjs.jinja` — add `.mjs`, `.woff2`, `.webp`, `.avif`, `.jpg`, `.jpeg`, `.webmanifest` MIME types.
-9. **`G9` / `D1.1` / `OQ1` (`Template-managed`, Flow B):** `template/{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{% if block_folders['web'] != '.' %}README.md{% endif %}.jinja` — guard Lighthouse preview sentence on `'docs' in enabled_blocks and pages` (plus conditional gating of `lighthouserc.json.jinja`, `typedoc.json.jinja`, `package.json.jinja`, `pnpm-workspace.yaml.jinja`, and `blocks/web/mise.toml.jinja` if `OQ1` / `D1.1` Option A is approved).
-10. **`G1`, `G2`, `G5`, `G6`, `G7` (`Generator-only` tests):** `tests/integration/test_render_structure.py` — assert WCAG 2.2 tags in `home.spec.ts`, telemetry opt-out in `.config/mise/config.toml`, `not-found.tsx` in Next.js renders, and `erasableSyntaxOnly` in `tsconfig.json`.
-11. **Propagation & Verification:** Run `mise run self`, `mise run gen`, `mise run format`, `mise run snapshots`, `mise run check`, `mise run self --check`, and `mise run test-int` (plus `CHANGELOG.md` `Migrations` notes for `G1`/`G6`/`G7`).
+#### Confirmation Points Before Stage C & Stage D (`6` Decisions)
 
-### Open Questions for Maintainer Review
+| Decision | Submitted Pick | Conflict / Tension Found on Live `2026-11-30` Disk | Options to Confirm |
+| :--- | :--- | :--- | :--- |
+| **`D1.1`** *(Docs/Pages gating)* | `A` | **Direct Conflict w/ `D3.1: B`:** Stage 4 `web-test-e2e` now runs `lhci autorun --collect.staticDistDir=./out` on all `web` repos regardless of `docs`/`pages`. Also `extensions/blocks.py:493` (`verb_blocks`) reads static `block.toml` `verbs`, so `web:docs` must still exist cleanly when `docs` is off. | **Recommended refined `A`:** Keep `lighthouserc.json` + `@lhci/cli` always on; gate `typedoc.json` + `typedoc` dep on `'docs' in enabled_blocks` with a clean skip notice in `web:docs` (matching `rust:docs`). Alternatively **`B`**: keep `typedoc` installed too and skip docs copy only. |
+| **`D4.2`** *(Static E2E server)* | `B` | **Tension w/ Minimal External Dependencies + `T40` Policy:** Picking `B` adds an external npm server CLI + transitive deps under `catalogMode: strict`, `minimumReleaseAge: 10080`, `strictDepBuilds: true`, `trustPolicy: no-downgrade` and requires verifying GitHub Pages `404.html` non-SPA behavior, vs. keeping zero-dep 55-line Node stdlib `e2e/serve.mjs` + 7 MIME types. | Confirm keeping **`A` (Recommended zero-dep)**: `e2e/serve.mjs.jinja` + 7 MIME lines (0 external packages) — OR confirm **`B`** (external npm CLI such as `sirv-cli`, specifying preferred package). |
+| **`D3.3`** *(Playwright browsers)* | `B` | **CI Simplicity & Runtime Check:** Installing + running Firefox & WebKit on *every* PR triples Stage 4 E2E runtime and Linux system lib downloads. Post-T29 `TEST_CADENCE` already separates fast PR (`@smoke`) from deeper `main`/`nightly`/`weekly` runs. | Confirm **`B1` (Recommended)**: `chromium`, `firefox`, `webkit` in `playwright.config.ts.jinja`, running Chromium on `TEST_CADENCE=pr` and all 3 browsers on `main`/`nightly`/`weekly` (or `ci:full`) — OR **`B2`** (all 3 on every PR) — OR **`A`** (Chromium only). |
+| **`D3.2`** *(Bundle budgets)* | `B` | **Empty-CSS Guard Check:** `web:build` skips `size-limit` when `out/` has 0 `.js` files; adding `CSS` (`50 kB` Brotli) will crash `size-limit` on stripped/zero-CSS builds unless guarded. | Confirm **`B` (with bash 3.2 zero-JS/zero-CSS guard)** at `50 kB` Brotli — OR revert to **`A`** (JS `200 kB` only). |
+| **`D2.2`** *(Next 404 + E2E test)* | `B` | **Cadence Tag & Dual Framework Check:** `e2e/home.spec.ts.jinja` tags tests `@smoke` (PR) vs `@sanity` (main/nightly/weekly). Also `404.astro` + Next `not-found.tsx` both benefit from one shared 404 E2E + axe test. | Confirm **`B1` (Recommended)**: Next `not-found.tsx` + shared 404 E2E & axe check tagged **`@smoke`** (runs on PR) — OR **`B2`** tagged **`@sanity`** (`main`/nightly/weekly only). |
+| **`D4.1`** *(`env.example.jinja`)* | `A` | **New Live Variable (`WEB_E2E_SKIP_BUILD`):** Post-T40 `blocks/web/mise.toml.jinja` and `e2e.yml.jinja` added `WEB_E2E_SKIP_BUILD=1`. | Confirm **`A` (Recommended)**: document all 4 live keys (`WEB_BASE_PATH`, `WEB_E2E_SKIP_BUILD`, `WEB_API_URL`, `WEB_E2E_API_PORT`) in `blocks/web/env.example.jinja`. |
 
-- **OQ1 / `D1.1` (`G9` — `web` without `docs` or `pages: false`, Flows A & B):** Today `lighthouserc.json.jinja`, `@lhci/cli` (`pnpm-workspace.yaml.jinja` / `package.json.jinja`), `typedoc.json.jinja`, and `web:docs` (`blocks/web/mise.toml.jinja`) are rendered even when `docs` or `pages` is off, leaving `lighthouserc.json` unused and `web:docs` writing HTML into an unserved `docs/api/ts/`.
-  - *Option A (Recommended):* Gate `lighthouserc.json.jinja` + `@lhci/cli` on `'docs' in enabled_blocks and pages`, and gate `typedoc.json.jinja` + `typedoc` + `web:docs` on `'docs' in enabled_blocks` (alongside the `README.md.jinja` guard in `G9`).
-  - *Option B:* Add standalone GitHub Pages deployment for `web` when `docs` is off and `pages` is true.
-  - *Option C:* Keep rendering all config files and only apply the 1-line `README.md.jinja` guard (`G9`).
-- **OQ2 / `D2.4` (`G7` — `typedRoutes: true` & `reactStrictMode` in `next.config.ts.jinja`, Flow A):**
-  - *Option A (Recommended):* Enable `typedRoutes: true` (aligning with `next typegen` in `web:types` and `nodejs/nodejs.org`) and remove explicit `reactStrictMode: true` (now default in Next.js App Router).
-  - *Option B:* Leave `next.config.ts.jinja` unchanged.
-- **OQ3 / `D3.1` (`G4` — Lighthouse CI execution model, Flow B):**
-  - *Option A (Recommended):* Keep Lighthouse CI scoring live preview URLs in `previews.yml.jinja` (preserving T11's isolated `lighthouse` job and fixing the app-only notice in `G4`).
-  - *Option B:* Switch to `lhci autorun --collect.staticDistDir=./out` inside `blocks/web/ci/build.yml.jinja` (`web-build`, covering fork/bot PRs and non-Pages repos, at the cost of losing real CDN/subpath/HTTPS verification).
+### Stage D Concept Doc Framing Directive (`docs/concepts/blocks/web.md`)
+
+- **Style & Structure:** Author `docs/concepts/blocks/web.md` following [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md) (`technical` profile) and matching [`node.md`](../../docs/concepts/blocks/node.md) — focusing on the high-level architecture, dual layout/framework parity, testing pyramid, accessibility/budget rationale, and external/internal adoption guidance rather than over-indexing on Stage B gap-analysis tweaks.
+- **Cross-Doc Sync:** Remove the stale *"with unprivileged Lighthouse CI"* phrase from [`docs/concepts/index.md:65`](../../docs/concepts/index.md) so the index accurately reflects Stage 4 static Lighthouse CI documented in [`post-merge-and-preview-workflows.md`](../../docs/concepts/workflows/post-merge-and-preview-workflows.md).
+
+### Planned Stage C System Changes *(Pending Confirmation)*
+
+1. `blocks/web/env.toml.jinja` *(new)* — set `NEXT_TELEMETRY_DISABLED = "1"` or `ASTRO_TELEMETRY_DISABLED = "1"` (`D1.2: A`).
+2. `blocks/web/env.example.jinja` *(new)* — document `WEB_BASE_PATH`, `WEB_E2E_SKIP_BUILD`, `WEB_API_URL`, `WEB_E2E_API_PORT` (`D4.1: A`).
+3. `template/.../e2e/home.spec.ts.jinja` — add explicit WCAG 2.0/2.1/2.2 AA + `best-practice` `AxeBuilder.withTags(...)` (`D2.1: A`) and shared 404 + axe E2E test (`D2.2: B1`/`B2`).
+4. `template/.../src/{% if web_framework == 'next' %}app{% endif %}/not-found.tsx.jinja` *(new)* — branded static 404 parity with `404.astro.jinja` (`D2.2`).
+5. `template/.../tsconfig.json.jinja` — add `"erasableSyntaxOnly": true` (`D2.3: A`).
+6. `template/.../{% if web_framework == 'next' %}next.config.ts{% endif %}.jinja` — add `typedRoutes: true` and remove redundant `reactStrictMode: true` (`D2.4: A`).
+7. `template/.../typedoc.json.jinja`, `package.json.jinja`, `pnpm-workspace.yaml.jinja`, `blocks/web/mise.toml.jinja`, `SKILL.md.jinja`, `README.md.jinja` — finalize TypeDoc conditional gating (`D1.1`), CSS budget + skip guard (`D3.2`), browser cadence (`D3.3`), and static server choice (`D4.2`) per maintainer confirmation.
+8. `blocks/web/ci/e2e.yml.jinja` & `template/.../playwright.config.ts.jinja` — align browser matrix / CI installs if `D3.3: B1`/`B2` is confirmed.
+9. `docs/concepts/index.md` — fix stale preview Lighthouse phrase on line 65 (`D3.1: B`).
+10. `tests/integration/test_render_structure.py` & `tests/snapshots/polyglot/**` — add structural checks and refresh snapshots (`mise run self`, `mise run gen`, `mise run format`, `mise run snapshots`).
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending`
-- **Approved By:** `TBD (awaiting maintainer reply)`
-- **Date:** `Pending`
-- **Notes:** `Awaiting maintainer decision on G1–G12 and OQ1–OQ3 (including explicit sign-off on protected workflow path previews.yml.jinja in G4 and web env.toml.jinja in G2).`
+- **Decision Status:** `Approved (All 12 Decisions Confirmed 2026-11-30)`
+- **Approved By:** `Maintainer (DECISIONS: T41 (CONFIRMED))`
+- **Date:** `2026-11-30`
+- **Notes:** `Confirmed choices: D1.1=A, D1.2=A, D1.3=A, D2.1=A, D2.2=B1, D2.3=A, D2.4=A, D3.1=B, D3.2=B, D3.3=B1, D4.1=A, D4.2=B; SETTLED_OVERRIDES: none.`
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** `Pending Stage B sign-off`
-- **Checks Run:** `Pending Stage B sign-off`
+- **Applied:** `blocks/web/env.toml.jinja`, `blocks/web/env.example.jinja`, `blocks/web/mise.toml.jinja` (`--ignore-missing` JS/CSS guard, `TEST_CADENCE` `chromium` vs `chromium firefox webkit` projects, `web:docs` skip guard when `docs` is off), `blocks/web/ci/e2e.yml.jinja` (cadence browser install), `template/{...}/pnpm-workspace.yaml.jinja` (`serve: 14.2.8`, `docs`-gated `typedoc`), `template/.../package.json.jinja` (`serve`, `docs`-gated `typedoc`, JS `200 kB` + CSS `50 kB` `size-limit`), `template/.../tsconfig.json.jinja` (`erasableSyntaxOnly: true`), `template/.../next.config.ts.jinja` (`typedRoutes: true`, dropped redundant `reactStrictMode`), `template/.../src/{% if web_framework == 'next' %}app{% endif %}/not-found.tsx.jinja`, `template/.../e2e/home.spec.ts.jinja` (`WCAG_TAGS` incl. `wcag22aa` + `@smoke` 404 test), `template/.../playwright.config.ts.jinja` (`chromium`/`firefox`/`webkit` projects + `pnpm exec serve out` w/ `NO_UPDATE_CHECK=1`, removed `e2e/serve.mjs.jinja`), `template/.../{% if 'docs' in enabled_blocks %}typedoc.json{% endif %}.jinja` (replaced unconditional `typedoc.json.jinja`), `template/.agents/skills/{...}/web/SKILL.md.jinja`, `template/.../README.md.jinja`, `template/.config/{% if 'docs' in enabled_blocks %}vale{% endif %}/.../accept.txt.jinja` (`Brotli`, `Deque`), `docs/concepts/index.md:65` (removed stale preview LHCI clause), `CHANGELOG.md` (`Migrations`), and `tests/integration/test_render_structure.py` (`TestWeb`). Propagated via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`.
+- **Checks Run:** `mise run self` (`self-hosted files are current`), `mise run self --check`, `mise run gen`, `mise run format --check` on all `T41` files, `mise run snapshots` (`general`, `minimal`, `polyglot`, `python`), `mise run python:lint` (`All checks passed!`), `mise run python:types` (`All checks passed!`), `mise exec -- uv run pytest tests/integration/test_render_structure.py -k TestWeb` (`140 passed, 170 skipped`, `0` failures), and full `mise run python:test-int` (`16,629 passed, 3,075 skipped, 4 pre-existing TestOciBlock/TestDbBlock failures on pairwise-40/41` unrelated to `T41`).
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/web.md` *(to be authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/blocks/web.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile — high-level architectural overview, trade-offs, and external/internal adoption guide)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md` (added `web.md` entry + removed stale preview Lighthouse phrase on line 65), `.config/vale/styles/config/vocabularies/Project/accept.txt` (+ `template/.../accept.txt.jinja` with `Brotli`, `Deque`), `CHANGELOG.md` (`Migrations`), [PRD](../docs-deep-dives-prd.md) (`T41` marked `Done`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard), `24` unique external URLs with `0` duplicates, and portable Markdown (no `!!!`, `===`, `# (N)!`, or non-portable Mermaid tags)
+  - [x] `mise run format --check` (on `T41` files), `rumdl check`, `typos`, `reuse lint-file`, `mise run python:lint`, `mise run python:types`, and `TestWeb` (`140 passed, 0 failed`) — *(full `mise run core:lint` had 1 pre-existing `MD051` error in `plans/research/42-api-and-db.md`)*
+  - [x] `mise run docs:links` (`15788 OK, 0 Errors`) and `mise run docs:prose` (`0 errors, 0 warnings, 0 suggestions in 94 files`)
+  - [x] `mise run self --check` (`self-hosted files are current`)
 
 ## See Also
 

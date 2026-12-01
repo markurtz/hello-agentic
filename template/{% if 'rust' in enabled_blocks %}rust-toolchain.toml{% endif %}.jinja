@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # rustup installs this toolchain for every cargo command in the repo. An exact
-# release keeps local builds and CI on the same compiler; Renovate's toolchain
+# release keeps local builds and CI on the same compiler; Renovate's rust toolchain
 # group moves it to each new stable. rust-version in Cargo.toml is the oldest supported.
 [toolchain]
 channel = "{{ RUST_STABLE }}"

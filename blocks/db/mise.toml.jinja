@@ -42,11 +42,12 @@ uv run --all-packages --quiet alembic upgrade head
 """
 
 [tasks."db:test-e2e"]
-description = "Apply every migration up and down on a throwaway Postgres container (DB_IMAGE)"
+description = "Apply every migration up and down and run API tests on a throwaway Postgres container (DB_IMAGE)"
 dir = "apps/api"
 run = """
 set -e
-image=${DB_IMAGE:-dhi.io/postgres:19}
+default_image=$(awk '$1 == "db:" { in_db = 1; next } in_db && /^  [^ ]/ { in_db = 0 } in_db && $1 == "image:" { print $2; exit }' ../../compose.yaml 2>/dev/null || true)
+image=${DB_IMAGE:-${default_image:-dhi.io/postgres:19}}
 if ! docker info >/dev/null 2>&1; then
   echo "-- db: e2e skipped (no Docker daemon)"
   # CI shows the skip on the run summary, so a green run never hides it.
@@ -75,5 +76,6 @@ for _ in $(seq 1 30); do
 done
 uv run --all-packages --quiet alembic upgrade head
 uv run --all-packages --quiet alembic check
+TEST_DATABASE_URL="$DATABASE_URL" uv run --all-packages pytest tests
 uv run --all-packages --quiet alembic downgrade base
 """

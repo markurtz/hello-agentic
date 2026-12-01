@@ -119,6 +119,7 @@ paths = [
   ".config/jactionlint.yaml",
   ".config/hadolint.yaml",
   ".config/deny.toml",
+  ".npmrc",
   ".github/SECRETS.md",
   ".github/SECURITY.md",
   ".github/AI_POLICY.md",

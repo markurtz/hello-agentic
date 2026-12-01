@@ -126,7 +126,7 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
   if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
   exit 0
 fi
-container=$(docker run --detach --rm --read-only --cap-drop ALL --publish 127.0.0.1::8000 "$image")
+container=$(docker run --detach --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true --publish 127.0.0.1::8000 "$image")
 trap 'docker stop "$container" >/dev/null' EXIT
 port=$(docker port "$container" 8000/tcp | head -n 1 | sed 's/.*://')
 for _ in $(seq 1 30); do

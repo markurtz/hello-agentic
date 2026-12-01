@@ -63,24 +63,39 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {#- W34: runner labels, from one map. Release and build jobs pin exact images, so
     a runner image change never alters an artifact unannounced; other jobs take
     -latest. There is no -latest Arm Linux label, so both use the pinned one. -#}
-{%- set pinned = {"linux": "ubuntu-26.04", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-26", "windows": "windows-2025"} -%}
+{%- set pinned = {"linux": "ubuntu-26.04", "linux-arm": "ubuntu-26.04-arm", "linux-lts": "ubuntu-22.04", "linux-lts-arm": "ubuntu-22.04-arm", "macos": "macos-26", "windows": "windows-2025", "windows-arm": "windows-11-arm"} -%}
 {%- set runner = {"linux": "ubuntu-latest", "slim": "ubuntu-slim", "linux-arm": "ubuntu-26.04-arm", "macos": "macos-latest", "windows": "windows-latest"} -%}
-{#- One wheel per platform (abi3), built in maturin's manylinux containers on Linux. -#}
+{#- One wheel per platform (abi3), built in maturin's manylinux_2_28 / musllinux_1_2 containers on Linux. -#}
 {%- set wheel_targets = [
-  {"name": "linux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "auto"},
-  {"name": "linux-aarch64", "os": pinned["linux-arm"], "target": "aarch64", "manylinux": "auto"},
+  {"name": "linux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "2_28"},
+  {"name": "linux-aarch64", "os": pinned["linux-arm"], "target": "aarch64", "manylinux": "2_28"},
   {"name": "musllinux-x86_64", "os": pinned.linux, "target": "x86_64", "manylinux": "musllinux_1_2"},
+  {"name": "musllinux-aarch64", "os": pinned["linux-arm"], "target": "aarch64", "manylinux": "musllinux_1_2"},
   {"name": "macos-arm64", "os": pinned.macos, "target": "aarch64", "manylinux": "auto"},
   {"name": "macos-x86_64", "os": pinned.macos, "target": "x86_64", "manylinux": "auto"},
   {"name": "windows-x64", "os": pinned.windows, "target": "x64", "manylinux": "auto"},
+  {"name": "windows-arm64", "os": pinned["windows-arm"], "target": "aarch64", "manylinux": "auto"},
 ] -%}
-{#- The CLI's dist targets, one native runner each (dist does not cross-compile). -#}
+{#- The CLI's dist targets: native runners for Linux GNU (linked to older glibc via cargo-zigbuild)
+    and static musl, macOS arm64/x64, and Windows x64/arm64. -#}
 {%- set cli_targets = [
   {"os": pinned.linux, "target": "x86_64-unknown-linux-gnu"},
   {"os": pinned["linux-arm"], "target": "aarch64-unknown-linux-gnu"},
+  {"os": pinned.linux, "target": "x86_64-unknown-linux-musl"},
+  {"os": pinned["linux-arm"], "target": "aarch64-unknown-linux-musl"},
   {"os": pinned.macos, "target": "aarch64-apple-darwin"},
   {"os": pinned.macos, "target": "x86_64-apple-darwin"},
   {"os": pinned.windows, "target": "x86_64-pc-windows-msvc"},
+  {"os": pinned["windows-arm"], "target": "aarch64-pc-windows-msvc"},
+] -%}
+{#- The desktop app's native installers across Ubuntu 22.04 LTS (broad glibc floor),
+    universal macOS, and Windows x64/ARM64 (NSIS only on ARM64). -#}
+{%- set desktop_targets = [
+  {"name": "linux-x86_64", "os": pinned["linux-lts"], "target": "", "bundles": ""},
+  {"name": "linux-aarch64", "os": pinned["linux-lts-arm"], "target": "", "bundles": ""},
+  {"name": "macos-universal", "os": pinned.macos, "target": "universal-apple-darwin", "bundles": ""},
+  {"name": "windows-x64", "os": pinned.windows, "target": "", "bundles": ""},
+  {"name": "windows-arm64", "os": pinned["windows-arm"], "target": "", "bundles": "nsis"},
 ] -%}
 {#- Hosts every blocking job reaches: GitHub, its artifact and cache services, and
     the hosts mise installs tools from. Release and agent jobs add their registries. -#}
@@ -102,10 +117,11 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set rust_endpoints = ["static.rust-lang.org", "index.crates.io", "static.crates.io", "crates.io"] if 'rust' in enabled_blocks else [] -%}
 {%- set npm_endpoints = ["registry.npmjs.org", "nodejs.org"] if 'node' in enabled_blocks else [] -%}
 {%- set oci_endpoints = ["dhi.io", "registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"] if enabled_blocks | select('in', ['oci', 'api', 'db']) | list else [] -%}
-{%- set desktop_endpoints = ["azure.archive.ubuntu.com", "archive.ubuntu.com", "security.ubuntu.com", "esm.ubuntu.com", "packages.microsoft.com", "ppa.launchpadcontent.net"] if 'desktop' in enabled_blocks else [] -%}
+{%- set desktop_endpoints = ["azure.archive.ubuntu.com", "archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com", "esm.ubuntu.com", "packages.microsoft.com", "ppa.launchpadcontent.net"] if 'desktop' in enabled_blocks else [] -%}
+{%- set cli_endpoints = ["ziglang.org"] if 'cli' in enabled_blocks else [] -%}
 {%- set docs_endpoints = block('docs').hosts if 'docs' in enabled_blocks else [] -%}
 {%- set setup_endpoints = pipx_endpoints + npm_endpoints -%}
-{%- set registry_endpoints = pypi_endpoints + maturin_endpoints + rust_endpoints + npm_endpoints + oci_endpoints + desktop_endpoints + docs_endpoints + sigstore_endpoints -%}
+{%- set registry_endpoints = pypi_endpoints + maturin_endpoints + rust_endpoints + npm_endpoints + oci_endpoints + desktop_endpoints + cli_endpoints + docs_endpoints + sigstore_endpoints -%}
 {#- Dependency automation also reads the dev container's base image from mcr.microsoft.com. -#}
 {%- set dependency_endpoints = registry_endpoints + ["docs.renovatebot.com", "api.osv.dev", "github-releases.renovatebot.com", "mcr.microsoft.com"] -%}
 {#- The first step of every Linux VM job: bullfrogsec/bullfrog (open-source,
@@ -232,11 +248,11 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {#- A Rust job's toolchain and build cache: rustup installs what
     rust-toolchain.toml names, and only main saves target/ and the cargo registry.
     Release jobs pass cache=false: a poisoned cache must never reach an artifact. -#}
-{%- macro rust_setup(key="", cache=true, workspaces="") -%}
+{%- macro rust_setup(key="", cache=true, workspaces="", pyo3=true) -%}
 {{ '' }}      - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-{%- if 'python-ext' in enabled_blocks %}
+{%- if pyo3 and 'python-ext' in enabled_blocks %}
       # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
       # cargo build of the workspace needs it, even before uv sync.
       - name: Create the Python environment pyo3 builds against
@@ -449,6 +465,19 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
           subject-name: {{ image }}
           subject-digest: ${{ '{{' }} steps.push.outputs.digest {{ '}}' }}
           push-to-registry: true
+{%- endmacro -%}
+{#- Read the pinned maturin version from python-ext's mise config so Renovate bumps pin CI too. -#}
+{%- macro maturin_version() -%}
+{{ '' }}      - name: Read the pinned maturin version
+        id: maturin
+        shell: bash
+        run: |
+          ver=$(sed -n 's/^[[:space:]]*"github:PyO3\/maturin"[[:space:]]*=[[:space:]]*"\([^"]*\)".*/\1/p' .config/mise/conf.d/python-ext.toml)
+          if [ -z "$ver" ]; then
+            echo "::error::Missing github:PyO3/maturin pin in .config/mise/conf.d/python-ext.toml"
+            exit 1
+          fi
+          echo "version=$ver" >> "$GITHUB_OUTPUT"
 {%- endmacro -%}
 {#- Everything test-examples needs: the Python wheel the build stage made (when
     `wheel`), the Rust toolchain and the pnpm packages, for the enabled blocks. -#}

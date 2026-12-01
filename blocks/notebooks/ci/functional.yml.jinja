@@ -17,7 +17,6 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.checkout() }}
 {{ ci.ci_setup(tools="uv") }}
 {{ ci.python_setup() }}
-      - run: mise run notebooks:lint
       - run: mise run notebooks:test-int
 {{ ci.prune_uv() }}
 {{ ci.report_step("functional", "notebooks-test") }}

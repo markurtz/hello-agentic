@@ -26,11 +26,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set _ = dev.update({
   "jsdom": "catalog:",
   "msw": "catalog:",
+  "serve": "catalog:",
   "size-limit": "catalog:",
-  "typedoc": "catalog:",
   "typescript": "catalog:",
   "vitest": "catalog:",
 }) -%}
+{%- if 'docs' in enabled_blocks %}{% set _ = dev.update({"typedoc": "catalog:"}) %}{% endif -%}
 {%- set deps = {"next": "catalog:"} if next else {"@astrojs/react": "catalog:", "astro": "catalog:"} -%}
 {%- set _ = deps.update({"react": "catalog:", "react-dom": "catalog:"}) -%}
 {%- if 'contract' in enabled_blocks %}{% set _ = deps.update({(npm_scope | default('@' ~ owner)) ~ "/" ~ slug ~ "-client": "workspace:*"}) %}{% endif -%}
@@ -49,7 +50,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   },
   "dependencies": dict(deps | dictsort),
   "devDependencies": dict(dev | dictsort),
-  "size-limit": [{"name": "JavaScript", "path": "out" ~ "/**/*.js", "limit": "200 kB"}],
+  "size-limit": [
+    {"name": "JavaScript", "path": "out" ~ "/**/*.js", "limit": "200 kB"},
+    {"name": "CSS", "path": "out" ~ "/**/*.css", "limit": "50 kB"},
+  ],
 } -%}
 {%- if root %}{% set _ = manifest.update({"engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)}}) %}{% endif -%}
 {{ manifest | json_doc }}

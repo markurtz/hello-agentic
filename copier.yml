@@ -8,6 +8,8 @@ _min_copier_version: "9.19.1"
 _subdirectory: template
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
+_envops:
+  undefined: jinja2.StrictUndefined
 _jinja_extensions:
   - copier_template_extensions.TemplateExtensionLoader
   - extensions/blocks.py:BlocksExtension
@@ -47,12 +49,13 @@ _migrations:
       - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
       - raise-pins
       - move-tests-python
-      - migrate-pypi-pins
   - version: v0.7.0
     command:
       - "{{ _copier_python }}"
       - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
+      - migrate-pypi-pins
       - migrate-taplo-to-tombi
+      - migrate-v07-tools
 _tasks:
   - command: "git init --quiet --initial-branch=main"
     when: "{{ _copier_operation == 'copy' }}"

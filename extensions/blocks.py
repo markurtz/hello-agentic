@@ -277,8 +277,13 @@ class BlocksContext(ContextHook):
         """
         Resolve the enabled blocks, folders and CI agent state from the answers.
 
+        Runs only during rendering (or when ``_copier_phase`` is omitted in
+        direct unit calls), skipping ``prompt``, ``tasks``, and ``migrate``.
+
         :param context: The copier render context, updated in place.
         """
+        if context.get("_copier_phase") not in (None, "render"):
+            return
         enabled = order_blocks(context.get("blocks") or [])
         size = str(context.get("size", "general"))
         primary = (

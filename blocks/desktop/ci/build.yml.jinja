@@ -4,29 +4,34 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/ci.jinja' as ci with context %}
   desktop-build:
-    name: build | desktop
+    name: build | desktop ({{ ci.gh("matrix.os") }})
     # The window loads the web build, so a web change rebuilds the app.
     if: {{ ci.when("desktop", "wasm", "contract", "api") }}
     needs: {{ needs | tojson }}
-    runs-on: {{ ci.pinned.linux }}
+    runs-on: {{ ci.gh("matrix.os") }}
     timeout-minutes: 45
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ '{{' }} fromJSON(inputs.matrix == 'full' && '{{ [ci.pinned.linux, ci.pinned["linux-arm"], ci.pinned.macos, ci.pinned.windows] | tojson }}' || inputs.matrix == 'os' && '{{ [ci.pinned.linux, ci.pinned.macos, ci.pinned.windows] | tojson }}' || '{{ [ci.pinned.linux] | tojson }}') {{ '}}' }}
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.ci_setup() }}
-{{ ci.rust_setup(key="desktop", workspaces="apps/desktop/src-tauri -> target") }}
+{{ ci.rust_setup(key="desktop", workspaces="apps/desktop/src-tauri -> target", pyo3=false) }}
 {{ ci.pnpm_cache() }}
-{{ ci.webview_libs() }}
+{{ ci.webview_libs(only_linux=true) }}
       - run: mise run node:setup
       - run: mise run desktop:format --check
       - run: mise run desktop:lint
       # src-tauri is its own Cargo workspace, which rust:security never scans.
       - run: mise run desktop:security
       - run: mise run desktop:test-unit
-      # A .deb only on PRs; releases build every format on each OS.
-      - run: mise run desktop:build
+      # A .deb only on Linux x64 PRs/CI; releases build all 5 desktop targets.
+      - if: matrix.os == '{{ ci.pinned.linux }}'
+        run: mise run desktop:build
         env:
           DESKTOP_BUNDLES: deb
-{{ ci.report_step("build", "desktop-build") }}
+{{ ci.report_step("build", "desktop-build", ci.gh("matrix.os")) }}

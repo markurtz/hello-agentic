@@ -1,0 +1,19 @@
+{#
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+-#}
+{%- set options = {
+  "target": "ES2023",
+  "lib": ["DOM", "DOM.Iterable", "ES2023"],
+  "module": "ESNext",
+  "moduleResolution": "Bundler",
+  "strict": true,
+  "noUncheckedIndexedAccess": true,
+  "noImplicitOverride": true,
+  "noFallthroughCasesInSwitch": true,
+  "verbatimModuleSyntax": true,
+  "isolatedModules": true,
+  "skipLibCheck": true,
+  "noEmit": true,
+} -%}
+{{ {"compilerOptions": options, "include": ["pkg/**/*.d.ts", "tests/**/*.ts", "vitest.config.ts"], "exclude": ["node_modules", "dist"]} | json_doc }}

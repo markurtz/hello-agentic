@@ -40,10 +40,32 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
+{{ ci.ci_setup(tools="uv twine check-wheel-contents pydistcheck abi3audit") }}
+{{ ci.maturin_version() }}
       - uses: {{ ci.uses.maturin }}
         with:
           working-directory: crates/python-ext
           target: {{ ci.gh("matrix.target") }}
           manylinux: {{ ci.gh("matrix.manylinux") }}
+          maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
           args: --release --locked --out dist
+      - name: Verify the unstripped wheel
+        shell: bash
+        env:
+          WHEEL_NAME: {{ ci.gh("matrix.name") }}
+        run: |
+          case "$WHEEL_NAME" in
+            musllinux-* | macos-x86_64) mise run python-ext:check-wheel --skip-runtime crates/python-ext/dist ;;
+            *) mise run python-ext:check-wheel crates/python-ext/dist ;;
+          esac
+      - name: Strip symbols from the verified wheel
+        shell: bash
+        run: rm -f crates/python-ext/dist/*.whl
+      - uses: {{ ci.uses.maturin }}
+        with:
+          working-directory: crates/python-ext
+          target: {{ ci.gh("matrix.target") }}
+          manylinux: {{ ci.gh("matrix.manylinux") }}
+          maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
+          args: --release --locked --strip --out dist
 {{ ci.report_step("build", "python-ext-wheels", ci.gh("matrix.name")) }}

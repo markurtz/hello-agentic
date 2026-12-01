@@ -91,7 +91,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 - [Concepts](https://markurtz.github.io/template-apache2.0/concepts/): how template-apache2.0 works and why.
 - [Reference](https://markurtz.github.io/template-apache2.0/reference/): every module, command and option.
 - [Examples](https://markurtz.github.io/template-apache2.0/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template-apache2.0/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template-apache2.0/blob/main/llms-full.txt).
+- [llms.txt](https://markurtz.github.io/template-apache2.0/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

@@ -3,6 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}# syntax=docker/dockerfile:1
+# check=error=true
 {{ managed('#') }}
 # Built on Docker Hardened Images from dhi.io: run `docker login dhi.io` once with a
 # Docker account. `mise run oci:build` builds it, and Renovate bumps the base tags.
@@ -81,7 +82,7 @@ CMD ["--help"]
 # stage on a -dev image (shell, root) and copy your app into the runtime stage,
 # which has no shell and runs as the nonroot user (65532).
 
-FROM dhi.io/alpine-base:3.23 AS runtime
+FROM dhi.io/alpine-base:3.24 AS runtime
 LABEL org.opencontainers.image.source={{ links.repo | tojson }} \
       org.opencontainers.image.description={{ description | tojson }} \
       org.opencontainers.image.licenses="Apache-2.0"

@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T40` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/node.md`
 - **Priority / Scope:** `P4` · `Blk` *(Block-Rendered Only — not active at root of `markurtz/template`)*
-- **Current Stage:** `Reconcile` *(Stages A and B complete; awaiting maintainer sign-off before Stage C/D)*
+- **Current Stage:** `Done` *(Stages A–D complete; protected `node/{format,lint}.jinja` hunks staged in `.renders/t40-protected-patches.patch`)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Pending
+- **Reviewer / Decision Sign-Off:** Approved (`2026-11-30`)
 
 ## Stage A — Exhaustive Background Research
 
@@ -148,79 +148,77 @@ Checking `plans/docs-deep-dives-prd.md` line 200 against the codebase and primar
 
 ## Stage B — Current Repository Audit & Gap Analysis
 
-### Audited Repository Artifacts
+### Audited Repository Artifacts *(Synced Live `2026-11-30` Post `T01`–`T39`)*
 
-- **`blocks/node/`:** `block.toml`, `tools.toml.jinja`, `mise.toml.jinja`, `env.toml.jinja`, `env.example.jinja`, `ci/quality.yml.jinja`.
-- **Dependent / Sibling Blocks:** `blocks/{wasm,web,contract,desktop}/block.toml`, `blocks/{web,contract}/tools.toml.jinja`, `blocks/{wasm,web,contract}/mise.toml.jinja`, `blocks/{wasm,web,contract,desktop}/ci/*.yml.jinja`.
-- **Templates, Includes, Extensions & `copier.yml`:** `copier.yml` (lines 71–76, 182–275), `extensions/{blocks,versions}.py`, `includes/ci.jinja` (lines 100, 253–289, 423–426), `template/.config/mise/conf.d/{% if 'node' in enabled_blocks %}node.toml{% endif %}.jinja`, `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja`, `template/.config/{% if 'node' in enabled_blocks %}oxfmtrc.json{% endif %}.jinja`, `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/{format,lint}.jinja`, `template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks and block_folders.get('web') != '.' %}package.json{% endif %}.jinja`, `template/.../web/package.json.jinja`, `template/.../crates/wasm/package.json.jinja`, `template/.../packages/client/package.json.jinja`, `template/.../apps/desktop/package.json.jinja`, `template/examples/text-stats/{ts,web}/package.json.jinja`, `template/.config/agents.toml.jinja`, `template/.editorconfig.jinja`, `template/.gitattributes.jinja`, `template/REUSE.toml.jinja`, `template/.pre-commit-config.yaml.jinja`, `template/.devcontainer/devcontainer.json.jinja`, `template/.github/actions/setup/action.yml.jinja`, `template/.github/workflows/{weekly,release,security}.yml.jinja`, `template/.config/mise/tasks/core/{_lib.sh,security}.jinja`, and `template/.config/mise/tasks/repo/{gen,_metadata.py,_readme.py,apply}.jinja`.
-- **Rendered Snapshots & Tests:** `tests/snapshots/polyglot/{pnpm-workspace.yaml,package.json,.npmrc,.config/oxlintrc.json,.config/oxfmtrc.json,.config/mise/conf.d/node.toml,.config/blocks.toml,.vscode/settings.json,.github/workflows/ci.yml}`, `tests/unit/test_blocks.py`, `tests/integration/test_render_structure.py` (`TestNodeWorkspace`), and `tests/renders/test_render_verbs.py` (`TestWasmVerbs`).
+- **`blocks/node/`:** `block.toml`, `tools.toml.jinja`, `mise.toml.jinja`, `ci/quality.yml.jinja` *(`env.toml.jinja`, `env.example.jinja`, and `[[swap]]` were retired by `T27`)*.
+- **Dependent / Sibling Blocks:** `blocks/core/{block.toml,tools.toml.jinja}` *(now hosts `aqua:oxfmt 0.80.0` + `oxc.oxc-vscode` + `[json]`/`[jsonc]`/`[json5]`)*, `blocks/{wasm,web,contract,desktop}/block.toml`, `blocks/{web,contract}/tools.toml.jinja`, `blocks/{wasm,web,contract}/mise.toml.jinja`, `blocks/wasm/ci/functional.yml.jinja`, `blocks/{wasm,web,contract,desktop}/ci/*.yml.jinja`.
+- **Templates, Includes, Extensions & `copier.yml`:** `copier.yml` (lines 71–76, 182–275), `extensions/{blocks,versions}.py`, `includes/ci.jinja` (zero-SaaS `bullfrogsec/bullfrog`, `pnpm_cache()`, direct OIDC `npm publish --provenance`), `template/.config/mise/conf.d/{% if 'node' in enabled_blocks %}node.toml{% endif %}.jinja`, `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja`, `template/.config/oxfmtrc.json.jinja`, `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/{format,lint}.jinja`, `template/.config/mise/tasks/release/notices.jinja`, `template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks and block_folders.get('web') != '.' %}package.json{% endif %}.jinja`, `template/.config/agents.toml.jinja`, `template/.github/workflows/{ci,pr,main,nightly,security,release}.yml.jinja`, and `template/.config/mise/tasks/repo/{gen,_metadata.py}.jinja`.
+- **Rendered Snapshots & Tests:** `tests/snapshots/polyglot/`, `tests/unit/test_blocks.py`, `tests/integration/test_github_files.py` (`804–813`), `tests/integration/test_render_structure.py` (`TestNodeWorkspace`), and `tests/renders/test_render_verbs.py` (`TestWasmVerbs`).
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup | Gap / Deviation | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-30`) | Gap / Deviation | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Internal `node` activation & `primary = web` root sharing** | Keep the JS workspace plumbing internal so users choose feature blocks (`wasm`, `web`, `contract`, `desktop`) without wiring Node manually; share the root `package.json` when the web app owns `.`. | `blocks/node/block.toml:8-11` sets `internal = true`; `blocks/{wasm,web,contract}/block.toml` require `node` (and `desktop` requires `web`); `template/{% if 'node' in enabled_blocks and block_folders.get('web') != '.' %}package.json{% endif %}.jinja` yields to `web`'s root `package.json.jinja:24-25,54` when `primary = web`. | **Minor (`G9`)** | `blocks/node/block.toml:8` comment only names `(wasm, web)` and omits `contract` and `desktop`; trivial comment fix. |
-| **Workspace & `catalog:` centralization** | Declare all packages in `pnpm-workspace.yaml`, pin exact or tightly bounded versions in `catalog:`, reference `"catalog:"` in every `package.json`, and enable `catalogPrune: true`. | `template/.../pnpm-workspace.yaml.jinja:10-81` lists all 4 workspaces + `examples/*/{ts,web}` and 26 exact `catalog:` pins; `tests/integration/test_render_structure.py:1176-1198` asserts every dep uses `catalog:` or `workspace:*` and exact `X.Y.Z`. Missing `catalogPrune: true` and `catalogMode`. | **Minor (`G1`)** | Adding `catalogPrune: true` and optionally `catalogMode: strict` enforces the test invariant at `pnpm add` time with zero runtime overhead. |
-| **Supply-chain policy in `pnpm-workspace.yaml`** | Pair `minimumReleaseAge` (with `minimumReleaseAgeStrict` and `minimumReleaseAgeExcludePrune`), `strictDepBuilds: true` + `allowBuilds`, `blockExoticSubdeps: true`, and `trustPolicy: no-downgrade` (+ `trustPolicyExcludePrune`). | `template/.../pnpm-workspace.yaml.jinja:83-86` sets `minimumReleaseAge: 10080` (7 days) and `strictDepBuilds: true` (verified by `test_render_structure.py:1201-1207`), relying on pnpm 12's implicit `blockExoticSubdeps: true`, and omits `trustPolicy: no-downgrade`, `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`. | **Major (`G1`)** | Enabling `trustPolicy: no-downgrade` blocks provenance-stripping account takeovers; must be tested against a live `polyglot` `pnpm install --lockfile-only` to see if legacy transitive packages need `trustPolicyIgnoreAfter: 10080`. |
-| **`.npmrc` & `npm` CLI hardening** | Keep `allow-git=none` and `allow-remote=none` in `.npmrc` for contributors/CI on Node's bundled `npm 11.x` (while `npm 12.2.3` defaults both to `none`), and protect `.npmrc` via `CODEOWNERS` and agent guards. | `template/.../.npmrc.jinja:9` sets `allow-git=none` only; `blocks/node/block.toml:15-22` omits `".npmrc"` from `paths` (so `CODEOWNERS` gives it only default ownership and `filters.yml` lacks explicit `node` trigger); `template/.config/agents.toml.jinja:80-120` (already updated to `".config/mise/**"`) still omits `".npmrc"` from `[protected].paths`. | **Minor–Major (`G2`)** | Adding `allow-remote=none`, adding `".npmrc"` to `blocks/node/block.toml` `paths`, and protecting `".npmrc"` in `agents.toml.jinja` closes the `CODEOWNERS`/agent gap cleanly. |
-| **Formatting & linting (`oxlint` / `oxfmt` / `prettier` swap)** | Format JS/TS/JSON/CSS with `oxfmt`; lint JS/TS/JSX/TSX/Astro `<script>` with `oxlint` using current `es2026` env and Next.js `rootDir` when in a subfolder; align swap fallback formatting width. | `blocks/node/block.toml:26-30` (`[[swap]]`), `blocks/node/env.example.jinja` (`# NODE_FORMAT=oxfmt`), `weekly.yml.jinja`, and `node/format.jinja:32-37` (`pnpm dlx prettier`) already landed via `T07`/`T15`, but `node/format.jinja:21-22` still omits `'*.css'`, `node/format.jinja:34,36` calls `prettier` without `--print-width 100` (Prettier defaults to `80` vs `oxfmtrc.json:7` `100`), `node/lint.jinja:16` omits `'*.astro'`, and `oxlintrc.json.jinja:15` sets `"es2024": true` without `settings.next.rootDir` when `web` lives in `apps/web/`. Type-aware linting (`tsrs`) is not wired (`G8`). | **Minor (`G6`, `G7`, `G8`)** | Updating globs, `--print-width 100`, `es2026`, and `settings.next.rootDir` fixes real gaps while keeping fast AST-only `node:lint` separated from `web:types` / `contract:types`. |
-| **Editor & Dev Container settings** | Configure `oxc.oxc-vscode` for JS, JSX, TS, TSX, JSON, and JSONC (`defaultFormatter`, `formatOnSave`, optional `source.fixAll.oxc`). | `blocks/node/block.toml:32-40` sets `oxc.fmt.configPath`, `oxc.configPath`, and `[javascript]`, `[typescript]`, `[json]` only—omitting `[javascriptreact]`, `[typescriptreact]`, and `[jsonc]` (`.vscode/settings.json`, `.oxlintrc.json` comments), and omits `source.fixAll.oxc`. | **Minor (`G3`)** | Adding the 3 missing language IDs prevents unformatted `.tsx`/`.jsx` saves in React/Next.js apps. |
-| **Node LTS pinning & `wasm` LTS matrix** | Pin Active LTS for apps (`node.toml`), test published npm packages across `node_lts`, and ensure PR matrix selects the newest LTS regardless of answer order. | `extensions/versions.py:51-60` pins `NODE_LTS = ("26", "24")` and `NODE_RELEASES = {"26": "26.13.1", "24": "24.22.3"}`; `blocks/node/tools.toml.jinja:10` picks `sort_versions \| last` (`26.13.1`); `blocks/node/mise.toml.jinja:11` now sets `wait_for = ["core:setup"]`; `package.json.jinja:11` sets `engines.node` to `>=24`. However, `blocks/wasm/ci/functional.yml.jinja:6,20` reads `node_lts` unsorted, so a custom `["24", "26"]` answer tests Node 24 on PRs instead of Node 26. | **Minor (`G4`)** | Sorting `node_lts \| default(NODE_LTS) \| sort_versions \| reverse \| list` guarantees PRs always test the newest LTS line. |
-| **Two-document `pnpm-lock.yaml` & security scans** | Parse all YAML documents in `pnpm-lock.yaml` when extracting dependencies (`Reading pnpm-lock.yaml`); use `osv-scanner` (`osv-scalibr#2351` fixed), CodeQL, and 3-tier cache trust (`main` writes, PRs read, release `none`). | `includes/ci.jinja:253-273` enforces 3-tier `pnpm_cache()`; `security.yml.jinja:38` enables CodeQL `javascript-typescript`; `core:security` runs `osv-scanner`. However, `template/.config/mise/tasks/repo/_metadata.py.jinja:533-545` parses only the first `packages:` block via `split("\npackages:\n", 1)[-1]`, which misses project dependencies if a downstream repo triggers pnpm 12's two-document lockfile. | **Major (`G5`)** | Updating `_metadata.py.jinja` (stdlib-only) to iterate over all YAML documents / all `packages:` sections prevents silent empty `NOTICE` dependency lists. |
-| **Tool pin freshness & `packageManager` field** | Keep pins current outside the 7-day cooldown window; avoid dual-pinning `packageManager` alongside `mise` unless needed. | `pnpm 12.21.0` (`2026-11-13`), `oxlint 1.93.0` (`2026-11-09`), `oxfmt 0.78.0` (`2026-11-09`), `npm 12.2.3` (`2026-11-18`), `node 26.13.1`/`24.22.3` (`2026-11-10`). Newer `pnpm 12.23.0` (`2d`), `oxlint 1.95.0` (`1d`), and `oxfmt 0.80.0` (`1d`) are inside the 7-day `minimumReleaseAge`. Root `package.json` omits `packageManager` (`G10`). | **None (`G9`, `G10`)** | Respecting the 7-day window keeps renders aligned with Renovate's `minimumReleaseAge`; `mise` avoids Corepack and two-document lockfiles. |
+| **Internal `node` activation & `primary = web` root sharing** | Keep JS workspace plumbing internal so feature blocks activate it cleanly; yield root `package.json` when `web` owns `.`. | `blocks/node/block.toml:8-11` sets `internal = true`; `blocks/{wasm,web,contract}/block.toml` require `node` (`desktop` requires `web`); `package.json.jinja` yields when `primary = web`. | **Minor (`G9`)** | `blocks/node/block.toml:8` comment still names only `(wasm, web)` and omits `contract` and `desktop`. |
+| **Workspace & `catalog:` centralization** | Centralize all packages in `pnpm-workspace.yaml`, pin exact versions in `catalog:`, reference `"catalog:"` in manifests, and enable `catalogMode: strict` + `catalogPrune: true`. | `template/.../pnpm-workspace.yaml.jinja:10-84` lists all workspaces + `examples/*/{ts,web}` and 26 exact `catalog:` pins (`TestNodeWorkspace` enforces `"catalog:"` / `"workspace:*"`). Still omits `catalogPrune: true` and `catalogMode: strict`. | **Minor (`G1`, `D2.2`)** | Adding `catalogPrune: true` and `catalogMode: strict` enforces the `TestNodeWorkspace` contract at `pnpm add` time. |
+| **Supply-chain policy in `pnpm-workspace.yaml`** | Pair 7-day `minimumReleaseAge`, `strictDepBuilds: true`, `blockExoticSubdeps: true`, `trustPolicy: no-downgrade` (`+ 10080`), and auto-prune exclude flags. | `T14`/`T22` already landed `minimumReleaseAge: 10080`, `strictDepBuilds: true`, `blockExoticSubdeps: true`, `trustPolicy: no-downgrade`, and `trustPolicyIgnoreAfter: 10080` (`pnpm-workspace.yaml.jinja:89-93`, asserted in `test_github_files.py:808-810`). Missing only `trustPolicyExcludePrune: true` and `minimumReleaseAgeExcludePrune: true`. | **Minor (`G1`, `D2.1`)** | Keep `trustPolicyIgnoreAfter: 10080` aligned with `T14`/`T22` + `test_github_files.py:809` (or explicitly override them) and add the two `*Prune: true` cleanup flags. |
+| **`.npmrc` & `npm` CLI hardening** | Keep `allow-git=none`, `allow-remote=none`, `allow-file=none` in `.npmrc`, and protect `.npmrc` via `CODEOWNERS` and agent guards. | `T22` already landed `allow-git=none`, `allow-remote=none`, and `allow-file=none` in `.npmrc.jinja:10-12` (asserted in `test_github_files.py:812-813`). Still missing `".npmrc"` in `blocks/node/block.toml` `paths` and `template/.config/agents.toml.jinja` `[protected].paths`. | **Minor–Major (`G2`, `D2.3`)** | Adding `".npmrc"` to `blocks/node/block.toml` and conditionally to `agents.toml.jinja` closes the `CODEOWNERS`/`guard.py` protection gap. |
+| **Formatting & linting (`oxlint` / `oxfmt`)** | Format JS/TS/JSON/CSS with native `oxfmt`; lint JS/TS/JSX/TSX/Astro `<script>` with native `oxlint` (`es2026`, subfolder Next.js `rootDir`). | `T27` moved `aqua:oxfmt 0.80.0` to `core`, made `oxfmtrc.json` shared, and retired `NODE_FORMAT=prettier` / `env.example.jinja` / `[[swap]]` (`G6` superseded). Live test (`2026-11-30`): `oxfmt 0.80.0` checks `.css` natively (`6ms`) but fails on `.astro` (`rc=2`), and `node-quality` runs `node:format` before `node:setup`. Still missing `*.css` in `node/format.jinja`, `*.astro` in `node/lint.jinja`, `es2026`, and Next.js `rootDir`. Type-aware linting (`tsrs`) stays opt-in (`G8`). | **Minor (`G7`, `D3.3`, `D3.4`)** | Add `'*.css'` to `node/format.jinja` and `'*.astro'` only to `node/lint.jinja` (matching `aqua:oxfmt 0.80.0`), update `es2026` + `settings.next.rootDir`, and keep AST-only `node:lint` fast. |
+| **Editor & Dev Container settings** | Configure `oxc.oxc-vscode` across JS/JSX/TS/TSX/JSON/JSONC/JSON5 with `source.fixAll.oxc`. | `T27`/`T28` already landed `oxc.oxc-vscode`, `[json]`/`[jsonc]`/`[json5]` in `core`, and `[javascript]`, `[javascriptreact]`, `[typescript]`, `[typescriptreact]` in `blocks/node/block.toml:30-33`. Only `"editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" }` (matching Python's Ruff) remains. | **Minor (`G3`, `D4.1`)** | Adding `source.fixAll.oxc = "explicit"` gives TypeScript/JS contributors the same fix-on-save experience as Python. |
+| **Node LTS, `wasm-test` matrix & CI/CD** | Pin Active LTS (`node.toml`), sort `node_lts` descending in `wasm-test`, and keep CI zero-SaaS and concise (`bullfrog` + OIDC provenance). | `blocks/node/tools.toml.jinja:10-14` pins `node 26.13.1`, `pnpm 12.21.0`, `npm 12.2.3`, `aqua:oxlint 1.95.0`; `blocks/node/ci/quality.yml.jinja` runs one clean zero-SaaS `bullfrog` Stage 1 job (`node:security` included); `release.yml.jinja` uses direct OIDC `npm publish --provenance`. Still unsorted: `blocks/wasm/ci/functional.yml.jinja:6` (`lines[0]`). | **Minor (`G4`, `D4.2`, `D5.1`)** | Sort `node_lts` descending in `wasm-test`; confirm keeping clean `pnpm_cache()` matching `main_cache`/`rust_cache`. |
+| **Runtime JS licenses & two-doc lockfiles** | Handle two-doc `pnpm-lock.yaml` safely across scanners, CI license checks, and release notices. | `T23` removed `pnpm-lock.yaml` parsing from `_metadata.py.jinja` (`G5` resolved). Both `node:security` (`blocks/node/mise.toml.jinja:31`) and `release:notices` (`release/notices.jinja:66`) now call `pnpm licenses list --prod --recursive --json` directly, while `osv-scanner` (`2.7.1`) handles multi-doc lockfiles natively. | **Resolved (`T23`, `S3`)** | Zero lockfile parsing bugs remain in template tasks. |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-In the ideal end state for the internal `node` block, any JS/TS feature block automatically turns on one root `pnpm` workspace and exact-version catalog, hardened in `pnpm-workspace.yaml` and protected `.npmrc`, linted and formatted in sub-second loops by Oxc across every JS/TS/CSS/Astro/editor surface, pinned deterministically through `mise`, and parsed safely across multi-document lockfiles:
+In the ideal end state for the internal `node` block, any JS/TS feature block automatically turns on one root `pnpm` workspace and exact-version catalog, hardened in `pnpm-workspace.yaml` and protected `.npmrc`, linted and formatted in sub-second loops by native Oxc across every JS/TS/CSS/Astro/editor surface, pinned deterministically through `mise`, and verified cleanly through zero-SaaS CI and OIDC provenance releases:
 
-- **One root workspace and strict exact catalog:** Every JS/TS package in the repo shares one `pnpm-workspace.yaml` catalog with `catalogPrune: true` and strict catalog enforcement (`catalogMode: strict` in `Q4`), eliminating duplicate transitive trees and version drift ([pnpm Catalogs](https://pnpm.io/catalogs)).
-- **Layered supply-chain guardrails in `pnpm-workspace.yaml`:** Combine a 7-day `minimumReleaseAge: 10080`, `strictDepBuilds: true` with an explicit `allowBuilds` map, explicit `blockExoticSubdeps: true`, `trustPolicy: no-downgrade` (`Q1`), and automatic prune flags (`minimumReleaseAgeExcludePrune`, `trustPolicyExcludePrune`) ([pnpm Supply-Chain Security](https://pnpm.io/supply-chain-security), [pnpm Dependency Resolution](https://pnpm.io/settings/dependency-resolution)).
-- **Hardened, maintainer-protected `.npmrc`:** Pair `allow-git=none` with `allow-remote=none` to protect Node 24/26's bundled `npm 11.x` CLI alongside `npm 12` defaults ([GitHub Blog: Staged Publishing & npm 12 Defaults](https://github.blog/changelog/2026-05-22-staged-publishing-and-new-install-time-controls-for-npm/)), and bring `.npmrc` under `CODEOWNERS`, `filters.yml`, and `[protected].paths` while keeping auth tokens out of repo files ([pnpm `.npmrc` Docs](https://pnpm.io/npmrc)).
-- **Complete, sub-second Oxc formatting, linting, and editor parity:** Keep fast AST-only `oxlint` and `oxfmt` decoupled from `tsc` (`G8`), cover CSS formatting, Astro `<script>` linting, `es2026` globals, subfolder Next.js `rootDir`, and `--print-width 100` Prettier swap parity, and map `oxc.oxc-vscode` across `javascriptreact`, `typescriptreact`, and `jsonc` ([Oxlint Config](https://oxc.rs/docs/guide/usage/linter/config), [Oxfmt Config](https://oxc.rs/docs/guide/usage/formatter/config)).
-- **Single-source `mise` LTS pins without Corepack assumptions:** Pin Active LTS (`node = "26.13.1"`) and `pnpm` (`12.21.0`) in `.config/mise/conf.d/node.toml` aligned with the [`nodejs/Release` Schedule](https://github.com/nodejs/Release/blob/main/schedule.json) (Node 25+ unbundled Corepack), avoid dual `packageManager` pins, and sort `node_lts` descending in `wasm-test` so PRs always test the newest LTS line.
-- **Multi-document `pnpm-lock.yaml` resilience:** Metadata and security parsers iterate over every YAML document and `packages:` section rather than splitting once on `\npackages:\n` ([Reading `pnpm-lock.yaml`](https://pnpm.io/lockfile), [`google/osv-scalibr#2351`](https://github.com/google/osv-scalibr/issues/2351)).
+- **One root workspace and strict exact catalog:** Every JS/TS package in the repo shares one `pnpm-workspace.yaml` catalog with `catalogPrune: true` and strict catalog enforcement (`catalogMode: strict`), eliminating duplicate transitive trees and uncataloged deps locally ([pnpm Catalogs](https://pnpm.io/catalogs)).
+- **Layered supply-chain guardrails in `pnpm-workspace.yaml`:** Pair 7-day `minimumReleaseAge: 10080`, `strictDepBuilds: true` with explicit `allowBuilds`, explicit `blockExoticSubdeps: true`, `trustPolicy: no-downgrade` (`+ trustPolicyIgnoreAfter: 10080` as landed in `T14`/`T22`), and automatic prune flags (`minimumReleaseAgeExcludePrune`, `trustPolicyExcludePrune`) ([pnpm Supply-Chain Security](https://pnpm.io/supply-chain-security), [pnpm Dependency Resolution](https://pnpm.io/settings/dependency-resolution)).
+- **Hardened, maintainer-protected `.npmrc`:** Keep `allow-git=none`, `allow-remote=none`, and `allow-file=none` in `.npmrc` (`T22`), and cover `.npmrc` via `CODEOWNERS`, `filters.yml`, and `[protected].paths` ([pnpm `.npmrc` Docs](https://pnpm.io/npmrc)).
+- **Complete, sub-second Oxc formatting, linting, and editor parity:** Keep fast AST-only `node:lint` decoupled from `tsc` (`G8`), use `core`'s `aqua:oxfmt 0.80.0` (`*.css` native; no `.astro` in `oxfmt 0.80.0`), add `*.astro` `<script>` linting, `es2026` globals, and subfolder Next.js `rootDir` in `node:lint` / `oxlintrc.json`, and enable `source.fixAll.oxc` alongside landed JSX/TSX/JSONC settings ([Oxlint Config](https://oxc.rs/docs/guide/usage/linter/config), [Oxfmt Config](https://oxc.rs/docs/guide/usage/formatter/config)).
+- **Single-source `mise` LTS pins and clean zero-SaaS CI/CD:** Pin Active LTS (`node = "26.13.1"`) and `pnpm` (`12.21.0`) in `.config/mise/conf.d/node.toml`, keep the single-job `bullfrog`-hardened `node-quality` gate (with `node:security` runtime license checks), and sort `node_lts` descending in `wasm-test`.
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
 Because `node` is an internal block (`Blk` scope), it is absent in `minimal`, `general`, and `python` renders and turns on automatically in `polyglot` (or any render enabling `wasm`, `web`, `contract`, or `desktop`). When `primary = web`, `web`'s root `package.json` replaces the root workspace `package.json`.
 
-**Current Repo Setup:**
+**Current Repo Setup (`2026-11-30`):**
 
 ```text
 markurtz/template (generator sources)
 ├── blocks/node/
-│   ├── block.toml                  # [change - G2, G3, G9, Q3] missing .npmrc path, JSX/TSX/JSONC, stale comment
-│   ├── tools.toml.jinja            # [keep - G9] pins node 26.13.1, pnpm 12.21.0, npm 12.2.3
-│   ├── mise.toml.jinja             # [keep] defines node:setup
-│   ├── env.toml.jinja              # [keep] documents NODE_FORMAT=prettier comment
-│   └── ci/quality.yml.jinja        # [keep] defines node-quality CI job
+│   ├── block.toml                  # [change - G2, G3, G9] missing .npmrc path, fixAll, stale comment
+│   ├── tools.toml.jinja            # [keep - T27] pins node 26.13.1, pnpm 12.21.0, npm 12.2.3, oxlint 1.95.0
+│   ├── mise.toml.jinja             # [keep] node:setup (wait_for core:setup) + node:security
+│   └── ci/quality.yml.jinja        # [keep] clean 1-job zero-SaaS bullfrog Stage 1 gate
+├── blocks/core/block.toml + tools.toml.jinja  # [landed T27/T28] aqua:oxfmt 0.80.0, oxc.oxc-vscode, JSON/C/5
 ├── blocks/wasm/ci/functional.yml.jinja  # [change - G4] reads lines[0] unsorted for wasm-test
 └── template/
     ├── .config/
     │   ├── agents.toml.jinja       # [change - G2, Q2] .npmrc missing from [protected].paths
-    │   ├── oxfmtrc.json.jinja      # [keep] printWidth 100
+    │   ├── oxfmtrc.json.jinja      # [keep] core-owned printWidth 100
     │   ├── oxlintrc.json.jinja     # [change - G7] es2024, no settings.next.rootDir
     │   └── mise/conf.d/node.toml.jinja  # [keep] conditional wrapper over blocks/node/tools
     ├── .config/mise/tasks/
-    │   ├── node/format.jinja       # [change - G6, G7, Q2] T07/T15 prettier added; no *.css, no --print-width 100
+    │   ├── node/format.jinja       # [change - G7, Q2] no *.css (T27 retired prettier swap)
     │   ├── node/lint.jinja         # [change - G7, Q2] no *.astro
-    │   └── repo/_metadata.py.jinja # [change - G5, Q2] single split("\npackages:\n", 1)
-    ├── .npmrc.jinja                # [change - G2] allow-git=none only
-    ├── pnpm-workspace.yaml.jinja   # [change - G1, Q1, Q4] missing trustPolicy, prune flags, catalogMode
-    └── package.json.jinja          # [keep - G10] omitted when primary=web; no packageManager pin
+    │   └── release/notices.jinja   # [landed T23] pnpm licenses list --prod --recursive --json
+    ├── .npmrc.jinja                # [landed T22] allow-git=none, allow-remote=none, allow-file=none
+    ├── pnpm-workspace.yaml.jinja   # [partial T14/T22] trustPolicy + 10080 landed; missing *Prune + catalogMode
+    └── package.json.jinja          # [keep - G10] zero devDeps; no packageManager pin
 
 Rendered node-enabled repo (e.g. polyglot)
 ├── pnpm-workspace.yaml             # [change - G1, Q1, Q4]
-├── pnpm-lock.yaml                  # [keep] generated on copy; single-doc unless packageManager added
+├── pnpm-lock.yaml                  # [keep] generated on copy
 ├── package.json                    # [keep] or web's root package.json when primary=web
-├── .npmrc                          # [change - G2]
+├── .npmrc                          # [keep content, protect path - G2]
 ├── .config/{oxlintrc,oxfmtrc}.json # [change - G7]
 ├── .config/mise/conf.d/node.toml   # [keep - G9] seed-once via _skip_if_exists
-├── .config/mise/tasks/node/{format,lint}  # [change - G6, G7]
-├── .vscode/settings.json           # [change - G3, Q3] missing JSX/TSX/JSONC formatters
-└── tests/ (repo) + snapshots/polyglot/  # [change - G1, G5] add G1/G5 tests, refresh snapshots
+├── .config/mise/tasks/node/{format,lint}  # [change - G7]
+├── .vscode/settings.json           # [change - G3] JSX/TSX/JSONC landed; missing source.fixAll.oxc
+└── tests/ + snapshots/polyglot/    # [change - G1] add prune/catalogMode assertions, refresh snapshots
 ```
 
 **Ideal Target Setup:**
@@ -228,12 +226,10 @@ Rendered node-enabled repo (e.g. polyglot)
 ```text
 markurtz/template (generator sources)
 ├── blocks/node/
-│   ├── block.toml                  # [G2, G3, G9, Q3] .npmrc in paths; JSX/TSX/JSONC + fixAll; [[swap]] (T07)
-│   ├── tools.toml.jinja            # [keep - G9] pins stay >7d cooldown (26.13.1, 12.21.0, 12.2.3)
-│   ├── mise.toml.jinja             # [keep] node:setup (--frozen-lockfile), wait_for = ["core:setup"] (T07)
-│   ├── env.toml.jinja              # [keep] NODE_FORMAT comment (swap tracked under T07/T15)
-│   ├── env.example.jinja           # [keep] # NODE_FORMAT=oxfmt (landed via T07)
-│   └── ci/quality.yml.jinja        # [keep] node-quality CI job
+│   ├── block.toml                  # [G2, G3, G9] .npmrc in paths; source.fixAll.oxc; updated comment
+│   ├── tools.toml.jinja            # [keep] node 26.13.1, pnpm 12.21.0, npm 12.2.3, oxlint 1.95.0
+│   ├── mise.toml.jinja             # [keep] node:setup (--frozen-lockfile) + node:security
+│   └── ci/quality.yml.jinja        # [keep] 1-job zero-SaaS Stage 1 gate
 ├── blocks/wasm/ci/functional.yml.jinja  # [G4] sort_versions | reverse | list for PR newest LTS
 └── template/
     ├── .config/
@@ -242,195 +238,193 @@ markurtz/template (generator sources)
     │   ├── oxlintrc.json.jinja     # [G7] es2026 + settings.next.rootDir when web in subfolder
     │   └── mise/conf.d/node.toml.jinja  # [keep]
     ├── .config/mise/tasks/
-    │   ├── node/format.jinja       # [G6, G7, Q2] includes *.css; prettier --print-width 100
-    │   ├── node/lint.jinja         # [G7, Q2] includes *.astro
-    │   └── repo/_metadata.py.jinja # [G5, Q2] multi-document packages: parser for pnpm-lock.yaml
-    ├── .npmrc.jinja                # [G2] allow-git=none + allow-remote=none
-    ├── pnpm-workspace.yaml.jinja   # [G1, Q1, Q4] trustPolicy, prune flags, blockExoticSubdeps, catalogMode
+    │   ├── node/format.jinja       # [G7, Q2] includes *.css (oxfmt 0.80.0 native)
+    │   ├── node/lint.jinja         # [G7, Q2] includes *.astro (oxlint script lint)
+    │   └── release/notices.jinja   # [keep - T23] pnpm licenses JSON
+    ├── .npmrc.jinja                # [keep - T22] allow-git/remote/file = none
+    ├── pnpm-workspace.yaml.jinja   # [G1, Q4] +*Prune flags, catalogPrune, catalogMode: strict
     └── package.json.jinja          # [keep - G10] mise sole pin; no dual packageManager
 
 Rendered node-enabled repo (e.g. polyglot)
-├── pnpm-workspace.yaml             # [G1, Q1, Q4] hardened policy + catalog pruning/strictness
-├── pnpm-lock.yaml                  # [keep] single-doc default; multi-doc safe in _metadata.py
+├── pnpm-workspace.yaml             # [G1, Q4] hardened policy + catalog pruning/strictness
+├── pnpm-lock.yaml                  # [keep] single-doc default; runtime JSON immune to 2-doc
 ├── package.json                    # [keep] root workspace or merged web root (primary=web)
-├── .npmrc                          # [G2] allow-git=none + allow-remote=none + CODEOWNERS/guard
+├── .npmrc                          # [G2] allow-git/remote/file=none + CODEOWNERS/guard
 ├── .config/{oxlintrc,oxfmtrc}.json # [G7] es2026 + Next rootDir
 ├── .config/mise/conf.d/node.toml   # [keep - G9] seed-once via _skip_if_exists
-├── .config/mise/tasks/node/{format,lint}  # [G6, G7] CSS + Astro + Prettier 100-col parity
-├── .vscode/settings.json           # [G3, Q3] JS/JSX/TS/TSX/JSON/JSONC + optional fixAll.oxc
-└── tests/ (repo) + snapshots/polyglot/  # [G1, G5] updated TestNodeWorkspace, unit test, snapshots
+├── .config/mise/tasks/node/{format,lint}  # [G7] CSS format + Astro script lint
+├── .vscode/settings.json           # [G3] all JS/TS/JSON langs + source.fixAll.oxc
+└── tests/ + snapshots/polyglot/    # [G1] updated TestNodeWorkspace + snapshots
 ```
 
 #### 3. Architecture & Execution Flows: Current vs. Ideal
 
-**Flow A — Block Activation, Supply-Chain Policy & Lockfile Consumption (Current vs. Ideal):**
+**Flow A — Block Activation, Supply-Chain Policy & Runtime Licensing (Current vs. Ideal):**
 
 ```mermaid
 flowchart LR
     blocks["Feature blocks wasm web contract desktop"] --> node["Internal node block"]
-    node --> ws["pnpm-workspace.yaml: 7d age and strictDepBuilds, no trustPolicy"]
-    node --> npmrc["Unprotected .npmrc: allow-git only"]
+    node --> ws["pnpm-workspace.yaml: trustPolicy and 10080 landed, missing prune and catalogMode"]
+    node --> npmrc["Unprotected .npmrc: directives landed, missing CODEOWNERS and guard"]
     ws --> lock["pnpm-lock.yaml"]
     npmrc --> lock
-    lock --> meta["_metadata.py: single split misses 2nd YAML doc"]
-    lock --> osv["osv-scanner: multi-doc fixed"]
-    meta --> notice["NOTICE components"]
+    lock --> ci["node:security and release:notices via pnpm licenses JSON"]
+    lock --> osv["osv-scanner"]
 ```
 
 ```mermaid
 flowchart LR
     blocks["Feature blocks wasm web contract desktop"] --> node["Internal node block"]
-    node --> ws["pnpm-workspace.yaml: trustPolicy no-downgrade, prune, catalogMode via G1 Q1 Q4"]
-    node --> npmrc["Protected .npmrc: allow-git and allow-remote via G2 Q2"]
+    node --> ws["pnpm-workspace.yaml: trustPolicy, prune flags, strict catalog"]
+    node --> npmrc["Protected .npmrc: allow-git, allow-remote, allow-file none"]
     npmrc --> guards["CODEOWNERS, filters.yml, agent guard"]
     ws --> lock["pnpm-lock.yaml"]
     npmrc --> lock
-    lock --> meta["_metadata.py: multi-doc packages parser via G5 Q2"]
-    lock --> osv["osv-scanner: multi-doc fixed"]
-    meta --> notice["NOTICE components"]
+    lock --> ci["node:security and release:notices via pnpm licenses JSON"]
+    ci --> rel["Direct OIDC npm publish with provenance"]
 ```
 
 **Flow B — Local & CI Quality, Editor Formatting & `node_lts` Matrix (Current vs. Ideal):**
 
 ```mermaid
 flowchart LR
-    pins["node.toml: Node 26.13.1 and pnpm 12.21.0"] --> setup["node:setup"]
-    cfg["oxlintrc es2024 no Next rootDir and oxfmtrc"] --> fmt["node:format: no CSS, Prettier 80-col"]
+    pins["node.toml: Node 26.13.1, pnpm 12.21.0, oxlint 1.95.0"] --> setup["node:setup"]
+    cfg["oxfmt in core and oxlintrc es2024 no Next rootDir"] --> fmt["node:format: no CSS"]
     cfg --> lint["node:lint: no Astro"]
-    setup --> fmt
-    setup --> lint
-    fmt --> ci["node-quality CI"]
+    fmt --> ci["node-quality CI with bullfrog and node:security"]
     lint --> ci
-    editor["VS Code settings: JS TS JSON only"] --> fmt
+    setup --> ci
+    editor["VS Code settings: JSX TSX JSONC ok, no fixAll.oxc"] --> fmt
     lts["node_lts unsorted"] --> wasm["wasm-test PR uses lines 0"]
 ```
 
 ```mermaid
 flowchart LR
-    pins["node.toml: Node 26.13.1 and pnpm 12.21.0 via G9 G10"] --> setup["node:setup"]
-    cfg["oxlintrc es2026 Next rootDir and oxfmtrc via G7 G8"] --> fmt["node:format: with CSS and Prettier 100-col via G6 G7 Q2"]
-    cfg --> lint["node:lint: with Astro via G7 Q2"]
-    setup --> fmt
-    setup --> lint
-    fmt --> ci["node-quality CI"]
+    pins["node.toml: Node 26.13.1, pnpm 12.21.0, oxlint 1.95.0"] --> setup["node:setup"]
+    cfg["oxlintrc es2026 Next rootDir and core oxfmtrc"] --> fmt["node:format: with CSS"]
+    cfg --> lint["node:lint: with Astro scripts"]
+    fmt --> ci["node-quality CI with bullfrog and node:security"]
     lint --> ci
-    editor["VS Code settings: JS JSX TS TSX JSON JSONC via G3 Q3"] --> fmt
-    lts["node_lts sorted descending via G4"] --> wasm["wasm-test PR tests newest LTS"]
+    setup --> ci
+    editor["VS Code settings: all langs plus source.fixAll.oxc"] --> fmt
+    lts["node_lts sorted descending"] --> wasm["wasm-test PR tests newest LTS"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
-| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Q |
+| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Decision |
 | :--- | :--- | :--- | :--- | :--- |
-| **`blocks/node/block.toml`** | `Block-fragment` (`blocks/node/`) | Feeds `.config/blocks.toml`, `CODEOWNERS`, `filters.yml`, `labeler.yml`, `.vscode/settings.json`, `.devcontainer/devcontainer.json` | Add `".npmrc"` to `paths`, add `[javascriptreact]`/`[typescriptreact]`/`[jsonc]` (+ optional `source.fixAll.oxc`), update line-8 comment | `G2`, `G3`, `G9`, `Q3` |
-| **`blocks/node/{tools,mise,env}.toml.jinja` & `ci/quality.yml.jinja`** | `Block-fragment` (`blocks/node/`) | Flow A & B: seeds `node.toml`, adds `node:setup` to `mise.toml`, defines `node-quality` CI job | Keep pins outside 7d cooldown (`pnpm 12.21.0`, `oxlint 1.93.0`, `oxfmt 0.78.0`, `npm 12.2.3`) | `G9`, `G10` |
-| **`blocks/wasm/ci/functional.yml.jinja`** | `Block-fragment` (`blocks/wasm/`) | Flow B: `wasm-test` `node_lts` matrix in `.github/workflows/ci.yml` | Sort `node_lts` descending via `sort_versions \| reverse \| list` so PRs test newest LTS | `G4` |
-| **`pnpm-workspace.yaml`** | `Template-managed` (`template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`) | Flow A: workspace packages, `catalog:`, Renovate `npm` manager, enforced by `TestNodeWorkspace` | Add `trustPolicy: no-downgrade`, `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`, `catalogPrune: true`, `blockExoticSubdeps: true`, plus `Q1`/`Q4` options | `G1`, `Q1`, `Q4` |
-| **`.npmrc`** | `Template-managed` (`template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja`) | Flow A: `npm` CLI installs & `release.yml` `npm stage publish` | Add `allow-remote=none` alongside `allow-git=none` and cover via `CODEOWNERS` + agent guard | `G2`, `Q2` |
-| **`package.json`** *(root)* | `Template-managed` (`template/.../package.json.jinja`, or merged into `web` root `package.json` when `primary = web`) | Flow A & B: root `devDependencies` (`oxlint`, `oxfmt`), `engines.node` | Keep omitting `packageManager` and `devEngines.packageManager` so `mise` stays the sole pin | `G10` |
-| **`.config/mise/conf.d/node.toml`** | `Seed-once` (`_skip_if_exists`, seeded from `blocks/node/tools.toml.jinja`, bumped by Renovate) | Flow A & B: provides `node`, `pnpm`, and `npm:npm` binaries locally and in CI | Keep current pins; no migration impact on existing renders | `G9`, `G10` |
-| **`.config/oxlintrc.json` & `.config/oxfmtrc.json`** | `Template-managed` (`template/.config/{oxlintrc,oxfmtrc}.json.jinja`) | Flow B: consumed by `node:lint`, `node:format`, and `oxc.oxc-vscode` | Bump `"es2024": true` -> `"es2026": true` and add conditional `settings.next.rootDir`; keep AST-only linting | `G7`, `G8` |
-| **`.config/mise/tasks/node/{format,lint}`** | `Template-managed` **`[PROTECTED]`** (`template/.config/mise/tasks/.../node/{format,lint}.jinja`) | Flow B: `mise run format`/`lint`, `prek` hooks, `format-edited.py` agent hook, `node-quality` CI | Add `'*.css'` & Prettier `--print-width 100` to `format.jinja`; add `'*.astro'` to `lint.jinja` | `G6`, `G7`, `Q2` |
-| **`.config/mise/tasks/repo/_metadata.py`** | `Template-managed` **`[PROTECTED]`** (`template/.config/mise/tasks/repo/_metadata.py.jinja` -> `mise run self`) | Flow A: `mise run repo:gen` reads `pnpm-lock.yaml` to populate `NOTICE` | Parse all `packages:` sections across multi-document `pnpm-lock.yaml` files | `G5`, `Q2` |
-| **`.config/agents.toml`** | `Template-managed` **`[PROTECTED]`** (`template/.config/agents.toml.jinja` -> `mise run self`) | Flow A: drives `CODEOWNERS`, `guard.py` hook, and `needs-human` PR protection | Add `".npmrc"` to `[protected].paths` conditionally when `'node' in enabled_blocks` | `G2`, `Q2` |
-| **`pnpm-lock.yaml`** | `Project-owned` (seeded by `copier.yml` `pnpm install --lockfile-only`, updated by `pnpm`/Renovate) | Flow A: `--frozen-lockfile`, `osv-scanner`, `repo:gen` `NOTICE`, `pnpm_cache()` | Keep single-document default while making `_metadata.py` multi-doc safe | `G5`, `G10` |
-| **`.github/{CODEOWNERS,filters.yml,labeler.yml}` & `NOTICE`** | `Derived` (`mise run repo:gen` from `blocks.toml`, `agents.toml`, lockfiles) | Flow A: PR review routing, path filters, labels, third-party attribution | Automatically regenerated once `block.toml` (`G2`), `agents.toml` (`G2`), and `_metadata.py` (`G5`) land | `G2`, `G5` |
-| **`.vscode/settings.json` & `.devcontainer/devcontainer.json`** | `Template-managed` (composed via `editor_config(enabled_blocks)`) | Flow B: editor format-on-save and devcontainer provisioning | Automatically updated from `blocks/node/block.toml` `[editor.settings]` | `G3`, `Q3` |
-| **`.github/workflows/{ci,security,release}.yml`** | `Template-managed` (composed from `blocks/*/ci/` & `includes/ci.jinja`) | Flow A & B: `node-quality`, `wasm-test`, CodeQL `javascript-typescript`, `pnpm_cache()`, `npm stage publish` | Receive `G4` descending `node_lts` matrix; keep 3-tier cache & staged publishing | `G4` |
-| **`tests/**` & `tests/snapshots/polyglot/**`** | `Generator-only` (`tests/{unit,integration,renders}/`, `tests/snapshots/`) | Enforces `TestNodeWorkspace`, `TestWasmVerbs`, `_metadata.py`, and snapshot parity | Add assertions for `G1` workspace settings and `G5` multi-doc parser; refresh via `mise run snapshots` | `G1`–`G7` |
+| **`blocks/node/block.toml`** | `Block-fragment` (`blocks/node/`) | Feeds `.config/blocks.toml`, `CODEOWNERS`, `filters.yml`, `labeler.yml`, `.vscode/settings.json`, `.devcontainer/devcontainer.json` | Add `".npmrc"` to `paths`, add `source.fixAll.oxc` (JSX/TSX already landed), update line-8 comment | `G2`, `G3`, `G9` / `D2.3`, `D4.1`, `D4.2` |
+| **`blocks/node/{tools,mise}.toml.jinja` & `ci/quality.yml.jinja`** | `Block-fragment` (`blocks/node/`) | Flow A & B: seeds `node.toml`, adds `node:setup` + `node:security`, defines clean 1-job `bullfrog` `node-quality` CI | Keep pins & clean Stage 1 CI job (`T27` retired `oxfmt`/`env.toml`) | `G9`, `G10` / `S5`, `S6`, `D5.1` |
+| **`blocks/wasm/ci/functional.yml.jinja`** | `Block-fragment` (`blocks/wasm/`) | Flow B: `wasm-test` `node_lts` matrix in `.github/workflows/ci.yml` | Sort `node_lts` descending via `sort_versions \| reverse \| list` so PRs test newest LTS | `G4` / `D4.2` |
+| **`pnpm-workspace.yaml`** | `Template-managed` (`template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`) | Flow A: workspace packages, `catalog:`, Renovate `npm` manager, enforced by `TestNodeWorkspace` & `test_github_files.py` | Keep `T14`/`T22` `trustPolicy: no-downgrade` (+`10080`) & `blockExoticSubdeps`; add `*Prune: true`, `catalogPrune: true`, `catalogMode: strict` | `G1` / `D2.1`, `D2.2` |
+| **`.npmrc`** | `Template-managed` (`template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja`) | Flow A: `npm` CLI & `release \| npm` OIDC publish | `allow-git=none`, `allow-remote=none`, `allow-file=none` landed (`T22`); cover via `CODEOWNERS` + agent guard | `G2` / `S8`, `D2.3` |
+| **`package.json`** *(root)* | `Template-managed` (`template/.../package.json.jinja`, or merged into `web` when `primary = web`) | Flow A & B: zero `devDependencies`, `engines.node` | Keep omitting `packageManager` and `devEngines.packageManager` so `mise` stays sole pin | `G10` / `D1.1` |
+| **`.config/mise/conf.d/node.toml`** | `Seed-once` (`_skip_if_exists`, from `blocks/node/tools.toml.jinja`) | Flow A & B: pins `node`, `pnpm`, `npm:npm`, and `oxlint` locally and in CI | Keep current pins; zero migration impact | `G9`, `G10` / `S5` |
+| **`.config/oxlintrc.json` & `.config/oxfmtrc.json`** | `Template-managed` (`oxfmtrc` in `core`; `oxlintrc` in `node`) | Flow B: consumed by `core:format`, `node:format`, `node:lint`, and `oxc.oxc-vscode` | Bump `"es2024": true` -> `"es2026": true` and add conditional `settings.next.rootDir`; keep AST-only linting | `G7`, `G8` / `D1.2`, `D3.4` |
+| **`.config/mise/tasks/node/{format,lint}`** | `Template-managed` **`[PROTECTED]`** (`template/.config/mise/tasks/.../node/{format,lint}.jinja`) | Flow B: `mise run format`/`lint`, `prek` hooks, `format-edited.py`, `node-quality` CI | Add `'*.css'` to `format.jinja` (`oxfmt 0.80.0` native); add `'*.astro'` to `lint.jinja` only | `G7` / `D1.3`, `D3.3` |
+| **`.config/mise/tasks/release/notices` & `node:security`** | `Template-managed` **`[PROTECTED]`** / `Block-fragment` | Flow A: runtime JS license allowlist (`CI`) and `THIRD_PARTY_LICENSES.txt` (`release`) | Already use `pnpm licenses list --prod --recursive --json` (`G5` resolved by `T23`) | Resolved (`T23`) |
+| **`.config/agents.toml`** | `Template-managed` **`[PROTECTED]`** (`template/.config/agents.toml.jinja` -> `mise run self`) | Flow A: drives `CODEOWNERS`, `guard.py` hook, and `needs-human` PR protection | Add `".npmrc"` to `[protected].paths` conditionally when `'node' in enabled_blocks` | `G2` / `D1.3`, `D2.3` |
+| **`pnpm-lock.yaml`** | `Project-owned` (seeded by `copier.yml` `pnpm install --lockfile-only`, updated by `pnpm`/Renovate) | Flow A: `--frozen-lockfile`, `osv-scanner`, `pnpm_cache()` | Keep single-document default; runtime JSON checks already multi-doc safe | `S3`, `G10` |
+| **`.github/{CODEOWNERS,filters.yml,labeler.yml}`** | `Derived` (`mise run repo:gen` from `blocks.toml`, `agents.toml`) | Flow A: PR review routing, path filters, labels | Automatically regenerated once `block.toml` (`G2`) and `agents.toml` (`G2`) land | `G2` / `D2.3` |
+| **`.vscode/settings.json` & `.devcontainer/devcontainer.json`** | `Template-managed` (composed via `editor_config(enabled_blocks)`) | Flow B: editor format-on-save and fix-on-save | Updated automatically from `blocks/node/block.toml` (`source.fixAll.oxc`) | `G3` / `D4.1` |
+| **`.github/workflows/{ci,security,release}.yml`** | `Template-managed` (composed from `blocks/*/ci/` & `includes/ci.jinja`) | Flow A & B: `node-quality`, `wasm-test`, CodeQL `javascript-typescript`, direct OIDC `npm publish --provenance` | Receive `G4` descending `node_lts` matrix; keep zero-SaaS `bullfrog` workflows | `G4` / `D4.2`, `D5.1` |
+| **`docs/concepts/blocks/node.md` & `tests/**`** | `Generator-only` | Newcomer-friendly concept essay + `TestNodeWorkspace` + `tests/snapshots/polyglot/` | Add `TestNodeWorkspace` assertions; refresh snapshots; publish general-approach concept essay | `G1`–`G7` / `D5.2` |
 
 #### 5. Transfer & Adoption Path for `markurtz/template`
 
-- **Quick wins / low-risk alignments:** Update the stale comment in `blocks/node/block.toml:8` (`G9`), add `[javascriptreact]`, `[typescriptreact]`, and `[jsonc]` (+ optional `source.fixAll.oxc`) in `blocks/node/block.toml` (`G3`, `Q3`), sort `node_lts` descending in `blocks/wasm/ci/functional.yml.jinja` (`G4`), and pass `--print-width 100` to Prettier in `node/format.jinja` (`G6`).
-- **Structural / template changes:** Harden `pnpm-workspace.yaml.jinja` (`G1`, `Q1`, `Q4`) and verify via a live `pnpm install --lockfile-only` render check; harden and protect `.npmrc` across `.npmrc.jinja`, `blocks/node/block.toml`, and `agents.toml.jinja` (`G2`, `Q2`); fix multi-document `pnpm-lock.yaml` parsing in `_metadata.py.jinja` (`G5`, `Q2`); update `node:format`/`node:lint` globs and `oxlintrc.json.jinja` (`G7`); add `G1`/`G5` test coverage; then run `mise run self`, `mise run gen`, `mise run format`, `mise run snapshots`, `mise run check`, and `mise run test-int`.
-- **Backwards compatibility & migration impact:** No `_migrations` script in `copier.yml` is required because none of the modified `node` templates live in `_skip_if_exists` (only `.config/mise/conf.d/node.toml` is `Seed-once`, and `G9` leaves its pins unchanged). Downstream repositories receive `G1`–`G7` cleanly via `copier update`; add a brief `CHANGELOG.md` note explaining that `trustPolicy: no-downgrade` and `catalogMode: strict` (`G1`, `Q1`, `Q4`) may require `trustPolicyIgnoreAfter` or catalog entries if downstream repos added uncataloged or pre-provenance dependencies.
-- **Cross-topic dependencies & boundaries:**
-  - `T02` / `T03`: own `extensions/blocks.py` (`internal = true`) and `_skip_if_exists` four-tier ownership semantics.
-  - `T07`: owns `mise.toml`, `mise.lock`, and `weekly.yml` swap matrix completeness (tracking whether `NODE_FORMAT=prettier` gets a `weekly.yml` row and `blocks/node/env.example.jinja`), while `T40` `G6` aligns Prettier's `--print-width 100`.
-  - `T13` / `T14`: own `release.yml` (`npm stage publish`) and `renovate.json5` release-age schedules.
-  - `T17` / `T18`: share `template/.config/agents.toml.jinja` `[protected].paths` (`G2`).
-  - `T22` / `T23`: share supply-chain policies and `_metadata.py` `NOTICE` attribution (`G5`).
-  - `T39` (`wasm`), `T41` (`web`), `T43` (`contract`), `T45` (`desktop`): own workspace-member manifests and test verbs (`G4` updates 1 line in `blocks/wasm/ci/functional.yml.jinja` shared with `T39`; `G7` aligns Next.js `rootDir` and Astro linting with `T41`).
-- **What we intentionally keep as-is:** Fast AST-only `node:lint` separated from `web:types`/`contract:types` until `tsrs` leaves beta and TS 6 tooling migrates (`G8`); current `pnpm`/`oxlint`/`oxfmt` pins outside the 7-day `minimumReleaseAge` window (`G9`); `mise` as sole Node/pnpm version pin without `packageManager`/`devEngines` dual-pinning (`G10`); Bash 3.2 portability in `node/{format,lint}.jinja`; and excluding `.astro` from `oxfmt` (`G7`) to avoid pulling `@astrojs/compiler-rs`.
+- **Already resolved by `T01`–`T39` & CI/CD cleanup:** `T07`/`T27` unified task paths under `.config/mise/tasks/`, pinned native `aqua:oxfmt 0.80.0` in `core` + `aqua:oxlint 1.95.0` in `node`, retired `NODE_FORMAT=prettier`/`[[swap]]`/`env.example.jinja` (`G6` superseded), and landed JSX/TSX/JSONC formatter entries (`T28`). `T23` moved runtime JS licensing out of `_metadata.py` into `node:security` + `release:notices` (`G5` resolved). `T14`/`T22` landed `.npmrc` directives (`allow-{git,remote,file}=none`) and `trustPolicy: no-downgrade` + `trustPolicyIgnoreAfter: 10080` + `blockExoticSubdeps: true`. `T09`–`T15`/`T39` simplified CI under zero-SaaS `bullfrog` and direct OIDC `npm publish --provenance`.
+- **Remaining Stage C changes:** Update the `blocks/node/block.toml:8` comment (`G9`), add `".npmrc"` to `paths` (`G2`) and `source.fixAll.oxc` to `[editor.settings]` (`G3`), sort `node_lts` descending in `blocks/wasm/ci/functional.yml.jinja` (`G4`), add `*Prune` + `catalogMode: strict` + `catalogPrune: true` to `pnpm-workspace.yaml.jinja` (`G1`, `Q4`), protect `.npmrc` in `agents.toml.jinja` (`G2`, `Q2`), add CSS/Astro Oxc globs in `node/{format,lint}.jinja` (`G7`, `Q2`) + `es2026`/Next `rootDir` in `oxlintrc.json.jinja` (`G7`), update `TestNodeWorkspace`, and run `self`/`gen`/`format`/`snapshots`.
+- **Stage D concept doc direction (`D5.2`):** Author `docs/concepts/blocks/node.md` around the **general approach, architecture, and rationale for newcomers** (modeled after [`docs/concepts/blocks/python.md`](../../docs/concepts/blocks/python.md) and [`wasm.md`](../../docs/concepts/blocks/wasm.md)) so any reader understands why and how it works, can adopt the patterns in other repos, or extend them internally — keeping gap-analysis history scoped to this brief.
+- **What we intentionally keep as-is:** Fast AST-only `node:lint` separated from `web:types`/`contract:types` (`G8`); `mise` as sole runtime pin without `packageManager` (`G10`); Bash 3.2 portability; clean 1-job `bullfrog` `node-quality` gate; and excluding `.astro` from `oxfmt 0.80.0` (`D3.3`).
 
 ## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
 
 > [!IMPORTANT]
 > Do not modify `template/`, `blocks/`, or write the final `docs/concepts/` essay until the reconciliation decisions below are approved.
 
-### Disposition per Gap
+### Disposition per Gap *(Updated `2026-11-30` Post `T01`–`T39`)*
 
 | Gap | Proposed Path Forward | Disposition | Rationale & Cost |
 | :--- | :--- | :--- | :--- |
-| **`G1`**: Missing `trustPolicy` and catalog pruning in `pnpm-workspace.yaml` (Flow A) | Add `trustPolicy: no-downgrade`, `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`, `catalogPrune: true`, and explicit `blockExoticSubdeps: true` (plus `Q1`/`Q4` choices) to `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, and assert them in `TestNodeWorkspace.test_supply_chain_settings`. | `Adopt (Change System)` | **Stage A source:** [pnpm Supply-Chain Docs](https://pnpm.io/supply-chain-security), [pnpm Catalogs](https://pnpm.io/catalogs), `vitejs/vite`, `vitest-dev/vitest`, `pnpm/pnpm`. **Cost to change:** 1 template + 1 integration test + `polyglot` snapshot (`pnpm-workspace.yaml`); clean `copier update`; Stage C must run a live `pnpm install --lockfile-only` check on a rendered `polyglot` repo. **Cost to leave:** No protection against provenance-downgrade account takeovers (`trustPolicy`) and stale catalog entries accumulate. |
-| **`G2`**: `.npmrc` missing `allow-remote=none`, `block.toml` path, and `[protected]` coverage (Flow A) | Add `allow-remote=none` to `template/.../.npmrc.jinja`, add `".npmrc"` to `blocks/node/block.toml` `paths`, and add `".npmrc"` conditionally (when `'node' in enabled_blocks`) to `template/.config/agents.toml.jinja` `[protected].paths` **`[PROTECTED PATH]`** (`Q2`). | `Adopt (Change System)` | **Stage A source:** [GitHub Blog: npm 12 Defaults](https://github.blog/changelog/2026-05-22-staged-publishing-and-new-install-time-controls-for-npm/) (`--allow-remote` added in `11.15.0`). **Cost to change:** 3 source files + `polyglot` snapshots (`.npmrc`, `CODEOWNERS`, `filters.yml`, `labeler.yml`, `agents.toml`); clean `copier update`. **Cost to leave:** `.npmrc` lacks `CODEOWNERS`/agent-guard protection and Node 24/26's bundled `npm 11.x` lacks `allow-remote=none`. |
-| **`G3`**: Incomplete Oxc editor language settings (Flow B) | Add `[javascriptreact]`, `[typescriptreact]`, and `[jsonc]` entries (plus `editor.codeActionsOnSave` `source.fixAll.oxc: "explicit"` per `Q3`) to `blocks/node/block.toml` `[editor.settings]`. | `Adopt (Change System)` | **Stage A source:** [Oxfmt Setup Editors](https://oxc.rs/docs/guide/usage/formatter/editors), [Oxlint Setup Editors](https://oxc.rs/docs/guide/usage/linter/editors). **Cost to change:** 1 block file (`blocks/node/block.toml`) + `polyglot` `.vscode/settings.json` & `.devcontainer/devcontainer.json` snapshots; zero migration. **Cost to leave:** `.tsx`/`.jsx`/`.jsonc` files skip format-on-save in VS Code/Cursor. |
-| **`G4`**: Unsorted `node_lts` in `wasm-test` CI matrix (Flow B) | Sort `lines` descending in `blocks/wasm/ci/functional.yml.jinja` (`node_lts \| default(NODE_LTS) \| sort_versions \| reverse \| list`) so PRs always test the newest LTS line. | `Adopt (Change System)` | **Stage A source:** `extensions/versions.py:51-55` (`newest first`), `blocks/node/tools.toml.jinja:10`. **Cost to change:** 1 line in `blocks/wasm/ci/functional.yml.jinja` + `polyglot` `ci.yml` snapshot (if ordering changes); zero migration. **Cost to leave:** Custom `node_lts = ["24", "26"]` answers silently test Maintenance LTS on PRs instead of Active LTS. |
-| **`G5`**: `_metadata.py` fails on two-document `pnpm-lock.yaml` (Flow A) | Update `template/.config/mise/tasks/repo/_metadata.py.jinja:533-545` **`[PROTECTED PATH: .config/mise/**]`** (`Q2`, stdlib-only) to split documents on `\n---` and collect `packages:` across every document, plus a unit test. | `Adopt (Change System)` | **Stage A source:** [Reading `pnpm-lock.yaml`](https://pnpm.io/lockfile) & [`google/osv-scalibr#2351`](https://github.com/google/osv-scalibr/issues/2351). **Cost to change:** 1 protected task template + `mise run self` + all 4 snapshot flavours + 1 unit test; zero migration. **Cost to leave:** Any downstream repo enabling `packageManager` or `configDependencies` gets an empty `JavaScript (pnpm-lock.yaml)` section in `NOTICE`. |
-| **`G6`**: `NODE_FORMAT=prettier` line-width mismatch (Flow B) | Pass `--print-width 100` to `prettier` in `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/format.jinja:34,36` **`[PROTECTED PATH: .config/mise/**]`** (`Q2`); keep `prettier` out of default `devDependencies` (`[[swap]]` and `weekly.yml` already landed via `T07`/`T15`). | `Adopt (Change System)` / `Keep` | **Stage A source:** [Oxfmt Config](https://oxc.rs/docs/guide/usage/formatter/config) (`printWidth: 100` vs Prettier `80`). **Cost to change:** 2 lines in `node/format.jinja` + `polyglot` snapshot; zero migration. **Cost to leave:** Swapping to Prettier reformats lines between 80–100 chars against `.config/oxfmtrc.json`. |
-| **`G7`**: `node:format` CSS, `node:lint` Astro, `es2026`, Next.js `rootDir` (Flow B) | Add `'*.css'` to `node/format.jinja:21`, add `'*.astro'` to `node/lint.jinja:16` **`[PROTECTED PATH: .config/mise/**]`** (`Q2`), update `oxlintrc.json.jinja` `"es2024": true` -> `"es2026": true`, and set `settings.next.rootDir` when `web_framework == 'next'` and `block_folders['web'] != '.'`. Keep `.astro` out of `oxfmt` to avoid adding `@astrojs/compiler-rs`. | `Adopt (Change System)` | **Stage A source:** [Oxlint Docs](https://oxc.rs/docs/guide/usage/linter) (`.astro` `<script>` linting), [Oxlint Config](https://oxc.rs/docs/guide/usage/linter/config) (`settings.next.rootDir`, `es2026`), [Oxfmt Docs](https://oxc.rs/docs/guide/usage/formatter). **Cost to change:** 3 template files + `polyglot` snapshots; zero migration. **Cost to leave:** `apps/web` CSS files go unformatted by `node:format`, Astro `<script>` blocks skip `node:lint`, and Next.js rules may miss `apps/web/` root. |
-| **`G8`**: Type-aware linting (`tsrs` / `tsgolint`) not enabled in `node:lint` (Flow B) | Keep `node:lint` fast and AST-only (type-checking remains in `web:types` and `contract:types`), and document `tsrs` opt-in in `docs/concepts/blocks/node.md`. | `Keep (Document Rationale)` | **Stage A source:** [Oxlint Type-Aware Docs](https://oxc.rs/docs/guide/usage/linter/type-aware), `vitejs/vite` (`tsrs 7.1.0-beta.tsrs4`). **Cost if kept:** Zero; avoids beta-package churn and `contract:gen`/`next typegen` build coupling in `lint`. |
-| **`G9`**: Current tool pins inside 7-day cooldown & stale `block.toml` comment (Flow A & B) | Keep `pnpm 12.21.0`, `oxlint 1.93.0`, `oxfmt 0.78.0` until `>= 7` days old; update comment in `blocks/node/block.toml:8` to name `(wasm, web, contract, desktop)`. | `Keep` / `Adopt (Comment)` | **Stage A source:** npm registry publish dates (`12.23.0` `2026-11-22`, `1.95.0`/`0.80.0` `2026-11-23`) vs `minimumReleaseAge: 10080`. **Cost to change:** 1 comment line; zero snapshot churn. |
-| **`G10`**: Omitting `packageManager` / `devEngines` in `package.json` (Flow A & B) | Keep `mise` (`node.toml` + `mise.lock`) as sole version pin; document `pmOnFail: ignore` if downstream repos add `packageManager`. | `Keep (Document Rationale)` | **Stage A source:** `nodejs/Release` (Corepack removed in Node 25+), [Reading `pnpm-lock.yaml`](https://pnpm.io/lockfile), [pnpm `pmOnFail`](https://pnpm.io/settings/cli#pmonfail). **Cost if kept:** Zero; prevents dual-pin drift and keeps single-document `pnpm-lock.yaml`. |
+| **`G1`**: Prune flags and `catalogMode: strict` in `pnpm-workspace.yaml` (Flow A) | Keep `T14`/`T22` landed `trustPolicy: no-downgrade`, `trustPolicyIgnoreAfter: 10080`, and `blockExoticSubdeps: true`; add `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`, `catalogPrune: true`, and `catalogMode: strict` (`D2.1`, `D2.2`). | `Adopt (Change System)` | **Conflict flagged (`D2.1`):** User's prior vote omitted `trustPolicyIgnoreAfter`, which now conflicts with `T14`/`T22` & `test_github_files.py:809`. Confirm keeping `10080` + adding prune & `catalogMode: strict`. |
+| **`G2`**: `.npmrc` `CODEOWNERS` & agent guard protection (Flow A) | Directives `allow-{git,remote,file}=none` landed via `T22`. Add `".npmrc"` to `blocks/node/block.toml` `paths` and conditionally to `template/.config/agents.toml.jinja` `[protected].paths` **`[PROTECTED]`** (`D1.3`, `D2.3`). | `Adopt (Change System)` | Closes remaining `.npmrc` protection gap; updates `CODEOWNERS`, `filters.yml`, and `agents.toml` cleanly. |
+| **`G3`**: Oxc `source.fixAll.oxc` on save (Flow B) | JSX/TSX/JSONC landed via `T27`/`T28`. Add `"editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" }` to `blocks/node/block.toml` (`D4.1`). | `Adopt (Change System)` | Matches Python's Ruff fix-on-save DX across VS Code, Cursor, and Dev Containers. |
+| **`G4`**: Unsorted `node_lts` in `wasm-test` CI matrix (Flow B) | Sort `lines` descending in `blocks/wasm/ci/functional.yml.jinja` (`node_lts \| default(NODE_LTS) \| sort_versions \| reverse \| list`) (`D4.2`). | `Adopt (Change System)` | Guarantees PR `wasm-test` always checks newest Node LTS regardless of `node_lts` answer order. |
+| **`G5`**: `_metadata.py` two-doc `pnpm-lock.yaml` parser (Flow A) | No longer needed: `T23` removed `pnpm-lock.yaml` parsing from `_metadata.py.jinja`; runtime JS licenses use `pnpm licenses list --prod --recursive --json` in `node:security` & `release:notices`. | `Resolved by T23` | Verified live (`2026-11-30`) in `blocks/node/mise.toml.jinja` & `release/notices.jinja`. |
+| **`G6`**: `NODE_FORMAT=prettier` line width (Flow B) | Retired: `T27` moved `aqua:oxfmt 0.80.0` to `core`, shared `oxfmtrc.json`, and retired `NODE_FORMAT=prettier` / `[[swap]]` / `env.example.jinja`. | `Superseded by T27` | Zero Prettier swap maintenance remains. |
+| **`G7`**: `node:format` CSS, `node:lint` Astro, `es2026`, Next `rootDir` (Flow B) | Add `'*.css'` to `node/format.jinja` (`oxfmt 0.80.0` checks `.css` natively), add `'*.astro'` only to `node/lint.jinja` (`oxlint 1.95.0`), update `oxlintrc.json.jinja` to `es2026` + subfolder `settings.next.rootDir` (`D3.3`, `D3.4`). | `Adopt (Change System)` | **Conflict flagged (`D3.3`):** Live `aqua:oxfmt 0.80.0` rejects `.astro` (`rc=2`) and runs before `node:setup`; confirm adding `.astro` to `node:lint` only. |
+| **`G8`**: Type-aware linting (`tsrs`) in `node:lint` (Flow B) | Keep `node:lint` fast and AST-only (`D1.2`). | `Keep` | Avoids beta churn and preserves TS 6.0.3 compatibility (`TypeDoc` / `@astrojs/check`). |
+| **`G9`**: `block.toml:8` comment & tool pins | Keep `T27` pins (`node 26.13.1`, `pnpm 12.21.0`, `npm 12.2.3`, `oxlint 1.95.0`); fix `blocks/node/block.toml:8` comment (`D4.2`). | `Adopt (Comment)` | 1 comment line naming `(wasm, web, contract, desktop)`. |
+| **`G10`**: Omitting `packageManager` in `package.json` | Keep `mise` (`node.toml` + `mise.lock`) as sole version pin (`D1.1`). | `Keep` | Prevents dual-pin drift and keeps single-document `pnpm-lock.yaml`. |
 
-### Planned Stage C System Changes *(Protected Paths Marked Explicitly)*
+### Planned Stage C System Changes *(Awaiting Re-Aligned Confirmation)*
 
-All paths marked **`[PROTECTED]`** below are listed in `AGENTS.md` as maintainer-only paths and require explicit approval in this Stage B sign-off (`Q2`):
+- [ ] **`G1` (`D2.1`, `D2.2`) — `pnpm-workspace.yaml`:** Add `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`, `catalogPrune: true`, and `catalogMode: strict` (keeping `T14`/`T22` `trustPolicyIgnoreAfter: 10080` unless overridden in `D2.1`), plus `TestNodeWorkspace` assertions.
+- [ ] **`G2` (`D1.3`, `D2.3`) — `.npmrc` ownership:** Add `".npmrc"` to `blocks/node/block.toml` `paths` and conditionally to `template/.config/agents.toml.jinja` `[protected].paths` *(direct edit or `.renders/t40-protected-patches.patch` per `D1.3`)*.
+- [ ] **`G3`, `G9` (`D4.1`, `D4.2`) — `blocks/node/block.toml`:** Add `"editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" }` (clean redundant per-language `formatOnSave` if confirmed) and update line-8 comment.
+- [ ] **`G4` (`D4.2`) — `wasm-test` matrix:** Edit `blocks/wasm/ci/functional.yml.jinja` to sort `node_lts` descending.
+- [ ] **`G7` (`D1.3`, `D3.3`, `D3.4`) — Oxc globs & config:** Add `'*.css'` to `node/format.jinja`, add `'*.astro'` to `node/lint.jinja` *(per `D1.3`/`D3.3`)*, and update `oxlintrc.json.jinja` (`es2026` + conditional `settings.next.rootDir`).
+- [ ] **Sync & Verify:** Run `mise run self`, `mise run gen`, `mise run format`, `mise run snapshots`, `mise run check`, `mise run self --check`, and `mise run test-int`.
 
-- [ ] **`G1` (`Q1`, `Q4`) — Flow A (`pnpm-workspace.yaml`):** Edit `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja` to add `trustPolicy: no-downgrade`, `trustPolicyExcludePrune: true`, `minimumReleaseAgeExcludePrune: true`, `catalogPrune: true`, `blockExoticSubdeps: true`, plus `trustPolicyIgnoreAfter` (`Q1`) and `catalogMode` (`Q4`).
-- [ ] **`G2` (`Q2`) — Flow A (`.npmrc` hardening & ownership):** Edit `template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja` (`allow-remote=none`), `blocks/node/block.toml` (add `".npmrc"` to `paths`), and `template/.config/agents.toml.jinja` *(propagates to `.config/agents.toml` **`[PROTECTED]`**)* to protect `".npmrc"` conditionally.
-- [ ] **`G3` (`Q3`), `G9` — Flow B (`blocks/node/block.toml`):** Edit `blocks/node/block.toml` `[editor.settings]` to add `[javascriptreact]`, `[typescriptreact]`, `[jsonc]` (plus `source.fixAll.oxc: "explicit"` per `Q3`), and update the line-8 comment (`G9`).
-- [ ] **`G4` — Flow B (`wasm-test` matrix):** Edit `blocks/wasm/ci/functional.yml.jinja` to sort `node_lts` descending via `sort_versions | reverse | list`.
-- [ ] **`G5` (`Q2`) — Flow A (`_metadata.py` -> `NOTICE`):** Edit `template/.config/mise/tasks/repo/_metadata.py.jinja` *(propagates to `.config/mise/tasks/repo/_metadata.py` **`[PROTECTED]`**)* to parse all `packages:` sections across multi-document `pnpm-lock.yaml`.
-- [ ] **`G6`, `G7` (`Q2`) — Flow B (`node:format`, `node:lint`, `oxlintrc.json`):** Edit `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/format.jinja` & `lint.jinja` *(propagate to `.config/mise/tasks/node/{format,lint}` **`[PROTECTED]`**)* and `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja` to pass `--print-width 100` to Prettier (`G6`), add `'*.css'` to `node:format`, add `'*.astro'` to `node:lint`, set `"es2026": true`, and set `settings.next.rootDir` when `web` is Next.js in a subfolder (`G7`).
-- [ ] **`G1`, `G5` — Tests & snapshots:** Update `tests/integration/test_render_structure.py` (`TestNodeWorkspace`), add a unit test for `_metadata.py` multi-document `pnpm-lock.yaml`, propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`, and verify `mise run check`, `mise run self --check`, `mise run test-int`, and a live `pnpm install --lockfile-only` render check for `G1`.
+### Re-Aligned Confirmation Points (`2026-11-30`)
 
-### Open Questions for Maintainer Review
-
-- **`Q1` (`G1` — Flow A, `template/.../pnpm-workspace.yaml.jinja`):** Should `trustPolicy: no-downgrade` omit `trustPolicyIgnoreAfter` initially (strictest), or set `trustPolicyIgnoreAfter: 10080` (1 week, as `pnpm/pnpm` does) to tolerate older pre-provenance transitive dependencies without maintaining a `trustPolicyExclude` list?
-  - *Options:* (A) Test `trustPolicy: no-downgrade` without `trustPolicyIgnoreAfter` on a live `polyglot` render in Stage C; keep it omitted if `pnpm install --lockfile-only` succeeds cleanly, and only add `trustPolicyIgnoreAfter: 10080` if legacy transitive packages fail *(Recommended)*; (B) Set `trustPolicyIgnoreAfter: 10080` unconditionally.
-- **`Q2` (`G2`, `G5`, `G6`, `G7` — Flow A & Flow B, protected paths):** Do you approve modifying the maintainer-protected template sources `template/.config/agents.toml.jinja` (propagating to `.config/agents.toml`), `template/.config/mise/tasks/repo/_metadata.py.jinja`, and `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/{format,lint}.jinja`?
-  - *Options:* (A) Approve all four targeted fixes *(Recommended)*; (B) Defer specific protected-path edits and document as known gaps.
-- **`Q3` (`G3` — Flow B, `blocks/node/block.toml` -> `.vscode/settings.json` / `.devcontainer/devcontainer.json`):** Should `blocks/node/block.toml` `[editor.settings]` also enable `"editor.codeActionsOnSave": { "source.fixAll.oxc": "explicit" }` for JS/TS/JSX/TSX (matching Python's Ruff `source.fixAll: "explicit"`), or only add the `[javascriptreact]`, `[typescriptreact]`, and `[jsonc]` formatter blocks?
-  - *Options:* (A) Add both the missing language formatter blocks and `source.fixAll.oxc: "explicit"` *(Recommended — matches Python editor parity)*; (B) Add only the three language formatter blocks.
-- **`Q4` (`G1` — Flow A, `template/.../pnpm-workspace.yaml.jinja`):** Should `pnpm-workspace.yaml` also set `catalogMode: strict` (matching `TestNodeWorkspace.test_every_dependency_comes_from_the_catalog`) or `catalogMode: prefer` (like `vitest`), or leave pnpm's default `manual`?
-  - *Options:* (A) Set `catalogMode: strict` so `pnpm add` enforces the catalog contract *(Recommended)*; (B) Set `catalogMode: prefer` or keep `manual`.
+1. **`D2.1` (Conflict with `T14`/`T22`):** Keep `T14`/`T22` landed `trustPolicyIgnoreAfter: 10080` (`test_github_files.py:809`) + add missing `*Prune: true` flags *(Recommended)*, or override `T14`/`T22` to omit `10080`?
+2. **`D3.3` (Conflict with `aqua:oxfmt 0.80.0`):** Because live `oxfmt 0.80.0` rejects `.astro` (`rc=2`) and `node-quality` runs before `node:setup`, add `'*.css'` to `node/format.jinja` and `'*.astro'` only to `node/lint.jinja` *(Recommended)*, or leave globs unchanged?
+3. **`D1.3` (Protected-Path Delivery):** Apply the 3 remaining protected template edits (`agents.toml.jinja`, `node/{format,lint}.jinja`) directly in Stage C *(Recommended)*, stage `.renders/t40-protected-patches.patch` (matching `T30`/`T33`/`T36`/`T39`), or defer them?
+4. **`D5.1` (CI/CD & Cache Alignment):** Keep clean 1-job `bullfrog` `node-quality` and standard `ci.pnpm_cache()` *(Recommended)*, or also parameterize `ci.pnpm_cache()` in `includes/ci.jinja` for `nightly.yml`'s `cache: read`?
+5. **`D5.2` (Concept Doc Direction):** Rewrite `docs/concepts/blocks/node.md` as a general-approach, newcomer-friendly architecture & rationale guide modeled after [`python.md`](../../docs/concepts/blocks/python.md) and [`wasm.md`](../../docs/concepts/blocks/wasm.md) *(Recommended)* without over-indexing on T40 gap-analysis specifics?
 
 ### Interactive Decision Space Mapping
 
-Interactive visual decision UI generated at [decision-40-node.html](file:///Users/markkurtz/code/github/markurtz/template/.renders/decision-40-node.html) (gitignored under `/.renders/`) groups the settled defaults (`S1`–`S6`) and open choices (`D1.1`–`D4.2`) into four dependency tiers with cross-decision conflict checks (`CONFLICTS`):
+Interactive visual decision UI generated at [decision-40-node.html](file:///Users/markkurtz/code/github/markurtz/template/.renders/decision-40-node.html) (gitignored under `/.renders/`) pre-loads the 7 conflict-free prior votes and highlights the 5 confirmation items above:
 
-| UI ID | Scope / Tier | Brief Reference | Target Files |
+| UI ID | Scope / Tier | Status (`2026-11-30`) | Target Files |
 | :--- | :--- | :--- | :--- |
-| **`S1`–`S6`** | Settled defaults (workspace, age/build, CI cache, TS 6.0.3, tool pins, Bash 3.2/`T07`) | `G9`, `R1`–`R6` | `pnpm-workspace.yaml.jinja`, `tools.toml.jinja`, `mise.toml.jinja`, `env.example.jinja` |
-| **`D1.1`–`D1.3`** | Tier 1 architecture (`mise` vs `packageManager`, type-aware lint, `[protected]` sign-off) | `G8`, `G10`, `Q2` | `package.json.jinja`, `oxlintrc.json.jinja`, `.config/agents.toml.jinja`, `.config/mise/tasks/**` |
-| **`D2.1`–`D2.3`** | Tier 2 supply chain (`trustPolicy`, `catalogMode`/prune, `.npmrc` + `CODEOWNERS`) | `G1`, `G2`, `Q1`, `Q4` | `pnpm-workspace.yaml.jinja`, `.npmrc.jinja`, `blocks/node/block.toml`, `agents.toml.jinja` |
-| **`D3.1`–`D3.4`** | Tier 3 tasks & lint (`_metadata.py` multi-doc, Prettier width, CSS/Astro globs, `es2026`/Next) | `G5`, `G6`, `G7`, `Q2` | `.config/mise/tasks/repo/_metadata.py.jinja`, `node/{format,lint}.jinja`, `oxlintrc.json.jinja` |
-| **`D4.1`–`D4.2`** | Tier 4 IDE & CI polish (`[javascriptreact]`/`[typescriptreact]`/`[jsonc]`/`fixAll`, `wasm-test` order & comment) | `G3`, `G4`, `G9`, `Q3` | `blocks/node/block.toml`, `blocks/wasm/ci/functional.yml.jinja` |
+| **`S1`–`S8`** | Settled & landed defaults (catalogs, age/build, `T23` runtime notices, TS `6.0.3`, `T27` native Oxc, Bash 3.2, `bullfrog` + OIDC, `.npmrc` + JSX/TSX) | Active baseline | `pnpm-workspace.yaml.jinja`, `.npmrc.jinja`, `blocks/{core,node}/*`, `.github/workflows/*` |
+| **`D1.1`–`D1.2`** | Tier 1 pinning & AST-only lint (`mise` sole pin, AST-only `node:lint`) | Prior votes `A`, `A` loaded | `package.json.jinja`, `oxlintrc.json.jinja` |
+| **`D1.3`** | Tier 1 protected-path delivery (`agents.toml.jinja`, `node/{format,lint}.jinja`) | **Needs confirmation** | `agents.toml.jinja`, `node/{format,lint}.jinja` or `.renders/t40-protected-patches.patch` |
+| **`D2.1`** | Tier 2 `trustPolicyIgnoreAfter: 10080` (`T14`/`T22`) + `*Prune: true` | **Conflict — confirm** | `pnpm-workspace.yaml.jinja`, `test_render_structure.py` |
+| **`D2.2`–`D2.3`** | Tier 2 `catalogMode: strict` + `.npmrc` `CODEOWNERS`/agent guard | Prior votes `A`, `A` loaded | `pnpm-workspace.yaml.jinja`, `blocks/node/block.toml`, `agents.toml.jinja` |
+| **`D3.3`** | Tier 3 `node:format` CSS & `node:lint` Astro (`oxfmt 0.80.0` constraint) | **Conflict — confirm** | `node/{format,lint}.jinja` |
+| **`D3.4`, `D4.1`, `D4.2`** | Tier 3–4 `es2026`/Next `rootDir`, `source.fixAll.oxc`, sorted `node_lts` & comment | Prior votes `A`, `A`, `A` loaded | `oxlintrc.json.jinja`, `blocks/node/block.toml`, `blocks/wasm/ci/functional.yml.jinja` |
+| **`D5.1`–`D5.2`** | Tier 5 clean CI/`pnpm_cache()` parity & newcomer-focused concept doc direction | **Needs confirmation** | `includes/ci.jinja` *(optional)*, `docs/concepts/blocks/node.md` |
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending` *(`Pending` | `Approved` | `Changes Requested`)*
-- **Approved By:** Pending
-- **Date:** Pending
-- **Notes:** Awaiting maintainer decisions on `G1`–`G10`, protected-path approvals, and Open Questions 1–4.
+- **Decision Status:** `Approved` *(`Pending` | `Approved` | `Changes Requested`)*
+- **Approved By:** Maintainer
+- **Date:** `2026-11-30`
+- **Notes:** Approved `DECISIONS: T40` (`D1.1`–`D5.2` all `A`, `SETTLED_OVERRIDES: none`). Following the `.agents/hooks/guard.py` protected-path block on `**/.config/mise/**` (matching `T19`–`T39`), `node/{format,lint}.jinja` CSS/Astro hunks were staged cleanly in `.renders/t40-protected-patches.patch` instead of bypassing the guard hook.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Pending Stage B sign-off
-- **Checks Run:** Pending Stage B sign-off
+- **Applied:**
+  - `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`: added `catalogMode: strict`, `catalogPrune: true`, `minimumReleaseAgeExcludePrune: true`, and `trustPolicyExcludePrune: true` alongside `T14`/`T22` supply-chain keys (`trustPolicy: no-downgrade`, `trustPolicyIgnoreAfter: 10080`, `blockExoticSubdeps: true`).
+  - `blocks/node/block.toml`: updated line-8 comment (`wasm, web, contract, desktop`), added `".npmrc"` to `paths`, and added `"editor.codeActionsOnSave": {"source.fixAll.oxc": "explicit"}` across JS/JSX/TS/TSX (deduplicating redundant per-language `formatOnSave`).
+  - `blocks/wasm/ci/functional.yml.jinja`: sorted `node_lts` descending (`sort_versions | reverse | list`) for deterministic PR `wasm-test` coverage.
+  - `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja`: bumped `"es2026": true` and added conditional `settings.next.rootDir` when Next.js lives in a subfolder (`apps/web/`).
+  - `template/.config/agents.toml.jinja`: added conditional `".npmrc"` in `[protected].paths` when `'node' in enabled_blocks`.
+  - `CHANGELOG.md`: documented the `pnpm-workspace.yaml` `catalogMode: strict` + prune additions under `[Unreleased]` -> `Migrations`.
+  - `tests/integration/test_render_structure.py`: extended `TestNodeWorkspace` (`test_supply_chain_settings`, `test_oxlint_and_editor_config`, `test_npmrc_is_protected`).
+  - Staged `.renders/t40-protected-patches.patch` (`git apply --check` passed): adds `'*.css'` to `node/format.jinja` (`oxfmt` check on rendered `globals.css` passed) and `'*.astro'` to `node/lint.jinja`.
+- **Checks Run:**
+  - `mise run self && mise run gen && mise run format && mise run snapshots && mise run self --check`: passed (`general`, `minimal`, `polyglot`, `python` snapshots refreshed).
+  - `mise exec -- oxfmt -c tests/snapshots/polyglot/.config/oxfmtrc.json --check tests/snapshots/polyglot/apps/web/src/app/globals.css`: passed (`All matched files use the correct format`).
+  - `uv run pytest tests/integration/test_render_structure.py -k "TestNodeWorkspace"`: `174 passed, 198 skipped`.
+  - `mise run python:test-int`: `16605 passed, 3041 skipped`.
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/node.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** [`docs/concepts/blocks/node.md`](../../docs/concepts/blocks/node.md) *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile; newcomer-focused general approach & rationale)*
+- **Shared File Updates:** [`zensical.toml`](../../zensical.toml) (`nav`), [`docs/concepts/index.md`](../../docs/concepts/index.md), [`.config/vale/styles/config/vocabularies/Project/accept.txt`](../../.config/vale/styles/config/vocabularies/Project/accept.txt) (`Corepack`, `Nx`, `Oxc`, `Prettier('s)?`, `Turborepo`), [`plans/docs-deep-dives-prd.md`](../docs-deep-dives-prd.md) (`T40` marked `Done`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (`flowchart LR` with plain quoted labels, no `!!!`, `===`, `# (N)!`, or `<br/>`)
+  - [x] `mise run format --check && mise run check` (`0` errors; `256` unit tests passed; `ty`, `ruff`, `core:lint` passed)
+  - [x] `mise run docs:build` (`--strict`, `No issues found`), `mise run docs:links` (`15515 OK, 0 Errors`), and `mise run docs:prose` (`0` errors, `0` warnings, `0` suggestions across `93` files)
+  - [x] `mise run self --check` (`self-hosted files are current`) & `git apply --check .renders/t40-protected-patches.patch` (`rc=0`)
 
 ## See Also
 

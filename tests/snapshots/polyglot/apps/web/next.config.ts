@@ -11,7 +11,7 @@ const config: NextConfig = {
   basePath: process.env.WEB_BASE_PATH ?? "",
   trailingSlash: true,
   images: { unoptimized: true },
-  reactStrictMode: true,
+  typedRoutes: true,
   env: { WEB_API_URL: process.env.WEB_API_URL ?? "" },
 };
 

@@ -300,7 +300,11 @@ def commands(example: Example, surface: str, root: Path = ROOT) -> list[list[str
         script = "start" if surface == "ts" else "check"
         build = (
             []
-            if (root / "crates/wasm/pkg/package.json").is_file()
+            if (
+                (root / "crates/wasm/pkg/index_bg.wasm").is_file()
+                and (root / "crates/wasm/pkg/index.js").is_file()
+                and (root / "crates/wasm/pkg/node.js").is_file()
+            )
             else [["mise", "run", "--quiet", "wasm:pkg"]]
         )
         return [

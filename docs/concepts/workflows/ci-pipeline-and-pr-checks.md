@@ -70,9 +70,9 @@ Keeping every block check behind `ci.yml` guarantees pull requests run the exact
 ```mermaid
 flowchart LR
     in["pr.yml Stage 0 - live labels, dco, api protected-paths, dep-review"] --> chg["ci.yml changes - dorny paths-filter"]
-    chg --> s1["Stage 1 quality - core and block linters, types, rust-security"]
+    chg --> s1["Stage 1 quality - core and block linters, types, security"]
     s1 --> g1["stage-quality - ubuntu-slim gate"]
-    g1 --> s2["Stage 2 functional - tests, rust-compat, cov, JUnit on fail"]
+    g1 --> s2["Stage 2 functional - tests, rust-compat and semver, cov, JUnit on fail"]
     s2 --> g2["stage-functional - ubuntu-slim gate"]
     g2 --> s3["Stage 3 build - dist artifacts, size-limit, image self-checks"]
     s3 --> g3["stage-build - ubuntu-slim gate"]
@@ -98,17 +98,17 @@ The `changes` planner runs [`dorny/paths-filter`](https://github.com/dorny/paths
 
 `template/.github/workflows/ci.yml.jinja` renders only the stages (`["quality", "functional", "build", "e2e"]`) that contain enabled jobs, followed optionally by `docs-build`:
 
-- **Stage 1 (`quality`):** Fast static analysis, formatting, license/derived checks, and source/dependency security scans run first: `core-quality` (`core:format --check`, `core:lint`, `SKIP=format,check-fast,gitleaks prek run --all-files`), `core-security` (`core:security`, `repo:lock-actions --verify`), `core-derived` (`mise run gen --check`), `docs-quality` (`mise run docs:lint`), `rust-security` (`cargo-deny`), and per-block format, lint, type, and runtime license jobs (`python-quality` includes `python:security`; `node-quality` includes `node:security`).
-- **Stage 2 (`functional`):** Cadence-filtered unit, integration, documentation snippet (`python:test-docs`), and MSRV compatibility (`rust-compat`) tests via `TEST_CADENCE`, plus PR changed-line unit coverage (`diff-cover` on `python-test`, `api-test`, `python-ext-test`, `rust-test`, `web-test`, and `contract-test`) and nightly full-suite coverage (`python-cov`, `rust-cov`, `web-cov`, `contract-cov` gated on `inputs.coverage`). Failed test matrices upload JUnit XML artifacts (`junit-*`, `retention-days: 14`) while `ci.flaky_summary` surfaces retried tests in `$GITHUB_STEP_SUMMARY`.
+- **Stage 1 (`quality`):** Fast static analysis, formatting, license/derived checks, and source/dependency security scans run first: `core-quality` (`core:format --check`, `core:lint`, `SKIP=format,check-fast,gitleaks prek run --all-files`), `core-security` (`core:security`, `repo:lock-actions --verify`), `core-derived` (`mise run gen --check`), `docs-quality` (`mise run docs:lint`), and per-block format, lint, type, and security/license jobs (`python-quality` includes `python:security`, `rust-quality` includes `rust:security` via `cargo-deny`, and `node-quality` includes `node:security`).
+- **Stage 2 (`functional`):** Cadence-filtered unit, integration, documentation snippet (`python:test-docs`), and MSRV + `--feature-powerset` compatibility plus tag-baseline SemVer (`rust-compat`, running `rust:compat` and `rust:semver`) checks via `TEST_CADENCE`, plus PR changed-line unit coverage (`diff-cover` on `python-test`, `api-test`, `python-ext-test`, `rust-test`, `web-test`, and `contract-test`) and nightly full-suite coverage (`python-cov`, `rust-cov`, `web-cov`, `contract-cov` gated on `inputs.coverage`). Failed test matrices upload JUnit XML artifacts (`junit-*`, `retention-days: 14`) while `ci.flaky_summary` surfaces retried tests in `$GITHUB_STEP_SUMMARY`.
 - **Stage 3 (`build`):** Produces release artifacts once on pinned runners (`ubuntu-26.04`) and validates built assets in place where checks verify the artifact itself rather than standalone behavioral flows:
   - `python-build` uploads `python-dist` (`retention-days: 1`); `cli-build` builds release archives and stages the binary as `cli-dist` (`retention-days: 1`); `web-build` verifies `size-limit` budgets and uploads `web-out` (`retention-days: 1`, including local-API E2E config when `contract` + `db` are active).
-  - `rust-build`, `python-ext-build` (plus full-matrix `python-ext-wheels`), `wasm-build` (`npm publish --dry-run`), and `desktop-build` verify native artifacts.
+  - `rust-build`, `python-ext-build` (plus full-matrix `python-ext-wheels`), `wasm-build` (`npm publish --dry-run`), and `desktop-build` (`pyo3=false`, expanding across macOS/Windows on `os`/`full` matrices with `.deb` bundling on Linux x64) verify native artifacts.
   - `oci-build` and `api-build` run build-self verification (`oci:test-e2e`, `api:test-e2e`, and `oci:security`) inside Stage 3 directly against the locally loaded container daemon so multi-hundred-MB images stay in-memory instead of crossing artifact storage.
 - **Stage 4 (`e2e`):** Behavioral E2E tests download Stage 3 build artifacts without compiling application code again:
   - `python-test-e2e` downloads `python-dist` and runs `python:test-e2e` against the built wheel; `examples` (when `inputs.full`) consumes the same wheel cleanly.
   - `cli-test-e2e` downloads `cli-dist` and exercises the release binary directly via `CLI_BIN`.
   - `web-test-e2e` downloads `web-out`, runs Playwright + `axe` accessibility tests with `WEB_E2E_SKIP_BUILD=1`, runs Lighthouse CI (`lhci autorun --collect.staticDistDir=./out`) against the static bundle, and archives `playwright-report` (on failure) and `lighthouse` (`14d`).
-  - `db-test-e2e` executes forward/rollback migration checks against ephemeral Postgres when `DHI_TOKEN` is configured.
+  - `db-test-e2e` executes forward/rollback migration checks and `apps/api/tests` against ephemeral Postgres when `DHI_TOKEN` is configured.
 - **Post-E2E Documentation & Embedded Reports (`docs-build`):** Runs after `stage-e2e` whenever docs or API/library inputs changed, restores the content-hashed `.cache` (keyed on `zensical.toml` and `docs/**/*.md`), downloads every compact `report-*` summary JSON (`1d` handoff) and optional `coverage-*` payload into `.reports/` (falling back cleanly to `.coverage-baseline.json` when full coverage ran nightly), renders the live summary into `docs/project/reports/` once via `mise run docs:build`, verifies local links and heading anchors against that final `site/` (`DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e`), and uploads the `site` artifact (`14d`) for `previews.yml`, `main.yml` (`docs-dev`), and `release.yml`.
 
 ### Fail-Fast Barriers and Empty-Stage Skipping

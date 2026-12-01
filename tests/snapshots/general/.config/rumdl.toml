@@ -20,7 +20,7 @@ enabled = false
 [MD024]
 siblings-only = true
 
-# MD025 one H1: docs pages repeat their H1 as the front-matter title (for search and llms.txt).
+# MD025 one H1: docs pages repeat their H1 as the front-matter title (for search and social cards).
 [MD025]
 front-matter-title = ""
 

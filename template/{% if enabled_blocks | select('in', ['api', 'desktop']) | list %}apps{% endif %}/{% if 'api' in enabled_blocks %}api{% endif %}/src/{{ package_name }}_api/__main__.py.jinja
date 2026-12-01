@@ -26,7 +26,9 @@ def main() -> None:
         "{{ package_name }}_api:app",
         host=settings.host,
         port=settings.port,
+        workers=settings.workers,
         proxy_headers=True,
+        timeout_graceful_shutdown=30,
     )
 
 

@@ -17,6 +17,13 @@ printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"
 "$bin" --version
 """
 
+[tasks."cli:assets"]
+description = "Generate shell completions and manpages on the host into target/cli-assets/"
+run = """
+set -eu
+cargo run --quiet --locked -p {{ cli_crate }} --example gen_assets -- target/cli-assets
+"""
+
 [tasks."cli:build"]
 description = "Build this platform's release archive with dist into target/distrib/"
 run = """
@@ -25,7 +32,8 @@ if [ "${CLI_BUILD:-}" = "skip" ]; then
   echo "-- cli: build skipped (CLI_BUILD=skip)"
   exit 0
 fi
-# This machine's target only: dist does not cross-compile. CI builds each target.
+cargo run --quiet --locked -p {{ cli_crate }} --example gen_assets -- target/cli-assets
+# Builds this machine's target by default (set DIST_TARGET to override). CI builds every release target.
 host=$(rustc -vV | sed -n 's/^host: //p')
 dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
 """

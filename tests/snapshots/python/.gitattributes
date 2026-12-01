@@ -29,8 +29,6 @@
 pnpm-lock.yaml linguist-generated=true
 .config/mise/locks/** linguist-generated=true
 .github/SECRETS.md linguist-generated=true
-llms.txt linguist-generated=true
-llms-full.txt linguist-generated=true
 .copier-answers.yml linguist-generated=true
 codemeta.json linguist-generated=true
 publiccode.yml linguist-generated=true

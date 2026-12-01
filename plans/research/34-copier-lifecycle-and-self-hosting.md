@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T34` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/architecture/copier-lifecycle-and-self-hosting.md`
 - **Priority / Scope:** `P3` · `Gen`
-- **Current Stage:** `Reconcile` *(Stages A and B complete; awaiting maintainer sign-off before Stage C/D)*
+- **Current Stage:** `Done` *(Stages A–D complete)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Pending
+- **Reviewer / Decision Sign-Off:** Approved (`2026-12-01`) — `D1.1:A, D1.2:B, D1.3:C, D2.1–D2.4:A, D3.1–D3.4:A, D4.1–D4.3:A, D5.1–D5.5:A` (`SETTLED_OVERRIDES: none`)
 
 ## Stage A — Exhaustive Background Research
 
@@ -121,36 +121,40 @@ All URLs below were fetched and verified on `2026-11-24`.
 
 *(Additional primary URLs verified in the same session and available for Stage D inline linking: <https://pypi.org/pypi/cruft/json>, <https://pypi.org/pypi/sp-repo-review/json>, <https://pypi.org/pypi/repo-review/json>, <https://pypi.org/pypi/libcst/json>, <https://registry.npmjs.org/projen>, <https://crates.io/api/v1/crates/cargo-generate>, <https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/extract.ts>, <https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/schema.ts>, <https://raw.githubusercontent.com/pawamoy/copier-uv/main/extensions.py>, <https://raw.githubusercontent.com/pawamoy/copier-uv/main/migrations/docs_versioning.py>, <https://raw.githubusercontent.com/scientific-python/repo-review/main/README.md>.)*
 
-## Stage B — Current Repository Audit & Gap Analysis *(Re-verified Live `2026-11-27`)*
+## Stage B — Current Repository Audit & Gap Analysis *(Re-verified Live `2026-12-01`)*
 
 > [!NOTE]
-> An offline interactive One-Pager & Decision Space companion lives at `.renders/decision-34-copier-lifecycle-and-self-hosting.html` (`S1`–`S4`, `D1.1`–`D4.3`, `CONFLICTS` matrix). Every `G#`, `Q#`, and `D#.#` below maps 1:1 between this brief and that Decision Space.
+> An offline interactive One-Pager & Decision Space companion lives at `.renders/decision-34-copier-lifecycle-and-self-hosting.html` (`S1`–`S4`, `D1.1`–`D5.5`, `CONFLICTS` matrix). Submitted picks `D1.1`–`D4.3` are pre-loaded; `L5` (`D5.1`–`D5.5`) captures five post-`T01`–`T45` and CI/CD confirmation points before Stage C/D begins.
 
-### Cross-Task Drift & Live-Disk Deltas (`2026-11-24` → `2026-11-27`)
+### Cross-Task Drift & Live-Disk Deltas (`2026-11-24` → `2026-12-01`)
 
-Between initial Stage A/B research (`2026-11-24`) and the `2026-11-27` live-disk re-audit, parallel completed tasks landed structural moves and Renovate refactors `[Observed · H]`:
+All `44` companion Phase 3 tasks (`T01`–`T33`, `T35`–`T45`) are now `Done`, alongside the zero-SaaS CI/CD refactor `[Observed · H]`:
 
-- **`T01` / `T03` (Done `2026-11-25`) dotdir consolidation:** Moved `template/.pre-commit-config.yaml.jinja` → `template/.config/.pre-commit-config.yaml.jinja` and `template/.mise/tasks/template/` → `template/.config/mise/tasks/template/` (`selfhost.py:538` updated). Gaps `G3` (`:22`) and `G7` (`init.jinja:69-81`) remain open at those new paths.
-- **`T14` (Done `2026-11-25`) dependency pipeline refactor:** Renamed `renovate.yml.jinja` → `template/.github/workflows/{% if (dependency_updater | default('renovate')) == 'renovate' %}dependencies.yml{% endif %}.jinja` (`.github/workflows/dependencies.yml`), bumped `copier` pin/floor to `9.19.1` (`copier.yml:7`, `pyproject.toml:57`, `blocks/core/tools.toml.jinja:30` `with = ["copier-template-extensions==0.3.4"]`), and added `minimumReleaseAge: None` + `ignoreScripts: false` for `copier` in `template/.config/mise/tasks/repo/gen.jinja:396-405`. Containerbase's lack of `copier-template-extensions` remained unresolved in `T14`, and `template/docs/DEVELOPING.md.jinja:133,145` still references old `renovate.yml` (`G9`).
-- **`selfhost.py` multiline HTML header parity (`G8` narrowed):** `includes/managed.jinja:27-32` (`managed_html()`) emits the `Managed by markurtz/template` line unprefixed inside multiline `<!-- ... -->`, so `selfhost.py:135` (`MANAGED_LINE`) already syncs `.agents/skills/*/SKILL.md` to `its own render` `[Observed · H]`. Remaining `G8` defects: dead replacement (`selfhost.py:507-510`), no orphan scan for deleted managed files, and unguarded single-line `<!-- Managed by ... -->` headers.
+- **`T01`–`T28` dotfile & hook consolidation:** `.pre-commit-config.yaml` moved back to the repo root (`template/.pre-commit-config.yaml.jinja:21`, `[protected]` in `.config/agents.toml:116`), where `prek` runs native hooks both locally and in CI (`ci.yml:88`). Gap `G3` (`args: [--assume-in-merge]`) remains open at line `21`. `template/.config/mise/tasks/template/` retains `G7` (`init.jinja:69-89`).
+- **Zero-SaaS CI/CD & Renovate runtime refactor (`T09`–`T15`, `T14` Done):** All workflows now use zero-SaaS `bullfrogsec/bullfrog@v0.11.1`, `ubuntu-slim` gate/API jobs, and simplified `ci.yml` / `generator.yml` triggers. Crucially, `template/.github/workflows/{% if (dependency_updater | default('renovate')) == 'renovate' %}dependencies.yml{% endif %}.jinja:44-63` now runs `{{ ci.checkout() }}` + `{{ ci.setup(cache="read") }}` + **`RENOVATE_BINARY_SOURCE: global`** (so `copier` and `copier-template-extensions==0.3.4` are already on `PATH`!), and root `template/DEVELOPING.md.jinja:136,162` already references `dependencies.yml`. That resolves the workflow runtime risk inside `G9` — leaving only `docs/guides/updates.md:18,31-34` and `dependencies.yml.jinja:68`'s inline comment.
+- **`ci.yml` `python-test` checkout depth (`G2` updated):** `blocks/python/ci/functional.yml.jinja:29` and `.github/workflows/ci.yml:330` now check out `fetch-depth: 2` (for PR `diff-cover`) rather than `fetch-depth: 1`, which still omits historical release tags (`v0.1.0`..`v0.6.1`) and still skips `test_update_from_last_release` (`tests/integration/test_update.py:224-229`) on CI runs.
+- **`selfhost.py` multiline HTML headers & test coupling (`G8` narrowed):** `.agents/skills/*/SKILL.md` headers already sync via `MANAGED_LINE` (`selfhost.py:138`); note `tests/unit/test_selfhost.py:90-116` explicitly asserts `"contributors to the template project"` at lines `553-556`, so cleanup requires syncing that test with `selfhost.py`.
+- **New `v0.7.0` migrations & `adopt.py` catches (`G13`–`G14`, New `2026-12-01`):**
+  - `G13` (`D5.1`): `copier.yml:44-50` placed `migrate-pypi-pins` under `version: v0.2.0` instead of `version: v0.7.0`, so `v0.2.0`–`v0.6.1` repos upgrading to `v0.7.0` skip it; additionally `v0.6.1` `blocks/core/tools.toml.jinja` had `actionlint` (moved to `jactionlint = "2.6.0"` + `.config/jactionlint.yaml`) and lacked `"aqua:oxc-project/oxc/oxfmt" = "0.80.0"`.
+  - `G14` (`D5.2`): `src/template_tools/adopt.py:111` (`LEGACY_PATHS`) still moves `.pre-commit-config.yaml` into `.config/.pre-commit-config.yaml` (now inverted) and misses retired paths from `T01`–`T45` (`.config/actionlint.yaml`, `.config/taplo.toml`, `docs/DEVELOPING.md`, `.github/workflows/renovate.yml`, `llms-full.txt`).
+- **Scope confirmations for submitted picks (`G15`–`G16`, New `2026-12-01`):** `D1.2: B` (`_copier_phase` guard in `extensions/blocks.py` → confirm shape in `D5.3`), `D1.3: C` (report-only `loguru` checklist → confirm deleting vs slimming `codemods.py` in `D5.4`), and Stage D newcomer-first general essay framing (`D5.5`).
 
 ### Audited Repository Artifacts
 
 - **Copier configuration, extensions & includes:**
   - `copier.yml` (`_min_copier_version: "9.19.1"`, `_migrations`, `_tasks`, `_message_after_copy`, questions & validators)
-  - `extensions/__init__.py`, `extensions/blocks.py` (`@cache load_blocks()`, in-place `BlocksContext.hook`), `extensions/fmt.py`, `extensions/names.py`, `extensions/versions.py`
+  - `extensions/__init__.py`, `extensions/blocks.py` (`@cache load_blocks()`, `BlocksContext.hook`), `extensions/fmt.py`, `extensions/names.py`, `extensions/versions.py`
   - `includes/managed.jinja`, `includes/links.jinja`, `includes/examples.jinja`, `includes/package_readme.jinja`, `includes/rust.jinja`, `includes/ci.jinja`
 - **Generator tooling (`src/template_tools/`) & self-hosting configs:**
   - `src/template_tools/__main__.py`, `render.py`, `selfhost.py`, `adopt.py`, `codemods.py`, `defaults.py`, `snapshots.py`, `matrix.py`, `version.py`
   - `src/template_tools/migrations/run.py`, `src/template_tools/migrations/steps.py`
   - `.config/self.yml`, `.config/defaults.yml`, `.config/mise/conf.d/generator.toml`, `.copier-answers.yml`, `pyproject.toml`, `uv.lock`
 - **Rendered templates, tasks & workflows:**
-  - `template/.copier-answers.yml.jinja`
+  - `template/.copier-answers.yml.jinja`, `template/.pre-commit-config.yaml.jinja`, `.pre-commit-config.yaml`
   - `template/.config/mise/tasks/template/{update,blocks,init}.jinja`, `template/.config/mise/tasks/template/{% if size != 'general' %}strip{% endif %}.jinja`
-  - `template/.config/.pre-commit-config.yaml.jinja`, `.config/.pre-commit-config.yaml`
-  - `template/.github/workflows/{% if (dependency_updater | default('renovate')) == 'renovate' %}dependencies.yml{% endif %}.jinja`, `template/.config/mise/tasks/repo/gen.jinja`, `.github/renovate.json5`, `.github/workflows/dependencies.yml`
-  - `blocks/core/tools.toml.jinja`, `.config/mise/conf.d/core.toml`, `blocks/python/ci/functional.yml.jinja`, `.github/workflows/{ci,generator}.yml`
-  - `mise.toml`, `README.md`, `template/docs/DEVELOPING.md.jinja`, `docs/guides/updates.md`, `docs/getting-started/{adopting,quickstart,installation}.md`, `docs/guides/troubleshooting.md`
+  - `template/.github/workflows/{% if (dependency_updater | default('renovate')) == 'renovate' %}dependencies.yml{% endif %}.jinja`, `template/.config/mise/tasks/repo/gen.jinja`, `.github/renovate.json5`, `.github/workflows/{ci,generator,dependencies}.yml`
+  - `blocks/core/tools.toml.jinja`, `.config/mise/conf.d/core.toml`, `blocks/python/ci/functional.yml.jinja`
+  - `README.md`, `template/DEVELOPING.md.jinja`, `docs/guides/{updates,troubleshooting}.md`, `docs/getting-started/{adopting,quickstart,installation}.md`, `docs/reference/cli.md`
 - **Tests:**
   - `tests/unit/test_{selfhost,migrations,codemods,render,snapshots,blocks,names,versions}.py`
   - `tests/integration/test_{self_hosting,update,adopt,questions,render_structure,rendered_scripts}.py`
@@ -158,239 +162,198 @@ Between initial Stage A/B research (`2026-11-24`) and the `2026-11-27` live-disk
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-11-27`) | Gap / Decision | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A) | Current Repo Setup (`2026-12-01`) | Gap / Decision | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Copier, extensions & Jinja2 pins** `[Fact · H]` | Run patched Copier (`>=9.18.2`), `copier-template-extensions` (`0.3.4`), `jinja2` (`3.1.6`). | `copier.yml:7` sets `_min_copier_version: "9.19.1"`; `blocks/core/tools.toml.jinja:30` pins `"pypi:copier" = { version = "9.19.1", with = ["copier-template-extensions==0.3.4"] }`; `pyproject.toml:57-59` & `uv.lock` match. | **`S1` / `G10` (`D4.3`)** | Exact `==0.3.4` inside `with = [...]` prevents supply-chain drift but is invisible to Renovate's `mise` manager. |
-| **Extension architecture & phase safety** `[Observed · H]` | Self-contained relative extensions (`extensions/<mod>.py:Class`); fast/cached `ContextHook`; in-place `hook()` mutation. | `extensions/` has 4 self-contained modules (`__init__.py:7-10`); `BlocksContext.hook` (`extensions/blocks.py:273-299`) mutates `context` in place using `@cache`-backed `load_blocks()` (`631-655`). | **`G12` (`D1.2`)** | Adding `_copier_phase` filtering is optional because `load_blocks()` is `@cache`-backed. |
-| **Migrations (`_migrations`)** `[Fact · H]` | Modern `command:` + PEP 440 `version:` format (not deprecated `before:`/`after:`), stdlib-only scripts via `{{ _copier_python }}`. | `copier.yml:39-45` uses modern `command:` with `{{ _copier_python }}` invoking stdlib `src/template_tools/migrations/run.py` (`steps.py` covers `raise-pins` and `move-tests-python`). | **`S2` / `S3` / `G12`** | Future releases that bump `PIN_FLOORS` must add a new versioned `_migrations` entry so updates crossing the new tag re-trigger it. |
-| **Answers file template & `StrictUndefined`** `[Fact · H]` | Name answers template `{{ _copier_conf.answers_file }}.jinja` at root (`v9.15.2`); enable `jinja2.StrictUndefined` (`v9.15.0`). | `template/.copier-answers.yml.jinja` hardcodes the default name; `copier.yml` omits `_envops` (unlike `defaults.py:86`). | **Minor (`G4` / `D2.2`, `G5` / `D2.3`)** | Dynamic filename unlocks `--answers-file`; `StrictUndefined` catches template typos immediately. |
-| **Pre-commit conflict guard** `[Fact · H]` | Configure `check-merge-conflict` with `args: [--assume-in-merge]` (`docs/updating.md:62-75`). | `template/.config/.pre-commit-config.yaml.jinja:22` (and `.config/.pre-commit-config.yaml:22`) runs `check-merge-conflict` without `--assume-in-merge`. | **Minor (`G3` / `D3.2`)** | Without `--assume-in-merge`, `copier update --conflict inline` markers can slip past pre-commit hooks. |
-| **Canonical template source URL & Renovate** `[Fact · H]` | Use full HTTPS or Git SSH `_src_path` compatible with both Copier and Renovate (`schema.ts` rejects `gh:`); ensure `copier-template-extensions` is available in Renovate runner. | `adopt.py:78` (`CANONICAL_SOURCE`), `__main__.py:139`, `README.md:91,100`, `quickstart.md:16,27`, `installation.md:46`, `troubleshooting.md:19` use `gh:markurtz/template`; `docs/guides/updates.md:18` misstates `_tasks` vs `postUpgradeTasks`; `DEVELOPING.md.jinja:133,145` still cites `renovate.yml`; containerbase lacks `copier-template-extensions`. | **Major (`G1` / `D2.1`, `G9` / `D4.2`)** | `gh:markurtz/template` breaks Renovate's `copier` manager extraction (`schema.ts` returns `null`); plain `copier` in containerbase breaks extension loading. |
-| **Showcase adoption (`template:init`)** `[Observed · H]` | Fresh render from showcase must produce the same lockfiles and derived files (`NOTICE`, `mise.lock`) as `copier copy`. | `template/.config/mise/tasks/template/init.jinja:69-89` runs `mise run gen` *before* writing `uv.lock`/`Cargo.lock`/`pnpm-lock.yaml`, skips `mise lock`, and never re-runs `mise run repo:gen`. | **Major (`G7` / `D3.3`)** | Fresh repos initialized from a showcase start with stale `NOTICE` third-party lists and no `.config/mise/mise.lock`. |
-| **Brownfield adoption (`template:adopt`)** `[Observed · H]` | Infer active blocks and codemod legacy patterns reliably across all current blocks. | `adopt.py:553-556` checks `"openapi-typescript"` / `"openapi-fetch"`, missing `@hey-api/openapi-ts` actually used in `template/.../client/package.json.jinja:18`. | **Minor (`G6` / `D4.1`)** | Adopting a repo using `@hey-api/openapi-ts` fails to auto-detect the `contract` block. |
-| **Self-hosting (`selfhost.py`) & lifecycle CI tests** `[Observed · H]` | `mise run self` keeps all managed headers consistent and catches orphaned self-hosted files; CI runs historical upgrade tests with full tags (`fetch-depth: 0`). | `selfhost.py:507-510` holds dead replace, skips orphan scan, and misses single-line `<!-- Managed by -->` guard (`managed_html()` multiline is already synced via `:135`); `ci.yml:234-236` & `generator.yml:48-50` use shallow checkouts, causing `test_update_from_last_release` (`test_update.py:224-229`) to skip in CI. | **Major (`G2` / `D3.1`, `G8` / `D3.4`)** | CI skips real tag-to-HEAD upgrade tests, and deleted self-hosted files can linger unnoticed. |
+| **Copier, extensions & Jinja2 pins** `[Fact · H]` | Run patched Copier (`>=9.18.2`), `copier-template-extensions` (`0.3.4`), `jinja2` (`3.1.6`). | `copier.yml:7` sets `_min_copier_version: "9.19.1"`; `blocks/core/tools.toml.jinja:31` pins `"pypi:copier" = { version = "9.19.1", with = ["copier-template-extensions==0.3.4"] }`; `pyproject.toml:57-59` & `uv.lock` match. | **`S1` / `G10` (`D4.3`)** | Exact `==0.3.4` inside `with = [...]` prevents supply-chain drift while remaining invisible to Renovate's `mise` manager. |
+| **Extension architecture & phase safety** `[Observed · H]` | Self-contained relative extensions (`extensions/<mod>.py:Class`); fast/cached, phase-guarded `ContextHook`; in-place `hook()` mutation. | `extensions/blocks.py:273-299` mutates `context` in place via `@cache` `load_blocks()` (`631-655`), without `_copier_phase` short-circuiting. | **`G12` (`D1.2: B`, confirm `D5.3`)** | Guarding prompt/tasks/migrate phases avoids unnecessary key calculation cleanly. |
+| **Migrations (`_migrations`) & `v0.7.0` pins** `[Fact · H]` | Modern `command:` + PEP 440 `version:` matching release boundaries; stdlib-only via `{{ _copier_python }}`. | `copier.yml:44-55` has `v0.2.0` (`raise-pins`, `move-tests-python`, **`migrate-pypi-pins`**) and `v0.7.0` (`migrate-taplo-to-tombi`); misses `actionlint -> jactionlint` & `oxfmt`. | **Major (`S2`, `S3`, `G13` / `D5.1`)** | `v0.2.0`–`v0.6.1` repos upgrading to `v0.7.0` skip `migrate-pypi-pins` unless moved to `v0.7.0`. |
+| **Answers file template & `StrictUndefined`** `[Fact · H]` | Name answers template `{{ _copier_conf.answers_file }}.jinja` at root (`v9.15.2`); enable `jinja2.StrictUndefined` (`v9.15.0`). | `template/.copier-answers.yml.jinja` hardcodes the default name; `copier.yml` omits `_envops` (unlike `defaults.py:86`). | **Minor (`G4` / `D2.2`, `G5` / `D2.3`)** | Dynamic filename unlocks `--answers-file`; `StrictUndefined` catches unguarded vars across all 15 blocks. |
+| **Pre-commit conflict guard** `[Fact · H]` | Configure `check-merge-conflict` with `args: [--assume-in-merge]` (`docs/updating.md`). | `template/.pre-commit-config.yaml.jinja:21` & `.pre-commit-config.yaml:21` run via `prek` without `--assume-in-merge`. | **Minor (`G3` / `D3.2`)** | Inline Copier conflict markers can slip past local/CI `prek` checks. |
+| **Canonical URL & zero-SaaS Renovate parity** `[Fact · H]` | HTTPS/SSH `_src_path` (`schema.ts` rejects `gh:`); pinned extensions available on Renovate `PATH`; accurate docs. | `adopt.py:78`, `__main__.py:145`, `README.md:88,97`, `quickstart.md`, `installation.md`, `troubleshooting.md`, `cli.md:82` use `gh:`; `dependencies.yml.jinja:63` fixed (`global`), `updates.md:18,31-34` still stale. | **Major (`G1` / `D2.1`, `G9` / `D4.2`)** | `gh:` breaks Renovate's `copier` manager extraction across copied/adopted repos. |
+| **Showcase `init` & brownfield `adopt`** `[Observed · H]` | Showcase `init` matches `copy`; `adopt` detects current packages, cleans retired `LEGACY_PATHS`, avoids unwanted source mutations. | `init.jinja:69-89` skips `mise lock` & trailing `repo:gen`; `adopt.py:557` misses `@hey-api/openapi-ts`, `:111` inverts `.pre-commit-config.yaml`, `codemods.py` rewrites `.py` files instead of report-only (`D1.3: C`). | **Major (`G6`, `G7`, `G14`, `D5.2`, `D5.4`)** | Fresh showcase repos lack `mise.lock` & complete `NOTICE`; adopted repos drop `contract` or move `.pre-commit-config.yaml` wrong. |
+| **Self-hosting & CI upgrade tests** `[Observed · H]` | `selfhost.py` catches orphans cleanly; CI runs historical upgrade tests (`fetch-depth: 0`). | `selfhost.py` skips orphan scan & single-line HTML guard (`test_selfhost.py:90` couples to `553-556`); `ci.yml:330` uses `fetch-depth: 2` (`generator.yml:50` shallow), skipping `test_update_from_last_release`. | **Major (`G2` / `D3.1`, `G8` / `D3.4`)** | CI skips real tag-to-HEAD upgrade tests, and deleted managed files linger unnoticed. |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-The ideal setup is a self-hosting Copier `9.19.1+` generator whose rendered repositories survive automated Renovate `copier update` pull requests, showcase initialization, and brownfield adoption with strict undefined-variable checking, conflict-safe pre-commit hooks, and full-tag upgrade verification in CI `[Observed · H]`.
+The ideal setup is a self-hosting Copier `9.19.1+` generator whose rendered repositories survive automated zero-SaaS Renovate `copier update` PRs, showcase initialization, and non-destructive brownfield adoption with `StrictUndefined` checks, phase-guarded extensions, accurate `v0.7.0` migrations, conflict-safe hooks, and full-tag upgrade CI `[Observed · H]`.
 
-- **HTTPS/SSH canonical source and root dynamic answers template:** Record an HTTPS `_src_path` (`https://github.com/markurtz/template`) so both Copier and Renovate's [`schema.ts`](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/schema.ts) resolve tags (`D2.1`), and name the template answers file `{{ _copier_conf.answers_file }}.jinja` at template root (`D2.2`) per [Copier Configuring Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/configuring.md) `[Fact · H]`.
-- **Fail-fast Jinja rendering with fast, self-contained extensions:** Enable `jinja2.StrictUndefined` (`D2.3`, Copier `9.15.0+` in [`CHANGELOG.md`](https://raw.githubusercontent.com/copier-org/copier/master/CHANGELOG.md)) and keep `extensions/*.py` self-contained and `@cache`-backed (`D1.2`) per [`copier-template-extensions` README](https://raw.githubusercontent.com/copier-org/copier-template-extensions/main/README.md) `[Fact · H]`.
-- **Idempotent stdlib migrations on modern `command:` syntax:** Use [PEP 440](https://peps.python.org/pep-0440/) `version:` + `command:` invoking `{{ _copier_python }}` (`S2`, `S3`), adding a new versioned entry whenever a new tool-pin floor or layout migration ships `[Fact · H]`.
-- **Conflict-safe inline merges and Renovate runtime parity:** Pair `--conflict inline` with `check-merge-conflict` `args: [--assume-in-merge]` (`D3.2`) per [Copier Updating Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/updating.md), and keep docs + `dependencies.yml.jinja` aligned around copy-only `_tasks`, `postUpgradeTasks`, and `copier-template-extensions` (`D4.2`) per [`containerbase/base`](https://raw.githubusercontent.com/containerbase/base/main/src/cli/tools/index.ts) `[Fact · H]`.
-- **Feature-complete onboarding across `copy`, `template:init`, and `template:adopt`:** Keep showcase initialization (`template:init`) in lockstep with `copier copy` by running `mise lock` and trailing `mise run repo:gen` for `NOTICE` (`D3.3`), and keep `template:adopt` heuristics aligned with `@hey-api/openapi-ts` (`D4.1`) `[Observed · H]`.
-- **Lossless self-hosting and full-tag upgrade CI:** Add orphan detection + cleanup in `selfhost.py` (`D3.4`), keep `selfhost.py` Overlay + Seed over self-`copier update` (`D1.1`), and check out full Git tags (`fetch-depth: 0`) for upgrade tests (`D3.1`) per [Copier FAQ](https://raw.githubusercontent.com/copier-org/copier/master/docs/faq.md) `[Fact · H]`.
+- **HTTPS/SSH canonical source and root dynamic answers template:** Record `https://github.com/markurtz/template` (`D2.1`) for [`schema.ts`](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/schema.ts), and name `template/{{ _copier_conf.answers_file }}.jinja` at root (`D2.2`) per [Copier Configuring Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/configuring.md) `[Fact · H]`.
+- **Fail-fast Jinja rendering with phase-aware cached extensions:** Enable `jinja2.StrictUndefined` (`D2.3`) and guard `BlocksContext.hook` cleanly on `_copier_phase` (`D1.2`, `D5.3`) over `@cache`-backed `load_blocks()` `[Fact · H]`.
+- **Accurate PEP 440 `_migrations`:** Use [PEP 440](https://peps.python.org/pep-0440/) `version:` + `command:` invoking stdlib scripts via `{{ _copier_python }}`, ensuring every `v0.7.0` pin/layout migration sits under `v0.7.0` (`D5.1`) `[Observed · H]`.
+- **Conflict-safe inline merges and zero-SaaS Renovate parity:** Pair `--conflict inline` with `check-merge-conflict --assume-in-merge` (`D3.2`) per [Copier Updating Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/updating.md), matching `dependencies.yml` (`RENOVATE_BINARY_SOURCE: global`) and clean docs (`D4.2`) `[Fact · H]`.
+- **Parity across `copy`, `template:init`, and non-destructive `template:adopt`:** Run `mise lock` + trailing `repo:gen` in `init.jinja` (`D3.3`), detect `@hey-api/openapi-ts` (`D4.1`), sync `LEGACY_PATHS` (`D5.2`), and report `loguru` usage without mutating source files (`D1.3`, `D5.4`) `[Observed · H]`.
+- **Lossless self-hosting, full-tag CI, and newcomer-first docs:** Add orphan detection in `selfhost.py` (`D3.4`), bump generator `ci.yml:330` `fetch-depth: 2` → `0` (`D3.1`) per [Copier FAQ](https://raw.githubusercontent.com/copier-org/copier/master/docs/faq.md), and publish a clean general-purpose Stage D essay (`D5.5`) `[Fact · H]`.
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
-Conditional paths vary by `size`, `primary`, `dependency_updater`, and enabled blocks: `strip.jinja` renders only when `size != 'general'`; `dependencies.yml.jinja` renders when `dependency_updater == 'renovate'`; `packages/client/` renders only when `contract` is enabled; lockfiles follow enabled language blocks.
+Conditional paths vary by `size`, `primary`, `dependency_updater`, and enabled blocks: `strip.jinja` renders when `size != 'general'`; `dependencies.yml.jinja` renders when `dependency_updater == 'renovate'`; `packages/client/` renders when `contract` is enabled.
 
 ```text
-Current Repo Setup (T34 Scope, Live 2026-11-27)
-├── copier.yml                                        # [change - G5/D2.3, keep - G11/D2.4] _min 9.19.1, no StrictUndefined; prompts year
-├── extensions/{blocks,fmt,names,versions}.py         # [keep - G12/D1.2] self-contained Jinja extensions + @cache BlocksContext
-├── includes/{managed,links,examples,package_readme,rust,ci}.jinja  # [keep - G12] managed_html emits unprefixed line
-├── blocks/core/tools.toml.jinja                      # [keep - G10/D4.3] pypi:copier 9.19.1 + with = ["copier-template-extensions==0.3.4"]
-├── blocks/python/ci/functional.yml.jinja             # [keep - G2] python-test checkout uses fetch-depth: 1
+Current Repo Setup (T34 Scope, Live 2026-12-01)
+├── copier.yml                                        # [change - G5/D2.3, G13/D5.1] missing StrictUndefined; pypi-pins in v0.2.0
+├── extensions/blocks.py                              # [change - D1.2/D5.3] needs _copier_phase guard on BlocksContext
+├── includes/*.jinja                                  # [keep - G12] managed_html emits unprefixed line
+├── blocks/core/tools.toml.jinja                      # [keep - G10/D4.3] pypi:copier 9.19.1 + ==0.3.4
 ├── template/
-│   ├── .copier-answers.yml.jinja                     # [remove - G4/D2.2] hardcoded filename blocks --answers-file
-│   ├── .config/.pre-commit-config.yaml.jinja         # [change - G3/D3.2, aligned - T01] check-merge-conflict lacks --assume-in-merge
-│   ├── .github/workflows/...dependencies.yml.jinja   # [choice - G9/D4.2, aligned - T14] plain containerbase copier lacks extension loader
-│   ├── docs/DEVELOPING.md.jinja                      # [change - G9/D4.2] lines 133,145 still cite old renovate.yml
-│   └── .config/mise/tasks/template/                  # [aligned - T01]
-│       ├── init.jinja                                # [change - G7/D3.3] skips mise lock and trailing repo:gen
-│       └── {update,blocks,strip}.jinja               # [keep - G12] strip conditional on size != 'general'
+│   ├── .copier-answers.yml.jinja                     # [remove - G4/D2.2] hardcoded filename
+│   ├── .pre-commit-config.yaml.jinja                 # [change - G3/D3.2, aligned - root] lacks --assume-in-merge
+│   ├── .github/workflows/...dependencies.yml.jinja   # [aligned - T14/CI] bullfrog + global mode; tidy line 68 comment [D4.2]
+│   ├── DEVELOPING.md.jinja                           # [aligned] moved to root; already cites dependencies.yml
+│   └── .config/mise/tasks/template/init.jinja        # [change - G7/D3.3] skips mise lock and trailing repo:gen
 ├── src/template_tools/
-│   ├── adopt.py                                      # [change - G1/D2.1, G6/D4.1] CANONICAL_SOURCE uses gh:; misses @hey-api/openapi-ts
-│   ├── selfhost.py                                   # [change - G2/D3.1, G8/D3.4] dead replace (507-510), no orphan scan
-│   ├── {__main__,codemods,defaults,matrix,render,snapshots,version}.py  # [change - G1/D2.1] __main__.py help text; rest [keep - G12/D1.3]
-│   └── migrations/{run,steps}.py                     # [keep - S2/S3] stdlib-only v0.2.0 steps
-├── .config/{self,defaults}.yml & .config/mise/conf.d/generator.toml  # [keep]
-├── .agents/skills/*/SKILL.md                         # [aligned] already synced to "its own render" via managed_html()
-├── .github/workflows/{ci,generator}.yml              # [change - G2/D3.1] shallow checkouts skip test_update_from_last_release
-├── README.md & docs/getting-started/{quickstart,installation}.md  # [change - G1/D2.1] gh:markurtz/template examples
-├── docs/guides/{troubleshooting,updates}.md          # [change - G1/D2.1, G9/D4.2] gh: shorthand & inaccurate Renovate _tasks claim
-└── tests/{unit,integration,renders}/...              # [change - G1, G2, G6, G7, G8]
+│   ├── adopt.py                                      # [change - G1/D2.1, G6/D4.1, G14/D5.2, D5.4] gh:, hey-api, LEGACY_PATHS, loguru scan
+│   ├── codemods.py                                   # [remove/choice - D1.3/D5.4] AST rewriter superseded by report-only
+│   ├── selfhost.py                                   # [change - D3.1, D3.4] overlay for ci.yml depth=0; orphan scan
+│   └── migrations/{run,steps}.py                     # [change - G13/D5.1] add v0.7.0 tool migrations
+├── .github/workflows/ci.yml                          # [change - G2/D3.1] python-test depth=2 skips test_update_from_last_release
+├── README.md & docs/getting-started/{quickstart,installation,adopting}.md  # [change - D2.1, D5.4]
+├── docs/guides/{troubleshooting,updates}.md          # [change - D2.1, D4.2] HTTPS + accurate _tasks/migrations prose
+└── docs/reference/cli.md                             # [change - D2.1 via docs:gen]
 ```
 
 ```text
-Ideal Target Setup (T34 Scope, ★ Recommended)
-├── copier.yml                                        # [change - G5/D2.3, keep - D2.4] adds _envops: StrictUndefined; keeps prompted year
-├── extensions/{blocks,fmt,names,versions}.py         # [keep - D1.2] self-contained Jinja extensions + @cache BlocksContext
-├── includes/{managed,links,examples,package_readme,rust,ci}.jinja  # [keep]
-├── blocks/core/tools.toml.jinja                      # [keep - D4.3] copier 9.19.1 + ==0.3.4 exact pin
-├── blocks/python/ci/functional.yml.jinja             # [keep] downstream repos stay shallow on python-test
+Ideal Target Setup (Aligned with T01–T45 + Submitted Picks + L5 ★)
+├── copier.yml                                        # [change - D2.3, D5.1] StrictUndefined; move pypi-pins + v07 tools to v0.7.0
+├── extensions/blocks.py                              # [change - D1.2, D5.3] _copier_phase not in (None, 'render') guard
+├── includes/*.jinja                                  # [keep] single source for headers & macros
+├── blocks/core/tools.toml.jinja                      # [keep - D4.3] exact ==0.3.4 pin
 ├── template/
-│   ├── {{ _copier_conf.answers_file }}.jinja         # [add - G4/D2.2] supports --answers-file and multi-template repos
-│   ├── .config/.pre-commit-config.yaml.jinja         # [change - G3/D3.2] check-merge-conflict uses args: [--assume-in-merge]
-│   ├── .github/workflows/...dependencies.yml.jinja   # [change - G9/D4.2] ensures copier-template-extensions is wired for copier updates
-│   ├── docs/DEVELOPING.md.jinja                      # [change - G9/D4.2] references dependencies.yml accurately
-│   └── .config/mise/tasks/template/
-│       ├── init.jinja                                # [change - G7/D3.3] runs mise lock + trailing repo:gen after lockfiles
-│       └── {update,blocks,strip}.jinja               # [keep] strip conditional on size != 'general'
+│   ├── {{ _copier_conf.answers_file }}.jinja         # [add - D2.2] supports --answers-file and multi-template repos
+│   ├── .pre-commit-config.yaml.jinja                 # [change - D3.2] args: [--assume-in-merge]
+│   ├── .github/workflows/...dependencies.yml.jinja   # [change - D4.2] tidy line 68 comment (runtime already global + bullfrog)
+│   ├── DEVELOPING.md.jinja                           # [keep] already aligned
+│   └── .config/mise/tasks/template/init.jinja        # [change - D3.3] mise lock + trailing repo:gen after lockfiles
 ├── src/template_tools/
-│   ├── adopt.py                                      # [change - D2.1, D4.1] HTTPS CANONICAL_SOURCE + @hey-api/openapi-ts check
-│   ├── selfhost.py                                   # [change - D3.1, D3.4] ci.yml fetch-depth: 0 overlay, orphan scan, drop dead replace
-│   ├── {__main__,codemods,defaults,matrix,render,snapshots,version}.py  # [change - D2.1] HTTPS help text in __main__.py
-│   └── migrations/{run,steps}.py                     # [keep - S2/S3] stdlib-only steps; new versioned entries for future floors
-├── .config/{self,defaults}.yml & .config/mise/conf.d/generator.toml  # [keep]
-├── .agents/skills/*/SKILL.md                         # [keep] synced by mise run self
-├── .github/workflows/ci.yml                          # [change - G2/D3.1] full-tag fetch-depth: 0 runs test_update_from_last_release
-├── README.md & docs/getting-started/{quickstart,installation}.md  # [change - D2.1] https://github.com/markurtz/template URLs
-├── docs/guides/{troubleshooting,updates}.md          # [change - D2.1, D4.2] HTTPS URLs + accurate _tasks vs postUpgradeTasks prose
-└── tests/{unit,integration,renders}/...              # [change - G1, G2, G6, G7, G8] updated assertions + regression tests
+│   ├── adopt.py                                      # [change - D2.1, D4.1, D5.2, D5.4] HTTPS, hey-api, synced LEGACY_PATHS, read-only scan
+│   ├── selfhost.py                                   # [change - D3.1, D3.4] ci.yml depth=0 overlay + orphan scan + clean test_selfhost
+│   └── migrations/{run,steps}.py                     # [change - D5.1] v0.7.0 actionlint->jactionlint, oxfmt, floors
+├── .github/workflows/ci.yml                          # [change - D3.1] generator python-test fetch-depth: 0
+├── docs/concepts/architecture/copier-lifecycle-and-self-hosting.md  # [add - D5.5] newcomer-focused general architecture essay
+└── docs/{guides,getting-started,reference}/...       # [change - D2.1, D4.2, D5.4] synced URLs & guides
 ```
 
 #### 3. Architecture & Execution Flows: Current vs. Ideal
 
-##### Flow Pair 1 — Downstream Lifecycle: Onboarding, Lockfiles & Automated Updates
+##### Flow Pair 1 — Downstream Lifecycle, Migrations & Automated Zero-SaaS CI
 
 *Current (As-Is):*
 
 ```mermaid
 flowchart LR
-    copy["copier copy or template:adopt with gh shorthand"] --> answers["Hardcoded .copier-answers.yml with gh source G1 G4"]
-    answers --> renovate["Renovate dependencies.yml rejects gh source G1 G9"]
-    init["template:init from showcase"] --> earlygen["mise run gen before lockfiles, skips mise lock G7"]
-    earlygen --> stale["Stale NOTICE and missing mise.lock G7"]
-    update["copier update with inline conflicts"] --> hook["check-merge-conflict without assume-in-merge G3"]
+    copy["copy, init G7, or adopt G1 G6 G14"] --> answers["Hardcoded answers with gh shorthand G1 G4"]
+    answers --> mig["v0.7.0 update skips pypi-pins and actionlint oxfmt G13"]
+    mig --> dep["dependencies.yml runs global mise tools with bullfrog"]
+    dep --> hook["root pre-commit hook misses inline markers G3"]
 ```
 
 *Ideal (Target):*
 
 ```mermaid
 flowchart LR
-    copy["copier copy, template:init D3.3, or template:adopt D2.1 D4.1"] --> answers["Dynamic answers template with HTTPS source D2.1 D2.2"]
-    copy --> locks["Language lockfiles, mise lock, and trailing repo:gen D3.3"]
-    answers --> renovate["Renovate dependencies.yml resolves tags cleanly D2.1 D4.2"]
-    renovate --> post["Stdlib migrations and postUpgradeTasks mise run gen D4.2"]
-    post --> hook["check-merge-conflict with assume-in-merge blocks bad commits D3.2"]
+    copy["copy, init D3.3, or read-only adopt D4.1 D5.2 D5.4"] --> answers["Dynamic answers template with HTTPS source D2.1 D2.2"]
+    answers --> mig["Complete v0.7.0 stdlib migrations run cleanly D5.1"]
+    mig --> dep["Zero-SaaS dependencies.yml resolves HTTPS tags and postUpgrade D4.2"]
+    dep --> hook["root pre-commit assume-in-merge blocks conflict commits D3.2"]
 ```
 
-##### Flow Pair 2 — Generator Self-Hosting & Release-Upgrade Verification
+##### Flow Pair 2 — Generator Self-Hosting & CI Upgrade Verification
 
 *Current (As-Is):*
 
 ```mermaid
 flowchart LR
-    copier["copier.yml with default Undefined G5"] --> selfhost["selfhost.py keeps dead replace and skips orphan scan G8"]
-    selfhost --> ci["ci.yml python-test checks out fetch-depth 1 G2"]
-    ci --> skip["test_update_from_last_release skips silently in CI G2"]
+    copier["copier.yml default Undefined G5"] --> selfhost["selfhost.py skips orphan scan G8"]
+    selfhost --> ci["ci.yml python-test uses fetch-depth 2 G2"]
+    ci --> skip["test_update_from_last_release skips in CI G2"]
 ```
 
 *Ideal (Target):*
 
 ```mermaid
 flowchart LR
-    copier["copier.yml with StrictUndefined D2.3"] --> selfhost["selfhost.py drops dead replace and checks orphans D3.4"]
-    selfhost --> check["mise run self --check and test_self_hosting pass"]
-    ci["Generator CI checks out full tags with fetch-depth 0 D3.1"] --> upgrade["test_update_from_last_release verifies every tag to HEAD"]
+    copier["copier.yml StrictUndefined D2.3 + phase guard D5.3"] --> selfhost["selfhost.py enforces parity and flags orphans D3.4"]
+    selfhost --> ci["Generator ci.yml python-test fetch-depth 0 D3.1"]
+    ci --> pass["test_update_from_last_release verifies every tag to HEAD"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
-| Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Decision |
+| Artifact / Path | Ownership Tier & Source | Flow(s) Supported & Checks | Current -> Ideal Action | Gap / Card |
 | :--- | :--- | :--- | :--- | :--- |
-| `copier.yml` | `Generator-only` | Feeds `copy`, `update`, `selfhost`, `test-int`, `test-renders` | Add `_envops` `StrictUndefined`; keep prompted `year` | `G5`, `G11`, `D2.3`, `D2.4` |
-| `extensions/{blocks,fmt,names,versions}.py` | `Generator-only` | Loaded by `copier-template-extensions` (`@cache load_blocks()`); `tests/unit/` | Keep self-contained, `@cache`-backed helpers | `G12`, `D1.2` |
-| `includes/*.jinja` | `Generator-only` | Shared macros (`managed_html`, `spdx`, `ci`, `examples`) | Keep as single source for headers, links, CI pins | `G12` |
-| `template/{{ _copier_conf.answers_file }}.jinja` | `Template-managed` | Rendered to `.copier-answers.yml`; read by `copier update`, `template:blocks`, `init`, Renovate | `git mv` from `template/.copier-answers.yml.jinja` | `G4`, `D2.2` |
-| `template/.config/.pre-commit-config.yaml.jinja` -> `.config/.pre-commit-config.yaml` | `Template-managed` via `self` *(Protected)* | Local `prek` / `pre-commit` hook gate (`hooks:run`) | Add `args: [--assume-in-merge]` to `check-merge-conflict` | `G3`, `D3.2` |
-| `template/.config/mise/tasks/template/init.jinja` -> `.config/mise/tasks/template/init` | `Template-managed` via `self` *(Protected)* | Showcase onboarding flow; tested by `tests/integration/test_rendered_scripts.py` | Add `mise lock` (respecting `TEMPLATE_OFFLINE`) + trailing `repo:gen` | `G7`, `D3.3` |
-| `template/.config/mise/tasks/template/{update,blocks,strip}.jinja` | `Template-managed` via `self` (`strip` if `size != 'general'`) | Downstream update, block toggle, and demo strip flows; `test_template_lifecycle.py` | Keep (`template:update` mirrors Renovate `--defaults`) | `G12` |
-| `blocks/core/tools.toml.jinja` -> `.config/mise/conf.d/core.toml` | `Block-fragment` -> `Seed-once` downstream; `Template-managed` via `self` | Pins `pypi:copier` `9.19.1` + `with = ["copier-template-extensions==0.3.4"]` | Keep exact `==0.3.4` pin (or track via `custom.regex`) | `G10`, `D4.3` |
-| `template/.github/workflows/...dependencies.yml.jinja` & `repo/gen.jinja` | `Template-managed` via `self` *(Protected)* -> `Derived` | Automated `copier` update PRs (`postUpgradeTasks: mise run --quiet gen`) | Wire `copier-template-extensions` for Renovate `copier` runs | `G9`, `D4.2`, `T14` |
-| `blocks/python/ci/functional.yml.jinja` -> `.github/workflows/{ci,generator}.yml` | `Block-fragment` -> `Template-managed` / `Generator-only` *(Protected)* | Runs `python:test-int`, `test_update_from_last_release`, `test-renders`, `test-matrix` | Give generator `ci.yml` `python-test` `fetch-depth: 0` via overlay | `G2`, `D3.1` |
-| `src/template_tools/selfhost.py` & `.config/self.yml` | `Generator-only` | Powers `mise run self` and `test_self_hosting.py`; `test_selfhost.py` | Add `ci.yml` depth overlay, orphan scan, drop dead replace, guard single-line HTML | `G2`, `G8`, `D1.1`, `D3.1`, `D3.4` |
-| `src/template_tools/adopt.py` & `src/template_tools/codemods.py` | `Generator-only` | Powers `mise run template:adopt`; `test_adopt.py`, `test_codemods.py` | Switch `CANONICAL_SOURCE` to HTTPS; detect `@hey-api/openapi-ts` | `G1`, `G6`, `D1.3`, `D2.1`, `D4.1` |
-| `src/template_tools/migrations/{run,steps}.py` | `Generator-only` | Invoked by Copier `_migrations` via `{{ _copier_python }}`; `test_migrations.py` | Keep stdlib-only; add new versioned entries for future floors | `S2`, `S3`, `G12` |
-| `docs/guides/updates.md`, `template/docs/DEVELOPING.md.jinja`, `README.md`, `quickstart.md`, `installation.md`, `troubleshooting.md` | `Project-owned` / `Derived` / `Template-managed` | User & contributor update docs; `docs:links`, `docs:prose` | Replace `gh:` with HTTPS; fix `dependencies.yml` & `postUpgradeTasks` prose | `G1`, `G9`, `D2.1`, `D4.2` |
-| `.agents/skills/*/SKILL.md` | `Template-managed` via `mise run self` *(Review)* | Local agent skill definitions; `agents-verify.yml`, `test_self_hosting.py` | Keep synced via `mise run self` (already matches self notice) | `G8`, `D3.4` |
+| `copier.yml` | `Generator-only` | Prompts, `_migrations`, `_tasks`; `test-int`, `test-renders` | Add `StrictUndefined`; move `migrate-pypi-pins` + `v07` step to `v0.7.0` | `G5`, `G13`, `D2.3`, `D5.1` |
+| `extensions/blocks.py` | `Generator-only` | `ContextHook` + `@cache` helpers; `tests/unit/test_blocks.py` | Guard non-render `_copier_phase` cleanly | `G12`, `D1.2`, `D5.3` |
+| `template/{{ _copier_conf.answers_file }}.jinja` | `Template-managed` | `.copier-answers.yml` contract; `copier update`, Renovate | `git mv` from hardcoded filename | `G4`, `D2.2` |
+| `template/.pre-commit-config.yaml.jinja` -> `.pre-commit-config.yaml` | `Template-managed` via `self` *(Protected)* | `prek` local & CI `core-quality` (`ci.yml:88`) | Add `args: [--assume-in-merge]` | `G3`, `D3.2` |
+| `template/.config/mise/tasks/template/init.jinja` -> `.config/mise/tasks/template/init` | `Template-managed` via `self` *(Protected)* | Showcase init; `test_rendered_scripts.py` | Add `mise lock` (guarded) + trailing `repo:gen` | `G7`, `D3.3` |
+| `template/.github/workflows/...dependencies.yml.jinja` | `Template-managed` via `self` *(Protected)* | Automated zero-SaaS `bullfrog` + `global` Renovate `copier` PRs | Already global; optionally tidy line 68 comment | `G9`, `D4.2`, `T14` |
+| `blocks/core/tools.toml.jinja` -> `.config/mise/conf.d/core.toml` | `Block-fragment` -> `Seed-once` (`self` in generator) | Pins `pypi:copier` `9.19.1` + `with = ["copier-template-extensions==0.3.4"]` | Keep exact `==0.3.4` pin | `G10`, `D4.3` |
+| `blocks/python/ci/functional.yml.jinja` -> `.github/workflows/ci.yml` | `Block-fragment` -> `Template-managed` *(Protected)* | Runs `python-test` (`fetch-depth: 2` -> `0` on generator) | Generator `SELF_HOSTED` overlay `fetch-depth: 2` -> `0` | `G2`, `D3.1` |
+| `src/template_tools/selfhost.py` | `Generator-only` | `mise run self`, `test_self_hosting.py`, `test_selfhost.py` | Add `ci.yml` overlay, orphan scan, clean 553-556/tests | `G2`, `G8`, `D1.1`, `D3.1`, `D3.4` |
+| `src/template_tools/adopt.py` (& `codemods.py`) | `Generator-only` | `mise run template:adopt`; `test_adopt.py` | HTTPS URL, `@hey-api/openapi-ts`, `LEGACY_PATHS`, report-only `loguru` | `G1`, `G6`, `G14`, `D1.3`, `D2.1`, `D4.1`, `D5.2`, `D5.4` |
+| `src/template_tools/migrations/{run,steps}.py` | `Generator-only` | Invoked by `_migrations` via `{{ _copier_python }}` | Keep stdlib-only; add `v0.7.0` tool migrations | `S2`, `S3`, `G13`, `D5.1` |
+| `docs/concepts/architecture/copier-lifecycle-and-self-hosting.md` | `Generator-only` *(Stage D)* | Newcomer-focused architecture essay (`docs:links`, `docs:prose`) | Write general lifecycle overview & extension guide | `G16`, `D5.5` |
+| `docs/guides/{updates,adopting}.md`, `README.md`, `quickstart.md`, `installation.md`, `troubleshooting.md`, `docs/reference/cli.md` | `Project-owned` / `Generated` | Onboarding, update, and CLI docs | HTTPS URLs, `v0.2`/`v0.7` migrations, report-only adopt | `G1`, `G9`, `D2.1`, `D4.2`, `D5.4` |
 
-#### 5. Transfer & Adoption Path for `markurtz/template`
+#### 5. Transfer & Adoption Path *(Pending 5 Confirmations in L5)*
 
-- **Quick wins / low-risk alignments:** `D2.1` (`G1`: `CANONICAL_SOURCE` + CLI help + docs to `https://github.com/markurtz/template`), `D2.2` (`G4`: `git mv` of `template/.copier-answers.yml.jinja` to `template/{{ _copier_conf.answers_file }}.jinja`), `D4.1` (`G6`: `@hey-api/openapi-ts` detection in `adopt.py`), and `D3.4` (`G8`: `selfhost.py` cleanup + orphan scan). Zero snapshot churn and zero protected paths.
-- **Structural / protected changes:** `D2.3` (`G5`: `StrictUndefined` in `copier.yml`), `D3.1` (`G2`: `fetch-depth: 0` in protected `.github/workflows/ci.yml`), `D3.2` (`G3`: `args: [--assume-in-merge]` in `template/.config/.pre-commit-config.yaml.jinja` -> protected `.config/.pre-commit-config.yaml`), `D3.3` (`G7`: `mise lock` + trailing `repo:gen` in `template/.config/mise/tasks/template/init.jinja` -> protected `.config/mise/tasks/**`), and `D4.2` (`G9`: docs fixes + optional protected `.github/workflows/dependencies.yml` wiring). Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`.
-- **Backwards compatibility & migration impact:** No new `_migrations` entry in `copier.yml` is required. `G3` and `G7` merge cleanly via normal `copier update`; `G4` renders the exact same `.copier-answers.yml` path by default; `G5` affects template render time only. Add a short `CHANGELOG.md` note explaining how `gh:markurtz/template` users can switch `_src_path` to `https://github.com/markurtz/template` via `copier update --defaults --vcs-ref=:current:` before enabling Renovate `copier`.
-- **Cross-topic dependencies & boundaries:**
-  - `T14` ([14-renovate-and-dependency-automation.md](14-renovate-and-dependency-automation.md), *Done `2026-11-25`*) refactored `renovate.yml` → `dependencies.yml` and added `copier` `minimumReleaseAge: None` in `repo/gen.jinja:396-405`, leaving containerbase's missing `copier-template-extensions` open (`D4.2`).
-  - `T01` / `T03` (*Done `2026-11-25`*) relocated `.pre-commit-config.yaml` and `.mise/tasks/` under `.config/` and codified four-tier ownership.
-  - `T10` ([10-ci-pipeline-and-pr-checks.md](10-ci-pipeline-and-pr-checks.md)) owns `ci.yml` stage topology (`G2`/`D3.1` touches only `python-test` depth on generator self-render); `T28` owns `.config/.pre-commit-config.yaml` broadly (`G3`/`D3.2` adds `--assume-in-merge`).
+- **Submitted & Ready (`D1.1`–`D4.3`):** `D1.1: A`, `D2.1: A`, `D2.2: A`, `D2.3: A`, `D2.4: A`, `D3.1: A`, `D3.2: A`, `D3.3: A`, `D3.4: A`, `D4.1: A`, `D4.2: A`, `D4.3: A`.
+- **Confirmations Needed Before Stage C/D (`L5: D5.1–D5.5`):**
+  1. `D5.1` (`G13`): Fix `v0.7.0` `_migrations` trigger (`migrate-pypi-pins` + `migrate-v07-tools` for `actionlint -> jactionlint` and `oxfmt`).
+  2. `D5.2` (`G14`): Sync `adopt.py LEGACY_PATHS` (fix inverted `.pre-commit-config.yaml` move + add `T01`–`T45` retirals).
+  3. `D5.3` (`D1.2: B`): Exact `_copier_phase not in (None, 'render')` guard in `extensions/blocks.py`.
+  4. `D5.4` (`D1.3: C`): Delete `codemods.py` in favor of slim read-only `loguru` checklist inside `adopt.py` vs keeping `codemods.py` read-only.
+  5. `D5.5` (`G16`): Newcomer-first general Stage D concept essay focusing on overall approach & extensibility rather than gap-analysis quirks.
 
-## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
+## Stage B — Reconciliation Decision *(Confirmation Gate Before Stage C/D)*
 
 > [!IMPORTANT]
-> Do not modify `template/`, `blocks/`, or write the final `docs/concepts/` essay until the interactive Decision Space picks (`.renders/decision-34-copier-lifecycle-and-self-hosting.html`) are submitted and approved.
+> Initial `D1.1`–`D4.3` selections are recorded from Turn 1. Confirm `D5.1`–`D5.5` in `.renders/decision-34-copier-lifecycle-and-self-hosting.html` before modifying `template/`, `blocks/`, `src/`, or writing `docs/concepts/architecture/copier-lifecycle-and-self-hosting.md`.
 
-### Derivations & Settled Rules (`S1`–`S4`, `R1`–`R12`)
+### Disposition per Gap (`G1`–`G16` → `D1.1`–`D5.5`)
 
-- **Settled Defaults:** `S1` (patched Copier `9.19.1` / `0.3.4` / `3.1.6` floors `[Fact · H]`), `S2` (modern `command:` PEP 440 `_migrations` `[Fact · H]`), `S3` (stdlib-only `{{ _copier_python }}` migration scripts `[Observed · H]`), `S4` (`bash 3.2` compatibility + 4-tier ownership & `.config/agents.toml` `[protected]` boundaries `[Observed · H]`).
-- **Design Rules mapped to Decision Cards:** `R1` (`selfhost.py` overlay engine + orphan scan → `D1.1`, `D3.4`), `R2` (inline `extensions/*.py` + `@cache` `BlocksContext` → `D1.2`), `R3` (stdlib `ast` codemods → `D1.3`), `R4` (HTTPS `_src_path` + Renovate `copier` runtime/docs parity → `D2.1`, `D4.2`), `R5` (root `{{ _copier_conf.answers_file }}.jinja` → `D2.2`), `R6` (`StrictUndefined` in `copier.yml` → `D2.3`), `R7` (freeze `year` via prompt or `ask: false` → `D2.4`), `R8` (`fetch-depth: 0` full-tag upgrade CI → `D3.1`), `R9` (`--conflict inline` + `--assume-in-merge` → `D3.2`), `R10` (`template:init` `mise lock` + trailing `repo:gen` → `D3.3`), `R11` (`@hey-api/openapi-ts` + legacy detection → `D4.1`), `R12` (pinned `with = ["copier-template-extensions==0.3.4"]` → `D4.3`).
-
-### Disposition per Gap (`G1`–`G12` → `D1.1`–`D4.3`)
-
-| Gap | Decision ID | Proposed Path Forward (★ Recommended) | Disposition | Rationale, Supporting Source & Flows | Cost (Adopt vs. Leave) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **G1** | `D2.1` | Change `CANONICAL_SOURCE` (`adopt.py:78`), CLI help (`__main__.py:139`), onboarding/update docs (`README.md:91,100`, `quickstart.md:16,27`, `installation.md:46`, `troubleshooting.md:19`), and tests (`test_rendered_scripts.py:641-642`) from `gh:markurtz/template` to `https://github.com/markurtz/template`. | `Adopt (Change System)` | Renovate's [`schema.ts`](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/schema.ts) validates `_src_path` as URL or Git SSH (`gh:` fails validation and breaks **Flow 1** automated PRs). `[Fact · H]` | **Adopt:** 7 file edits, 0 snapshot churn, 0 protected paths. **Leave:** Renovate `copier` manager silently ignores every `gh:` repo. |
-| **G2** (`Q1`) | `D3.1` | Run `test_update_from_last_release` with full git tags in **Flow 2** CI by adding a `SELF_HOSTED[".github/workflows/ci.yml"]` `fetch_depth: 0` overlay on `python-test` in `selfhost.py` (or dedicated step in `generator.yml`). | `Adopt (Change System)` | [Copier FAQ](https://raw.githubusercontent.com/copier-org/copier/master/docs/faq.md) & `tests/integration/test_update.py:224-229` require `fetch-depth: 0` so release tags resolve in CI. `[Fact · H]` | **Adopt:** 1 overlay/workflow edit + `self` **[PROTECTED PATH: `.github/workflows/ci.yml` or `generator.yml`]**, 0 downstream churn. **Leave:** Upgrade test skips silently in CI. |
-| **G3** | `D3.2` | Add `args: [--assume-in-merge]` to `check-merge-conflict` in `template/.config/.pre-commit-config.yaml.jinja:22`, then run `mise run self` and `mise run snapshots`. | `Adopt (Change System)` | [Copier Updating Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/updating.md) explicitly instructs setting `--assume-in-merge` for `--conflict inline`. `[Fact · H]` | **Adopt:** 1-line template edit + `self` + snapshots **[PROTECTED PATH via `self`: `.config/.pre-commit-config.yaml`]**. **Leave:** Inline markers slip past hooks. |
-| **G4** | `D2.2` | Rename `template/.copier-answers.yml.jinja` to `template/{{ _copier_conf.answers_file }}.jinja`. | `Adopt (Change System)` | [Copier Configuring Docs](https://raw.githubusercontent.com/copier-org/copier/master/docs/configuring.md) & `v9.15.2` require root `{{ _copier_conf.answers_file }}.jinja`. `[Fact · H]` | **Adopt:** `git mv` of 1 file; 0 snapshot diff. **Leave:** `--answers-file` overrides silently omit the answers file. |
-| **G5** (`Q4`) | `D2.3` | Add `_envops:\n  undefined: jinja2.StrictUndefined` to `copier.yml` and guard any unguarded variables surfaced by `mise run test-int`. | `Adopt (Change System)` | [Copier `9.15.0`](https://raw.githubusercontent.com/copier-org/copier/master/CHANGELOG.md) added `StrictUndefined`; `defaults.py:86` already enforces it. `[Fact · H]` | **Adopt:** 2-line `copier.yml` edit (+ guards if needed), 0 protected paths. **Leave:** Typos silently render empty strings. |
-| **G6** | `D4.1` | Add `"@hey-api/openapi-ts"` alongside legacy names in `_app_blocks()` (`adopt.py:553-556`) and add a test case in `test_adopt.py`. | `Adopt (Change System)` | `packages/client/package.json.jinja:18` uses `@hey-api/openapi-ts`, not `openapi-typescript`. `[Observed · H]` | **Adopt:** 1-line fix + test case, 0 snapshot churn. **Leave:** `template:adopt` misses the `contract` block. |
-| **G7** | `D3.3` | Update `template/.config/mise/tasks/template/init.jinja:69-89` to run `mise lock` (respecting `TEMPLATE_OFFLINE`) and re-run `mise run repo:gen` after lockfiles; add test coverage. | `Adopt (Change System)` | Mirrors `copier.yml:81-90` post-copy sequence (`NOTICE` reads lockfiles; `mise.lock` pins checksums). `[Observed · H]` | **Adopt:** ~8 lines + `self` + snapshots **[PROTECTED PATH via `self`: `.config/mise/**`]**. **Leave:** Incomplete `NOTICE` and missing `mise.lock`. |
-| **G8** | `D3.4` | In `src/template_tools/selfhost.py`: add orphan scan for deleted managed files, drop dead replace (`lines 507-510`), and guard single-line `<!-- Managed by -->` in `MANAGED_LINE` (`test_selfhost.py`). | `Adopt (Change System)` | Live audit (`2026-11-27`) confirmed multiline `managed_html()` is already synced via `:135`; dead replace & missing orphan check remain. `[Observed · H]` | **Adopt:** Small `selfhost.py` + `test_selfhost.py` update, 0 protected paths. **Leave:** Dead code + orphan blind spot remain. |
-| **G9** | `D4.2` | Fix `docs/guides/updates.md:18` (`_tasks` vs `postUpgradeTasks`) and `template/docs/DEVELOPING.md.jinja:133,145` (`renovate.yml` -> `dependencies.yml`), AND decide whether to wire `copier-template-extensions` in `dependencies.yml.jinja`. | `Adopt (Docs + Optional Workflow Fix)` | `copier.yml:47-94` gates `_tasks` on `copy`; [`containerbase/base`](https://raw.githubusercontent.com/containerbase/base/main/src/cli/tools/index.ts) installs plain `copier` without `copier-template-extensions`. `[Fact · H]` | **Adopt:** 2 doc fixes (+ optional `dependencies.yml.jinja` wiring **[PROTECTED PATH via `self`: `.github/workflows/dependencies.yml`]**). **Leave:** Misleading docs + broken Renovate `copier` runs. |
-| **G10** (`Q2`) | `D4.3` | Keep `"pypi:copier" = { version = "9.19.1", with = ["copier-template-extensions==0.3.4"] }` in `blocks/core/tools.toml.jinja:30` unless choosing a `custom.regex` Renovate rule. | `Keep (Document Rationale)` | `copier-template-extensions` ships rarely (`0.3.1`–`0.3.4` over 4 years); exact pin protects supply chain. `[Observed · H]` | **Keep:** Zero churn; bumped alongside Copier floor updates. **Alternative:** Add `custom.regex` rule in `repo/gen.jinja`. |
-| **G11** (`Q3`) | `D2.4` | Keep prompting `year` in `copier.yml:165-168` (or switch to Copier `9.19.0` `ask: false`). | `Keep (Document Rationale)` | Prompting `year` lets users specify an earlier publication year while freezing it in `.copier-answers.yml`. `[Observed · H]` | **Keep:** Zero churn. **Alternative:** `ask: false` trims 1 interactive prompt. |
-| **G12** | `D1.1`–`D1.3` | Keep and document intentional architecture in Stage D: custom `selfhost.py` overlay (`D1.1`), `@cache` `BlocksContext` (`D1.2`), stdlib `ast` codemod (`D1.3`), modern `command:` `_migrations`, and `--defaults` parity in `template:update`. | `Keep (Document Rationale)` | Verified against `selfhost.py`, `extensions/blocks.py`, `codemods.py`, `Template.migration_tasks`, and Copier docs. `[Observed · H]` | **Keep:** Zero churn; preserves lightweight stdlib-only runtime. |
-
-### Planned Stage C System Changes *(If Recommended Picks Are Approved)*
-
-- [ ] **G1 / `D2.1`:** Replace `gh:markurtz/template` with `https://github.com/markurtz/template` in `adopt.py:78`, `__main__.py:139`, `README.md:91,100`, `docs/getting-started/{quickstart,installation}.md`, `docs/guides/troubleshooting.md`, and `tests/integration/{test_adopt,test_rendered_scripts}.py`.
-- [ ] **G2 / `D3.1` `[PROTECTED PATH: .github/workflows/ci.yml or generator.yml]`:** Add `fetch-depth: 0` for the generator's `test_update_from_last_release` run.
-- [ ] **G3 / `D3.2` `[PROTECTED PATH via self: .config/.pre-commit-config.yaml]`:** Add `args: [--assume-in-merge]` under `check-merge-conflict` in `template/.config/.pre-commit-config.yaml.jinja:22`.
-- [ ] **G4 / `D2.2`:** Rename `template/.copier-answers.yml.jinja` to `template/{{ _copier_conf.answers_file }}.jinja`.
-- [ ] **G5 / `D2.3`:** Add `_envops:\n  undefined: jinja2.StrictUndefined` to `copier.yml` and any needed `| default(...)` guards surfaced by `test-int`.
-- [ ] **G6 / `D4.1`:** Add `"@hey-api/openapi-ts"` detection to `_app_blocks()` in `adopt.py:553-556` and test coverage in `test_adopt.py`.
-- [ ] **G7 / `D3.3` `[PROTECTED PATH via self: .config/mise/**]`:** Add `mise lock` (guarded by `TEMPLATE_OFFLINE`) and trailing `mise run repo:gen` to `template/.config/mise/tasks/template/init.jinja` + `test_rendered_scripts.py`.
-- [ ] **G8 / `D3.4`:** Remove dead replace (`selfhost.py:507-510`), add orphan scan + single-line HTML header guard in `selfhost.py`, and add unit tests in `test_selfhost.py`.
-- [ ] **G9 / `D4.2` *(if Option A chosen, `[PROTECTED PATH via self: .github/workflows/dependencies.yml]`)*:** Fix `docs/guides/updates.md:18` and `template/docs/DEVELOPING.md.jinja:133,145`, and wire `copier-template-extensions` in `dependencies.yml.jinja`.
-- [ ] Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`.
-- [ ] Pass `mise run check`, `mise run self --check`, `mise run test-int`, `mise run docs:links`, and `mise run docs:prose`.
-
-### Open Questions for Maintainer Review *(Interactive Cards in `.renders/decision-34-copier-lifecycle-and-self-hosting.html`)*
-
-- **`Q1` (`G2` → `D3.1` — `fetch-depth: 0` placement in generator CI):** `A` ★ (`SELF_HOSTED` overlay on `ci.yml` `python-test`), `B` (dedicated step in `generator.yml`), `C` (global `fetch-depth: 0` for all Python repos), or `D` (keep shallow `Current`).
-- **`Q2` (`G10` → `D4.3` — Tracking `copier-template-extensions==0.3.4` inside `with = [...]`):** `A` ★ `Current` (manual pinned bump with Copier floor), `B` (`custom.regex` Renovate manager in `repo/gen.jinja`), or `C` (relax to `>=0.3.4`).
-- **`Q3` (`G11` → `D2.4` — `year` prompt in `copier.yml:165-168`):** `A` ★ `Current` (prompt interactively), `B` (`ask: false` locked default via Copier `9.19.0+`), or `C` (`when: false` unasked).
-- **`Q4` (`G5` → `D2.3` — Undefined-variable policy in `copier.yml`):** `A` ★ (`jinja2.StrictUndefined`), `B` (`jinja2.ChainableUndefined`), or `C` `Current` (default `Undefined`).
-- *(Plus full L1–L4 architecture, answers filename, merge hook, showcase init, selfhost cleanup, adopt heuristic, and Renovate/docs cards `D1.1`–`D4.3` in the interactive HTML Decision Space.)*
+| Gap / Item | Card | Status (`2026-12-01`) | Path Forward & Confirmation Detail |
+| :--- | :--- | :--- | :--- |
+| **G1** | `D2.1` | Submitted `A` | Switch `CANONICAL_SOURCE`, CLI `--source` help, onboarding docs, `docs/reference/cli.md` (`docs:gen`), and tests to `https://github.com/markurtz/template`. |
+| **G2** (`Q1`) | `D3.1` | Submitted `A` | Overlay `.github/workflows/ci.yml` (`python-test` `fetch-depth: 2` -> `0`) in `selfhost.py`; zero new CI jobs (`[PROTECTED]`). |
+| **G3** | `D3.2` | Submitted `A` | Add `args: [--assume-in-merge]` in root `template/.pre-commit-config.yaml.jinja:21` (`[PROTECTED]`). |
+| **G4** | `D2.2` | Submitted `A` | `git mv template/.copier-answers.yml.jinja template/{{ _copier_conf.answers_file }}.jinja`. |
+| **G5** (`Q4`) | `D2.3` | Submitted `A` | Add `_envops: { undefined: jinja2.StrictUndefined }` in `copier.yml` and guard any unguarded vars surfaced across all 15 blocks. |
+| **G6** | `D4.1` | Submitted `A` | Detect `@hey-api/openapi-ts` alongside legacy packages in `adopt.py:557`. |
+| **G7** | `D3.3` | Submitted `A` | Add `mise lock` (respecting `TEMPLATE_OFFLINE`) + trailing `mise run repo:gen` to `template/.config/mise/tasks/template/init.jinja` (`[PROTECTED]`). |
+| **G8** | `D3.4` | Submitted `A` | Add orphan detection + single-line HTML header guard in `selfhost.py` and reconcile `553-556` / `test_selfhost.py:90`. |
+| **G9** | `D4.2` | Submitted `A` *(Narrowed)* | `dependencies.yml.jinja:63` (`global`) and `DEVELOPING.md.jinja` ALREADY fixed on disk; update `docs/guides/updates.md:18,31-34` + `dependencies.yml.jinja:68` comment. |
+| **G10** (`Q2`) | `D4.3` | Submitted `A` (`Keep`) | Keep exact `with = ["copier-template-extensions==0.3.4"]` pin in `blocks/core/tools.toml.jinja:31`. |
+| **G11** (`Q3`) | `D2.4` | Submitted `A` (`Keep`) | Keep prompting `year` in `copier.yml:175-178`. |
+| **G12a** | `D1.1` | Submitted `A` (`Keep`) | Keep custom `selfhost.py` Overlay + Seed mechanism. |
+| **G12b** (`G15a`) | `D1.2` / `D5.3` | Submitted `B` (`Confirm D5.3`) | Guard `BlocksContext.hook` on `_copier_phase` — confirm exact `not in (None, 'render')` shape in `D5.3`. |
+| **G12c** (`G15b`) | `D1.3` / `D5.4` | Submitted `C` (`Confirm D5.4`) | Switch `template:adopt` `loguru` handling to report-only checklist — confirm removing vs slimming `codemods.py` in `D5.4`. |
+| **G13** *(New)* | `D5.1` | **Confirm `A`/`B`/`C`** | Fix `migrate-pypi-pins` (`v0.2.0` -> `v0.7.0`) and optionally add `migrate-v07-tools` (`actionlint -> jactionlint`, `oxfmt`, floors). |
+| **G14** *(New)* | `D5.2` | **Confirm `A`/`B`/`C`** | Sync `adopt.py LEGACY_PATHS` with `T01`–`T45` moves/retirals & fix inverted `.pre-commit-config.yaml` move. |
+| **G16** *(New)* | `D5.5` | **Confirm `A`/`B`/`C`** | Author Stage D essay (`docs/concepts/architecture/copier-lifecycle-and-self-hosting.md`) for general newcomer understanding & reuse, not gap-analysis trivia. |
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending` *(`Pending` | `Approved` | `Changes Requested`)*
-- **Approved By:** Pending
-- **Date:** Pending
-- **Notes:** Pending maintainer submission of the `DECISIONS: T34` block from `.renders/decision-34-copier-lifecycle-and-self-hosting.html`.
+- **Decision Status:** `Approved` *(all 19 picks confirmed `2026-12-01`)*
+- **Locked Picks (`2026-12-01`):** `D1.1: A`, `D1.2: B`, `D1.3: C`, `D2.1: A`, `D2.2: A`, `D2.3: A`, `D2.4: A`, `D3.1: A`, `D3.2: A`, `D3.3: A`, `D3.4: A`, `D4.1: A`, `D4.2: A`, `D4.3: A`, `D5.1: A`, `D5.2: A`, `D5.3: A`, `D5.4: A`, `D5.5: A` (`SETTLED_OVERRIDES: none`)
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Pending Stage B approval
-- **Checks Run:** Pending Stage B approval
+- **Applied:** All approved code, template, migration, self-hosting, adoption, and test updates across `copier.yml`, `extensions/blocks.py`, `src/template_tools/{selfhost,adopt,__main__,migrations/{steps,run}}.py` (deleted `codemods.py` + `test_codemods.py`), `template/{{ _copier_conf.answers_file }}.jinja`, `template/.pre-commit-config.yaml.jinja`, `template/.github/workflows/{% ... %}dependencies.yml{% ... %}.jinja`, and onboarding/guide docs; protected `template/.config/mise/tasks/template/init.jinja` + paired test hunk staged in `.renders/t34-protected-patches.patch` (`guard.py` protects `**/.config/mise/**`).
+- **Checks Run:** Propagated via `self`, `gen`, `docs:gen`, `format`, `snapshots`; verified `unit` (`252 passed`), `self --check`, `check`, `test_self_hosting.py` + `test_docs_site.py` + `test_adopt.py` + `test_rendered_scripts.py` + `test_update.py` (`7379 passed, 282 skipped`), `TestSnapshots` (`4 passed, 58 skipped`), and `test_template_lifecycle.py` (pre-existing unrelated `template/SUPPORT.md.jinja` and `DEVELOPING.md` `MD041` failures noted outside T34).
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/architecture/copier-lifecycle-and-self-hosting.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/architecture/copier-lifecycle-and-self-hosting.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile; newcomer-first general architecture framing)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, [PRD](../docs-deep-dives-prd.md) status (`T34` -> `Done`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
+  - [x] `mise run format --check && mise run check`
+  - [x] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
+  - [x] `mise run self --check`
 
 ## See Also
 

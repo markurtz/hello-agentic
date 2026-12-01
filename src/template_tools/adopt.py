@@ -13,13 +13,13 @@ adoption. ``plan_adoption`` reads the repo and changes nothing:
 2. It renders the template with those answers into a scratch folder, strips
    the demo feature from it (the repo has its own code) and sorts every
    rendered file into new, identical or conflicting.
-3. It lists the scripted moves for the repo's layout, the loguru uses the
-   codemod converts and those it leaves, custom workflows and the PyPI
+3. It lists the scripted moves for the repo's layout, any ``loguru`` imports
+   and calls to migrate to stdlib logging, custom workflows and the PyPI
    environments trusted publishing must be re-pointed to.
 
-``apply_adoption`` then does it on a new branch: the moves, the codemod, every
-new file, and a ``.rej`` diff next to each file the repo already has, which
-keeps the repo's own version. The answers file lands last, so the repo can
+``apply_adoption`` then does it on a new branch: the moves, every new file, and
+a ``.rej`` diff next to each file the repo already has (leaving Python source
+modules untouched for review). The answers file lands last, so the repo can
 take ``copier update`` from then on. ``AdoptionPlan.checklist`` is the PR body.
 
 Example:
@@ -35,6 +35,7 @@ Example:
 
 from __future__ import annotations
 
+import ast
 import difflib
 import importlib.machinery
 import json
@@ -53,7 +54,6 @@ from copier import run_copy
 
 from extensions.blocks import SIZE_CHOICES
 from extensions.versions import PYTHON_VERSIONS
-from template_tools.codemods import convert_loguru
 from template_tools.migrations import steps
 from template_tools.render import ROOT_DIR
 
@@ -74,8 +74,8 @@ __all__ = [
 CANONICAL_SOURCE: Annotated[
     str,
     "The copier source recorded in an adopted repo's answers file, whatever "
-    "source rendered it, so copier update works for every collaborator and in CI.",
-] = "gh:markurtz/template"
+    "source rendered it, so copier update and Renovate's copier manager work.",
+] = "https://github.com/markurtz/template"
 POLYGLOT_BLOCKS: Annotated[
     tuple[str, ...],
     "The polyglot blocks adoption can find, in copier's block order.",
@@ -115,6 +115,36 @@ LEGACY_PATHS: Annotated[
         "replace",
         ".config/tombi.toml",
         "tombi replaces taplo; tool configs live in .config/",
+    ),
+    ".config/taplo.toml": (
+        "replace",
+        ".config/tombi.toml",
+        "tombi replaces taplo",
+    ),
+    ".config/.pre-commit-config.yaml": (
+        "move",
+        ".pre-commit-config.yaml",
+        "the hook config lives at the repo root",
+    ),
+    ".config/actionlint.yaml": (
+        "replace",
+        ".config/jactionlint.yaml",
+        "jactionlint replaces actionlint",
+    ),
+    "docs/DEVELOPING.md": (
+        "move",
+        "DEVELOPING.md",
+        "the contributor manual lives at the repo root",
+    ),
+    ".github/workflows/renovate.yml": (
+        "replace",
+        ".github/workflows/dependencies.yml",
+        "dependencies.yml replaces renovate.yml",
+    ),
+    "llms-full.txt": (
+        "remove",
+        None,
+        "index-first llms.txt replaces full-text llms-full.txt dumps",
     ),
     ".detect-secrets.scan.json": ("remove", None, "gitleaks replaces detect-secrets"),
     "cst.yaml": ("replace", ".config/cst.yaml", "port any custom structure tests"),
@@ -206,8 +236,7 @@ class AdoptionPlan:
     :param new: Rendered files the repo does not have yet.
     :param same: Rendered files the repo already has, byte for byte.
     :param conflicts: Rendered files that differ from the repo's copy.
-    :param loguru: Per module, the conversions the codemod makes.
-    :param manual: Per module, loguru uses left for a person.
+    :param manual: Per module, ``loguru`` calls to port to stdlib ``logging``.
     :param workflows: The repo's workflows the template does not ship.
     :param publishers: PyPI publishing jobs as ``file: environment``.
     :param render: The scratch render the plan compared against.
@@ -220,7 +249,6 @@ class AdoptionPlan:
     new: list[str] = field(default_factory=list)
     same: list[str] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
-    loguru: dict[str, list[str]] = field(default_factory=dict)
     manual: dict[str, list[str]] = field(default_factory=dict)
     workflows: list[str] = field(default_factory=list)
     publishers: list[str] = field(default_factory=list)
@@ -267,16 +295,19 @@ class AdoptionPlan:
         ]
         out += [f"  - [ ] `{path}`" for path in self.conflicts]
         out += ["", "## loguru to stdlib logging", ""]
-        if not self.loguru and not self.manual:
-            out.append("No loguru imports found.")
-        for module in sorted(self.loguru):
-            count = len(self.loguru[module])
-            out.append(f"- `{module}`: {count} conversion{'' if count == 1 else 's'}")
-        for module in sorted(self.manual):
-            out += [
-                f"- [ ] `{module}` {item}"
-                for item in sorted(self.manual[module], key=_line)
-            ]
+        if not self.manual:
+            out.append("No loguru uses found.")
+        else:
+            out.append(
+                "Port the following `loguru` imports and calls to stdlib `logging`"
+                " (source files were left untouched):"
+            )
+            out.append("")
+            for module in sorted(self.manual):
+                out += [
+                    f"- [ ] `{module}` {item}"
+                    for item in sorted(self.manual[module], key=_line)
+                ]
         out += ["", "## Workflows to port", ""]
         out += [
             f"- [ ] `{path}`: not in the template; port its logic, then delete it"
@@ -554,7 +585,9 @@ def _app_blocks(repo: Path) -> dict[str, str]:
     ):
         found["desktop"] = "tauri.conf.json"
     if any(
-        "openapi-typescript" in text or "openapi-fetch" in text
+        "openapi-typescript" in text
+        or "openapi-fetch" in text
+        or "@hey-api/openapi-ts" in text
         for text in _package_texts(repo)
     ):
         found["contract"] = "an OpenAPI client package"
@@ -587,7 +620,7 @@ def _package_texts(repo: Path) -> list[str]:
 
 def _has_notebooks(repo: Path) -> bool:
     """Report whether pyproject.toml names marimo and notebooks/ holds notebooks."""
-    return "marimo" in _pyproject_text(repo) and any((repo / "notebooks").glob("*.py"))
+    return "marimo" in _pyproject_text(repo) and any((repo / "notebooks").rglob("*.py"))
 
 
 def _cargo_files(repo: Path, name: str) -> list[Path]:
@@ -770,8 +803,8 @@ def _sort_rendered(plan: AdoptionPlan) -> None:
 
 
 def _scan_loguru(plan: AdoptionPlan) -> None:
-    """Record what the codemod converts and leaves in each loguru module."""
-    # Paths that go away or wait for a person's review are not converted.
+    """Record ``loguru`` imports and logger calls in each Python module for review."""
+    # Paths that go away or wait for a person's review are skipped.
     removed = [move.path for move in plan.moves if move.action in {"remove", "review"}]
     for module in _files(plan.repo):
         relative = module.relative_to(plan.repo).as_posix()
@@ -782,11 +815,59 @@ def _scan_loguru(plan: AdoptionPlan) -> None:
         text = module.read_text(encoding="utf-8", errors="replace")
         if "loguru" not in text:
             continue
-        result = convert_loguru(text)
-        if result.converted:
-            plan.loguru[relative] = result.converted
-        if result.manual:
-            plan.manual[relative] = result.manual
+        findings = _find_loguru_uses(text)
+        if findings:
+            plan.manual[relative] = findings
+
+
+def _find_loguru_uses(text: str) -> list[str]:
+    """Return human-readable ``line N: ...`` entries for ``loguru`` uses in source."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        msg = "line 1: could not parse Python syntax (contains 'loguru'; inspect)"
+        return [msg]
+
+    findings: list[str] = []
+    logger_names: set[str] = {"logger"}
+    module_names: set[str] = set()
+
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "loguru":
+                    module_names.add(alias.asname or alias.name)
+                    findings.append(
+                        f"line {node.lineno}: import loguru (port to stdlib logging)"
+                    )
+        elif isinstance(node, ast.ImportFrom) and node.module == "loguru":
+            imported = ", ".join(alias.name for alias in node.names)
+            for alias in node.names:
+                if alias.name == "logger":
+                    logger_names.add(alias.asname or alias.name)
+            findings.append(
+                f"line {node.lineno}: from loguru import {imported}"
+                " (port to stdlib logging)"
+            )
+        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+            target = node.func.value
+            if isinstance(target, ast.Name) and target.id in logger_names:
+                findings.append(
+                    f"line {node.lineno}: {target.id}.{node.func.attr}() call"
+                    " (port to stdlib logging)"
+                )
+            elif (
+                isinstance(target, ast.Attribute)
+                and target.attr == "logger"
+                and isinstance(target.value, ast.Name)
+                and target.value.id in module_names
+            ):
+                findings.append(
+                    f"line {node.lineno}: {target.value.id}.logger.{node.func.attr}()"
+                    " call (port to stdlib logging)"
+                )
+
+    return sorted(findings, key=_line)
 
 
 def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> list[str]:
@@ -806,13 +887,6 @@ def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> lis
         raise RuntimeError("commit or stash the repo's changes first")
     _git(repo, "switch", "--create", branch)
     log = [f"created branch {branch}"]
-    # The codemod runs first, while the modules are still where the plan saw them.
-    for relative in plan.loguru:
-        module = repo / relative
-        if module.is_file():
-            result = convert_loguru(module.read_text(encoding="utf-8"))
-            module.write_text(result.text, encoding="utf-8")
-            log.append(f"converted loguru in {relative}")
     log += steps.move_tests_python(repo)
     for move in plan.moves:
         path = repo / move.path

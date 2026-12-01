@@ -11,6 +11,6 @@ uses = ["rust"]
 # cargo reads the root Cargo.lock.
 ecosystems = []
 verbs = ["test-e2e", "build"]
-paths = ["crates/cli/**", ".config/mise/tasks/cli/**"]
+paths = ["crates/cli/**", "dist-workspace.toml", ".config/mise/tasks/cli/**"]
 owners = "@{owner}"
 ignore = []

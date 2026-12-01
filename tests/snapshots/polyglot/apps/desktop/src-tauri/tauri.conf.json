@@ -6,7 +6,8 @@
     "frontendDist": "../../web/out",
     "devUrl": "http://localhost:3000",
     "beforeDevCommand": "mise run web:serve",
-    "beforeBuildCommand": "mise run --quiet --skip-deps desktop:web"
+    "beforeBuildCommand": "mise run --quiet --skip-deps desktop:web",
+    "removeUnusedCommands": true
   },
   "app": {
     "windows": [
@@ -18,6 +19,7 @@
       }
     ],
     "security": {
+      "capabilities": ["default"],
       "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost; object-src 'none'; base-uri 'self'; form-action 'self'"
     }
   },
@@ -32,6 +34,9 @@
       "icons/icon.ico"
     ],
     "license": "Apache-2.0",
-    "licenseFile": "../../../LICENSE"
+    "licenseFile": "../../../LICENSE",
+    "macOS": {
+      "signingIdentity": "-"
+    }
   }
 }

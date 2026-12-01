@@ -115,6 +115,48 @@ class TestSelfFiles:
             "# Guide\n"
         )
 
+    @pytest.mark.regression
+    def test_single_line_html_managed_line_rewritten(
+        self, render: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Single-line HTML comment headers preserve the closing delimiter."""
+        (render / "note.md").write_text(
+            "<!-- Managed by markurtz/template (version in .copier-answers.yml) -->\n",
+            encoding="utf-8",
+        )
+        monkeypatch.setattr(selfhost, "SELF_HOSTED", {})
+        files = selfhost.self_files(render)
+        assert files["note.md"] == (
+            "<!-- Managed by markurtz/template (its own render): change the template,"
+            " then run `mise run self`. -->\n"
+        )
+
+    @pytest.mark.sanity
+    def test_ci_overlay_sets_fetch_depth_zero(self) -> None:
+        """The generator ci.yml overlay sets fetch-depth: 0 on python-test only."""
+        overlay = selfhost.SELF_HOSTED[".github/workflows/ci.yml"]
+        assert overlay.replace_re
+        sample = (
+            "  python-test:\n"
+            "    steps:\n"
+            "      # Depth 2 keeps the PR merge commit's base parent"
+            " for changed-line unit coverage.\n"
+            "      - uses: actions/checkout@deadbeef # v7.0.1\n"
+            "        with:\n"
+            "          persist-credentials: false\n"
+            "          fetch-depth: 2\n"
+            "  python-cov:\n"
+            "    steps:\n"
+            "      # Depth 2 keeps the PR merge commit's base parent when available.\n"
+            "      - uses: actions/checkout@deadbeef # v7.0.1\n"
+            "        with:\n"
+            "          persist-credentials: false\n"
+            "          fetch-depth: 2\n"
+        )
+        updated = selfhost._overlay(".github/workflows/ci.yml", sample)
+        assert "fetch-depth: 0\n  python-cov:" in updated
+        assert updated.endswith("fetch-depth: 2\n")
+
 
 class TestManaged:
     """managed tells the render's files from the generator's own."""
@@ -245,3 +287,22 @@ class TestSelfHost:
         )
         (root / "cfg.toml").write_text(filled, encoding="utf-8")
         assert selfhost.self_host(check=True, root=root) == []
+
+    @pytest.mark.sanity
+    def test_orphan_detected_and_removed(self, render: Path, tmp_path: Path) -> None:
+        """Flagged orphans report on check and unlink on write."""
+        root = tmp_path / "root"
+        root.mkdir()
+        selfhost.self_host(root=root)
+        orphan = root / ".github/workflows/stale.yml"
+        orphan.parent.mkdir(parents=True, exist_ok=True)
+        orphan.write_text(f"# {selfhost.SELF_NOTICE}\nname: stale\n", encoding="utf-8")
+        project = root / "notes.md"
+        project.write_text("# user file\n", encoding="utf-8")
+        assert selfhost.self_host(check=True, root=root) == [
+            ".github/workflows/stale.yml is orphaned (no longer rendered)"
+        ]
+        log = selfhost.self_host(root=root)
+        assert "removed orphan .github/workflows/stale.yml" in log
+        assert not orphan.exists()
+        assert project.is_file()

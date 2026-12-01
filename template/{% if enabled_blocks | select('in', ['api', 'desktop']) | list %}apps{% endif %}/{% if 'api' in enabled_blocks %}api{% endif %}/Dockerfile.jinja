@@ -3,6 +3,7 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}# syntax=docker/dockerfile:1
+# check=error=true
 {{ managed('#') }}
 {%- set supported = python_versions | default(PYTHON_VERSIONS, true) %}
 {#- The newest final release: a pre-release has no stable image. #}

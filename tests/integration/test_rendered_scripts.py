@@ -336,6 +336,26 @@ class TestRepoGen:
         assert "agent:ready" in "\n".join(repo.labels_section({}, agents))
 
     @pytest.mark.regression
+    def test_pypi_secrets_include_core_only_for_python_ext(
+        self, rendered: Path, scripts: dict[str, ModuleType]
+    ) -> None:
+        """SECRETS.md lists `<slug>-core` PyPI publishing only when python-ext is on."""
+        publish = (
+            tomllib.loads(
+                (rendered / ".config/readme.toml").read_text(encoding="utf-8")
+            )
+            .get("readme", {})
+            .get("publish", [])
+        )
+        if "pypi" not in publish:
+            pytest.skip("PyPI publishing is not enabled")
+        repo = scripts["repo"]
+        without_ext = repo.secrets("x", {"python": {}}, {})
+        with_ext = repo.secrets("x", {"python": {}, "python-ext": {}}, {})
+        assert "`<slug>-core`" not in without_ext
+        assert "`<slug>-core`" in with_ext
+
+    @pytest.mark.regression
     def test_splice_keeps_text_outside_markers(
         self, scripts: dict[str, ModuleType]
     ) -> None:
@@ -704,8 +724,15 @@ class TestTemplateInit:
     def test_template_source(self, scripts: dict[str, ModuleType]) -> None:
         """Plain and quoted values both read; a missing key stops the task."""
         init = scripts["init"]
-        answers = "_commit: v0.1.0\n_src_path: 'gh:markurtz/template'\nowner: x\n"
-        assert init.template_source(answers) == ("gh:markurtz/template", "v0.1.0")
+        answers = (
+            "_commit: v0.1.0\n"
+            "_src_path: 'https://github.com/markurtz/template'\n"
+            "owner: x\n"
+        )
+        assert init.template_source(answers) == (
+            "https://github.com/markurtz/template",
+            "v0.1.0",
+        )
         with pytest.raises(SystemExit):
             init.template_source("owner: x\n")
 
@@ -732,6 +759,41 @@ class TestTemplateInit:
         assert (repo / "README.md").read_text(encoding="utf-8") == "mine\n"
         assert (repo / "src/mine/__init__.py").is_file()
         assert (repo / ".git/HEAD").is_file()
+
+    @pytest.mark.regression
+    def test_main_runs_mise_lock_and_repo_gen(
+        self,
+        scripts: dict[str, ModuleType],
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """init runs `mise lock` unless offline, then trailing `repo:gen`."""
+        init = scripts["init"]
+        (tmp_path / ".copier-answers.yml").write_text(
+            "_commit: v0.1.0\n_src_path: https://github.com/markurtz/template\n",
+            encoding="utf-8",
+        )
+        calls: list[list[str]] = []
+        monkeypatch.chdir(tmp_path)
+        monkeypatch.setattr(init, "_not_fresh", lambda _repo: None)
+        monkeypatch.setattr(init, "_tracked", lambda _repo: [])
+        monkeypatch.setattr(init, "replace_tree", lambda _r, _src, _t: [])
+        monkeypatch.setattr(
+            init.subprocess,
+            "run",
+            lambda cmd, **_kw: (
+                calls.append(cmd) or subprocess.CompletedProcess(cmd, 0)
+            ),
+        )
+        monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
+        assert init.main() == 0
+        assert ["mise", "lock", "--quiet"] in calls
+        assert calls[-1] == ["mise", "run", "--quiet", "repo:gen"]
+        calls.clear()
+        monkeypatch.setenv("TEMPLATE_OFFLINE", "1")
+        assert init.main() == 0
+        assert ["mise", "lock", "--quiet"] not in calls
+        assert calls[-1] == ["mise", "run", "--quiet", "repo:gen"]
 
 
 class TestTemplateStrip:

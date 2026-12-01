@@ -36,6 +36,7 @@ __all__ = [
     "PIN_FLOORS",
     "migrate_pypi_pins",
     "migrate_taplo_to_tombi",
+    "migrate_v07_tools",
     "move_tests_python",
     "parse_version",
     "raise_pin",
@@ -47,8 +48,8 @@ PIN_FLOORS: Annotated[
     "Minimum tool versions the current template needs, per conf.d file. "
     "raise_pins lifts older pins to these and leaves newer ones alone.",
 ] = {
-    # uv 0.11 only knew Python 3.15 betas.
-    "core": {"uv": "0.13.9"},
+    # uv 0.13.10+ supports current lock/workspace behavior cleanly.
+    "core": {"uv": "0.13.10", "github:github/gh-aw": "1.3.1"},
 }
 
 
@@ -281,6 +282,61 @@ def migrate_taplo_to_tombi(root: Path) -> list[str]:
     if legacy.is_file():
         legacy.unlink()
         changes.append("removed obsolete .config/taplo.toml")
+    return changes
+
+
+_ACTIONLINT_PIN_RE = re.compile(
+    r'^(\s*)actionlint\s*=\s*"[^"]*"([ \t]*(?:#.*)?)$', re.MULTILINE
+)
+_TOMBI_PIN_RE = re.compile(r'^(\s*tombi\s*=\s*"[^"]*"[ \t]*(?:#.*)?\n?)', re.MULTILINE)
+
+
+def migrate_v07_tools(root: Path) -> list[str]:
+    """
+    Bring ``.config/mise/conf.d/core.toml`` tool pins up to v0.7.0.
+
+    Replaces legacy ``actionlint`` pins with ``jactionlint = "2.6.0"``, removes
+    obsolete ``.config/actionlint.yaml``, adds ``"aqua:oxc-project/oxc/oxfmt"``
+    when missing, and lifts ``PIN_FLOORS`` (``uv``, ``gh-aw``) when older.
+
+    :param root: The repo root.
+    :returns: One line per change made.
+    """
+    changes: list[str] = []
+    core = root / ".config" / "mise" / "conf.d" / "core.toml"
+    if core.is_file():
+        text = core.read_text(encoding="utf-8")
+        updated, count = _ACTIONLINT_PIN_RE.subn(r'\1jactionlint = "2.6.0"\2', text)
+        if count:
+            changes.append(
+                "replaced actionlint pin with jactionlint in "
+                ".config/mise/conf.d/core.toml"
+            )
+        if '"aqua:oxc-project/oxc/oxfmt"' not in updated and "[tools]" in updated:
+            oxfmt_line = '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n'
+            if _TOMBI_PIN_RE.search(updated):
+                updated = _TOMBI_PIN_RE.sub(
+                    lambda m: (
+                        m.group(1)
+                        + ("\n" if not m.group(1).endswith("\n") else "")
+                        + oxfmt_line
+                    ),
+                    updated,
+                    count=1,
+                )
+            else:
+                updated = updated.replace("[tools]\n", f"[tools]\n{oxfmt_line}", 1)
+            changes.append(
+                'added "aqua:oxc-project/oxc/oxfmt" = "0.80.0" to '
+                ".config/mise/conf.d/core.toml"
+            )
+        if updated != text:
+            core.write_text(updated, encoding="utf-8")
+    old_actionlint = root / ".config" / "actionlint.yaml"
+    if old_actionlint.is_file():
+        old_actionlint.unlink()
+        changes.append("removed obsolete .config/actionlint.yaml")
+    changes += raise_pins(root)
     return changes
 
 

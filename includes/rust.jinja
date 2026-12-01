@@ -2,6 +2,22 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
+{#- Shared SPDX license allowlist for .config/deny.toml and .config/about.toml.
+    Unicode-DFS-2016 remains active on SPDX 3.29.0 for older crates. -#}
+{%- set rust_accepted_licenses = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Unicode-DFS-2016",
+  "CC0-1.0",
+  "Zlib",
+  "MPL-2.0",
+] -%}
+
 {#- The core crate's manifest sections, shared by crates/core/Cargo.toml and, in a
     Rust-first repo, the root Cargo.toml (where the core crate is the root package).
     Usage: {% from 'includes/rust.jinja' import core_package with context %}{{ core_package() }} -#}

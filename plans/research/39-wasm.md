@@ -8,9 +8,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 - **Task ID:** `T39` *(from [PRD Master Task Roster](../docs-deep-dives-prd.md))*
 - **Target Doc:** `docs/concepts/blocks/wasm.md`
 - **Priority / Scope:** `P4` · `Blk` *(Block-Rendered Only — not active at root)*
-- **Current Stage:** `Reconcile` *(Stages A and B complete; awaiting maintainer sign-off before Stage C/D)*
+- **Current Stage:** `Done` *(Stages A–D complete on `2026-11-30`)*
 - **Implementor:** Antigravity
-- **Reviewer / Decision Sign-Off:** Pending
+- **Reviewer / Decision Sign-Off:** `Approved (2026-11-30)` (`DECISIONS: T39` Round 2 finalized)
 
 ## Stage A — Exhaustive Background Research
 
@@ -21,8 +21,8 @@ Publishing a Rust library to npm as WebAssembly involves two distinct ecosystems
 - **Dual workspace ownership with explicit build boundaries:** The Rust crate sets `crate-type = ["cdylib", "rlib"]` (building both a `.wasm` binary and a linkable `rlib` for native/workspace tests and `clippy`) and `publish = false` so it never publishes to crates.io, while a co-located `package.json` exposes a scoped ESM npm package (`"type": "module"`, `"sideEffects": false`, explicit `"exports"` and `"files"` allowlists, and committed `LICENSE`/`NOTICE` copies for redistribution).
 - **Strict lockstep between `wasm-bindgen` crate, companion crates, and CLI:** `wasm-bindgen`'s [`SCHEMA_VERSION`](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/crates/shared/src/lib.rs) requires an exact version match between the `wasm-bindgen` macro crate in `Cargo.lock` and the `wasm-bindgen` CLI binary; furthermore, companion monorepo crates (`wasm-bindgen-test`, `js-sys`, `wasm-bindgen-futures`, `web-sys`) pin `wasm-bindgen = "=X.Y.Z"` in their own manifests. All of them must be pinned and upgraded together in one pull request.
 - **Deterministic, pinned `wasm-opt` post-processing with explicit Baseline target features:** Because Binaryen's `wasm-opt` defaults to `FeatureSet::Default = SignExt | MutableGlobals` ([`src/wasm-features.h`](https://raw.githubusercontent.com/WebAssembly/binaryen/main/src/wasm-features.h)) while modern `rustc` (`1.82.0+`) emits `multivalue`, `reference-types`, and `bulk-memory` instructions by default ([Rust `1.82.0` Release Notes](https://raw.githubusercontent.com/rust-lang/rust/master/RELEASES.md)), teams disable `wasm-pack`'s unpinned auto-download (`wasm-opt = false`) and run a pinned `wasm-opt` binary with explicit `--enable-*` flags, Wasm-focused Cargo size settings (`opt-level = "s"`/`"z"`, LTO), and CI size budgets ([Rust/Wasm Code Size Guide](https://raw.githubusercontent.com/rustwasm/book/master/src/reference/code-size.md)).
-- **Multi-runtime verification across Node, headless Chrome, and TypeScript declarations:** Unit tests run fast in Node via `wasm-bindgen-test`, real browser behavior is verified both at the Rust-Wasm boundary (`WASM_BINDGEN_USE_BROWSER=1` / headless Chrome) and at the built npm package boundary via [Vitest Browser Mode](https://raw.githubusercontent.com/vitest-dev/vitest/main/docs/guide/browser/index.md) (`@vitest/browser-playwright`), and generated `.d.ts` declarations + `package.json` `exports` are checked with `tsc --noEmit` (and optionally [`publint`](https://raw.githubusercontent.com/publint/publint/master/README.md)).
-- **Tokenless OIDC Trusted Publishing paired with Staged Publishing:** Following the permanent revocation of npm classic tokens in late 2025 and the *Shai-Hulud* npm supply-chain compromises, npm best practice replaces long-lived `NPM_TOKEN` secrets with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (OIDC, automatic provenance) restricted to `--allow-stage-publish` (`npm trust` / [`npm stage publish`](https://raw.githubusercontent.com/npm/cli/latest/docs/lib/content/commands/npm-stage.md)), requiring explicit human 2FA approval before any staged tarball goes public, alongside `allow-git=none` and strict install-script blocking.
+- **Multi-runtime verification across Node, headless Chrome, TypeScript declarations, and `package.json` `exports`:** Unit tests run fast in Node via `wasm-bindgen-test`, real browser behavior is verified both at the Rust-Wasm boundary (`WASM_BINDGEN_USE_BROWSER=1` / headless Chrome) and at the built npm package boundary via [Vitest Browser Mode](https://raw.githubusercontent.com/vitest-dev/vitest/main/docs/guide/browser/index.md) (`@vitest/browser-playwright`), and generated `.d.ts` declarations + `package.json` `exports` are checked with `tsc --noEmit` and [`publint`](https://raw.githubusercontent.com/publint/publint/master/README.md) (`0.3.25 --strict`).
+- **Tokenless OIDC Trusted Publishing:** Following the permanent revocation of npm classic tokens in late 2025 and the *Shai-Hulud* npm supply-chain compromises, npm best practice replaces long-lived `NPM_TOKEN` secrets with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (OIDC with automatic provenance via `npm publish --provenance`), `allow-git=none`, and strict install-script blocking. *(This repo [`T13`](../../docs/concepts/workflows/release-workflows.md) centralizes maintainer approval in GitHub `environment: release` with direct OIDC `npm publish --provenance` rather than queued [`npm stage publish`](https://raw.githubusercontent.com/npm/cli/latest/docs/lib/content/commands/npm-stage.md).)*
 
 ### Authoritative Specifications, Standards & Frameworks
 
@@ -35,19 +35,21 @@ Publishing a Rust library to npm as WebAssembly involves two distinct ecosystems
 - **[Vitest Browser Mode (`5.1.1`, 2026-11-18)](https://github.com/vitest-dev/vitest/releases/tag/v5.1.1) & [Playwright (`1.65.1`, 2026-11-13)](https://github.com/microsoft/playwright/releases/tag/v1.65.1):** Runs JavaScript/TypeScript package tests in real headless Chromium via CDP rather than `jsdom` mocks ([Vitest Browser Mode Guide](https://raw.githubusercontent.com/vitest-dev/vitest/main/docs/guide/browser/index.md)).
 - **[Renovate `mise` Manager (`lib/modules/manager/mise`)](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/mise/extract.ts):** Parses `mise` tool pins (`depName = "github:<owner>/<repo>"` for `github:` backends in [`backends.ts`](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/mise/backends.ts)) against `github-releases`.
 
-#### Current State of `wasm` Block Tooling (`2026-11-24`)
+#### Current State of `wasm` Block Tooling (`2026-11-24`; Re-Checked `2026-11-30`)
 
-| Tool / Crate / Package | Repo Pin | Latest Verified (`2026-11-24`) | Release Date | Deprecations / Alignment Notes |
+| Tool / Crate / Package | Repo Pin | Latest Verified (`2026-11-30`) | Release Date | Deprecations / Alignment Notes |
 | :--- | :--- | :--- | :--- | :--- |
 | **`wasm-pack`** | `0.15.1` | `v0.15.1` | `2026-10-30` | Active under `wasm-bindgen/wasm-pack` (`rustwasm` org archived Sep 2025). |
 | **`wasm-bindgen` (CLI & crate)** | `0.2.130` / `=0.2.130` | `0.2.130` | `2026-10-30` | Current. Exact `SCHEMA_VERSION` coupling between CLI and crate. |
 | **`wasm-bindgen-test`** | `0.3.80` | `0.3.80` | `2026-10-30` | Current. Upstream `Cargo.toml` pins `wasm-bindgen = "=0.2.130"`. |
 | **`js-sys`** | `0.3.107` | `0.3.107` | `2026-10-30` | Current. Upstream `Cargo.toml` pins `wasm-bindgen = "=0.2.130"`. |
 | **`serde-wasm-bindgen`** | `0.6.5` | `0.6.5` | `2024-02-27` | Current. Officially preferred over deprecated JSON `serde-serialize` feature. |
+| **`tsify`** | `0.5.8` (`Ts<T>`, `js` + `wasm-bindgen`) | `0.5.8` | `2026-08-23` | `MIT OR Apache-2.0`; uses leak-free `Result<Ts<Stats>, JsError>` (avoiding deprecated `#[tsify(into_wasm_abi)]`, `madonoharu/tsify#65`) so `serde-wasm-bindgen` is driven without direct `cargo machete` bloat. |
 | **`WebAssembly/binaryen` (`wasm-opt`)** | `version_133` | `version_133` | `2026-09-21` | Current. Fixes `CVE-2025-14956` (affected `<= 125`); adds `--constraint-analysis`. |
-| **`vitest` & `@vitest/browser-playwright`** | `5.1.0` | `5.1.1` | `2026-11-18` | 1 patch behind (within Renovate's 3-day patch cooldown). |
+| **`vitest` & `@vitest/browser-playwright`** | `5.1.0` | `5.1.1` | `2026-11-18` | 1 patch behind (managed by Renovate cooldown). |
 | **`playwright`** | `1.65.1` | `1.65.1` | `2026-11-13` | Current. |
-| **`npm` (`npm:npm`)** | `12.2.3` | `12.2.3` | `2026-11-11` *(registry `2026-11-18`)* | Current. Supports `npm stage publish` (`11.15.0+`) and `allow-git=none` default (`12.0.0+`). |
+| **`publint`** | `0.3.25` | `0.3.25` | `2026-10-01` | MIT. Validates `package.json` conditional `exports`, `.cjs` vs ESM, `types` order, and packed files (`--strict`). |
+| **`npm` (`npm:npm`)** | `12.2.3` | `12.2.3` | `2026-11-11` *(registry `2026-11-18`)* | Current. Supports OIDC `npm publish --provenance` (`11.5.1+`) and `allow-git=none` default (`12.0.0+`). |
 | **`pnpm`** | `12.21.0` | `12.23.0` | `2026-11-22` | 2 patches behind (within cooldown; shared with `node` block / `T40`). |
 | **Rust (`RUST_STABLE` / `RUST_MSRV`)** | `1.100.0` / `1.98` | `1.100.0` | `2026-11-12` *(MSRV `2026-08-20`)* | Current. `wasm32-wasip3` promoted to Tier 2 in `1.100.0`. |
 
@@ -114,7 +116,8 @@ Six actively maintained Rust/Wasm projects were inspected directly from their li
 | **npm CLI Docs (`npm-stage`, `npm-trust`, `CHANGELOG`)** | Official CLI Docs | `https://raw.githubusercontent.com/npm/cli/latest/CHANGELOG.md` | `11.5.1` OIDC (`2025-07-24`), `npm-stage.md`, `npm-trust.md` (`--allow-stage-publish`), `12.0.0` `allow-git=none`, `12.2.3` (`2026-11-11`). |
 | **npm Trusted Publishers Docs & Registry Metadata** | Official Docs / Registry | `https://docs.npmjs.com/trusted-publishers` | OIDC Trusted Publishing requirements & registry timestamps (`npm 12.2.3`, `pnpm 12.23.0`, `vitest 5.1.1`, `playwright 1.65.1`, `jco 1.42.0`). |
 | **Vitest Browser Mode Guide & `v5.1.1` Release** | Official Docs / Release | `https://raw.githubusercontent.com/vitest-dev/vitest/main/docs/guide/browser/index.md` | Playwright provider recommendation vs `preview`/`jsdom`; `v5.1.1` (`2026-11-18`), Playwright `v1.65.1` (`2026-11-13`). |
-| **crates.io Metadata (`serde-wasm-bindgen`, `tsify`, `wasm-opt`)** | Registry API | `https://crates.io/api/v1/crates/tsify` | `serde-wasm-bindgen` `0.6.5` (`2024-02-27`), `tsify` `0.5.8` (`2026-08-23`), `tsify-next` `0.5.6`, `wasm-opt` `0.133.0` (`2026-11-21`). |
+| **crates.io Metadata (`serde-wasm-bindgen`, `tsify`, `wasm-opt`)** | Registry API *(re-checked `2026-11-30`)* | `https://crates.io/api/v1/crates/tsify` | `serde-wasm-bindgen` `0.6.5` (`2024-02-27`), `tsify` `0.5.8` (`2026-08-23`, `MIT OR Apache-2.0`, `default-features = false`, `features = ["js", "wasm-bindgen"]`), `wasm-opt` `0.133.0` (`2026-11-21`). |
+| **`publint` Releases (`v0.3.25`) & Docs** | Official Release / Docs *(accessed `2026-11-30`)* | `https://github.com/publint/publint/releases` | `publint 0.3.25` (`2026-10-01`, MIT) conditional `exports` order (`types` before `default`), `.cjs` vs `"type": "module"`, and `--strict` tarball validation. |
 | **`RUSTSEC-2022-0054` (`wee_alloc`)** | Security Advisory | `https://raw.githubusercontent.com/rustsec/advisory-db/main/crates/wee_alloc/RUSTSEC-2022-0054.md` | `wee_alloc` unmaintained with memory leaks; use Rust default `wasm32` allocator. |
 | **`CVE-2025-14956` (Binaryen `<= 125`)** | CVE Record (`cvelistV5`) | `https://raw.githubusercontent.com/CVEProject/cvelistV5/main/cves/2025/14xxx/CVE-2025-14956.json` | Published `2025-12-19`; heap-based buffer overflow in `WasmBinaryReader::readExport`. |
 | **`RUSTSEC-2026-0380` (`wasmtime` / Cranelift)** | Security Advisory | `https://raw.githubusercontent.com/rustsec/advisory-db/main/crates/wasmtime/RUSTSEC-2026-0380.md` | `CVE-2026-115889` (`2026-10-19`) server-side JIT sandbox escape contrast. |
@@ -129,77 +132,77 @@ Six actively maintained Rust/Wasm projects were inspected directly from their li
 
 ## Stage B — Current Repository Audit & Gap Analysis
 
-### Audited Repository Artifacts
+### Audited Repository Artifacts *(Re-Verified Live `2026-11-30` on `implementation`)*
 
-- **Block definition & tasks:** `blocks/wasm/block.toml` (L1–18), `blocks/wasm/tools.toml.jinja` (L1–12), `blocks/wasm/env.toml.jinja` (L1–5), `blocks/wasm/mise.toml.jinja` (L1–83), `blocks/wasm/ci/{quality,functional,build}.yml.jinja`
-- **Sibling block plumbing:** `blocks/node/{tools,mise}.toml.jinja`, `blocks/rust/{tools,mise}.toml.jinja`, `blocks/web/{mise.toml,ci/build.yml}.jinja`
+- **Block definition & tasks:** `blocks/wasm/block.toml` (L1–18), `blocks/wasm/tools.toml.jinja` (L1–12), `blocks/wasm/env.toml.jinja` (L1–5), `blocks/wasm/mise.toml.jinja` (L1–86), `blocks/wasm/ci/{quality,functional,build}.yml.jinja`
+- **Sibling block plumbing:** `blocks/node/{tools,mise}.toml.jinja`, `blocks/node/ci/quality.yml.jinja`, `blocks/rust/{tools,mise}.toml.jinja`, `blocks/rust/ci/{quality,functional,build}.yml.jinja`, `blocks/web/{mise.toml,ci/build.yml}.jinja`
 - **Template crate & npm package:** `template/{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/{Cargo.toml,package.json,README.md,vitest.config.ts,src/lib.rs,tests/web.rs,tests/package.test.ts}.jinja`
 - **Template workspace, config & skills:** `template/.config/mise/conf.d/{% if 'wasm' in enabled_blocks %}wasm.toml{% endif %}.jinja`, `template/{% if 'rust' in enabled_blocks %}Cargo.toml{% endif %}.jinja`, `template/{% if 'rust' in enabled_blocks %}rust-toolchain.toml{% endif %}.jinja`, `template/{% if 'rust' in enabled_blocks %}deny.toml{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`, `template/{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja`, `template/.config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja`, `template/.config/mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/{lint,format}.jinja`, `template/.agents/skills/{% if 'rust' in enabled_blocks %}rust{% endif %}/SKILL.md.jinja`
-- **Workflows, release, repo generation & examples:** `template/.github/workflows/{release,main}.yml.jinja`, `template/.github/settings.toml.jinja`, `includes/ci.jinja`, `template/.config/mise/tasks/release/{build.jinja,{% if 'rust' in enabled_blocks %}stamp{% endif %}.jinja}`, `template/.config/mise/tasks/repo/gen.jinja`, `template/.config/mise/tasks/examples/_examples.py.jinja`, `template/examples/manifest.toml.jinja`, `template/examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'ts' in example_surfaces['text-stats'] %}ts{% endif %}/{main.ts,package.json}.jinja`, `copier.yml` (L239–297), `extensions/versions.py`
-- **Tests & rendered snapshots:** `tests/integration/test_render_structure.py` (`TestWasmBlock`, L1426–1496), `tests/renders/test_render_verbs.py` (`TestWasmVerbs`, L656–703), `tests/snapshots/polyglot/{Cargo.toml,.config/mise/config.toml,pnpm-workspace.yaml,rust-toolchain.toml,.config/mise/conf.d/wasm.toml,.github/workflows/ci.yml,.github/renovate.json5,crates/wasm/*}`
+- **Workflows, release, repo generation & examples:** `template/.github/workflows/{ci,release,main}.yml.jinja`, `template/.github/settings.toml.jinja`, `includes/ci.jinja`, `template/.config/mise/tasks/release/{build.jinja,{% if 'rust' in enabled_blocks %}stamp{% endif %}.jinja}`, `template/.config/mise/tasks/repo/gen.jinja`, `template/.config/mise/tasks/examples/_examples.py.jinja`, `template/examples/manifest.toml.jinja`, `template/examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'ts' in example_surfaces['text-stats'] %}ts{% endif %}/{main.ts,package.json}.jinja`, `copier.yml` (L239–297), `extensions/versions.py`
+- **Tests & rendered snapshots:** `tests/integration/test_render_structure.py` (`TestWasmBlock`, L1687–1757), `tests/integration/test_github_files.py` (L1363), `tests/renders/test_render_verbs.py` (`TestWasmVerbs`, L706–753), `tests/snapshots/polyglot/{Cargo.toml,.config/mise/config.toml,pnpm-workspace.yaml,rust-toolchain.toml,.config/mise/conf.d/wasm.toml,.github/workflows/ci.yml,.github/renovate.json5,.github/SECRETS.md,crates/wasm/*}`
 
 ### Current Setup vs. Modern Best Practices
 
-| Dimension | Modern Best Practice (Stage A) | Current Repo Setup | Gap / Deviation | Trade-Offs |
+| Dimension | Modern Best Practice (Stage A + `T01`–`T38`) | Current Repo Setup | Gap / Deviation | Trade-Offs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Dual workspace & manifest boundary** | `cdylib` + `rlib`, `publish = false` in Cargo; scoped ESM `package.json` with `files`, `exports`, `sideEffects: false`, `LICENSE` + `NOTICE`. | `crates/wasm/Cargo.toml.jinja:13,24` sets `publish = false`, `crate-type = ["cdylib", "rlib"]`; `package.json.jinja:14-22` sets `type: "module"`, `sideEffects: false`, explicit `files` + `exports`, and `repo:gen.jinja:207-223` copies root `LICENSE` + `NOTICE` into `crates/wasm/`. | **None** | Clean separation; `TestWasmVerbs.test_tarball_holds_only_the_package` (`test_render_verbs.py:684-702`) verifies zero `src/`/`tests/` leakage. |
+| **Dual workspace & manifest boundary (`S1`)** | `cdylib` + `rlib`, `publish = false` in Cargo; scoped ESM `package.json` with `files`, `exports`, `sideEffects: false`, `LICENSE` + `NOTICE` verified in pack. | `crates/wasm/Cargo.toml.jinja:13,24` sets `publish = false`, `crate-type = ["cdylib", "rlib"]`; `package.json.jinja:14-22` sets `type: "module"`, `sideEffects: false`, explicit `files` + `exports`, `repo/gen.jinja` copies `LICENSE` + `NOTICE`, and `T23` added `package/README.md`, `package/LICENSE`, `package/NOTICE` checks in `blocks/wasm/mise.toml.jinja:79`. | **None** | Clean separation; `TestWasmVerbs.test_tarball_holds_only_the_package` (`test_render_verbs.py:734-752`) verifies zero `src/`/`tests/` leakage. |
 | **Example runner build-cache check** | Skip rebuilding `.wasm` only when the actual built artifacts exist on disk. | `_examples.py.jinja:305` checks `(root / "crates/wasm/pkg/package.json").is_file()` before running `wasm:pkg`; however `wasm:pkg` passes `--no-pack` (`blocks/wasm/mise.toml.jinja:57`), so `pkg/package.json` is never created. | **Major (`G1`)** — cache check always misses | Fixing the path avoids redundant full release Wasm builds on every `mise run example text-stats` / `test-examples`. |
-| **`wasm-bindgen` lockstep & Renovate grouping** | Pin `wasm-bindgen` crate = CLI and group `wasm-bindgen`, `wasm-bindgen-test`, `js-sys`, `wasm-bindgen-futures`, `web-sys`, and `github:wasm-bindgen/wasm-bindgen` in one PR (never auto-merged as dev-deps). | `Cargo.toml.jinja:90` pins `wasm-bindgen = "=0.2.130"`; `wasm:lint` (`blocks/wasm/mise.toml.jinja:14-19`) verifies CLI == `Cargo.lock` crate; **however** `wasm:lint` strips non-digits (`gsub(/[^0-9.]/, "")`), breaking pre-release tags (`G5`), and `repo/gen.jinja:406-414` Renovate `"wasm-bindgen"` group only lists `["wasm-bindgen", "github:wasm-bindgen/wasm-bindgen"]`, leaving `wasm-bindgen-test` (`0.3.80`) and `js-sys` (`0.3.107`) in the auto-merging `cargo development dependencies` group (`repo/gen.jinja:292-298`). | **Major (`G2`)**, **Minor (`G5`)** | Grouping all 5 monorepo crates + CLI with `automerge: false` stops broken Renovate dev-dep PRs on every `wasm-bindgen` release. |
-| **TypeScript declaration & `package.json` checks** | Validate generated `.d.ts` + hand-written TS tests with `tsc --noEmit` (and optionally `publint` for npm `exports`/`types`/`files`). | `oxlint` lints `crates/wasm/**/*.ts` (`blocks/node/ci/quality.yml.jinja:8`), ignoring `pkg/` (`.config/oxlintrc.json.jinja:17`). Neither `blocks/wasm/mise.toml.jinja` nor `crates/wasm/` has a `tsconfig.json` or `tsc --noEmit` check, and `pnpm-workspace.yaml.jinja:68-70` omits `typescript` from the catalog when `wasm` is enabled without `web`/`contract`. | **Moderate (`G3`)** | Adding `tsc --noEmit` catches drift between `src/lib.rs.jinja`'s hand-written `typescript_custom_section` (`L19-32`) + `unchecked_return_type = "Stats"` (`L50`) and `tests/package.test.ts.jinja`. |
-| **`wasm-opt` & Wasm size optimization** | Disable unpinned `wasm-pack` auto-downloads; run pinned `wasm-opt` with explicit Wasm 2.0/Baseline `--enable-*` flags, Wasm size Cargo profile (`opt-level = "s"`/`"z"`, `lto = true`), and size budgets. | `crates/wasm/Cargo.toml.jinja:41-42` sets `[package.metadata.wasm-pack.profile.release] wasm-opt = false`; `blocks/wasm/tools.toml.jinja:12` pins `binaryen = "version_133"`; `blocks/wasm/mise.toml.jinja:59-66` runs `wasm-opt -Oz` with all 6 Baseline `--enable-*` flags and enforces `WASM_SIZE_BUDGET` (`131072` bytes). However, `wasm:pkg` uses `[profile.release]` (`Cargo.toml.jinja:128-130`: default `opt-level = 3`, `lto = "thin"`) rather than a Wasm-specific size profile. | **Moderate (`G4`)** | A dedicated `[profile.wasm-release]` (`opt-level = "s"`/`"z"`, `lto = true`) shrinks `.wasm` size without slowing down `cli` or `python-ext` native builds. |
-| **`wasm:build` tarball hygiene** | Clean `dist/*.tgz` before packing so glob checks only inspect the fresh tarball. | `blocks/wasm/mise.toml.jinja:74-82` runs `mkdir -p dist`, `pnpm --dir crates/wasm pack`, and loops `for tarball in dist/*.tgz` without removing old `.tgz` files first (unlike `python:build` in `.config/mise/config.toml`). | **Minor (`G5`)** | Removing stale `crates/wasm` `.tgz` globs before `pnpm pack` prevents false assertions locally. |
-| **Deployment target & Node usage** | `--target web` single ESM package + `init({ module_or_path })` vs multi-target (`automerge`), 3-package (`ruff`/`biome`), or `--target module`. | `blocks/wasm/mise.toml.jinja:57` uses `--target web --out-dir pkg --out-name index --no-pack --mode no-install`; `crates/wasm/README.md.jinja:41` and `examples/text-stats/ts/main.ts.jinja:15-16` use the non-deprecated `init({ module_or_path: ... })` object form. | **Intentional (`G6`)** | Keeps package footprint 3–4× smaller than multi-target bundles; easy to revisit when `--target module` reaches browser Baseline. |
-| **Serialization, allocator & panic defaults** | Use `serde-wasm-bindgen` (never `wee_alloc` `RUSTSEC-2022-0054`); keep panic formatting optional/off in size-constrained release binaries. | `Cargo.toml.jinja:95` uses `serde-wasm-bindgen = "0.6.5"`; `src/lib.rs.jinja:59` uses `serde_wasm_bindgen::to_value`; omits `wee_alloc` and `console_error_panic_hook`; `Cargo.toml.jinja:116` enforces `unsafe_code = "forbid"`. | **None / Intentional (`G8`)** | Zero-unsafe, minimal `.wasm` footprint; `console_error_panic_hook` can be added as an optional feature by downstream repos if needed. |
-| **Runtime testing (Node + Browser)** | `wasm-bindgen-test` in Node LTS + real browser verification (`chromedriver` + Vitest Browser Mode with Playwright). | `blocks/wasm/ci/functional.yml.jinja:9-28` runs `wasm:test-unit` (`wasm-pack test --node --mode no-install`) across `node_lts`; `wasm-test-browser` (`L32-49`) runs `wasm:test-int` (`WASM_BINDGEN_USE_BROWSER=1 wasm-pack test --headless --chrome`, failing if `CI=true` lacks `chromedriver`, then `playwright install chromium` + `vitest run` via `@vitest/browser-playwright`). | **Intentional (`G9`)** | Dual coverage verifies both Rust-side Web API bindings and consumer-facing npm ESM loading in Chromium. |
-| **Release stamping & npm OIDC Staged Publishing** | Tokenless OIDC Trusted Publishing with `--allow-stage-publish` (`npm stage publish`), `allow-git=none`, pre-release `next` dist-tag, SBOM + attestations. | `.npmrc.jinja:9` sets `allow-git=none`; `release/stamp.jinja:51-61` stamps `crates/wasm/package.json`; `release/build.jinja:22` adds `crates/wasm/package.json` to `GITVERSIONED__DIRTY_IGNORE`; `release.yml.jinja:356-403` runs `npm stage publish ./dist/*.tgz --access public --tag "$dist_tag"` using `[environments.npm]` (`settings.toml.jinja:121-127`, `id-token: write`, no `NPM_TOKEN`), `main` `latest` / `next` dist-tag, and `release:build` attests `./dist/*` + `SHA256SUMS` + SPDX 3.0 SBOMs. | **None (`G10`)** | Matches state-of-the-art 2026 npm supply-chain security; `provenance` is automatic on npm OIDC publishes. |
+| **`wasm-bindgen` lockstep & Renovate grouping** | Pin `wasm-bindgen` crate = CLI and group `wasm-bindgen`, `wasm-bindgen-test`, `js-sys`, `wasm-bindgen-futures`, `web-sys`, and `github:wasm-bindgen/wasm-bindgen` in one PR (never auto-merged as dev-deps). | `Cargo.toml.jinja:92` pins `wasm-bindgen = "=0.2.130"`; `wasm:lint` (`blocks/wasm/mise.toml.jinja:14-19`) verifies CLI == `Cargo.lock` crate; **however** `wasm:lint` strips non-digits (`gsub(/[^0-9.]/, "")`), breaking pre-release tags (`G5`), and `repo/gen.jinja:422-430` Renovate `"wasm-bindgen"` group only lists `["wasm-bindgen", "github:wasm-bindgen/wasm-bindgen"]`, leaving `wasm-bindgen-test` (`0.3.80`) and `js-sys` (`0.3.107`) in the auto-merging `cargo development dependencies` group. | **Major (`G2`)**, **Minor (`G5`)** | Grouping all 5 monorepo crates + CLI with `automerge: false` stops broken Renovate dev-dep PRs on every `wasm-bindgen` release. |
+| **TypeScript declaration & `package.json` checks** | Validate generated `.d.ts` + hand-written TS tests with `tsc --noEmit` and validate `exports`/`types`/`files` with `publint --strict` (`D3.2:B`). | `oxlint` lints `crates/wasm/**/*.ts` (`blocks/node/ci/quality.yml.jinja:8`), ignoring `pkg/`. Neither `blocks/wasm/mise.toml.jinja` nor `crates/wasm/` has `tsconfig.json`, `tsc --noEmit`, or `publint`, and `pnpm-workspace.yaml.jinja:68-70` omits `typescript` (and `publint`) when `wasm` is enabled without `web`/`contract`. | **Moderate (`G3`)** | Adding `tsc --noEmit` + `publint 0.3.25 --strict` validates both `tsify` `.d.ts` declarations and multi-target conditional `exports` (`D1.2:B`). |
+| **`wasm-opt` & Wasm size optimization** | Disable unpinned `wasm-pack` auto-downloads; run pinned `wasm-opt` with explicit Wasm 2.0/Baseline `--enable-*` flags, Wasm size Cargo profile (`opt-level = "s"`/`"z"`, `lto = true`), and size budgets. | `crates/wasm/Cargo.toml.jinja:41-42` sets `[package.metadata.wasm-pack.profile.release] wasm-opt = false`; `blocks/wasm/tools.toml.jinja:12` pins `binaryen = "version_133"`; `blocks/wasm/mise.toml.jinja:59-66` runs `wasm-opt -Oz` with all 6 Baseline `--enable-*` flags and enforces `WASM_SIZE_BUDGET` (`131072` bytes). However, `wasm:pkg` uses `[profile.release]` (`Cargo.toml.jinja:137-139`: default `opt-level = 3`, `lto = "thin"`) rather than a Wasm-specific size profile. | **Moderate (`G4`)** | A dedicated `[profile.wasm-release]` (`opt-level = "s"`/`"z"`, `lto = true`) shrinks `.wasm` size without slowing down `cli` or `python-ext` native builds. |
+| **`wasm:build` tarball hygiene** | Clean `dist/*.tgz` before packing so glob checks only inspect the fresh tarball. | `blocks/wasm/mise.toml.jinja:74-86` runs `mkdir -p dist`, `pnpm --dir crates/wasm pack`, checks `README.md`/`LICENSE`/`NOTICE` (`T23`), and loops `for tarball in dist/*.tgz` without removing old `.tgz` files first (unlike `python:build` in `.config/mise/config.toml`). | **Minor (`G5`)** | Removing stale `crates/wasm` `.tgz` globs before `pnpm pack` prevents false assertions locally. |
+| **Deployment target & Node usage (`D1.2:B`)** | Single ESM `--target web` (`init({ module_or_path })`) vs multi-target conditional `exports` (`D1.2:B` selected in Round 1) vs per-target packages vs `--target module`. | `blocks/wasm/mise.toml.jinja:57` uses `--target web --out-dir pkg --out-name index --no-pack --mode no-install`; `crates/wasm/README.md.jinja:41` and `examples/text-stats/ts/main.ts.jinja:15-16` use explicit `readFile` + `init({ module_or_path })`. | **Pending Layout Confirmation (`G6` / `D1.4`)** | `--target nodejs` emits CJS (not ESM), so implementing `D1.2:B` with `"type": "module"` and `publint --strict` requires confirming `D1.4:A` vs `B`/`C`. |
+| **Serialization, `tsify`, allocator & `T36` lints** | Use `tsify` (`D1.3:B` selected in Round 1) or manual `.d.ts`; never `wee_alloc` (`RUSTSEC-2022-0054`); satisfy `T36` (`missing_docs`, `unreachable_pub`, `cargo machete`). | `Cargo.toml.jinja:97,117-120` uses `serde-wasm-bindgen = "0.6.5"`, enforces `unsafe_code = "forbid"`, `missing_docs`, `unreachable_pub`; `src/lib.rs.jinja:19-60` uses manual `typescript_custom_section` without `wee_alloc` or panic hook. | **Adopting `tsify` (`G8` / `D1.3:B`)** | `tsify 0.5.8` (`features = ["js", "wasm-bindgen"]`) requires documenting `pub struct Stats` (`missing_docs`) and dropping direct `serde-wasm-bindgen` (`cargo machete`). |
+| **Runtime testing & lean CI jobs (`T09/T10/T15`)** | Dual Node LTS + ChromeDriver + Vitest Chromium inside zero-SaaS `bullfrog` + `ubuntu-slim` `stage-*` workflows with scoped `ci.ci_setup(tools=...)`. | `blocks/wasm/ci/{quality,functional,build}.yml.jinja` already use `ci.harden()` (`bullfrog`), `ci.report_step(...)`, and Node `test` + `test-browser`; **however**, `wasm-test-browser` (`functional.yml.jinja:44`) and `wasm-build` (`build.yml.jinja:17`) still call bare `ci.ci_setup()`, and `wasm:test-int` runs `playwright install chromium` under `CI=true` after `functional.yml.jinja:49` already ran `--with-deps chromium`. | **Intentional (`G9`)**, **Minor (`G12`)** | Scoping `ci.ci_setup(tools=...)` and guarding CI `playwright install` matches sibling blocks (`node-quality`, `rust-quality`) and cuts redundant CI tool setup. |
+| **Release stamping, OIDC publishing & `.github/SECRETS.md` (`T13`)** | Direct OIDC `npm publish --provenance` (`release.yml.jinja:460`) behind human `environment: release`, with matching instructions in `.github/SECRETS.md`. | `T13` updated `release.yml.jinja:418-461` from `npm stage publish` to direct `npm publish ./dist/*.tgz --provenance --access public --tag "$dist_tag"` (verified by `test_github_files.py:1363`), with `bullfrog` `block` allowlists + `environment: release`. **However**, `template/.config/mise/tasks/repo/gen.jinja:706` still writes obsolete `--allow-stage-publish only` instructions into `.github/SECRETS.md`. | **Major (`G11` — Doc/Code Contradiction)** | Updating `repo/gen.jinja:706` eliminates a stale `T13` bootstrap instruction that breaks OIDC `npm publish --provenance` (leaves `T38` L708 untouched). |
 
 ### Ideal vs. Current Blueprint & Adoption Map
 
 #### 1. Research-to-Ideal Synthesis (What Good Looks Like)
 
-In an ideal Rust-to-npm WebAssembly setup, a single Cargo+pnpm binding crate (`crates/wasm/`) compiles the core Rust library into a size-optimized, Baseline-compatible ESM `.wasm` package with strict CLI/crate/companion lockstep, passes Node LTS, headless Chromium, and `tsc --noEmit` verification, and ships via tokenless OIDC staged publishing (`npm stage publish`) gated by human 2FA approval.
+In an ideal Rust-to-npm WebAssembly setup, a single Cargo+pnpm binding crate (`crates/wasm/`) compiles under `[profile.wasm-release]` and pinned Baseline `wasm-opt -Oz` into a size-budgeted multi-target ESM package with `tsify`-derived `.d.ts` declarations, passes `cargo machete`/`missing_docs`, Node LTS, Chromium, `tsc --noEmit`, and `publint --strict` inside lean `bullfrog`-hardened CI jobs, and publishes via direct OIDC `npm publish --provenance` gated by `environment: release`.
 
-- **Dual-workspace package boundary:** Use `crate-type = ["cdylib", "rlib"]` and `publish = false` in Cargo alongside a scoped ESM `package.json` (`"type": "module"`, `"sideEffects": false`, explicit `"files"`/`"exports"` allowlists, and committed `LICENSE`/`NOTICE` copies).
-- **Monorepo-wide `wasm-bindgen` lockstep:** Enforce exact crate/CLI equality ([`SCHEMA_VERSION`](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/crates/shared/src/lib.rs)) in lint and group `wasm-bindgen` + `github:wasm-bindgen/wasm-bindgen` with all companion crates (`wasm-bindgen-test`, `js-sys`, `wasm-bindgen-futures`, `web-sys`, which pin `=X.Y.Z` per [`crates/test/Cargo.toml`](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/crates/test/Cargo.toml)) in Renovate with `automerge: false`.
-- **Dedicated Wasm size profile plus pinned Baseline `wasm-opt`:** Compile Wasm with a dedicated `[profile.wasm-release]` (`opt-level = "s"`/`"z"`, `lto = true`, `codegen-units = 1`, per the [Rust/Wasm Code Size Guide](https://raw.githubusercontent.com/rustwasm/book/master/src/reference/code-size.md)), then run pinned Binaryen `wasm-opt -Oz` with explicit Baseline `--enable-*` flags (compensating for Binaryen's [`FeatureSet::Default = SignExt | MutableGlobals`](https://raw.githubusercontent.com/WebAssembly/binaryen/main/src/wasm-features.h)) and enforce a CI byte budget.
-- **Deterministic, cache-accurate builds and tarballs:** Disable `wasm-pack` auto-downloads (`--mode no-install`, `wasm-opt = false`, `--no-pack`), clean stale `dist/*.tgz` before packing, and check the actual built artifact (`crates/wasm/pkg/index_bg.wasm`) before triggering example rebuilds.
-- **Full consumer verification (Node, Chromium, and TypeScript types):** Run `wasm-bindgen-test` across supported Node LTS lines and headless Chrome ([browsers guide](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/guide/src/wasm-bindgen-test/browsers.md)), verify the built ESM package in Chromium with [Vitest Browser Mode](https://raw.githubusercontent.com/vitest-dev/vitest/main/docs/guide/browser/index.md), and validate generated `.d.ts` + TS tests via `tsc --noEmit` (as `automerge` does).
-- **Tokenless staged npm publishing:** Stage the attested `dist/*.tgz` via OIDC [`npm stage publish`](https://raw.githubusercontent.com/npm/cli/latest/docs/lib/content/commands/npm-stage.md) (`--allow-stage-publish` only) with `allow-git=none` and human 2FA approval before public promotion.
+- **Dual-workspace package boundary:** Use `crate-type = ["cdylib", "rlib"]` and `publish = false` in Cargo alongside a scoped ESM `package.json` (`"type": "module"`, `"sideEffects": false`, explicit `"files"`/conditional `"exports"`, and committed `LICENSE`/`NOTICE` verified inside `wasm:build` per `T23`).
+- **Monorepo-wide `wasm-bindgen` lockstep:** Enforce exact crate/CLI equality ([`SCHEMA_VERSION`](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/crates/shared/src/lib.rs)) with quoted SemVer parsing in `wasm:lint` and group `wasm-bindgen`, `github:wasm-bindgen/wasm-bindgen`, and all companion crates (`wasm-bindgen-test`, `js-sys`, `wasm-bindgen-futures`, `web-sys`, [`crates/test/Cargo.toml`](https://raw.githubusercontent.com/wasm-bindgen/wasm-bindgen/main/crates/test/Cargo.toml)) in Renovate with `automerge: false`.
+- **Dedicated Wasm size profile plus pinned Baseline `wasm-opt`:** Compile Wasm with `[profile.wasm-release]` (`opt-level = "s"`/`"z"`, `lto = true`, `codegen-units = 1`, [Rust/Wasm Code Size Guide](https://raw.githubusercontent.com/rustwasm/book/master/src/reference/code-size.md)), then run pinned Binaryen `wasm-opt -Oz` with explicit Baseline `--enable-*` flags ([Binaryen `FeatureSet::Default`](https://raw.githubusercontent.com/WebAssembly/binaryen/main/src/wasm-features.h)) and a CI byte budget.
+- **Schema-derived types verified by `tsc`, `publint`, and `T36` lints:** Derive `.d.ts` with `tsify 0.5.8` (`features = ["js", "wasm-bindgen"]`, dropping unused `serde-wasm-bindgen` for `cargo machete` and documenting `pub struct Stats` for `missing_docs`), then verify built artifacts via `tsc --noEmit` and [`publint 0.3.25 --strict`](https://github.com/publint/publint/releases).
+- **Deterministic builds, lean CI jobs, and accurate example caching:** Disable `wasm-pack` auto-downloads, clean stale `dist/*.tgz` before packing, check built `index_bg.wasm` in `_examples.py`, and scope `ci.ci_setup(tools=...)` inside zero-SaaS `bullfrog` + `ubuntu-slim` `stage-*` workflows.
+- **Direct OIDC `npm publish --provenance` (`T13`):** Publish attested tarballs directly via OIDC [`npm publish --provenance`](https://docs.npmjs.com/trusted-publishers) gated once in GitHub `environment: release` (`prevent_self_review`), keeping `repo/gen.jinja:706` (`.github/SECRETS.md`) aligned without stale `--allow-stage-publish` flags.
 
 #### 2. Directory & File Structure: Current vs. Ideal
 
 *(Scope note: `wasm` is `Blk` — inactive at the generator root and rendered only when `'wasm' in enabled_blocks`, which requires `rust` and `node`, as in `size = polyglot`. `[environments.npm]` and the `release.yml` `npm` job render only when `'npm' in registries` and `npm_dry_run` is false.)*
 
-**Current Repo Setup:**
+**Current Repo Setup (Live `2026-11-30`):**
 
 ```text
 blocks/wasm/
 ├── block.toml                                    # requires=[rust,node], verbs=[lint,test-unit,test-int,build]
 ├── tools.toml.jinja                              # wasm-pack 0.15.1, wasm-bindgen 0.2.130, binaryen version_133
-├── env.toml.jinja                                # WASM_SIZE_BUDGET="131072" comment (.config/mise/config.toml)
-├── mise.toml.jinja                               # wasm:lint (digits-only awk), wasm:pkg ([profile.release]), wasm:build (no dist/*.tgz clean), wasm:test-int (no tsc)
-└── ci/{quality,functional,build}.yml.jinja       # wasm-quality, wasm-test (Node LTS), wasm-test-browser, wasm-build
+├── env.toml.jinja                                # WASM_SIZE_BUDGET="131072" (.config/mise/config.toml)
+├── mise.toml.jinja                               # digits-only awk, --release, checks README/LICENSE/NOTICE (T23), no tsc/publint/clean
+└── ci/{quality,functional,build}.yml.jinja       # bullfrog+report_step; wasm-test-browser & wasm-build use bare ci_setup()
 template/
 ├── .config/mise/conf.d/{% if 'wasm' %}wasm.toml{% endif %}.jinja
-├── {% if 'rust' %}Cargo.toml{% endif %}.jinja    # [profile.release] only; wasm-bindgen = "=0.2.130"
+├── {% if 'rust' %}Cargo.toml{% endif %}.jinja    # [profile.release] only; wasm-bindgen = "=0.2.130"; T36 lints
 ├── {% if 'rust' %}rust-toolchain.toml{% endif %}.jinja
-├── {% if 'node' %}pnpm-workspace.yaml{% endif %}.jinja   # typescript omitted when wasm lacks web/contract
+├── {% if 'node' %}pnpm-workspace.yaml{% endif %}.jinja   # omits typescript & publint when web/contract off
 ├── {% if 'node' %}.npmrc{% endif %}.jinja        # allow-git=none
 ├── {% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates/{% if 'wasm' %}wasm/{% endif %}{% endif %}
-│   ├── Cargo.toml.jinja                          # cdylib+rlib, publish=false, profile.release wasm-opt=false
-│   ├── package.json.jinja                        # @scope/slug, ESM, files/exports allowlist
+│   ├── Cargo.toml.jinja                          # cdylib+rlib, publish=false, serde-wasm-bindgen, profile.release wasm-opt=false
+│   ├── package.json.jinja                        # @scope/slug, ESM, single --target web exports
 │   ├── README.md.jinja                           # browser + Node import.meta.resolve loader docs
 │   ├── vitest.config.ts.jinja                    # @vitest/browser-playwright Chromium
 │   ├── src/lib.rs.jinja                          # serde-wasm-bindgen + manual typescript_custom_section
 │   └── tests/{web.rs,package.test.ts}.jinja      # (no tsconfig.json.jinja)
-├── .config/mise/tasks/examples/_examples.py.jinja # checks missing crates/wasm/pkg/package.json
-├── .config/mise/tasks/repo/gen.jinja             # Renovate "wasm-bindgen" group lists crate + CLI only
+├── .config/mise/tasks/examples/_examples.py.jinja # checks missing crates/wasm/pkg/package.json (L305)
+├── .config/mise/tasks/repo/gen.jinja             # L422-430 partial group; L706 stale --allow-stage-publish
 ├── .config/mise/tasks/release/{build,stamp}.jinja # stamps crates/wasm/package.json; syft SBOM + SHA256SUMS
-├── .github/{workflows/release.yml,settings.toml}.jinja   # OIDC npm stage publish + [environments.npm]
+├── .github/{workflows/release.yml,settings.toml}.jinja   # direct OIDC npm publish --provenance (T13)
 └── examples/text-stats/ts/{main.ts,package.json}.jinja
 tests/
-├── integration/test_render_structure.py          # TestWasmBlock (L1426+)
-├── renders/test_render_verbs.py                  # TestWasmVerbs (L656+)
+├── integration/test_render_structure.py          # TestWasmBlock (L1687+)
+├── renders/test_render_verbs.py                  # TestWasmVerbs (L706+)
 └── snapshots/polyglot/                           # committed render outputs
 ```
 
@@ -207,34 +210,34 @@ tests/
 
 ```text
 blocks/wasm/
-├── block.toml                                    # [keep] ([question - Q1] if adding types verb)
+├── block.toml                                    # [keep] (D3.1:A keeps 4 verbs)
 ├── tools.toml.jinja                              # [keep] (seed-once pins: wasm-pack, wasm-bindgen, binaryen)
 ├── env.toml.jinja                                # [keep]
-├── mise.toml.jinja                               # [change - G3, G4, G5] (--profile wasm-release, tsc --noEmit in wasm:test-int, clean dist/*.tgz, awk -F'"'; [question - Q2] optional publint)
-└── ci/{quality,functional,build}.yml.jinja       # [keep] ([question - Q1] only if adding standalone wasm:types job)
+├── mise.toml.jinja                               # [change - G3, G4, G5, D3.2:B] ([question - D1.4, D3.4])
+└── ci/{quality,functional,build}.yml.jinja       # [question - G12 / D3.4] (scope bare ci.ci_setup()?)
 template/
 ├── .config/mise/conf.d/{% if 'wasm' %}wasm.toml{% endif %}.jinja   # [keep]
-├── {% if 'rust' %}Cargo.toml{% endif %}.jinja    # [change - G4] (add [profile.wasm-release]; [question - Q3] opt-level "s" vs "z")
+├── {% if 'rust' %}Cargo.toml{% endif %}.jinja    # [change - G4, D1.3:B] (+[profile.wasm-release], +tsify 0.5.8)
 ├── {% if 'rust' %}rust-toolchain.toml{% endif %}.jinja             # [keep]
-├── {% if 'node' %}pnpm-workspace.yaml{% endif %}.jinja             # [change - G3] (include typescript in catalog when 'wasm' enabled; [question - Q2] optional publint)
+├── {% if 'node' %}pnpm-workspace.yaml{% endif %}.jinja             # [change - G3, D3.2:B] (+typescript 6.0.3, +publint 0.3.25)
 ├── {% if 'node' %}.npmrc{% endif %}.jinja        # [keep]
 ├── {% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates/{% if 'wasm' %}wasm/{% endif %}{% endif %}
-│   ├── Cargo.toml.jinja                          # [change - G4] (add [package.metadata.wasm-pack.profile.wasm-release] wasm-opt = false)
-│   ├── tsconfig.json.jinja                       # [add - G3] (strict: true, noEmit: true over pkg/index.d.ts + tests/*.ts)
-│   ├── package.json.jinja                        # [keep] ([question - Q2] optional publint; [question - Q4] single --target web)
-│   ├── README.md.jinja                           # [keep]
+│   ├── Cargo.toml.jinja                          # [change - G4, D1.3:B] (+profile.wasm-release wasm-opt=false, tsify, drop unused serde-wasm-bindgen)
+│   ├── tsconfig.json.jinja                       # [add - G3 / D3.1:A] (strict: true, noEmit: true over pkg/ + tests/*.ts)
+│   ├── package.json.jinja                        # [change - D1.2:B, D3.2:B] ([question - D1.4] multi-target layout)
+│   ├── README.md.jinja                           # [change - D1.2:B] ([question - D1.4] Node usage)
 │   ├── vitest.config.ts.jinja                    # [keep]
-│   ├── src/lib.rs.jinja                          # [keep] ([question - Q4] keep manual typescript_custom_section vs tsify)
+│   ├── src/lib.rs.jinja                          # [change - D1.3:B] (#[derive(Tsify)], pub struct Stats docs for T36)
 │   └── tests/{web.rs,package.test.ts}.jinja      # [keep]
-├── .config/mise/tasks/examples/_examples.py.jinja # [change - G1] (check crates/wasm/pkg/index_bg.wasm)
-├── .config/mise/tasks/repo/gen.jinja             # [change - G2] (group all 5 wasm-bindgen crates + mise CLI, automerge: false)
+├── .config/mise/tasks/examples/_examples.py.jinja # [change - G1] (check built index_bg.wasm matching D1.4)
+├── .config/mise/tasks/repo/gen.jinja             # [change - G2] ([question - G11 / D4.3] L422-430 group + L706 SECRETS.md)
 ├── .config/mise/tasks/release/{build,stamp}.jinja # [keep]
-├── .github/{workflows/release.yml,settings.toml}.jinja             # [keep]
-└── examples/text-stats/ts/{main.ts,package.json}.jinja             # [keep]
+├── .github/{workflows/release.yml,settings.toml}.jinja             # [keep] (synced by T13)
+└── examples/text-stats/ts/{main.ts,package.json}.jinja             # [change - D1.2:B] ([question - D1.4])
 tests/
-├── integration/test_render_structure.py          # [change - G2, G3, G4] (assert Renovate group, tsconfig, wasm-release profile)
-├── renders/test_render_verbs.py                  # [change - G3, G5] (verify tsc check and stale dist cleanup)
-└── snapshots/polyglot/                           # [change - G1, G2, G3, G4, G5] (plus _examples.py & repo/gen in minimal/general/python)
+├── integration/test_render_structure.py          # [change - G2, G3, G4, G11, D1.2, D1.3, D3.2]
+├── renders/test_render_verbs.py                  # [change - G3, G5, D3.2]
+└── snapshots/polyglot/                           # [change - plus _examples.py & repo/gen in minimal/general/python]
 ```
 
 #### 3. Architecture & Execution Flows: Current vs. Ideal
@@ -245,83 +248,83 @@ tests/
 
 ```mermaid
 flowchart LR
-    src["crates/wasm Rust and TS source"] --> lint["wasm:lint clippy and digits-only lock check G5"]
+    src["crates/wasm Rust and manual TS"] --> lint["wasm:lint clippy and digits-only lock G5"]
     src --> unit["wasm:test-unit Node wasm-bindgen-test"]
     src --> pkg["wasm:pkg release profile and wasm-opt -Oz G4"]
-    pkg --> chrome["wasm:test-int ChromeDriver and Vitest without tsc G3"]
-    pkg --> build["wasm:build pnpm pack without cleaning dist tgz G5"]
-    src --> ex["examples ts runner checks missing pkg/package.json G1"]
+    pkg --> chrome["wasm:test-int bare ci_setup no tsc G3 G12"]
+    pkg --> build["wasm:build pack without clean or publint G5 G12"]
+    src --> ex["examples ts checks missing pkg/package.json G1"]
     ex --> pkg
 ```
 
-*Ideal (Target):*
+*Ideal (Target with `D1.2:B` + `D1.3:B` + `D3.2:B`):*
 
 ```mermaid
 flowchart LR
-    src["crates/wasm Rust and TS source"] --> lint["wasm:lint clippy and quoted semver lock check G5"]
+    src["crates/wasm tsify and T36 docs"] --> lint["wasm:lint clippy and quoted semver lock G5"]
     src --> unit["wasm:test-unit Node LTS wasm-bindgen-test"]
-    src --> pkg["wasm:pkg wasm-release profile and wasm-opt -Oz G4"]
-    pkg --> tsc["wasm:test-int tsc --noEmit on pkg d.ts and tests G3"]
-    tsc --> browser["wasm:test-int ChromeDriver and Vitest Chromium"]
-    pkg --> build["wasm:build clean dist tgz then pnpm pack G5"]
-    pkg --> ex["examples ts runner reuses pkg/index_bg.wasm G1"]
+    src --> pkg["wasm:pkg wasm-release -Oz and multi-target D1.4"]
+    pkg --> tsc["wasm:test-int tsc --noEmit on tsify d.ts and tests G3"]
+    tsc --> browser["wasm:test-int ChromeDriver and Vitest bullfrog scoped G12"]
+    pkg --> build["wasm:build clean publint --strict and pnpm pack G5"]
+    pkg --> ex["examples ts reuses built pkg index_bg.wasm G1"]
 ```
 
-**Flow B — Dependency Lockstep & Staged npm Release Flow:**
+**Flow B — Dependency Lockstep, Secrets Checklist & Direct OIDC npm Release Flow:**
 
 *Current (As-Is):*
 
 ```mermaid
 flowchart LR
-    cargo["Cargo.toml exact wasm-bindgen pin"] --> ren1["Renovate wasm-bindgen group crate and CLI only G2"]
-    devdeps["Cargo.toml wasm-bindgen-test and js-sys"] --> ren2["Renovate auto-merge dev-deps group breaks lock G2"]
+    cargo["Cargo.toml exact wasm-bindgen pin"] --> ren1["Renovate wasm-bindgen crate and CLI only G2"]
+    devdeps["Cargo.toml wasm-bindgen-test and js-sys"] --> ren2["Renovate auto-merge dev-deps breaks lock G2"]
+    sec["repo:gen SECRETS.md still states --allow-stage-publish G11"] --> ren1
     tag["Release tag v*"] --> stamp["release:stamp writes Cargo.toml and package.json"]
     stamp --> rbuild["release:build runs wasm:build SBOM and attest"]
-    rbuild --> stage["release.yml OIDC npm stage publish"]
-    stage --> approve["Maintainer 2FA approval on npmjs.com"]
+    rbuild --> gate["GitHub environment: release human approval T13"]
+    gate --> pub["release.yml bullfrog and OIDC npm publish --provenance T13"]
 ```
 
-*Ideal (Target):*
+*Ideal (Target — Synced with `T13`):*
 
 ```mermaid
 flowchart LR
-    family["Cargo.toml all 5 wasm-bindgen crates and mise CLI"] --> ren["Renovate single wasm-bindgen group automerge off G2"]
+    family["Cargo.toml all 5 wasm-bindgen crates and mise CLI"] --> ren["Renovate single group automerge off plus T13 SECRETS.md G2 G11"]
     tag["Release tag v*"] --> stamp["release:stamp writes Cargo.toml and package.json"]
     stamp --> rbuild["release:build runs wasm:build SBOM and attest"]
-    rbuild --> stage["release.yml OIDC npm stage publish"]
-    stage --> approve["Maintainer 2FA approval on npmjs.com"]
+    rbuild --> gate["GitHub environment: release human approval T13"]
+    gate --> pub["release.yml bullfrog and OIDC npm publish --provenance T13"]
 ```
 
 #### 4. Desired Files, Ownership & Flow Support Matrix
 
 | Artifact / Path | Ownership Tier & Source | Flow(s) Supported / Feeds Into | Current -> Ideal Action | Gap / Q |
 | :--- | :--- | :--- | :--- | :--- |
-| `blocks/wasm/block.toml` | `Block-fragment` (`blocks/wasm/`) | Drives `repo:gen` filters/CODEOWNERS/labels/ignores, `mise` verb fan-out, and `requires = ["rust", "node"]` | Keep *(add `"types"` to `verbs` only if `Q1` adds `wasm:types`)* | `Q1` (`D3.1`) |
-| `blocks/wasm/tools.toml.jinja` -> `.config/mise/conf.d/wasm.toml` | `Block-fragment` -> `Seed-once` (`_skip_if_exists` in `copier.yml:20`) | **Flow B:** pins `wasm-pack 0.15.1`, `wasm-bindgen 0.2.130`, `binaryen version_133`; Renovate `mise` manager & `TestWasmBlock.test_bindgen_crate_and_cli_agree` | Keep | `G7`, `G10` (`D1.1`) |
+| `blocks/wasm/block.toml` | `Block-fragment` (`blocks/wasm/`) | Drives `repo:gen` filters/CODEOWNERS/labels/ignores, `mise` verb fan-out, and `requires = ["rust", "node"]` | Keep *(`D3.1:A` keeps 4 verbs)* | `D3.1:A` |
+| `blocks/wasm/tools.toml.jinja` -> `.config/mise/conf.d/wasm.toml` | `Block-fragment` -> `Seed-once` (`_skip_if_exists` in `copier.yml:20`) | **Flow B:** pins `wasm-pack 0.15.1`, `wasm-bindgen 0.2.130`, `binaryen version_133`; Renovate `mise` manager & `TestWasmBlock.test_bindgen_crate_and_cli_agree` | Keep | `G7`, `D1.1:A` |
 | `blocks/wasm/env.toml.jinja` -> `.config/mise/config.toml` (`[env]`) | `Block-fragment` -> `Template-managed` | **Flow A:** documents `WASM_SIZE_BUDGET` (`131072` B); enforced by `TestWasmVerbs.test_build_fails_over_the_size_budget` | Keep | `—` |
-| `blocks/wasm/mise.toml.jinja` -> `.config/mise/config.toml` (tasks) | `Block-fragment` -> `Template-managed` *(protected)* | **Flow A:** runs `wasm:{lint,test-unit,test-int,pkg,build}` locally & in CI | Change: `--profile wasm-release`, `tsc --noEmit` in `wasm:test-int`, clean `dist/*.tgz`, `awk -F'"'` lock parser *(optional `publint`)* | `G3`, `G4`, `G5`, `Q1`, `Q2` |
-| `blocks/wasm/ci/{quality,functional,build}.yml.jinja` -> `.github/workflows/ci.yml` | `Block-fragment` -> `Template-managed` *(protected)* | **Flow A:** `wasm-quality`, `wasm-test` (`node_lts` matrix), `wasm-test-browser`, `wasm-build` (`npm publish --dry-run`) | Keep *(update only if `Q1` splits out `wasm:types`)* | `G9`, `Q1` (`D3.1`, `D3.3`) |
-| `Cargo.toml` (`template/.../Cargo.toml.jinja`) | `Template-managed` | **Flows A & B:** workspace `wasm-bindgen = "=0.2.130"`, companion crates, release profiles | Change: add `[profile.wasm-release]` (`opt-level = "s"`/`"z"`, `lto = true`, `codegen-units = 1`) | `G4`, `Q3` (`D2.1`) |
+| `blocks/wasm/mise.toml.jinja` -> `.config/mise/config.toml` (tasks) | `Block-fragment` -> `Template-managed` *(protected)* | **Flow A:** runs `wasm:{lint,test-unit,test-int,pkg,build}` locally & in CI; checks `README.md`/`LICENSE`/`NOTICE` (`T23`) | Change: `--profile wasm-release`, `tsc --noEmit` in `wasm:test-int`, `publint --strict` in `wasm:build`, clean `dist/*.tgz`, `awk -F'"'`, confirm `D1.4` build & `D3.4` CI install guard | `G3–G5`, `G12`, `D1.4`, `D3.2:B` |
+| `blocks/wasm/ci/{quality,functional,build}.yml.jinja` -> `.github/workflows/ci.yml` | `Block-fragment` -> `Template-managed` *(protected)* | **Flow A:** `wasm-quality`, `wasm-test` (`node_lts` matrix), `wasm-test-browser`, `wasm-build` (`bullfrog` + `ci.report_step`) | Confirm: scope bare `ci.ci_setup()` in `wasm-test-browser` & `wasm-build` | `G12` (`D3.3:A`, `D3.4`) |
+| `Cargo.toml` (`template/.../Cargo.toml.jinja`) | `Template-managed` | **Flows A & B:** workspace `wasm-bindgen = "=0.2.130"`, `[workspace.lints]` (`T36`), release profiles | Change: add `[profile.wasm-release]`, add `tsify 0.5.8` (`features = ["js", "wasm-bindgen"]`), drop unused demo `serde-wasm-bindgen` (`T36` `cargo machete`) | `G4`, `D1.3:B`, `D2.1:A` |
 | `rust-toolchain.toml` (`template/.../rust-toolchain.toml.jinja`) | `Template-managed` | **Flow A:** pins `RUST_STABLE` + `targets = ["wasm32-unknown-unknown"]`; checked by `TestWasmBlock` | Keep | `—` |
-| `crates/wasm/Cargo.toml` (`template/.../wasm/Cargo.toml.jinja`) | `Template-managed` | **Flow A:** `cdylib`+`rlib`, `publish = false`, `wasm-opt = false` | Change: add `[package.metadata.wasm-pack.profile.wasm-release] wasm-opt = false` | `G4` (`D2.1`) |
-| `crates/wasm/tsconfig.json` (`template/.../wasm/tsconfig.json.jinja`) | `Template-managed` | **Flow A:** strict TS config checking `pkg/index.d.ts` + `tests/package.test.ts` | Add new file | `G3`, `Q1` (`D3.1`) |
-| `pnpm-workspace.yaml` (`template/.../pnpm-workspace.yaml.jinja`) | `Template-managed` | **Flows A & B:** workspace packages (`crates/wasm`, `examples/*/ts`), `vitest`/`playwright` catalog, 7d `minimumReleaseAge`, `strictDepBuilds: true` | Change: include `typescript` in catalog whenever `'wasm' in enabled_blocks` *(optional `publint`)* | `G3`, `Q2`, `G10` (`D3.1`, `D3.2`, `D4.2`) |
-| `crates/wasm/{package.json,README.md,vitest.config.ts,src/lib.rs,tests/{web.rs,package.test.ts}}` | `Template-managed` | **Flow A:** scoped ESM package (`--target web`), `serde-wasm-bindgen` + `Stats` `.d.ts`, Node/Chrome & Vitest tests | Keep *(validated by `G3` `tsc --noEmit`)* | `G6`, `G8`, `Q4` (`D1.2`, `D1.3`) |
+| `crates/wasm/Cargo.toml` (`template/.../wasm/Cargo.toml.jinja`) | `Template-managed` | **Flow A:** `cdylib`+`rlib`, `publish = false`, `wasm-opt = false` | Change: add `[package.metadata.wasm-pack.profile.wasm-release] wasm-opt = false`, use `tsify.workspace = true`, drop unused `serde-wasm-bindgen` (`T36`) | `G4`, `D1.3:B`, `D2.1:A` |
+| `crates/wasm/tsconfig.json` (`template/.../wasm/tsconfig.json.jinja`) | `Template-managed` | **Flow A:** strict TS config checking `pkg/` `.d.ts` + `tests/package.test.ts` | Add new file | `G3` (`D3.1:A`) |
+| `pnpm-workspace.yaml` (`template/.../pnpm-workspace.yaml.jinja`) | `Template-managed` | **Flows A & B:** workspace packages (`crates/wasm`, `examples/*/ts`), `vitest`/`playwright` catalog, 7d `minimumReleaseAge`, `strictDepBuilds: true` | Change: include `typescript: 6.0.3` & `publint: 0.3.25` in catalog whenever `'wasm' in enabled_blocks` | `G3`, `G10` (`D3.1:A`, `D3.2:B`, `D4.2:A`) |
+| `crates/wasm/{package.json,README.md,vitest.config.ts,src/lib.rs,tests/{web.rs,package.test.ts}}` | `Template-managed` | **Flow A:** scoped ESM package, `#[derive(Tsify)]` `pub struct Stats` (`T36` documented), conditional `exports`, Node/Chrome & Vitest tests | Change: `src/lib.rs` -> `tsify` + `pub` docs; `package.json` + `README` per `D1.4` & `D3.2:B` | `G6`, `G8` (`D1.2:B`, `D1.3:B`, `D1.4`) |
 | `.npmrc` (`template/.../.npmrc.jinja`) | `Template-managed` | **Flow B:** enforces `allow-git=none` registry-only installs | Keep | `G10` (`S4`) |
-| `.config/mise/tasks/examples/_examples.py` (`template/.config/mise/tasks/examples/_examples.py.jinja`) | `Template-managed` *(protected)* | **Flow A:** runs `examples/text-stats/ts` and skips `wasm:pkg` when already built | Change: check `crates/wasm/pkg/index_bg.wasm` instead of `pkg/package.json` | `G1` (`D2.3`) |
-| `.config/mise/tasks/repo/gen` -> `.github/renovate.json5`, `crates/wasm/{LICENSE,NOTICE}`, `.github/{filters,labeler}.yml`, `CODEOWNERS`, `SECRETS.md`, `.gitignore` | `Template-managed` *(protected)* -> `Derived` (`repo:gen --check`) | **Flow B:** Renovate grouping & license redistribution copies | Change: expand `"wasm-bindgen"` Renovate group to all 5 crates + CLI with `automerge: false` | `G2` (`D4.1`) |
-| `.config/mise/tasks/release/{stamp,build}` & `.github/{workflows/release.yml,settings.toml}` | `Template-managed` *(protected)* | **Flow B:** stamps `crates/wasm/package.json`, packs/attests `dist/*.tgz`, stages via OIDC `npm stage publish` in `[environments.npm]` | Keep | `G10` (`S4`) |
+| `.config/mise/tasks/examples/_examples.py` (`template/.config/mise/tasks/examples/_examples.py.jinja`) | `Template-managed` *(protected)* | **Flow A:** runs `examples/text-stats/ts` and skips `wasm:pkg` when already built | Change: check built `index_bg.wasm` matching `D1.4` layout instead of `pkg/package.json` | `G1` (`D2.3:A`, `D1.4`) |
+| `.config/mise/tasks/repo/gen` -> `.github/renovate.json5`, `.github/SECRETS.md`, `crates/wasm/{LICENSE,NOTICE}` | `Template-managed` *(protected)* -> `Derived` (`repo:gen --check`) | **Flow B:** Renovate grouping, Trusted Publishing checklist, & license redistribution copies | Change: expand `"wasm-bindgen"` Renovate group (`L422–430`) & confirm updating L706 to drop stale `--allow-stage-publish` | `G2`, `G11` (`D4.1:A`, `D4.3`) |
+| `.config/mise/tasks/release/{stamp,build}` & `.github/{workflows/release.yml,settings.toml}` | `Template-managed` *(protected)* | **Flow B:** stamps `crates/wasm/package.json`, packs/attests `dist/*.tgz`, publishes via direct OIDC `npm publish --provenance` (`T13`) behind `environment: release` | Keep *(aligned by `T13`)* | `G10` (`S4`) |
 | `Cargo.lock`, `pnpm-lock.yaml`, `.config/mise/mise.lock` | `Project-owned` (seeded once by `copier.yml` `_tasks`, then Renovate) | **Flows A & B:** locked dependency & binary checksum resolution (`--locked`, `--frozen-lockfile`) | Keep | `G2`, `G5` |
 | `crates/wasm/pkg/*` & `dist/*.tgz` | `Derived` (gitignored build outputs from `wasm:pkg` / `wasm:build`) | **Flows A & B:** ESM module + `.d.ts` + `.wasm` binary + npm tarball | Keep *(`G5` cleans stale `.tgz` before pack)* | `G1`, `G4`, `G5` |
-| `copier.yml`, `extensions/{blocks,names,versions}.py`, `tests/{integration/test_render_structure.py,renders/test_render_verbs.py,snapshots/**}` | `Generator-only` | Enforces `npm_scope`, `node_lts`, `TestWasmBlock`, `TestWasmVerbs`, snapshot parity | Change: add `G1`–`G5` assertions & refresh snapshots | `G1`–`G5` |
+| `copier.yml`, `extensions/{blocks,names,versions}.py`, `tests/{integration/test_render_structure.py,renders/test_render_verbs.py,snapshots/**}` | `Generator-only` | Enforces `npm_scope`, `node_lts`, `TestWasmBlock` (L1687+), `TestWasmVerbs` (L706+), snapshot parity | Change: add `G1`–`G5`, `G11`, `D1.2`–`D1.4`, `D3.2` assertions & refresh snapshots | `G1`–`G5`, `G11`, `D1.4` |
 
 #### 5. Transfer & Adoption Path for `markurtz/template`
 
-- **Quick wins / low-risk alignments:** `G1` (`template/.config/mise/tasks/examples/_examples.py.jinja:305`) and `G5` (`blocks/wasm/mise.toml.jinja` stale `dist/*.tgz` cleanup and `awk -F'"'` lock parsing) are one-to-three-line fixes that eliminate wasted example rebuilds and local/pre-release edge failures with zero downstream disruption.
-- **Structural / template changes:** `G2` (`template/.config/mise/tasks/repo/gen.jinja`), `G3` (`pnpm-workspace.yaml.jinja`, new `crates/wasm/tsconfig.json.jinja`, `blocks/wasm/mise.toml.jinja`), and `G4` (`Cargo.toml.jinja`, `crates/wasm/Cargo.toml.jinja`, `blocks/wasm/mise.toml.jinja`) edit template/block sources first, propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`, and add regression checks in `TestWasmBlock` and `TestWasmVerbs`.
-- **Backwards compatibility & migration impact:** Existing rendered repositories adopt `G1`–`G5` cleanly on `copier update` + `mise run repo:gen` (plus `pnpm install` if `typescript` is newly added to a `wasm`-only repo without `web`/`contract`), with **no** `_migrations` script required in `copier.yml`. Because `.config/mise/conf.d/wasm.toml` is `_skip_if_exists` (`copier.yml:20`), existing repos keep their Renovate-managed tool pins intact. Document `[profile.wasm-release]` (`G4`) and `crates/wasm/tsconfig.json` (`G3`) in `CHANGELOG.md`.
-- **Cross-topic dependencies & boundaries:** `T13` (`release-workflows.md`) owns `release.yml.jinja` and OIDC `npm stage publish`; `T14` (`renovate-and-dependency-automation.md`) owns `repo:gen`'s `.github/renovate.json5` rules (coordinate `G2`); `T29` (`testing-strategy-and-examples.md`) owns `_examples.py.jinja` (coordinate `G1`); `T36` (`rust.md`) owns root `Cargo.toml.jinja` and `[profile.release]` (coordinate `G4`'s `[profile.wasm-release]`); `T40` (`node.md`) owns `pnpm-workspace.yaml.jinja`, `.npmrc.jinja`, and `oxlint`/`oxfmt` (coordinate `G3`'s `typescript` catalog condition and optional `Q2` `publint`); `T41` (`web.md`) owns `apps/web/` and `e2e/serve.mjs` `.wasm` MIME handling.
-- **What we intentionally keep as-is:** Single `--target web` ESM package (`G6`), `wasm-pack 0.15.1` with `--no-pack --mode no-install` and `wasm-opt = false` (`G7`), manual `typescript_custom_section` without `tsify`, `wee_alloc`, or `console_error_panic_hook` (`G8`), `wasm:test-int` Playwright install + local `chromedriver` skip (`G9`), bash 3.2 portability in `blocks/wasm/mise.toml.jinja`, and 4-tier ownership leaving `.config/mise/conf.d/wasm.toml` seed-once (`G10`).
+- **Quick wins / low-risk alignments:** `G1` (`template/.config/mise/tasks/examples/_examples.py.jinja:305`) and `G5` (`blocks/wasm/mise.toml.jinja` stale `dist/*.tgz` cleanup and `awk -F'"'` lock parsing) fix broken caching and local/pre-release edge cases cleanly.
+- **Locked structural / template changes:** `G2` (`template/.config/mise/tasks/repo/gen.jinja:422-430`), `G3` (`pnpm-workspace.yaml.jinja` `typescript` + `publint 0.3.25`, new `crates/wasm/tsconfig.json.jinja`, `blocks/wasm/mise.toml.jinja`), `G4` (`[profile.wasm-release]` benchmarked `"s"` vs `"z"` in Stage C), `D1.2:B` (conditional `exports`), and `D1.3:B` (`tsify 0.5.8` + `T36` `cargo machete`/`missing_docs` alignment), plus pending confirmations `D1.4`, `G12` (`D3.4`), and `G11` (`D4.3`). Following `T36`–`T38`, protected edits apply directly if hooks permit or stage in `.renders/t39-protected-patches.patch` (never altering `.renders/t38-protected-patches.patch`).
+- **Backwards compatibility & migration impact:** Existing rendered repositories adopt changes cleanly via `copier update` + `mise run repo:gen` + `pnpm install` (for newly cataloged `typescript` and `publint`), with **no** `_migrations` script required in `copier.yml` and `.config/mise/conf.d/wasm.toml` preserved via `_skip_if_exists`.
+- **Cross-topic boundaries (`T01`–`T38` synced):** `T09/T10/T15` own workflow hardening (`bullfrog`, `ubuntu-slim` `stage-*`, `ci.report_step`); `T13` owns `release.yml.jinja` direct OIDC `npm publish --provenance` (`D4.3` fixes the stale checklist left in `repo/gen.jinja:706`); `T23` already landed tarball `LICENSE`/`NOTICE` checks in `wasm:build`; `T36` owns root `Cargo.toml.jinja` lints (`missing_docs`, `unreachable_pub`, `clippy::pedantic`, `cargo machete`); `T40`/`T41` (upcoming) share `pnpm-workspace.yaml` and `apps/web/` integration.
 
 ## Stage B — Reconciliation Decision *(Mandatory Sign-Off Gate)*
 
@@ -329,71 +332,96 @@ flowchart LR
 > Do not modify `template/`, `blocks/`, or write the final `docs/concepts/` essay until the reconciliation decisions below are approved.
 
 > [!NOTE]
-> **Interactive Decision Package Mapping (`.renders/decision-39-wasm.html`):** All `G1`–`G10` gaps, `Q1`–`Q4` questions, and `S1`–`S6` settled invariants map 1:1 to interactive cards `D1.1` (`G7`), `D1.2` (`G6`), `D1.3` (`G8`), `D2.1` (`G4` / `Q3`), `D2.2` (`G5`), `D2.3` (`G1`), `D3.1` (`G3` / `Q1`), `D3.2` (`Q2`), `D3.3` (`G9`), `D4.1` (`G2`), and `D4.2` (`G10` + protected-path sign-off).
+> **Interactive Decision Package Mapping (`.renders/decision-39-wasm.html`):** All `G1`–`G12` gaps, Round 1 locked `DECISIONS: T39` picks, `S1`–`S7` settled invariants, and the `3` remaining confirmation points map 1:1 to `14` interactive cards (`STORAGE_KEY = "t39-wasm-decisions-v2"`): `D1.1` (`G7`, Locked `A`), `D1.2` (`G6`, Locked `B`), **`D1.4`** (Multi-target layout follow-up — **Confirm**), `D1.3` (`G8` + `T36`, Locked `B`), `D2.1` (`G4`, Locked `A`), `D2.2` (`G5`, Locked `A`), `D2.3` (`G1`, Locked `A`), `D3.1` (`G3`, Locked `A`), `D3.2` (`publint --strict`, Locked `B`), `D3.3` (`G9`, Locked `A`), **`D3.4`** (`G12` lean CI setup — **Confirm**), `D4.1` (`G2`, Locked `A`), `D4.2` (`G10`, Locked `A`), and **`D4.3`** (`G11` `T13` `SECRETS.md` fix — **Confirm**).
 
 ### Disposition per Gap
 
 | Gap | Proposed Path Forward | Disposition | Supporting Stage A Source & Cost Analysis |
 | :--- | :--- | :--- | :--- |
-| **G1: Broken example runner `wasm:pkg` cache check (Flow A · `D2.3`)** | Change `(root / "crates/wasm/pkg/package.json").is_file()` in `template/.config/mise/tasks/examples/_examples.py.jinja:305` to check `(root / "crates/wasm/pkg/index_bg.wasm").is_file()` (and `index.js`). | `Adopt (Change System)` | **Source:** `wasm-pack` `--no-pack` (`command/build.rs:381`) never writes `pkg/package.json`. **Change cost:** 1 template file *(protected `.config/mise/**`)* + snapshot refresh across `general`, `minimal`, `python`, `polyglot` (`_examples.py`); no user migration. **Cost to leave:** Every `mise run example text-stats` / `test-examples` needlessly rebuilds the Wasm crate. |
-| **G2: Incomplete Renovate `"wasm-bindgen"` group (Flow B · `D4.1`)** | In `template/.config/mise/tasks/repo/gen.jinja:406-414`, expand `matchDepNames` to `["wasm-bindgen", "wasm-bindgen-test", "wasm-bindgen-futures", "js-sys", "web-sys", "github:wasm-bindgen/wasm-bindgen"]` and set `"automerge": False`. | `Adopt (Change System)` | **Source:** `crates/shared/src/lib.rs` `SCHEMA_VERSION` + `crates/{test,js-sys,futures,web-sys}/Cargo.toml` all pin `wasm-bindgen = "=0.2.130"`. **Change cost:** 1 template file *(protected `.config/mise/**` -> `.github/renovate.json5`)* + unit/snapshot refresh; downstream repos pick up on `copier update` + `mise run repo:gen`. **Cost to leave:** Renovate's auto-merging `cargo development dependencies` PR breaks Cargo resolution on every `wasm-bindgen` release. |
-| **G3: Missing `tsc --noEmit` check on `crates/wasm` `.d.ts` & TS tests (Flow A · `D3.1`, `D3.2`)** | Add `typescript` to `pnpm-workspace.yaml.jinja` catalog whenever `'wasm' in enabled_blocks`, add `crates/wasm/tsconfig.json.jinja` (`strict: true`, `noEmit: true`), and run `pnpm --dir crates/wasm exec tsc --noEmit` in `wasm:test-int` right after `mise run --quiet wasm:pkg` (see **Q1**; optional `publint` in **Q2**). | `Adopt (Change System)` | **Source:** `automerge-wasm/package.json` runs `tsc --noEmit` in `test`; `src/lib.rs.jinja:19-50` relies on unchecked `typescript_custom_section` + `unchecked_return_type`. **Change cost:** 3–4 template/block files *(protected `.config/mise/config.toml` via `blocks/wasm/mise.toml.jinja`)* + polyglot snapshot refresh; downstream repos add `tsconfig.json` on `copier update`. **Cost to leave:** Invalid `.d.ts` definitions or Rust/TS `Stats` mismatches can ship to npm undetected. |
-| **G4: Shared speed `[profile.release]` instead of Wasm size profile (Flow A · `D2.1`)** | Add `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "s"`, `lto = true`, `codegen-units = 1`) under `{% if 'wasm' in enabled_blocks %}` in `template/Cargo.toml.jinja`, `[package.metadata.wasm-pack.profile.wasm-release] wasm-opt = false` in `crates/wasm/Cargo.toml.jinja`, and `--profile wasm-release` to `wasm-pack build` in `blocks/wasm/mise.toml.jinja:57` (see **Q3**). | `Adopt (Change System)` | **Source:** Rust/Wasm Code Size Guide (`code-size.md`) & `astral-sh/ruff` (`[profile.minimal-size]`); `wasm-pack 0.15.1` supports `--profile` (`command/build.rs:175`). **Change cost:** 3 template/block files *(protected `.config/mise/config.toml` via `blocks/wasm/mise.toml.jinja`)* + polyglot snapshot refresh; zero breaking migration. **Cost to leave:** Ships larger `.wasm` binaries than necessary (`opt-level = 3`, `lto = "thin"`). |
-| **G5: `wasm:build` stale tarball glob & `wasm:lint` pre-release parsing (Flow A · `D2.2`)** | In `blocks/wasm/mise.toml.jinja`, clean stale `dist/*.tgz` (scoped to `crates/wasm` tarball) before `pnpm pack` at L74, and parse `Cargo.lock` with `awk -F'"' '/^name = "wasm-bindgen"$/ { getline; print $2; exit }'` at L14. | `Adopt (Change System)` | **Source:** Matches `python:build` (`.config/mise/config.toml`) hygiene and avoids mangling SemVer pre-releases (`0.2.130-rc.1`). **Change cost:** 1 block file *(protected `.config/mise/config.toml`)* + polyglot snapshot refresh. **Cost to leave:** Stale local `.tgz` files break `wasm:build` / tarball test assertions; pre-release `wasm-bindgen` versions false-fail `wasm:lint`. |
-| **G6: Single `--target web` package vs. multi-target / per-target / `--target module` (Flow A · `D1.2`)** | Keep `--target web` + documented `import.meta.resolve` Node loader; document trade-offs vs `ruff`/`biome`/`automerge` and `--target module` (see **Q4**). | `Keep (Document Rationale)` | **Source:** `wasm-bindgen` deployment guide (`deployment.md`). **Cost to leave:** Node consumers need 2 lines to load `index_bg.wasm`; avoids 3× npm packages or 4× duplicated `.wasm` payloads until TC39 Source Phase Imports hits browser Baseline. |
-| **G7: `wasm-pack 0.15.1` wrapper vs. raw `cargo` + `wasm-bindgen` CLI (Flows A & B · `D1.1`)** | Keep `wasm-pack 0.15.1` (`--no-pack --mode no-install`, `wasm-opt = false`). | `Keep (Document Rationale)` | **Source:** `wasm-pack v0.15.1` active maintenance under `wasm-bindgen/wasm-pack` and unified `wasm-pack test` orchestration. **Cost to leave:** One extra pinned tool (`wasm-pack`), offset by simpler `mise` tasks. |
-| **G8: Manual `typescript_custom_section` + minimal starter deps (no `tsify`, `wee_alloc`, or `console_error_panic_hook`) (Flow A · `D1.3`)** | Keep current starter dependency set; `G3` (`tsc --noEmit`) guards the demo `.d.ts` (see **Q4**). | `Keep (Document Rationale)` | **Source:** `RUSTSEC-2022-0054` (`wee_alloc`), `biome`/`y-crdt` size warnings on `console_error_panic_hook`. **Cost to leave:** Larger multi-struct bindings will want `tsify` (`0.5.8`) added manually; keeps starter Wasm binary tiny and audit-clean. |
-| **G9: `wasm:test-int` `playwright install` call & `chromedriver` CI-strict / local-skip (Flow A · `D3.3`)** | Keep current `wasm:test-int` flow (`blocks/wasm/mise.toml.jinja:34-48`). | `Keep (Document Rationale)` | **Source:** Matches `web:test-e2e` (`blocks/web/mise.toml.jinja:78,85`); `wasm-pack` `browsers.md` WebDriver skew caveats. **Cost to leave:** ~1s cached check in CI; preserves out-of-the-box local DX. |
-| **G10: Minor JS/pnpm patch lag (`vitest` `5.1.0` -> `5.1.1`) & implicit npm OIDC provenance (Flow B · `D4.2`)** | Keep as-is; let Renovate bump routine patches after cooldown and rely on npm OIDC automatic provenance. | `Keep (Document Rationale)` | **Source:** `npm/cli` `11.5.1+` automatic OIDC provenance + `pnpm-workspace.yaml` 7-day `minimumReleaseAge`. **Cost to leave:** None. |
+| **G1: Broken example runner `wasm:pkg` cache check (Flow A · `D2.3:A`)** | Update `_examples.py.jinja:305` from `crates/wasm/pkg/package.json` to check built `index_bg.wasm` (+ JS entrypoint) matching the confirmed `D1.4` layout. | `Adopt (Locked D2.3: A)` | **Source:** `wasm-pack` `--no-pack` (`command/build.rs:381`) never writes `pkg/package.json`. **Cost:** 1 protected task template + snapshots. |
+| **G2: Incomplete Renovate `"wasm-bindgen"` group (Flow B · `D4.1:A`)** | In `template/.config/mise/tasks/repo/gen.jinja:422-430`, expand `matchDepNames` to `["wasm-bindgen", "wasm-bindgen-test", "wasm-bindgen-futures", "js-sys", "web-sys", "github:wasm-bindgen/wasm-bindgen"]` with `"automerge": False`. | `Adopt (Locked D4.1: A)` | **Source:** Companion crate manifests all pin `wasm-bindgen = "=0.2.130"`. **Cost:** 1 protected task template + snapshots. |
+| **G3: `tsc --noEmit` + `publint 0.3.25 --strict` (Flow A · `D3.1:A`, `D3.2:B`)** | Add `typescript: 6.0.3` & `publint: 0.3.25` to `pnpm-workspace.yaml.jinja` catalog when `'wasm' in enabled_blocks`; add `crates/wasm/tsconfig.json.jinja`; run `tsc --noEmit` in `wasm:test-int` after `wasm:pkg` (`D3.1:A`) and `publint --strict` in `wasm:build` (`D3.2:B`). | `Adopt (Locked D3.1: A, D3.2: B)` | **Source:** `automerge` (`tsc --noEmit`) & `oxc` (`publint`); `publint 0.3.25` validates conditional `exports` (`D1.2:B`). |
+| **G4: Shared `[profile.release]` instead of Wasm size profile (Flow A · `D2.1:A`)** | Add `[profile.wasm-release]` (`opt-level = "s"` vs `"z"` benchmarked in Stage C, `lto = true`, `codegen-units = 1`) in root `Cargo.toml.jinja`, `wasm-opt = false` in `crates/wasm/Cargo.toml.jinja`, and `--profile wasm-release` in `blocks/wasm/mise.toml.jinja:57`. | `Adopt (Locked D2.1: A)` | **Source:** Rust/Wasm Code Size Guide (`code-size.md`) & `ruff` (`[profile.minimal-size]`). |
+| **G5: `wasm:build` stale tarball glob & `wasm:lint` pre-release parsing (Flow A · `D2.2:A`)** | Clean stale `crates/wasm` `dist/*.tgz` before `pnpm pack` (preserving `T23`'s `README.md`/`LICENSE`/`NOTICE` checks), and parse `Cargo.lock` with `awk -F'"' '/^name = "wasm-bindgen"$/ { getline; print $2; exit }'`. | `Adopt (Locked D2.2: A)` | **Source:** `python:build` parity + clean SemVer pre-release handling. |
+| **G6: Multi-target conditional `exports` layout (Flow A · `D1.2:B` -> `D1.4`)** | Replace single `--target web` + 2-line Node loader (`D1.2:B`), subject to confirming exact layout in **`D1.4`** (`A`: single `--target web` + thin Node ESM wrapper, vs `B`/`C`: multi-build `.cjs`/`.wasm`). | `Adopt (Locked D1.2: B; Confirm D1.4)` | **Source:** `wasm-bindgen` `--target nodejs` emits CommonJS, so `"type": "module"` + `publint --strict` require `D1.4` layout precision. |
+| **G7: `wasm-pack 0.15.1` wrapper (Flows A & B · `D1.1:A`)** | Keep `wasm-pack 0.15.1` (`--no-pack --mode no-install`, `wasm-opt = false`). | `Keep (Locked D1.1: A)` | **Source:** Active under `wasm-bindgen/wasm-pack` (`v0.15.1`). |
+| **G8: Adopt `tsify 0.5.8` + `T36` alignment (Flow A · `D1.3:B`)** | Replace manual `typescript_custom_section` with `tsify = { version = "0.5.8", default-features = false, features = ["js", "wasm-bindgen"] }`, drop unused direct `serde-wasm-bindgen` (`T36` `cargo machete`), and add `missing_docs` comments to `pub struct Stats`. Keep no `wee_alloc`/panic hook. | `Adopt (Locked D1.3: B)` | **Source:** `tsify 0.5.8` (`MIT OR Apache-2.0`, `crates.io`) + `T36` `cargo machete`/`missing_docs`. |
+| **G9: ChromeDriver (CI-strict/local-skip) + Vitest Chromium (Flow A · `D3.3:A`)** | Keep dual browser testing flow (`blocks/wasm/mise.toml.jinja:34-48`). | `Keep (Locked D3.3: A)` | **Source:** Dual Rust Web API + consumer ESM verification. |
+| **G10: Patch cooldown, direct OIDC `npm publish --provenance` & protected Stage C (Flow B · `D4.2:A`)** | Leave routine JS patch bumps to Renovate (`T14`), align on `T13`'s direct OIDC `npm publish --provenance` (`release.yml.jinja:460`), and authorize Stage C protected edits (or `.renders/t39-protected-patches.patch` if hook-gated, leaving `T38` patch untouched). | `Keep / Sign-Off (Locked D4.2: A)` | **Source:** `T13` (`release-workflows.md`) & `T36`–`T38` workflow. |
+| **G11: Stale `--allow-stage-publish` in `repo/gen.jinja:706` (Flow B · `D4.3`)** | Update `template/.config/mise/tasks/repo/gen.jinja:706` `.github/SECRETS.md` npm checklist to direct OIDC Trusted Publisher for `release.yml` + `npm` environment, removing `--allow-stage-publish` (leaving `T38` L708 untouched). | `Confirm (D4.3)` | **Source:** `T13` switched `release.yml.jinja:460` to direct `npm publish --provenance`; `test_github_files.py:1363`. |
+| **G12: Bare `ci.ci_setup()` & redundant CI Chromium install (Flow A · `D3.4`)** | Scope `ci.ci_setup(tools=...)` in `wasm-test-browser` (`functional.yml.jinja:44`) and `wasm-build` (`build.yml.jinja:17`), and skip `playwright install chromium` in `wasm:test-int` when `CI=true`. | `Confirm (D3.4)` | **Source:** Parity with `wasm-quality`, `wasm-test`, `node-quality`, and `rust-quality` under `T09/T10/T15` lean CI. |
 
-### Planned Stage C System Changes *(Pending Maintainer Sign-Off)*
+### Planned Stage C System Changes *(11 Locked + 3 Confirmations Pending)*
 
 > [!WARNING]
-> **Protected Paths (`.config/agents.toml`):** Implementing `G1`–`G5` touches templates that render maintainer-protected paths (`.config/mise/**`, `.github/renovate.json5`) and updates `tests/snapshots/**`. Maintainer sign-off below explicitly authorizes these source edits and the resulting `mise run self`, `mise run gen`, and `mise run snapshots` propagation.
+> **Protected Paths (`.config/agents.toml`):** Stage C touches templates rendering protected paths (`.config/mise/**`, `.github/renovate.json5`, `.github/SECRETS.md`, `.github/workflows/ci.yml`). Following `T36`–`T38`, if pre-edit hooks gate direct writes to `.config/mise/**` or CI templates, stage those hunks cleanly in `.renders/t39-protected-patches.patch` without modifying `.renders/t38-protected-patches.patch` (`repo/gen.jinja:708`).
 
-- [ ] **G1 *(Flow A · `D2.3` · protected `.config/mise/**`)*:** Update `template/.config/mise/tasks/examples/_examples.py.jinja` L305 from `crates/wasm/pkg/package.json` to `crates/wasm/pkg/index_bg.wasm` (and `index.js`).
-- [ ] **G2 *(Flow B · `D4.1` · protected `.config/mise/**` -> `.github/renovate.json5`)*:** Update `template/.config/mise/tasks/repo/gen.jinja` L406–414 `"wasm-bindgen"` packageRule to match `["wasm-bindgen", "wasm-bindgen-test", "wasm-bindgen-futures", "js-sys", "web-sys", "github:wasm-bindgen/wasm-bindgen"]` with `"automerge": False`, and add a regression assertion in `tests/unit/` or `tests/integration/test_render_structure.py`.
-- [ ] **G3 *(Flow A · `D3.1`, `D3.2` · protected `.config/mise/config.toml` via `blocks/wasm/mise.toml.jinja` · Q1, Q2)*:** Include `typescript` in `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja` catalog when `'wasm' in enabled_blocks`; add `template/{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/tsconfig.json.jinja` (`strict: true`, `noEmit: true`); run `pnpm --dir crates/wasm exec tsc --noEmit` in `blocks/wasm/mise.toml.jinja` (`wasm:test-int`, or `wasm:types` per **Q1**); update `tests/integration/test_render_structure.py` (`TestWasmBlock`) and `tests/renders/test_render_verbs.py` (`TestWasmVerbs`).
-- [ ] **G4 *(Flow A · `D2.1` · protected `.config/mise/config.toml` via `blocks/wasm/mise.toml.jinja` · Q3)*:** Add `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "s"`, `lto = true`, `codegen-units = 1`) under `{% if 'wasm' in enabled_blocks %}` in `template/{% if 'rust' in enabled_blocks %}Cargo.toml{% endif %}.jinja`; add `[package.metadata.wasm-pack.profile.wasm-release] wasm-opt = false` in `template/{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/Cargo.toml.jinja`; pass `--profile wasm-release` in `blocks/wasm/mise.toml.jinja` (`wasm:pkg`).
-- [ ] **G5 *(Flow A · `D2.2` · protected `.config/mise/config.toml` via `blocks/wasm/mise.toml.jinja`)*:** Clear stale `dist/*.tgz` (scoped to `crates/wasm` tarball) before `pnpm pack` and use `awk -F'"'` for `Cargo.lock` `wasm-bindgen` version extraction in `blocks/wasm/mise.toml.jinja`.
-- [ ] Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`.
-- [ ] Pass `mise run check`, `mise run self --check`, `mise run test-int`, and `mise run test-renders` (as applicable on macOS).
+- [ ] **D1.2:B + D1.4 (Multi-target `exports` layout — pending `D1.4` confirmation):** Update `crates/wasm/package.json.jinja`, `blocks/wasm/mise.toml.jinja`, `crates/wasm/README.md.jinja`, `examples/text-stats/ts/main.ts.jinja`, and tests for the confirmed multi-target ESM/`exports` topology.
+- [ ] **D1.3:B (`tsify 0.5.8` + `T36` clean):** Add `tsify = { version = "0.5.8", default-features = false, features = ["js", "wasm-bindgen"] }` in root `Cargo.toml.jinja` + `crates/wasm/Cargo.toml.jinja`, replace manual `typescript_custom_section` in `src/lib.rs.jinja` with `#[derive(Serialize, Tsify)]` + `missing_docs` comments on `pub struct Stats`, and remove unused `serde-wasm-bindgen` (`T36` `cargo machete`).
+- [ ] **G1 (`D2.3:A`):** Update `template/.config/mise/tasks/examples/_examples.py.jinja:305` to check the built `index_bg.wasm` path matching `D1.4`.
+- [ ] **G2 (`D4.1:A`):** Expand `template/.config/mise/tasks/repo/gen.jinja:422-430` `"wasm-bindgen"` Renovate group to all 5 monorepo crates + mise CLI with `"automerge": False`.
+- [ ] **G3 (`D3.1:A`, `D3.2:B`):** Add `typescript: 6.0.3` and `publint: 0.3.25` to `pnpm-workspace.yaml.jinja` when `'wasm' in enabled_blocks`; add `crates/wasm/tsconfig.json.jinja`; run `tsc --noEmit` in `wasm:test-int` and `publint --strict` in `wasm:build`.
+- [ ] **G4 (`D2.1:A`):** Add `[profile.wasm-release]` (`opt-level = "s"` vs `"z"` benchmarked empirically in Stage C) + `crates/wasm/Cargo.toml.jinja` `wasm-opt = false` + `--profile wasm-release` in `wasm:pkg`.
+- [ ] **G5 (`D2.2:A`):** Clean scoped `dist/*.tgz` before `pnpm pack` (preserving `T23` license checks) and parse `Cargo.lock` with `awk -F'"'`.
+- [ ] **G11 (`D4.3` — pending confirmation):** Fix stale `--allow-stage-publish` in `template/.config/mise/tasks/repo/gen.jinja:706` to match `T13` direct OIDC `npm publish --provenance` + assert in `TestWasmBlock`.
+- [ ] **G12 (`D3.4` — pending confirmation):** Scope `ci.ci_setup(tools=...)` in `blocks/wasm/ci/{functional,build}.yml.jinja` and guard CI `playwright install chromium` in `blocks/wasm/mise.toml.jinja`.
+- [ ] Propagate via `mise run self`, `mise run gen`, `mise run format`, and `mise run snapshots`, then verify `mise run check`, `mise run self --check`, `mise run test-int`, and `mise run test-renders`.
 
-### Open Questions for Maintainer Review
+### Confirmation Points Before Stage C/D Execution (`D1.4`, `D3.4`, `D4.3`)
 
-1. **Q1 (`G3` placement · `D3.1` — `wasm:test-int` vs. `wasm:types` verb · Flow A · `blocks/wasm/mise.toml.jinja`, `blocks/wasm/block.toml`, `blocks/wasm/ci/`):** Should `tsc --noEmit` on `crates/wasm` run inside `wasm:test-int` right after `mise run --quiet wasm:pkg` (just as `automerge` runs `tsc --noEmit` inside `npm test`), or as a new `wasm:types` verb wired into `mise run types` and `mise run check`?
-   - *Trade-off:* A `wasm:types` verb runs in `mise run check` / `types`, which would either force every `mise run check` to build a full release `.wasm` binary via `wasm:pkg` first or add a separate `wasm-quality` setup step in CI. Running `tsc --noEmit` inside `wasm:test-int` right after `wasm:pkg` keeps `mise run check` fast while still gating `wasm:test-int` and `wasm-test-browser` in CI.
-   - *Recommendation:* Run `tsc --noEmit` inside `wasm:test-int` right after `mise run --quiet wasm:pkg` (`D3.1:A`).
-2. **Q2 (`publint` in `wasm:build` · `D3.2` · Flow A · `blocks/wasm/mise.toml.jinja`, `pnpm-workspace.yaml.jinja`, `crates/wasm/package.json.jinja`):** Should `wasm:build` also run [`publint`](https://raw.githubusercontent.com/publint/publint/master/README.md) (as `oxc-project/oxc` does in `postbuild`) to validate `crates/wasm/package.json` `exports`/`types`/`files` against the built `pkg/`?
-   - *Recommendation:* Optional — skip for now to keep the `pnpm` catalog lean (since `npm publish --dry-run` + `TestWasmVerbs.test_tarball_holds_only_the_package` already test the packed tarball), or approve adding `publint` to the catalog if you want cross-runtime `exports` validation (`D3.2:A`).
-3. **Q3 (`G4` Cargo size `opt-level` · `D2.1` · Flow A · `template/.../Cargo.toml.jinja`):** Should `[profile.wasm-release]` use `opt-level = "s"` or `opt-level = "z"` (both with `lto = true`, `codegen-units = 1`, followed by `wasm-opt -Oz`)?
-   - *Recommendation:* Approve `[profile.wasm-release]` with `opt-level = "s"` (or allow choosing the smaller of `"s"` vs. `"z"` measured empirically during Stage C on the rendered polyglot crate, per the Rust/Wasm Book) (`D2.1:A`).
-4. **Q4 (`tsify` / multi-target exports · `D1.2`, `D1.3` · Flow A · `crates/wasm/{src/lib.rs,package.json}.jinja`):** Confirm keeping manual `typescript_custom_section` + `serde-wasm-bindgen` (`G8`) and single `--target web` output (`G6`) for the starter template rather than adding `tsify` or Node conditional exports.
-   - *Recommendation:* Keep as-is; document `tsify` (`0.5.8`), multi-target `exports`, and `--target module` (source-phase imports) as upgrade paths in Stage D (`docs/concepts/blocks/wasm.md`) (`D1.2:A`, `D1.3:A`).
+1. **Confirmation `D1.4` (`D1.2: B` + `D3.2: B` compatibility — exact multi-target package layout):** `wasm-pack --target nodejs` emits CommonJS (`require()`, synchronous, no `init()`), whereas `crates/wasm/package.json.jinja` sets `"type": "module"` and `D3.2: B` enables `publint --strict`:
+   - *Option A (`★ Recommended`):* Single `--target web` build (`1× .wasm`) + thin `pkg/node.js` ESM wrapper (`readFileSync` + `initSync`, keeping `init()` as a no-op and auto-initializing exports so Node callers use zero boilerplate `import { analyze }` cleanly in ESM and pass `publint --strict`).
+   - *Option B:* Dual `wasm-pack` output (`pkg/web/` ESM + `pkg/nodejs/` renamed `.cjs` + `.d.cts`, `2× .wasm` bytes, synchronous Node API).
+   - *Option C:* Triple `wasm-pack` output (`pkg/{web,bundler,nodejs}`, `3× .wasm` bytes; bundler target needs `vite-plugin-wasm`/webpack Wasm loader).
+   - *Option D:* Revert `D1.2` back to single `--target web` + documented 2-line Node loader.
+2. **Confirmation `D3.4` (`G12` — lean CI job alignment matching `T09`/`T10`/`T15`):**
+   - *Option A (`★ Recommended`):* Pass explicit `tools=` to `ci.ci_setup(...)` in `wasm-test-browser` (`node pnpm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen`) and `wasm-build` (same + `npm:npm`), plus skip `playwright install chromium` in `wasm:test-int` when `CI=true` (since `functional.yml.jinja:49` runs `--with-deps chromium`).
+   - *Option B:* Scope `ci.ci_setup(tools=...)` only; keep unconditional `playwright install`.
+   - *Option C:* Keep bare `ci.ci_setup()` and unconditional install.
+3. **Confirmation `D4.3` (`G11` — fix stale `--allow-stage-publish` in `repo/gen.jinja:706` left by `T13`):**
+   - *Option A (`★ Recommended`):* Update line 706 to instruct configuring npm Trusted Publishing for `release.yml` and the `npm` environment (`npm publish --provenance`, no `--allow-stage-publish`), add a `TestWasmBlock` assertion, and leave `T38`'s L708 patch untouched.
+   - *Option B:* Leave line 706 untouched and defer to `T34`.
+4. **Informational Alignment Note (`D1.3: B` + `T36` Rust lints):** Adopting `tsify 0.5.8` (`default-features = false, features = ["js", "wasm-bindgen"]`) will drop direct `serde-wasm-bindgen` from `crates/wasm/Cargo.toml` so `cargo machete` passes (`T36`), and document `pub struct Stats` fields for `missing_docs`.
 
 ### Sign-Off Record
 
-- **Decision Status:** `Pending`
-- **Approved By:** Pending
-- **Date:** Pending
-- **Notes:** Pending maintainer review of `G1`–`G10`, `Q1`–`Q4`, and `D1.1`–`D4.2` (including explicit approval for protected-path edits under `.config/mise/**` and `.github/renovate.json5`).
+- **Decision Status:** `Approved (2026-11-30)`
+- **Approved By:** Maintainer (`DECISIONS: T39`)
+- **Date:** `2026-11-30`
+- **Notes:** All 14 choices confirmed with `SETTLED_OVERRIDES: none` and `NOTES: none`: `D1.1: A`, `D1.2: B`, `D1.3: B`, `D1.4: A`, `D2.1: A`, `D2.2: A`, `D2.3: A`, `D3.1: A`, `D3.2: B`, `D3.3: A`, `D3.4: A`, `D4.1: A`, `D4.2: A`, `D4.3: A`, plus `S7` Stage D conceptual guide directive.
 
 ## Stage C–D Handoff Log
 
 ### Stage C — System Standardization
 
-- **Applied:** Pending Stage B approval
-- **Checks Run:** Pending Stage B approval
+- **Applied Directly (`template/`, `blocks/`, `tests/`, regenerated `tests/snapshots/`):**
+  - `template/{% if 'rust' in enabled_blocks %}Cargo.toml{% endif %}.jinja`: switched `wasm` demo deps to `serde` (`derive`) + `tsify = { version = "0.5.8", default-features = false, features = ["js", "wasm-bindgen"] }`, removed unused `serde-wasm-bindgen`/`js-sys`, and added `[profile.wasm-release]` (`inherits = "release"`, `opt-level = "z"`, `lto = true`, `codegen-units = 1`).
+  - `template/{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja`: added `publint: 0.3.25` (`wasm`) and included `typescript: 6.0.3` whenever `wasm`, `web`, or `contract` is enabled.
+  - `template/{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/`:
+    - `Cargo.toml.jinja`: switched demo dep to `tsify.workspace = true`, kept `[package.metadata.wasm-pack.profile.release] wasm-opt = false` (relying on `--no-opt` for `wasm-release` without unknown-key warnings).
+    - `src/lib.rs.jinja`: replaced manual `typescript_custom_section` + `unchecked_return_type` with documented `pub struct Stats` deriving `Serialize, Deserialize, Tsify` and leak-free `Result<Ts<Stats>, JsError>` return (`tsify 0.5.8` deprecated `#[tsify(into_wasm_abi)]` due to `madonoharu/tsify#65`).
+    - `tests/web.rs.jinja` & `tests/package.test.ts.jinja`: updated unit assertions for `Ts<Stats>` round-tripping and annotated `const stats: wasm.Stats`.
+    - `package.json.jinja`, `tsconfig.json.jinja`, `README.md.jinja`, and `template/examples/.../text-stats/ts/main.ts.jinja`: configured conditional multi-target ESM (`"node": {"types": "./pkg/node.d.ts", "default": "./pkg/node.js"}` + `"default"`), `"sideEffects": ["./pkg/node.js"]`, `publint`/`typescript` devDependencies, strict `tsconfig.json`, and zero-boilerplate Node ESM examples.
+  - `blocks/wasm/{mise.toml,ci/functional.yml,ci/build.yml}.jinja`: tightened `wasm:lint` `Cargo.lock` parsing (`awk -F'"'`), switched `wasm:pkg` to `--profile wasm-release --no-opt` + `pkg/node.{js,d.ts}` emission, added `tsc --noEmit` and `CI != "true"` Playwright guard in `wasm:test-int`, added `publint --strict` and scoped `rm -f dist/...*.tgz` in `wasm:build`, and scoped `ci.ci_setup(tools=...)` in `wasm-test-browser` and `wasm-build`.
+  - `tests/integration/test_render_structure.py` (`TestWasmBlock`) & `tests/renders/test_render_verbs.py` (`TestWasmVerbs`): updated structural and tarball checks; refreshed `tests/snapshots/` (`mise run self`, `gen`, `format`, `snapshots`).
+- **Applied via Maintainer Patch (`.renders/t39-protected-patches.patch` — applied & synced via `mise run self && mise run snapshots`):**
+  - `template/.config/mise/tasks/examples/_examples.py.jinja`: fixed stale `pkg/package.json` cache check to verify `index_bg.wasm`, `index.js`, and `node.js`.
+  - `template/.config/mise/tasks/repo/gen.jinja`: expanded `"wasm-bindgen"` Renovate group across all 5 companion crates + CLI with `"automerge": False` (`L422–439`), and fixed stale `--allow-stage-publish` npm `.github/SECRETS.md` guidance (`L712–718`, leaving PyPI lines untouched for `T38`).
+  - Dependent assertions in `tests/integration/test_{github_files,render_structure}.py` applied cleanly alongside the protected task hunks.
+- **Empirical Findings & Benchmarks (`.renders/polyglot`):**
+  - `opt-level = "z"` vs. `"s"` post-`wasm-opt -Oz`: **`57,535` bytes (`"z"`) vs. `59,914` bytes (`"s"`)** (`-2,379` bytes; `14,384` bytes after `template:strip`) within the `131,072`-byte budget.
+  - All rendered `crates/wasm` checks passed (`wasm:lint`, `wasm:test-unit` 2/2, `tsc --noEmit`, `wasm:build` `publint v0.3.25` clean tarball, Node `examples/text-stats/ts`, `wasm:test-int` Vitest Playwright Chromium 2/2, `cargo machete --with-metadata crates/wasm` 0 unused, and clean `template:strip` build).
+- **Checks Run:** `mise run render polyglot` verbs, `mise run self --check`, `mise run check`, `uv run pytest tests/integration/test_render_structure.py -k wasm`, and post-patch `tests/integration/test_github_files.py -k "renovate or secrets or npm"`.
 
 ### Stage D — Concept Doc Delivery
 
-- **Doc Path:** `docs/concepts/blocks/wasm.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile)*
-- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, `.config/vale/styles/config/vocabularies/Project/accept.txt`, [PRD](../docs-deep-dives-prd.md) status
+- **Doc Path:** `docs/concepts/blocks/wasm.md` *(authored from [`.config/docs/doc-template.md`](../../.config/docs/doc-template.md), `technical` profile; aligned with `S7` general/newcomer guidance, `tsify::Ts<T>`, `wasm-pack --no-opt`, and empirical `opt-level = "z"` results)*
+- **Shared File Updates:** `zensical.toml` (`nav`), `docs/concepts/index.md`, [PRD](../docs-deep-dives-prd.md) (`T39` -> `Done`, `35 / 44`)
 - **Verification Results:**
-  - [ ] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
-  - [ ] `mise run format --check && mise run check`
-  - [ ] `mise run docs:links && mise run docs:prose` (`0` Vale errors)
-  - [ ] `mise run self --check` *(if Stage C modified templates/blocks)*
+  - [x] Zero `<!-- TEMPLATE:` markers (`core:lint` `C7` guard) and portable Markdown (no `!!!`, `===`, `# (N)!`, or Mermaid `<br/>`)
+  - [x] `mise run format --check && mise run check`
+  - [x] `mise run docs:build`, `mise run docs:links`, and `mise run docs:prose` (`0` Vale errors)
+  - [x] `mise run self --check` and `.renders/t39-protected-patches.patch` applied + propagated via `mise run self && mise run snapshots`
 
 ## See Also
 

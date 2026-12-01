@@ -7,15 +7,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 """
 Settings for the {{ project_name }} API, read from the environment and ``.env``.
 
-Each field reads ``API_<FIELD>``, matching ``API_HOST``, ``API_PORT`` and
-``API_CORS_ORIGINS`` in ``.env.example``.
+Each field reads ``API_<FIELD>`` (with ``workers`` also reading
+``WEB_CONCURRENCY``), matching ``.env.example``.
 """
 
 from __future__ import annotations
 
 from typing import Annotated
 
-from pydantic import Field, field_validator
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 __all__ = ["API_ENV_PREFIX", "ApiSettings"]
@@ -34,6 +34,7 @@ class ApiSettings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
         frozen=True,
+        populate_by_name=True,
     )
 
     host: Annotated[str, Field(description="Address the API server binds.")] = (
@@ -50,6 +51,27 @@ class ApiSettings(BaseSettings):
             "(comma-separated in API_CORS_ORIGINS)."
         ),
     ] = ()
+    max_body_size: Annotated[
+        int,
+        Field(
+            ge=1,
+            description="Maximum request body size in bytes enforced by ASGI (API_MAX_BODY_SIZE).",
+        ),
+    ] = 2 * 1024 * 1024
+    docs_enabled: Annotated[
+        bool,
+        Field(
+            description="Serve /docs, /redoc, and /openapi.json (API_DOCS_ENABLED)."
+        ),
+    ] = True
+    workers: Annotated[
+        int,
+        Field(
+            ge=1,
+            validation_alias=AliasChoices("API_WORKERS", "WEB_CONCURRENCY"),
+            description="Number of Uvicorn worker processes (API_WORKERS or WEB_CONCURRENCY).",
+        ),
+    ] = 1
 
     @field_validator("cors_origins", mode="before")
     @classmethod

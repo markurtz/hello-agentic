@@ -121,16 +121,16 @@ set -e
 # WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
 {%- endif %}
 pnpm exec {{ 'next build' if next else 'astro build' }}
-# A site with no JavaScript (an Astro site after template:strip) has nothing to budget.
-if [ -n "$(find {{ out }} -name '*.js' -print -quit)" ]; then
-  pnpm exec size-limit
+# A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
+if [ -n "$(find {{ out }} -name '*.js' -print -quit)" ] || [ -n "$(find {{ out }} -name '*.css' -print -quit)" ]; then
+  pnpm exec size-limit --ignore-missing
 else
-  echo "-- web: no JavaScript in {{ out }}/, size budget skipped"
+  echo "-- web: no JavaScript or CSS in {{ out }}/, size budget skipped"
 fi
 """
 
 [tasks."web:test-e2e"]
-description = "Browser tests on the built site with Playwright, including axe accessibility scans{{ ', against a live API' if saves }}; TEST_CADENCE filters by tag"
+description = "Browser tests on the built site with Playwright, including axe accessibility scans{{ ', against a live API' if saves }}; TEST_CADENCE filters by tag and browser"
 {%- if client %}
 # The client builds in this run; the nested build skips it (--skip-deps).
 depends = ["contract:build"]
@@ -143,16 +143,31 @@ if [ "${WEB_E2E_SKIP_BUILD:-}" != "1" ]; then
   # Built against the API that Playwright starts (playwright.config.ts) on this port.
   WEB_API_URL=http://127.0.0.1:${WEB_E2E_API_PORT:-8100} mise run --quiet --skip-deps web:build
 fi
-pnpm exec playwright install chromium
 pattern=""
+project_flag=""
 case "${TEST_CADENCE:-}" in
-  pr) pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
-  main) pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b' ;;
-  nightly) pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b' ;;
-  weekly|all|"") ;;
+  pr)
+    pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b'
+    project_flag="--project=chromium"
+    pnpm exec playwright install chromium
+    ;;
+  main)
+    pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b'
+    pnpm exec playwright install chromium firefox webkit
+    ;;
+  nightly)
+    pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b'
+    pnpm exec playwright install chromium firefox webkit
+    ;;
+  weekly|all|"")
+    pnpm exec playwright install chromium firefox webkit
+    ;;
   *) echo "web:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
 esac
 set -- playwright test --pass-with-no-tests
+if [ -n "$project_flag" ]; then
+  set -- "$@" "$project_flag"
+fi
 if [ -n "$pattern" ]; then
   set -- "$@" --grep "$pattern"
 fi
@@ -162,16 +177,31 @@ pnpm exec "$@"
 run = """
 set -e
 if [ "${WEB_E2E_SKIP_BUILD:-}" != "1" ] && [ ! -f {{ out }}/index.html ]; then mise run --quiet --skip-deps web:build; fi
-pnpm exec playwright install chromium
 pattern=""
+project_flag=""
 case "${TEST_CADENCE:-}" in
-  pr) pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
-  main) pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b' ;;
-  nightly) pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b' ;;
-  weekly|all|"") ;;
+  pr)
+    pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b'
+    project_flag="--project=chromium"
+    pnpm exec playwright install chromium
+    ;;
+  main)
+    pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b'
+    pnpm exec playwright install chromium firefox webkit
+    ;;
+  nightly)
+    pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b'
+    pnpm exec playwright install chromium firefox webkit
+    ;;
+  weekly|all|"")
+    pnpm exec playwright install chromium firefox webkit
+    ;;
   *) echo "web:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
 esac
 set -- playwright test --pass-with-no-tests
+if [ -n "$project_flag" ]; then
+  set -- "$@" "$project_flag"
+fi
 if [ -n "$pattern" ]; then
   set -- "$@" --grep "$pattern"
 fi
@@ -181,6 +211,7 @@ pnpm exec "$@"
 
 
 [tasks."web:docs"]
+{%- if 'docs' in enabled_blocks %}
 description = "Write the TypeDoc HTML of {{ ('src/lib' if web == '.' else web ~ '/src/lib') }}/ into docs/api/ts/, which the docs site serves at /api/ts/"
 {%- if client %}
 # The app imports the API client's compiled dist/.
@@ -188,6 +219,10 @@ depends = ["contract:build"]
 {%- endif %}
 dir = "{{ web }}"
 run = "pnpm exec typedoc --logLevel Warn"
+{%- else %}
+description = "TypeDoc API reference (skipped when the docs block is off)"
+run = "echo '-- web: TypeDoc skipped, the docs block is off'"
+{%- endif %}
 {%- if 'docs' in enabled_blocks and pages | default(true) %}
 
 [tasks."web:deploy"]

@@ -340,7 +340,7 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         managers.append("devcontainer")
     if (ROOT / ".pre-commit-config.yaml").is_file():
         managers.append("pre-commit")
-    if (ROOT / "rust-toolchain.toml").is_file():
+    if (ROOT / "rust-toolchain.toml").is_file() or (ROOT / "dist-workspace.toml").is_file():
         managers.append("custom.regex")
     toolchain = [m for m in ("github-actions", "dockerfile", "docker-compose", "mise", "devcontainer", "pre-commit") if m in managers]
     rules: list[dict[str, Any]] = [
@@ -366,6 +366,15 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         ]
     if toolchain:
         rules.append({"matchManagers": toolchain, "matchUpdateTypes": ["minor", "patch", "digest"], "groupName": "toolchain"})
+    if "custom.regex" in managers:
+        rules.append(
+            {
+                "description": "The pinned Rust toolchain updates in its own PR.",
+                "matchManagers": ["custom.regex"],
+                "matchFileNames": ["rust-toolchain.toml"],
+                "groupName": "rust toolchain",
+            }
+        )
     if any(m in managers for m in ("dockerfile", "docker-compose", "devcontainer")):
         images = [m for m in ("dockerfile", "docker-compose", "devcontainer") if m in managers]
         # Base images render as tags; Renovate's first run pins each to its digest.
@@ -412,9 +421,26 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         # Last, so it wins over the per-manager groups: wasm:lint fails while they differ.
         rules.append(
             {
-                "description": "The wasm-bindgen crate (Cargo.toml) and CLI (mise) must match: one pull request moves both.",
-                "matchDepNames": ["wasm-bindgen", "github:wasm-bindgen/wasm-bindgen"],
+                "description": "The wasm-bindgen crate family (Cargo.toml) and CLI (mise) must stay in sync: one pull request moves all of them.",
+                "matchDepNames": [
+                    "wasm-bindgen",
+                    "wasm-bindgen-test",
+                    "wasm-bindgen-futures",
+                    "js-sys",
+                    "web-sys",
+                    "github:wasm-bindgen/wasm-bindgen",
+                ],
                 "groupName": "wasm-bindgen",
+                "automerge": False,
+            }
+        )
+    if "cli" in blocks:
+        # Last, so it wins over the toolchain group: dist fails when tool and config versions differ.
+        rules.append(
+            {
+                "description": "The cargo-dist CLI (mise) and dist-workspace.toml pin must match: one pull request moves both.",
+                "matchDepNames": ["cargo-dist"],
+                "groupName": "cargo-dist",
             }
         )
     config: dict[str, Any] = {
@@ -438,7 +464,7 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         "rangeStrategy": "auto",
         "osvVulnerabilityAlerts": True,
         "vulnerabilityAlerts": {"enabled": True, "labels": ["deps", "type:security"], "minimumReleaseAge": None, "schedule": ["at any time"]},
-        # Derived files (NOTICE lists the lockfiles' dependencies) follow every update.
+        # Derived metadata and generated config follow every dependency update.
         "postUpgradeTasks": {
             "commands": ["mise trust --all", "mise run --quiet gen"],
             "executionMode": "branch",
@@ -451,17 +477,32 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
         # Renovate ships its pre-commit manager turned off.
         config["pre-commit"] = {"enabled": True}
     if "custom.regex" in managers:
-        config["customManagers"] = [
-            {
-                "customType": "regex",
-                "description": "The pinned Rust toolchain follows the newest stable release.",
-                "managerFilePatterns": ["/(^|/)rust-toolchain\\.toml$/"],
-                "matchStrings": ['channel = "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
-                "depNameTemplate": "rust",
-                "packageNameTemplate": "rust-lang/rust",
-                "datasourceTemplate": "github-releases",
-            }
-        ]
+        custom_managers: list[dict[str, Any]] = []
+        if (ROOT / "rust-toolchain.toml").is_file():
+            custom_managers.append(
+                {
+                    "customType": "regex",
+                    "description": "The pinned Rust toolchain follows the newest stable release.",
+                    "managerFilePatterns": ["/(^|/)rust-toolchain\\.toml$/"],
+                    "matchStrings": ['channel = "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
+                    "depNameTemplate": "rust",
+                    "packageNameTemplate": "rust-lang/rust",
+                    "datasourceTemplate": "github-releases",
+                }
+            )
+        if (ROOT / "dist-workspace.toml").is_file():
+            custom_managers.append(
+                {
+                    "customType": "regex",
+                    "description": "cargo-dist-version in dist-workspace.toml stays synced with the mise cargo-dist pin.",
+                    "managerFilePatterns": ["/(^|/)dist-workspace\\.toml$/"],
+                    "matchStrings": ['cargo-dist-version = "(?<currentValue>\\d+\\.\\d+\\.\\d+)"'],
+                    "depNameTemplate": "cargo-dist",
+                    "packageNameTemplate": "axodotdev/cargo-dist",
+                    "datasourceTemplate": "github-releases",
+                }
+            )
+        config["customManagers"] = custom_managers
     header = [line.replace("#", "//", 1) for line in _hash_header(name)]
     return "\n".join(header) + "\n" + _json5_layout(config, 0, 0, 100) + "\n"
 
@@ -668,9 +709,16 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
     # Only the registries releases publish to (readme.toml `publish`, dry runs left out).
     publish = _toml(ROOT / ".config/readme.toml").get("readme", {}).get("publish", [])
     if "npm" in publish:
-        lines.append("- [ ] npm: set each package's publishing access to **Require two-factor authentication and disallow tokens**, add the trusted publisher with `--allow-stage-publish` only, and revoke any legacy or automation tokens.")
+        lines.append(
+            "- [ ] npm: set each package's publishing access to **Require two-factor authentication and disallow tokens**, add a Trusted Publisher for `release.yml` and the `npm` environment (`npm publish --provenance`), and revoke any legacy or automation tokens."
+        )
     if "pypi" in publish:
-        lines.append("- [ ] PyPI: add the trusted publisher for the `pypi` environment, and delete any API tokens.")
+        if "python-ext" in blocks:
+            lines.append(
+                "- [ ] PyPI: add trusted publishers for both the main package (`<slug>`) and the `-core` extension package (`<slug>-core`) in the `pypi` environment, and delete any API tokens."
+            )
+        else:
+            lines.append("- [ ] PyPI: add the trusted publisher for the `pypi` environment, and delete any API tokens.")
     if "crates" in publish:
         lines.append("- [ ] crates.io: turn on **Trusted Publishing only** for each crate, and revoke any API tokens.")
     lines += [

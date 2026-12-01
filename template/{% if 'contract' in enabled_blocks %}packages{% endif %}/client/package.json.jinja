@@ -14,6 +14,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   "types": types,
   "exports": {".": {"types": types, "default": "./dist/index.js"}},
   "scripts": {"build": "tsc --project tsconfig.build.json", "generate": "openapi-ts --file openapi-ts.config.ts", "test": "vitest run"},
+  "dependencies": {
+    "valibot": "catalog:",
+  },
   "devDependencies": {
     "@hey-api/openapi-ts": "catalog:",
     "@vitest/coverage-v8": "catalog:",

@@ -76,11 +76,15 @@ def main() -> int:
         steps.append(["mise", "exec", "--", "cargo", "generate-lockfile", "--quiet", "--manifest-path", str(desktop)])
     if (repo / "pnpm-workspace.yaml").is_file():
         steps.append(["mise", "exec", "--", "pnpm", "install", "--lockfile-only", "--silent"])
+    if os.environ.get("TEMPLATE_OFFLINE") != "1":
+        steps.append(["mise", "lock", "--quiet"])
     if os.environ.get("usage_strip") == "true":
         if (repo / ".config/mise/tasks/template/strip").is_file():
             steps.append(["mise", "run", "template:strip"])
         else:
             print("template:init: this size ships no demo code; nothing to strip")
+    # NOTICE lists the lockfiles' components, so regenerate once all lockfiles exist.
+    steps.append(["mise", "run", "--quiet", "repo:gen"])
     for step in steps:
         result = subprocess.run(step, cwd=repo, check=False)
         if result.returncode != 0:

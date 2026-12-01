@@ -11,34 +11,24 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 //! module, with TypeScript types in `index.d.ts`.
 
 // >>> template:demo
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
+use tsify::{Ts, Tsify};
 // <<< template:demo
 use wasm_bindgen::prelude::*;
 // >>> template:demo
 
-#[wasm_bindgen(typescript_custom_section)]
-const STATS: &str = r#"
-/** Counts for one text; `topWords` is most common first, ties alphabetical. */
-export interface Stats {
-  /** Number of words. */
-  words: number;
-  /** Number of characters (Unicode code points). */
-  chars: number;
-  /** Number of lines, counted like Python's `str.splitlines`. */
-  lines: number;
-  /** The most common words with their counts. */
-  topWords: [string, number][];
-}
-"#;
-
-/// Counts for one text, serialized to the `Stats` interface above.
-#[derive(Serialize)]
+/// Counts for one text; `topWords` is most common first, ties alphabetical.
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Tsify)]
 #[serde(rename_all = "camelCase")]
-struct Stats {
-    words: usize,
-    chars: usize,
-    lines: usize,
-    top_words: Vec<(String, usize)>,
+pub struct Stats {
+    /// Number of words.
+    pub words: usize,
+    /// Number of characters (Unicode code points).
+    pub chars: usize,
+    /// Number of lines, counted like Python's `str.splitlines`.
+    pub lines: usize,
+    /// The most common words with their counts.
+    pub top_words: Vec<(String, usize)>,
 }
 
 /// Count the words, characters and lines of a text, and rank its `top` most
@@ -47,16 +37,16 @@ struct Stats {
 /// # Errors
 ///
 /// Fails only if the result cannot be turned into a JavaScript object.
-#[wasm_bindgen(unchecked_return_type = "Stats")]
-pub fn analyze(text: &str, top: Option<usize>) -> Result<JsValue, JsError> {
+#[wasm_bindgen]
+pub fn analyze(text: &str, top: Option<usize>) -> Result<Ts<Stats>, JsError> {
     let stats = {{ core_lib }}::analyze(text, top.unwrap_or(10));
-    let stats = Stats {
+    Ok(Stats {
         words: stats.words,
         chars: stats.chars,
         lines: stats.lines,
         top_words: stats.top_words,
-    };
-    Ok(serde_wasm_bindgen::to_value(&stats)?)
+    }
+    .into_ts()?)
 }
 // <<< template:demo
 

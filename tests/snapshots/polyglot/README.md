@@ -141,7 +141,7 @@ The desktop app: download the installer for your platform from the [latest relea
 - [Concepts](https://markurtz.github.io/template-polyglot/concepts/): how template-polyglot works and why.
 - [Reference](https://markurtz.github.io/template-polyglot/reference/): every module, command and option.
 - [Examples](https://markurtz.github.io/template-polyglot/examples/): runnable examples, tested in CI.
-- [llms.txt](https://github.com/markurtz/template-polyglot/blob/main/llms.txt): the docs index for language models, with operational docs in [llms-full.txt](https://github.com/markurtz/template-polyglot/blob/main/llms-full.txt).
+- [llms.txt](https://markurtz.github.io/template-polyglot/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
 

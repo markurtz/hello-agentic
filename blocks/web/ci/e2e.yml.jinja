@@ -29,8 +29,14 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         with:
           name: web-out
           path: {{ web_out }}/
-      - name: Install Playwright's Chromium and its system libraries
-        run: pnpm --dir {{ web }} exec playwright install --with-deps chromium
+      - name: Install Playwright browsers and system libraries
+        shell: bash
+        run: |
+          if [ "${TEST_CADENCE:-pr}" = "pr" ]; then
+            pnpm --dir {{ web }} exec playwright install --with-deps chromium
+          else
+            pnpm --dir {{ web }} exec playwright install --with-deps chromium firefox webkit
+          fi
       # Test the Stage 3 web-out bundle directly without rebuilding the site.
       - run: mise run web:test-e2e
         env:

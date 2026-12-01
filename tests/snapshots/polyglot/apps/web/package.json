@@ -33,6 +33,7 @@
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
     "msw": "catalog:",
+    "serve": "catalog:",
     "size-limit": "catalog:",
     "typedoc": "catalog:",
     "typescript": "catalog:",
@@ -43,6 +44,11 @@
       "name": "JavaScript",
       "path": "out/**/*.js",
       "limit": "200 kB"
+    },
+    {
+      "name": "CSS",
+      "path": "out/**/*.css",
+      "limit": "50 kB"
     }
   ]
 }

@@ -10,6 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 | Task | What it does |
 | :-- | :-- |
 | `mise run notebooks:serve` | Open the notebooks in marimo's editor |
+| `mise run notebooks:run` | Serve the notebooks in read-only app mode |
 | `mise run notebooks:lint` | `marimo check --strict` on every notebook |
 | `mise run notebooks:test-int` | Run every notebook headless; a cell that raises fails |
 

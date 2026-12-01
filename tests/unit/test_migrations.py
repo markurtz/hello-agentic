@@ -210,6 +210,51 @@ class TestMigrateTaploToTombi:
         assert steps.migrate_taplo_to_tombi(tmp_path) == []
 
 
+class TestMigrateV07Tools:
+    """Test suite for migrate_v07_tools."""
+
+    @pytest.mark.smoke
+    def test_upgrades_actionlint_adds_oxfmt_and_raises_floors(
+        self, tmp_path: Path
+    ) -> None:
+        """Switches actionlint -> jactionlint, seeds oxfmt, lifts uv/gh-aw floors."""
+        path = _pins(
+            tmp_path,
+            "core",
+            '[tools]\nactionlint = "1.7.12"\ntombi = "1.11.3"\nuv = "0.13.9"\n'
+            '"github:github/gh-aw" = { version = "1.2.2", rename_exe = "gh-aw" }\n',
+        )
+        old_cfg = tmp_path / ".config/actionlint.yaml"
+        old_cfg.write_text("self-hosted-runner:\n  labels: []\n", encoding="utf-8")
+        changes = steps.migrate_v07_tools(tmp_path)
+        updated = path.read_text(encoding="utf-8")
+        assert 'jactionlint = "2.6.0"' in updated
+        assert not any(line.startswith("actionlint") for line in updated.splitlines())
+        assert '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"' in updated
+        assert 'uv = "0.13.10"' in updated
+        assert '"github:github/gh-aw" = { version = "1.3.1"' in updated
+        assert not old_cfg.exists()
+        assert len(changes) == 5
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
+    def test_runs_standalone(self, tmp_path: Path) -> None:
+        """run.py executes migrate-v07-tools cleanly with bare Python."""
+        _pins(tmp_path, "core", '[tools]\nactionlint = "1.7.12"\ntombi = "1.11.3"\n')
+        result = subprocess.run(
+            [sys.executable, "-I", str(RUN), "migrate-v07-tools"],
+            cwd=tmp_path,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stderr
+        assert "migration migrate-v07-tools: replaced actionlint pin" in result.stdout
+        assert 'oxfmt" = "0.80.0"' in (
+            tmp_path / ".config/mise/conf.d/core.toml"
+        ).read_text(encoding="utf-8")
+
+
 class TestRunScript:
     """Test suite for run.py, the entry point copier calls."""
 

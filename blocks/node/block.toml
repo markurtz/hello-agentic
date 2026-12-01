@@ -5,7 +5,7 @@ name = "node"
 description = "Root pnpm workspace for the JavaScript packages: Node and pnpm pins, catalogs, oxlint and oxfmt"
 kind = "root"
 folder = "."
-# Never chosen directly: the blocks with npm packages (wasm, web) turn it on.
+# Never chosen directly: the blocks with npm packages (wasm, web, contract, desktop) turn it on.
 internal = true
 requires = ["core"]
 ecosystems = ["npm"]
@@ -16,6 +16,7 @@ paths = [
   "package.json",
   "pnpm-lock.yaml",
   "pnpm-workspace.yaml",
+  ".npmrc",
   ".config/oxlintrc.json",
   ".config/mise/tasks/node/**",
 ]
@@ -27,7 +28,7 @@ extensions = []
 
 [editor.settings]
 "oxc.configPath" = ".config/oxlintrc.json"
-"[javascript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
-"[javascriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
-"[typescript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
-"[typescriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.formatOnSave" = true }
+"[javascript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" } }
+"[javascriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" } }
+"[typescript]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" } }
+"[typescriptreact]" = { "editor.defaultFormatter" = "oxc.oxc-vscode", "editor.codeActionsOnSave" = { "source.fixAll.oxc" = "explicit" } }

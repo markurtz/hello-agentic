@@ -253,15 +253,36 @@ max-complexity = 12
 # ty: Type Checking
 # ==============================================================================
 
-{#- Everything Python the repo holds except notebooks (marimo checks those): the
-    packages, their tests, conftest.py, the docs macros and migrations. Examples
-    are linted only: each is a standalone script that checks its own results. -#}
+{#- Everything Python the repo holds except notebooks (anonymous `@app.cell`
+    `def _(...)` functions rely on marimo's `ty` LSP integration for cross-cell
+    types): the packages, their tests, conftest.py, the docs macros and
+    migrations. Examples are linted only: each is a standalone script that
+    checks its own results. -#}
 {%- set typed = [py_prefix ~ "src", py_prefix ~ "tests", "conftest.py"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 
 [tool.ty.environment]
 python-version = "{{ floor }}"
+{%- if 'notebooks' in enabled_blocks %}
+
+
+# ==============================================================================
+# marimo: Notebooks
+# ==============================================================================
+
+[tool.marimo.formatting]
+line_length = 88
+
+[tool.marimo.package_management]
+manager = "uv"
+
+[tool.marimo.diagnostics]
+enabled = true
+
+[tool.marimo.language_servers.ty]
+enabled = true
+{%- endif %}
 
 
 # ==============================================================================

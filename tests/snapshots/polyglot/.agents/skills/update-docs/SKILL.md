@@ -21,12 +21,12 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 | `docs/reference/`, `docs/reference/packages/`, `docs/examples/` | `mise run docs:gen`, from `.env.example`, the code, package READMEs and `examples/` | No, edit the source |
 | Python API (`reference/python/`) | Docstrings, through the api-autonav plugin at build time | Edit the docstrings |
 | `AGENTS.md`, `docs/project/agents/` | `mise run agents:gen` | No, run the task |
-| `llms.txt`, `llms-full.txt` (root copies) | `mise run docs:build` | No: rebuild and commit them; CI fails when they drift |
+| `site/llms.txt` and per-page `index.md` | `mise run docs:build` | No: generated into `site/` and published to Pages |
 | The navigation | `nav` in `zensical.toml` | Yes: add every new page |
 
 ## Page Templates
 
-Every page starts with frontmatter: a `title`, and a one-line `description` that feeds search, the social card and llms.txt. Then use the headings of its type:
+Every page starts with frontmatter: a `title`, and a one-line `description` that feeds search and the social card. Then use the headings of its type:
 
 | Type | Where | Headings |
 | :--- | :---- | :------- |

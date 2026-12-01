@@ -42,7 +42,7 @@ jobs:
       - name: Install the system packages AGENTS.md lists
         run: |
           apt-get update -q
-          apt-get install -y -q --no-install-recommends git curl ca-certificates build-essential pkg-config libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
+          apt-get install -y -q --no-install-recommends git curl ca-certificates build-essential pkg-config file wget libwebkit2gtk-4.1-dev librsvg2-dev libxdo-dev libssl-dev libayatana-appindicator3-dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

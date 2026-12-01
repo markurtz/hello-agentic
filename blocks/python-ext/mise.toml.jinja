@@ -62,8 +62,38 @@ uv run pytest crates/python-ext/tests "$@" || rc=$?
 [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 """
 
+[tasks."python-ext:check-wheel"]
+description = "Audit unstripped wheel/sdist metadata, abi3 compliance, and isolated wheel tests"
+usage = '''
+arg "[dir]" default="dist" help="Folder holding the built wheel and optional sdist"
+flag "--skip-runtime" help="Skip isolated pytest on cross-libc or cross-arch runners"
+'''
+run = """
+set -eu
+dir="${usage_dir:-dist}"
+set -- "$dir"/{{ dist_name }}-*.whl
+if [ ! -f "$1" ]; then
+  echo "python-ext:check-wheel: no wheel matching $dir/{{ dist_name }}-*.whl" >&2
+  exit 1
+fi
+twine check --strict "$dir"/{{ dist_name }}-*
+check-wheel-contents "$@"
+pydistcheck "$@"
+for sdist in "$dir"/{{ dist_name }}-*.tar.gz; do
+  [ -f "$sdist" ] && pydistcheck "$sdist"
+done
+# Audit before stripping: abi3audit warns that stripped binaries hide inlined symbols.
+abi3audit --strict --summary "$@"
+if [ -z "${usage_skip_runtime:-}" ]; then
+  rc=0
+  uv run --quiet --isolated --no-project --with "$1" --with pytest \
+    pytest -c crates/python-ext/pyproject.toml --noconftest crates/python-ext/tests || rc=$?
+  [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
+fi
+"""
+
 [tasks."python-ext:build"]
-description = "Build the release abi3 wheel and sdist into dist/ with maturin, and check them"
+description = "Build and audit the unstripped abi3 wheel and sdist into dist/, then ship stripped wheels"
 run = """
 set -eu
 if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
@@ -73,10 +103,11 @@ fi
 rm -f dist/{{ dist_name }}-*
 maturin build --release --locked --manifest-path crates/python-ext/Cargo.toml --out dist
 maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
-twine check --strict dist/{{ dist_name }}-*
+mise run --quiet python-ext:check-wheel dist
+# Strip after abi3audit from warm target/ cache so PEP 770 SBOMs and RECORD stay exact.
+rm -f dist/{{ dist_name }}-*.whl
+maturin build --release --locked --strip --manifest-path crates/python-ext/Cargo.toml --out dist
+twine check --strict dist/{{ dist_name }}-*.whl
 check-wheel-contents dist/{{ dist_name }}-*.whl
-abi3audit --strict --summary dist/{{ dist_name }}-*.whl
-# Import only: the demo functions are gone after template:strip.
-uv run --quiet --isolated --no-project --with dist/{{ dist_name }}-*.whl \\
-  python -c "import {{ package_name }}_core"
+pydistcheck dist/{{ dist_name }}-*.whl
 """

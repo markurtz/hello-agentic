@@ -116,6 +116,9 @@ paths = [
 {%- if 'rust' in enabled_blocks %}
   ".config/deny.toml",
 {%- endif %}
+{%- if 'node' in enabled_blocks %}
+  ".npmrc",
+{%- endif %}
   ".github/SECRETS.md",
   ".github/SECURITY.md",
   ".github/AI_POLICY.md",

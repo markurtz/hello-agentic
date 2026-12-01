@@ -13,7 +13,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 ## Render a new repo
 
 ```bash
-copier copy --trust gh:markurtz/template my-project
+copier copy --trust https://github.com/markurtz/template my-project
 cd my-project
 mise run setup
 mise run check
@@ -24,7 +24,7 @@ copier asks for the project name, size and blocks; every question has a default 
 ### Non-interactive
 
 ```bash
-copier copy --trust --defaults gh:markurtz/template my-project \
+copier copy --trust --defaults https://github.com/markurtz/template my-project \
   --data project_name="My Project" --data owner=my-org --data maintainer=my-org/maintainers \
   --data author_name="My Team" --data author_email=team@example.com
 ```

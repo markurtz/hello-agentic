@@ -22,10 +22,13 @@ name = "{{ slug | replace('.', '_') | replace('-', '_') }}_desktop"
 crate-type = ["rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2.7.4", features = [] }
+tauri-build = { version = "2.7.6", features = [] }
 
 [dependencies]
-tauri = { version = "2.12.5", features = [] }
+tauri = { version = "2.12.7", features = [] }
+
+[dev-dependencies]
+tauri = { version = "2.12.7", features = ["test"] }
 
 [lints.rust]
 unsafe_code = "forbid"
@@ -39,4 +42,5 @@ pedantic = { level = "warn", priority = -1 }
 [profile.release]
 codegen-units = 1
 lto = true
+panic = "abort"
 strip = true

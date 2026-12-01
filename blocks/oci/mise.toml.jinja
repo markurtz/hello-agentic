@@ -12,9 +12,14 @@ description = "Lint the Dockerfile with hadolint and the compose files with dcli
 run = """
 set -e
 hadolint --config .config/hadolint.yaml Dockerfile
-dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
+dclint --config .config/dclint.yaml "$@"
 if docker compose version >/dev/null 2>&1; then
-  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+  {% if 'db' in enabled_blocks %}POSTGRES_PASSWORD="${POSTGRES_PASSWORD:-lint-check}" {% endif %}docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+  if [ -f examples/compose.yaml ]; then
+    docker compose -f examples/compose.yaml config --quiet
+  fi
 else
   echo "-- oci: docker compose config skipped (no docker compose)"
 fi
@@ -31,14 +36,16 @@ eval "set -- ${usage_files:-}"
 if [ "$#" -gt 0 ]; then
   compose=0
   for file in "$@"; do
-    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml) compose=1 ;; esac
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml|examples/compose.yaml|./examples/compose.yaml) compose=1 ;; esac
   done
   [ "$compose" = 1 ] || exit 0
 fi
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
 if [ "${usage_check:-false}" = "true" ]; then
-  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+  dclint --config .config/dclint.yaml "$@"
 else
-  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+  dclint --config .config/dclint.yaml --fix "$@"
 fi
 """
 

@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+
+[workspace]
+members = ["cargo:."]
+
+# The release workflow runs `dist build` per target (mise run cli:build locally).
+# dist plans GitHub releases (ci = "github"), but its generated workflow is never
+# written (allow-dirty), so gitversioned keeps the versions and tags.
+[dist]
+cargo-dist-version = "0.34.0"
+ci = "github"
+allow-dirty = ["ci"]
+installers = ["shell", "powershell"]
+install-path = ["$XDG_BIN_HOME/", "$XDG_DATA_HOME/../bin", "~/.local/bin"]
+targets = [
+  "aarch64-apple-darwin",
+  "x86_64-apple-darwin",
+  "aarch64-unknown-linux-gnu",
+  "x86_64-unknown-linux-gnu",
+  "aarch64-unknown-linux-musl",
+  "x86_64-unknown-linux-musl",
+  "aarch64-pc-windows-msvc",
+  "x86_64-pc-windows-msvc",
+]
+# dist adds the crate's README, LICENSE and CHANGELOG; NOTICE plus host-generated completions and manpages go in too.
+include = [
+  "NOTICE",
+  "target/cli-assets/completions",
+  "target/cli-assets/man",
+]
+# Build only the CLI, not every workspace crate (the binding needs maturin).
+precise-builds = true
+install-updater = false
+
+# Pin minimum Linux glibc compatibility (linked via cargo-zigbuild in release CI).
+[dist.min-glibc-version]
+"*" = "2.17"
+aarch64-unknown-linux-gnu = "2.28"

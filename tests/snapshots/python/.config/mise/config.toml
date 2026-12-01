@@ -145,16 +145,10 @@ run = "mise run --quiet test-examples"
 # Zensical and mkdocstrings come from the uv docs group (uv.lock), so the API
 # reference builds with the same locked versions everywhere.
 [tasks."docs:build"]
-description = "Build the docs site into site/ (strict: broken links and anchors fail), with llms.txt"
+description = "Build the docs site into site/ (strict: broken links and anchors fail)"
 # docs:gen writes the generated pages (after every block's `docs` generator).
 depends = ["docs:gen"]
-# The root keeps committed copies of llms.txt and llms-full.txt for tools that read
-# the repo rather than the site; CI fails when they drift from the build. Their
-# links point at /latest/, since Pages serve each version in its own folder.
-run = [
-  "uv run --quiet zensical build --clean --strict",
-  '''for file in llms.txt llms-full.txt; do sed 's|https://markurtz\.github\.io/template\-python/|https://markurtz.github.io/template-python/latest/|g' "site/$file" >"$file"; done''',
-]
+run = "uv run --quiet zensical build --clean --strict"
 sources = ["docs/**", "zensical.toml", "*.md", ".github/*.md", ".env.example"]
 outputs = { auto = true }
 
@@ -225,10 +219,8 @@ set -e
 # mise hands variadic args over shell-quoted in one string; eval splits them back.
 eval "set -- ${usage_aliases:-}"
 requirements=""
-worktree=""
 cleanup() {
   if [ -n "$requirements" ]; then rm -f "$requirements"; fi
-  if [ -n "$worktree" ]; then git worktree remove --force "$worktree" 2>/dev/null || rm -rf "$worktree"; git worktree prune; fi
 }
 trap cleanup EXIT
 # Start from origin's gh-pages, so mike adds to what is published. Only a missing
@@ -256,30 +248,6 @@ if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/n
   uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike set-default \\
     "${usage_default:-$usage_version}"
 fi
-# mike builds each version with its own folder in the links. Only /latest/ and
-# /dev/ publish llms.txt and the Markdown page copies, so agents read the
-# current docs; older versions keep only their HTML.
-worktree=$(mktemp -d)
-git worktree add --quiet "$worktree" gh-pages
-uv run --no-project --quiet python - "$worktree" <<'PY'
-import json
-import subprocess
-import sys
-from pathlib import Path
-
-worktree = Path(sys.argv[1])
-git = ["git", "-C", str(worktree)]
-versions = json.loads(subprocess.run([*git, "show", "HEAD:versions.json"], capture_output=True, text=True, check=True).stdout)
-old = [entry["version"] for entry in versions if entry["version"] != "dev" and "latest" not in entry.get("aliases", [])]
-for folder in old:
-    tracked = subprocess.run([*git, "ls-files", "-z", "--", folder], capture_output=True, text=True, check=True).stdout
-    drop = [path for path in tracked.split("\\0") if path and (path.rsplit("/", 1)[-1] in ("llms.txt", "llms-full.txt") or path.endswith(".md"))]
-    if drop:
-        subprocess.run([*git, "rm", "--quiet", "--", *drop], check=True)
-PY
-if ! git -C "$worktree" diff --cached --quiet; then
-  git -C "$worktree" commit --quiet --no-verify -m "docs: keep llms.txt on latest and dev only"
-fi
 if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
 """
 
@@ -292,9 +260,14 @@ description = "Lint the Dockerfile with hadolint and the compose files with dcli
 run = """
 set -e
 hadolint --config .config/hadolint.yaml Dockerfile
-dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
+dclint --config .config/dclint.yaml "$@"
 if docker compose version >/dev/null 2>&1; then
   docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+  if [ -f examples/compose.yaml ]; then
+    docker compose -f examples/compose.yaml config --quiet
+  fi
 else
   echo "-- oci: docker compose config skipped (no docker compose)"
 fi
@@ -311,14 +284,16 @@ eval "set -- ${usage_files:-}"
 if [ "$#" -gt 0 ]; then
   compose=0
   for file in "$@"; do
-    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml) compose=1 ;; esac
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml|examples/compose.yaml|./examples/compose.yaml) compose=1 ;; esac
   done
   [ "$compose" = 1 ] || exit 0
 fi
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
 if [ "${usage_check:-false}" = "true" ]; then
-  dclint --config .config/dclint.yaml compose.yaml compose.override.yaml compose.deploy.yaml
+  dclint --config .config/dclint.yaml "$@"
 else
-  dclint --config .config/dclint.yaml --fix compose.yaml compose.override.yaml compose.deploy.yaml
+  dclint --config .config/dclint.yaml --fix "$@"
 fi
 """
 

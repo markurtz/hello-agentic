@@ -242,14 +242,34 @@ class TestRegions:
         assert text.index("cargo add demo-core") < text.index("uv add demo")
         assert std.install(_project(std), tmp_path) == ""
 
+    @pytest.mark.regression
+    def test_cli_install_channels(self, std: ModuleType, tmp_path: Path) -> None:
+        """CLI install section reads dist-workspace.toml with sh + PowerShell."""
+        (tmp_path / "dist-workspace.toml").write_text(
+            '[dist]\ninstallers = ["shell", "powershell"]\n',
+            encoding="utf-8",
+        )
+        project = _project(
+            std,
+            packages=(std.Package("demo", "crates/cli", "crates", "cli"),),
+        )
+        text = std.install(project, tmp_path)
+        assert "cargo install demo" in text
+        assert "download/demo-installer.sh | sh" in text
+        assert "download/demo-installer.ps1 | iex" in text
+
     @pytest.mark.sanity
     def test_docs(self, std: ModuleType) -> None:
-        """Documentation links Concepts, omits Use with AI, and scopes llms-full."""
+        """Documentation links Concepts and points to site llms.txt."""
         files = _project(std).files | {"zensical.toml", "llms.txt"}
         text = std.docs(_project(std, files=files))
         assert "- [Concepts](https://acme.github.io/demo/concepts/):" in text
         assert "use-with-ai" not in text
-        assert "operational docs in [llms-full.txt]" in text
+        assert (
+            "- [llms.txt](https://acme.github.io/demo/latest/llms.txt): "
+            "the docs index for AI agents (every page also has a Markdown copy)."
+        ) in text
+        assert "llms-full.txt" not in text
 
     @pytest.mark.sanity
     def test_contributing_links_existing_files(self, std: ModuleType) -> None:
