@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{% import 'includes/links.jinja' as links with context %}{{ managed('#') }}
 
@@ -47,7 +47,7 @@ nav = [
   { "Guides" = [
     "guides/index.md",
 {%- if demo %}
-    "guides/count-words.md",        # template:demo
+    "guides/count-words.md",        # hello-agentic:demo
 {%- endif %}
 {%- if 'api' in enabled_blocks %}
     "guides/deploy.md",
@@ -57,7 +57,7 @@ nav = [
   { "Concepts" = [
     "concepts/index.md",
 {%- if demo %}
-    "concepts/text-statistics.md", # template:demo
+    "concepts/text-statistics.md", # hello-agentic:demo
 {%- endif %}
   ] },
 {%- set topics = example_surfaces.values() | select | list %}
@@ -65,11 +65,11 @@ nav = [
   # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
     "examples/index.md",
-    # >>> template:demo
+    # >>> hello-agentic:demo
 {%- for topic in example_surfaces if example_surfaces[topic] %}
     "examples/{{ topic }}.md",
 {%- endfor %}
-    # <<< template:demo
+    # <<< hello-agentic:demo
   ] },
 {%- endif %}
   { "Reference" = [
@@ -312,7 +312,7 @@ Examples = ["examples/*.md"]
 Optional = [
   "concepts/*/*.md",
 {%- if demo %}
-  "concepts/text-statistics.md", # template:demo
+  "concepts/text-statistics.md", # hello-agentic:demo
 {%- endif %}
   "project/**/*.md",
 {%- if docs_blog | default(false) %}

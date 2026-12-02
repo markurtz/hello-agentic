@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-web-next repository is laid out and how a change flows through it."
+description: "How the hello-agentic-web-next repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
 
 ```mermaid
 flowchart LR
-    root["template-web-next"]
+    root["hello-agentic-web-next"]
     core["core - ."]
     root --> core
     docs["docs - docs"]

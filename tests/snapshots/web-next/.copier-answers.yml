@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -49,7 +49,7 @@ npm_scope: '@markurtz'
 owner: markurtz
 pages: true
 preferred_citation: {}
-project_name: template-web-next
+project_name: hello-agentic-web-next
 providers:
 - antigravity
 - claude
@@ -59,11 +59,11 @@ providers:
 - gemini
 registries:
 - ghcr
-repo_name: template-web-next
+repo_name: hello-agentic-web-next
 response_days: 7
 roadmap: false
 security_contact: ''
 size: web
-slug: template-web-next
+slug: hello-agentic-web-next
 web_framework: next
 year: 2026

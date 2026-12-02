@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 """
 Macros for the docs site, loaded by Zensical's macros extension.
@@ -41,7 +41,7 @@ __all__ = [
 
 ROOT_DIR: Annotated[Path, "The repository root."] = Path(__file__).resolve().parents[2]
 REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = (
-    "https://github.com/markurtz/template-web-astro/blob/main"
+    "https://github.com/markurtz/hello-agentic-web-astro/blob/main"
 )
 SITE_PAGES: Annotated[
     dict[str, str],

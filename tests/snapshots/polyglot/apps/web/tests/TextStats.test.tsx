@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
-// template:demo-file: `mise run template:strip` removes this file.
+// hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createApiClient } from "@markurtz/template-polyglot-client";
+import { createApiClient } from "@markurtz/hello-agentic-polyglot-client";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
 

@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
@@ -10,12 +10,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 //! Every `#[wasm_bindgen]` item becomes an export of the package's JavaScript
 //! module, with TypeScript types in `index.d.ts`.
 
-// >>> template:demo
+// >>> hello-agentic:demo
 use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
-// <<< template:demo
+// <<< hello-agentic:demo
 use wasm_bindgen::prelude::*;
-// >>> template:demo
+// >>> hello-agentic:demo
 
 /// Counts for one text; `topWords` is most common first, ties alphabetical.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Tsify)]
@@ -69,7 +69,7 @@ pub fn analyze(text: &str, top: Option<f64>) -> Result<Ts<Stats>, JsError> {
     }
     .into_ts()?)
 }
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// The package's version, as published to npm.
 #[wasm_bindgen]

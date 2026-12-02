@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-// template:demo-file: `mise run template:strip` removes this file.
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+// hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 //! Integration tests: the crate's public API, as a dependent crate sees it.
 
-use template_polyglot_core::analyze;
+use hello_agentic_polyglot_core::analyze;
 
 #[test]
 fn analyzes_a_paragraph() {

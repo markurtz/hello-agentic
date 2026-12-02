@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """Integration tests: the generator's shared tool configs match its own render."""
 
@@ -12,9 +12,9 @@ from pathlib import Path
 import pytest
 import yaml
 
-from template_tools import selfhost
-from template_tools.render import ROOT_DIR
-from template_tools.selfhost import render_self, self_files, self_host
+from hello_agentic import selfhost
+from hello_agentic.render import ROOT_DIR
+from hello_agentic.selfhost import render_self, self_files, self_host
 
 pytestmark = pytest.mark.integration
 
@@ -137,7 +137,7 @@ class TestProjectOwnedParity:
 
         rendered_conftest = (self_render / "conftest.py").read_text(encoding="utf-8")
         stripped_conftest = re.sub(
-            r"^# Managed by markurtz/template [^\n]*\n",
+            r"^# Managed by markurtz/hello-agentic [^\n]*\n",
             "",
             rendered_conftest,
             flags=re.MULTILINE,
@@ -177,30 +177,30 @@ class TestProjectOwnedParity:
         spdx_copy = "-".join(("SPDX", "FileCopyrightText"))
         assert developing.startswith(
             f"<!--\n{spdx_id}: Apache-2.0\n"
-            f"{spdx_copy}: Copyright contributors to the markurtz/template"
+            f"{spdx_copy}: Copyright contributors to the markurtz/hello-agentic"
             " project\n"
-            "-->\n\n# Developing `markurtz/template`\n"
+            "-->\n\n# Developing `markurtz/hello-agentic`\n"
         )
         assert "prek run -c .pre-commit-config.yaml --all-files" in developing
         assert "TEST_CADENCE=pr|main|nightly|weekly" in developing
         assert "TEST_CADENCE=pr" in developing
         assert "once gitversioned can write the changelog" not in developing
         for marker in ("prereqs", "verbs", "layout", "env", "ci", "packages"):
-            assert f"<!-- >>> template:{marker} -->" in developing
-            assert f"<!-- <<< template:{marker} -->" in developing
+            assert f"<!-- >>> hello-agentic:{marker} -->" in developing
+            assert f"<!-- <<< hello-agentic:{marker} -->" in developing
 
         contributing = (ROOT_DIR / ".github/CONTRIBUTING.md").read_text(
             encoding="utf-8"
         )
-        assert "# Contributing to markurtz/template" in contributing
+        assert "# Contributing to markurtz/hello-agentic" in contributing
         assert "`## Migration` note" in contributing
         assert (
             "still carry a human `Signed-off-by:` alongside an `Assisted-by:"
             in contributing
         )
         for marker in ("response", "scopes", "lifecycle"):
-            assert f"<!-- >>> template:{marker} -->" in contributing
-            assert f"<!-- <<< template:{marker} -->" in contributing
+            assert f"<!-- >>> hello-agentic:{marker} -->" in contributing
+            assert f"<!-- <<< hello-agentic:{marker} -->" in contributing
 
         citation = yaml.safe_load(
             (ROOT_DIR / "CITATION.cff").read_text(encoding="utf-8")
@@ -268,8 +268,8 @@ class TestProjectOwnedParity:
         assert render_accept <= root_accept
 
         notice = (ROOT_DIR / "NOTICE").read_text(encoding="utf-8")
-        assert notice.startswith("markurtz/template\n")
-        assert "Copyright contributors to the markurtz/template project" in notice
+        assert notice.startswith("markurtz/hello-agentic\n")
+        assert "Copyright contributors to the markurtz/hello-agentic project" in notice
         assert "this NOTICE does not apply to them" in notice
 
     @pytest.mark.sanity
@@ -283,7 +283,7 @@ class TestProjectOwnedParity:
             "examples/manifest.toml",
         ):
             assert (ROOT_DIR / rel).is_file(), rel
-        assert (ROOT_DIR / "src/template_tools").is_dir()
+        assert (ROOT_DIR / "src/hello_agentic").is_dir()
         assert (ROOT_DIR / "tests").is_dir()
         assert {
             "src/**",

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 //! Starts the desktop app.
 
@@ -7,5 +7,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    template_polyglot_desktop::run();
+    hello_agentic_polyglot_desktop::run();
 }

@@ -1,26 +1,26 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 name: 🐛 Bug Report
-description: Report something that does not work as documented in template-python
+description: Report something that does not work as documented in hello-agentic-python
 labels: ["type:bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug in `template-python`!
+        Thanks for taking the time to report a bug in `hello-agentic-python`!
         > [!IMPORTANT]
-        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/template-python/blob/main/.github/SECURITY.md) and do not open a public issue.
-        For general help and Q&A, please use the [Question form](https://github.com/markurtz/template-python/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/template-python/blob/main/.github/SUPPORT.md).
+        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/hello-agentic-python/blob/main/.github/SECURITY.md) and do not open a public issue.
+        For general help and Q&A, please use the [Question form](https://github.com/markurtz/hello-agentic-python/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/hello-agentic-python/blob/main/.github/SUPPORT.md).
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       description: Please confirm that you have checked the following before submitting your bug report.
       options:
-        - label: I have searched the [existing issues](https://github.com/markurtz/template-python/issues) and could not find a similar bug.
+        - label: I have searched the [existing issues](https://github.com/markurtz/hello-agentic-python/issues) and could not find a similar bug.
           required: true
-        - label: I have read the [documentation](https://markurtz.github.io/template-python).
+        - label: I have read the [documentation](https://markurtz.github.io/hello-agentic-python).
           required: true
   - type: textarea
     id: description
@@ -55,7 +55,7 @@ body:
       description: Please provide details about your environment.
       value: |
         - OS (e.g., Linux, macOS, Windows):
-        - `template-python` version or commit:
+        - `hello-agentic-python` version or commit:
         - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
         - Other relevant details:
     validations:

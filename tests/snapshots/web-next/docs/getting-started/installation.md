@@ -1,11 +1,11 @@
 ---
 title: "Installation"
-description: "Install template-web-next from a package manager, or set up a working copy."
+description: "Install hello-agentic-web-next from a package manager, or set up a working copy."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 -->
 
 # Installation
@@ -16,12 +16,12 @@ SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
 
 ## Set Up a Working Copy
 
-To change template-web-next itself you need [Git](https://git-scm.com/) and [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. mise installs every other tool at the version pinned in `.config/mise/conf.d/`:
+To change hello-agentic-web-next itself you need [Git](https://git-scm.com/) and [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. mise installs every other tool at the version pinned in `.config/mise/conf.d/`:
 
 ```bash
-git clone https://github.com/markurtz/template-web-next.git
-cd template-web-next
+git clone https://github.com/markurtz/hello-agentic-web-next.git
+cd hello-agentic-web-next
 mise trust && mise run setup
 ```
 
-`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/template-web-next/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../project/developing.md) covers the rest.
+`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/hello-agentic-web-next/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../project/developing.md) covers the rest.

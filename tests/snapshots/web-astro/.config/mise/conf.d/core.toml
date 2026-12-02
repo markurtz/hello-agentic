@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 
 # Core tool pins. Written once by the template; Renovate's mise manager owns them afterwards.
 [tools]
@@ -26,7 +26,7 @@ syft = "1.57.2"
 # charset-normalizer avoids requiring system libmagic on macOS.
 "pypi:reuse" = { version = "6.3.0", with = ["charset-normalizer"] }
 "pypi:gitversioned" = "0.3.1"
-# template:update and template:blocks; the extension loader matches the generator's.
+# hello-agentic:update and hello-agentic:blocks; the extension loader matches the generator's.
 "pypi:copier" = { version = "9.19.1", with = ["copier-template-extensions==0.3.4"] }
 uv = "0.13.10"
 python = "3.13"

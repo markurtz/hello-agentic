@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Generate AGENTS.md, the agent provider files, docs/project/agents/ and DEVELOPING.md's tables (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
@@ -28,7 +28,7 @@ kept between ``<!-- agents:keep:<id> -->`` markers. Writes:
   are removed.
 - ``agent-issue-<engine>.md`` for each extra engine in ``[ci] engines``.
 - ``docs/project/agents/`` (the Working with agents pages) when the docs block is on.
-- The regions of ``DEVELOPING.md`` (``<!-- >>> template:<name> -->``): the
+- The regions of ``DEVELOPING.md`` (``<!-- >>> hello-agentic:<name> -->``): the
   prerequisites, verb table, block layout and package graph, environment keys,
   the CI job-to-command map and the package notes, from the same data.
 
@@ -93,8 +93,8 @@ NATIVE_SKILLS: Annotated[
     "cursor": None,
     "gemini": None,
 }
-# Built at runtime so template:strip never reads this line as a marker.
-DEMO_MARKER: Annotated[str, "template:strip's marker; marker lines are not key descriptions."] = ":".join(("template", "demo"))
+# Built at runtime so hello-agentic:strip never reads this line as a marker.
+DEMO_MARKER: Annotated[str, "hello-agentic:strip's marker; marker lines are not key descriptions."] = ":".join(("hello-agentic", "demo"))
 UNSAFE_TASKS: Annotated[
     tuple[str, ...],
     "Task name prefixes that push, publish, deploy or change GitHub or the template answers; agents ask before these.",
@@ -108,7 +108,7 @@ UNSAFE_TASKS: Annotated[
     "docs:prune",
     "web:deploy",
     "db:upgrade",
-    "template:",
+    "hello-agentic:",
 )
 PROVIDER_FILES: Annotated[
     dict[str, tuple[str, ...]],

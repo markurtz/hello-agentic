@@ -1,9 +1,9 @@
 
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="markurtz/template">
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="markurtz/hello-agentic">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <!-- SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project -->
+  <!-- SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project -->
   <!-- A placeholder square monogram icon for header logo and favicon: replace it with your brand mark. -->
-  <title>markurtz/template</title>
+  <title>markurtz/hello-agentic</title>
   <rect width="64" height="64" rx="14" fill="#2563eb" />
   <text x="32" y="44" text-anchor="middle" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" fill="#ffffff">M</text>
 </svg>

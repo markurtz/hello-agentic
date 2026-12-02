@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Questions go here while GitHub Discussions is off (github_discussions = false).
 name: ❓ Question
-description: Ask how to use template-apache2.0
+description: Ask how to use hello-agentic-apache2.0
 labels: ["type:question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ask anything about using `template-apache2.0`. The [documentation](https://markurtz.github.io/template-apache2.0) may already answer it.
+        Ask anything about using `hello-agentic-apache2.0`. The [documentation](https://markurtz.github.io/hello-agentic-apache2.0) may already answer it.
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       options:
-        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/template-apache2.0/issues?q=label%3Atype%3Aquestion).
+        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/hello-agentic-apache2.0/issues?q=label%3Atype%3Aquestion).
           required: true
   - type: textarea
     id: question

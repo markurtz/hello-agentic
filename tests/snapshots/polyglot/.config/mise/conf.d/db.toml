@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # db block pins: none here. SQLAlchemy, aiosqlite, Alembic and psycopg are locked in uv.lock,
 # and Postgres runs from the image in compose.yaml, which Renovate bumps.

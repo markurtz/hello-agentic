@@ -1,14 +1,14 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
 """
-Settings for the {{ project_name }} API, read from the environment and ``.env``.
+Settings for the {{ project_name }} API.
 
-Each field reads ``API_<FIELD>`` (with ``workers`` also reading
-``WEB_CONCURRENCY``), matching ``.env.example``.
+Each field reads ``API_<FIELD>`` from the environment and ``.env`` (with
+``workers`` also reading ``WEB_CONCURRENCY``), matching ``.env.example``.
 """
 
 from __future__ import annotations

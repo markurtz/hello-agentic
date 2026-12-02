@@ -1,16 +1,16 @@
 ---
 title: "Project"
-description: "Releases, compliance baseline, governance, community policies, and agent configuration for markurtz/template."
+description: "Releases, compliance baseline, governance, community policies, and agent configuration for markurtz/hello-agentic."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Project
 
-markurtz/template is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
+markurtz/hello-agentic is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
 
 ## Releases & Compliance
 

@@ -1,11 +1,11 @@
 ---
 title: "The API and DB Blocks: Async FastAPI, SQLAlchemy, and Alembic"
-description: "How markurtz/template structures async HTTP APIs, SQLAlchemy 2.1 models, out-of-band Alembic migrations, fail-closed Compose deployments, and dual-database verification."
+description: "How markurtz/hello-agentic structures async HTTP APIs, SQLAlchemy 2.1 models, out-of-band Alembic migrations, fail-closed Compose deployments, and dual-database verification."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `api` and `db` Blocks: Async FastAPI, SQLAlchemy, and Alembic
@@ -124,7 +124,7 @@ Runtime images, production overrides, and automated tests reinforce the same sec
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can extract this architecture cleanly into any standalone Python repository without Copier:
 
@@ -132,12 +132,12 @@ You can extract this architecture cleanly into any standalone Python repository 
 2. **Isolate migrations from app startup:** Declare a five-key `MetaData.naming_convention` before defining ORM models, enable `compare_type` and `compare_server_default` with async `env.py`, gate CI with `alembic check`, and run `alembic upgrade head` in a one-shot init job before launching API containers.
 3. **Verify contracts and real PostgreSQL parity:** Commit `openapi.json` with a CI drift check, run `httpx2.AsyncClient(ASGITransport)` unit tests locally over shared engine helpers, and execute the exact test suite against ephemeral PostgreSQL via `TEST_DATABASE_URL`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 Inside generated repositories (following `.agents/skills/api-db/SKILL.md` and `docs/guides/deploy.md`):
 
 - **Adding routes and models:** Define new SQLAlchemy `Base` subclasses in `apps/api/src/<pkg>_api/db.py`, add thin `async def` handlers and Pydantic schemas in `__init__.py` (or submodules), run `mise run db:revision "<message>"`, inspect the generated migration for [Alembic autogenerate blind spots](https://alembic.sqlalchemy.org/en/latest/autogenerate.html) (renames, data backfills, Postgres indexes), and refresh committed schemas with `mise run api:openapi` (and `mise run contract:gen` when enabled).
-- **Deploying and stripping demo code:** Run `docker compose -f compose.yaml -f compose.deploy.yaml up -d` with `POSTGRES_PASSWORD` set in the environment, and run `mise run template:strip` whenever ready to remove sample `/stats` and `Analysis` demo routes while keeping `/health`, `/ready`, `ApiSettings`, and async Alembic infrastructure intact.
+- **Deploying and stripping demo code:** Run `docker compose -f compose.yaml -f compose.deploy.yaml up -d` with `POSTGRES_PASSWORD` set in the environment, and run `mise run hello-agentic:strip` whenever ready to remove sample `/stats` and `Analysis` demo routes while keeping `/health`, `/ready`, `ApiSettings`, and async Alembic infrastructure intact.
 
 ## Verification and Enforcement
 

@@ -1,18 +1,18 @@
 ---
 title: "CI Agents with GitHub Agentic Workflows (gh-aw)"
-description: "Why markurtz/template separates LLM reasoning from repository writes and network access using compiled GitHub Agentic Workflows, deterministic pre-checks, trust filtering, and Bots App CI triggers."
+description: "Why markurtz/hello-agentic separates LLM reasoning from repository writes and network access using compiled GitHub Agentic Workflows, deterministic pre-checks, trust filtering, and Bots App CI triggers."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # CI Agents with GitHub Agentic Workflows (gh-aw)
 
 Running coding agents inside GitHub Actions turns an ordinary workflow trigger into remote code execution unless reasoning is strictly separated from repository secrets, outbound networking, and GitHub write permissions. A naive single-job agent action that checks out pull-request code alongside an LLM key and write token can be steered by untrusted comments, leak credentials into downloaded logs or artifacts, execute malicious workspace configs before sandboxing starts, or open automated PRs whose CI checks never run.
 
-`markurtz/template` avoids those failures by compiling declarative Markdown prompts with [GitHub Agentic Workflows (`gh-aw`, `v1.3.1`)](https://github.github.com/gh-aw/introduction/overview/) into multi-stage pipelines that connect cleanly to the rest of the repository's CI/CD system:
+`markurtz/hello-agentic` avoids those failures by compiling declarative Markdown prompts with [GitHub Agentic Workflows (`gh-aw`, `v1.3.1`)](https://github.github.com/gh-aw/introduction/overview/) into multi-stage pipelines that connect cleanly to the rest of the repository's CI/CD system:
 
 - **Privilege-separated execution:** Reasoning runs in a read-only container behind an L7 egress firewall (`network: {}` on `setup=false` untrusted triage), requested changes pass through fail-closed threat detection (`continue-on-error: false` across all 9 workflows), and an isolated downstream job applies bounded mutations (`safe-outputs`).
 - **Deterministic pre-checks before AI spend:** Lightweight `ubuntu-slim` pre-jobs filter empty schedules, guard against CI trigger loops, block fork pull requests before toolchain setup runs, and capture failed CI logs before the sandbox boots.
@@ -36,7 +36,7 @@ Autonomous CI workflows expose one runner to untrusted text (issue reports, comm
 
 ## Four-Layer Isolation and Execution Flow
 
-`markurtz/template` follows `gh-aw`'s split between [deterministic ops and agentic workflows](https://github.github.com/gh-aw/patterns/deterministic-ops/): deterministic Actions workflows run tests, security scans, dependency updates, and releases, while compiled agent workflows interpret ambiguous context and hand bounded proposals back to humans.
+`markurtz/hello-agentic` follows `gh-aw`'s split between [deterministic ops and agentic workflows](https://github.github.com/gh-aw/patterns/deterministic-ops/): deterministic Actions workflows run tests, security scans, dependency updates, and releases, while compiled agent workflows interpret ambiguous context and hand bounded proposals back to humans.
 
 ```mermaid
 flowchart LR
@@ -103,7 +103,7 @@ Direct inspection of `.github/workflows/` across active open-source projects—s
 
 ## Adopting or Extending This Architecture
 
-### Adapting Outside `markurtz/template`
+### Adapting Outside `markurtz/hello-agentic`
 
 Repositories adopting autonomous CI agents in standard GitHub Actions can reuse the four core safeguards incrementally without adopting Copier:
 
@@ -111,9 +111,9 @@ Repositories adopting autonomous CI agents in standard GitHub Actions can reuse 
 2. **Never combine checkout writes, untrusted text, and push credentials in one job:** Use [`gh-aw` compiled Markdown workflows](https://github.github.com/gh-aw/introduction/how-they-work/) (or strict read/write job pairs) with fail-closed artifact redaction and explicit `allowed-files` / `protected-files` rules.
 3. **Wire short-lived App tokens cleanly:** Pass a GitHub App installation token (`github-app` with `ignore-if-missing: true`) on PR-producing safe outputs so automated draft PRs trigger required status checks instead of stalling silently.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
 - **Toggle channels, models, or extra `agent:<engine>` labels:** Edit `[intake]` or `[ci] engines` in `.config/agents.toml`, set optional `GH_AW_MODEL_AGENT_<ENGINE>` repository variables, and run `mise run gen` to regenerate provider configs and recompile `.lock.yml` files.
 - **Customize repo-wide protected-file policy or custom scheduled jobs:** Adjust `[protected]` in `.config/agents.toml` (or add `.github/workflows/aw.json`, an optional upstream `gh-aw` repository-level config file not generated by default, for custom `gh-aw` safe-output defaults), add new `.github/workflows/agent-<name>.md` schedules per [Scheduled Jobs](../../project/agents/scheduled.md), and verify with `mise run agents:verify` and `mise run check`.

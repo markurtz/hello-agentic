@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 
 // Shared test setup: DOM matchers, cleanup after each test and the MSW server.
 import "@testing-library/jest-dom/vitest";

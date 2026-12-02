@@ -1,5 +1,5 @@
 ---
-title: "template-rust"
+title: "hello-agentic-rust"
 description: "Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image."
 hide:
   - navigation
@@ -8,20 +8,20 @@ hide:
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 -->
 
 <div class="hero" markdown>
 
-![template-rust](assets/logo-light.svg#only-light){ width="320" }
-![template-rust](assets/logo-dark.svg#only-dark){ width="320" }
+![hello-agentic-rust](assets/logo-light.svg#only-light){ width="320" }
+![hello-agentic-rust](assets/logo-dark.svg#only-dark){ width="320" }
 
-# template-rust
+# hello-agentic-rust
 
 **Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/markurtz/template-rust){ .md-button }
+[View on GitHub](https://github.com/markurtz/hello-agentic-rust){ .md-button }
 
 </div>
 
@@ -41,7 +41,7 @@ mise run docs:serve # preview this site with live reload
 
 ## Features
 
-<!-- Replace these cards with what template-rust does for its users. -->
+<!-- Replace these cards with what hello-agentic-rust does for its users. -->
 
 <div class="grid cards" markdown>
 
@@ -49,7 +49,7 @@ mise run docs:serve # preview this site with live reload
 
     ---
 
-    Understand how template-rust works and why its design choices exist.
+    Understand how hello-agentic-rust works and why its design choices exist.
 
     [Concepts](concepts/index.md)
 
@@ -76,7 +76,7 @@ mise run docs:serve # preview this site with live reload
 <div class="grid cards" markdown>
 
 - [**Guides**](guides/index.md): how to do one task, start to finish.
-- [**Concepts**](concepts/index.md): how template-rust works and why.
+- [**Concepts**](concepts/index.md): how hello-agentic-rust works and why.
 - [**Reference**](reference/index.md): settings, commands and APIs.
 - [**Contributing**](project/contributing.md): report a bug or send a change.
 

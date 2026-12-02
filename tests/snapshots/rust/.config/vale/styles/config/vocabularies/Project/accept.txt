@@ -1,7 +1,7 @@
 
-template\-rust
+hello\-agentic\-rust
 markurtz
-template_rust
+hello_agentic_rust
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

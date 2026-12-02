@@ -5,7 +5,7 @@ description: "How to scale repository governance proportionally from one lead to
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Governance and Maintainer Accountability
@@ -34,7 +34,7 @@ Empirical research across open-source ecosystems shows how thin human redundancy
 
 ## Single-Source Governance Architecture
 
-Instead of maintaining identical names, decision rules, and access lists across six separate files, `markurtz/template` treats `.config/community.toml` as the single canonical source of truth feeding documentation, code ownership, release gates, and machine-readable compliance files:
+Instead of maintaining identical names, decision rules, and access lists across six separate files, `markurtz/hello-agentic` treats `.config/community.toml` as the single canonical source of truth feeding documentation, code ownership, release gates, and machine-readable compliance files:
 
 ```mermaid
 flowchart LR
@@ -101,7 +101,7 @@ Production open-source projects pick different points along the governance-compl
 
 ## Adopting and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Teams using plain GitHub repositories without Copier can lift this accountability model incrementally in four steps:
 
@@ -110,12 +110,12 @@ Teams using plain GitHub repositories without Copier can lift this accountabilit
 3. **Enforce two-person controls as soon as a second maintainer joins:** Require at least one approving `CODEOWNERS` review on branches, co-own `.github/**` across admins rather than one person, and enable `prevent_self_review` on release environments (`<= 6` reviewers).
 4. **Close the loop once a year:** Schedule a lightweight read/issue-only annual workflow to verify 2FA/passkeys, inactivity transitions, live settings drift, and `header.last-reviewed`.
 
-### Expanding Internally in `markurtz/template`
+### Expanding Internally in `markurtz/hello-agentic`
 
-Inside repositories generated from `markurtz/template`:
+Inside repositories generated from `markurtz/hello-agentic`:
 
 - **Rotate maintainers, toggle governance, or add affiliations:** Edit `.config/community.toml` (reorder `lead`, move inactive members to `[[emeritus]]`, add optional `affiliation`, switch `governance = "single"` to `"council"`, or update `[security] reviewed`), run `mise run repo:gen` (`repo:gen --check` verifies parity), and run `mise run repo:apply` whenever `[environments.release]` reviewers change.
-- **Customize governance prose safely:** Edit project-specific rules outside `<!-- >>> template:* -->` markers in `GOVERNANCE.md` (`docs/project/governance.md` and `docs/project/maintainers.md` reflect root updates automatically), or adjust `template/GOVERNANCE.md.jinja`, `_community.py.jinja`, and `template/.github/settings.toml.jinja` in the template and propagate via `mise run self`, `mise run gen`, and `mise run snapshots`.
+- **Customize governance prose safely:** Edit project-specific rules outside `<!-- >>> hello-agentic:* -->` markers in `GOVERNANCE.md` (`docs/project/governance.md` and `docs/project/maintainers.md` reflect root updates automatically), or adjust `template/GOVERNANCE.md.jinja`, `_community.py.jinja`, and `template/.github/settings.toml.jinja` in the template and propagate via `mise run self`, `mise run gen`, and `mise run snapshots`.
 
 ## See Also and References
 

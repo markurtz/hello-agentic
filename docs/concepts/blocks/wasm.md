@@ -5,7 +5,7 @@ description: "How Rust-to-WebAssembly libraries ship one compact multi-target ES
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `wasm` Block: `wasm-bindgen`, `wasm-opt`, and npm
@@ -106,7 +106,7 @@ Because WebAssembly bugs often manifest only at JS glue boundaries, browser load
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply this single-binary Rust-to-npm packaging pattern in any existing Cargo + JavaScript workspace:
 
@@ -114,11 +114,11 @@ You can apply this single-binary Rust-to-npm packaging pattern in any existing C
 2. **Expose conditional ESM exports with compiler-checked types:** Annotate exported data types with `#[derive(Serialize, Tsify)]` returning `Result<Ts<T>, JsError>`, emit a thin `pkg/node.js` wrapper around `initSync` beside `pkg/index.js`, order `exports["."]` with `"node"` (`types` -> `default`) before `"default"` (`types` -> `default`), and verify every build with `tsc --noEmit` and `publint --strict`.
 3. **Publish without static tokens:** Configure an npm Trusted Publisher bound to your release workflow and approval-gated `npm` environment, check `README.md`/`LICENSE`/`NOTICE` presence inside `npm pack` archives, and publish via `npm publish --provenance`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding new WebAssembly APIs or expanding `crates/wasm/` in a generated repository:
 
-- **Export new Rust functions cleanly:** Keep domain logic in `crates/core/`, mirror JS input/output structs in `crates/wasm/src/lib.rs` with doc comments on every `pub` type and field (`missing_docs` and `unsafe_code = "forbid"` apply workspace-wide), return `Result<Ts<T>, JsError>`, and add parity tests in both `crates/wasm/tests/web.rs` and `crates/wasm/tests/package.test.ts` (keeping sample code fenced inside `# >>> template:demo` markers if your repo retains template stripping).
+- **Export new Rust functions cleanly:** Keep domain logic in `crates/core/`, mirror JS input/output structs in `crates/wasm/src/lib.rs` with doc comments on every `pub` type and field (`missing_docs` and `unsafe_code = "forbid"` apply workspace-wide), return `Result<Ts<T>, JsError>`, and add parity tests in both `crates/wasm/tests/web.rs` and `crates/wasm/tests/package.test.ts` (keeping sample code fenced inside `# >>> hello-agentic:demo` markers if your repo retains template stripping).
 - **Keep CI, size budgets, and licensing aligned:** Run `mise run wasm:lint`, `mise run wasm:test-unit`, `mise run wasm:test-int`, and `mise run wasm:build` after changes; adjust `WASM_SIZE_BUDGET` only intentionally when legitimate functionality grows the `.wasm` payload; and keep all workspace JS tools inside `pnpm-workspace.yaml`'s `catalog:` with matching CI `tools` lists in `blocks/wasm/ci/`.
 
 ## See Also

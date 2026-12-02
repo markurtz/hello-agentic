@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Every job's first step after checkout: installs the pinned tools with mise
 # and restores the uv cache. `cache` sets the trust level: `write` on main
 # and the weekly run, `read` for pull requests, `none` for release and publish

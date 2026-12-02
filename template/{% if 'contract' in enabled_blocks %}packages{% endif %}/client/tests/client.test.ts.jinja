@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
@@ -53,7 +53,7 @@ describe("createApiClient", () => {
   });
 });
 {%- if 'db' in enabled_blocks %}
-// >>> template:demo
+// >>> hello-agentic:demo
 
 describe("analyses", () => {
   const saved = {
@@ -100,5 +100,5 @@ describe("analyses", () => {
     expect(error).toBeDefined();
   });
 });
-// <<< template:demo
+// <<< hello-agentic:demo
 {%- endif %}

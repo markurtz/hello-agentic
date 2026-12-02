@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """Integration tests: structural checks on every example render (A4.10)."""
 
@@ -22,13 +22,13 @@ import pytest
 import yaml
 
 from extensions import fmt, versions
-from template_tools.render import (
+from hello_agentic.render import (
     EXAMPLES_DIR,
     readme_module,
     readme_text,
     render_example,
 )
-from template_tools.snapshots import SNAPSHOTS_DIR, compare_snapshot
+from hello_agentic.snapshots import SNAPSHOTS_DIR, compare_snapshot
 
 pytestmark = pytest.mark.integration
 
@@ -125,7 +125,7 @@ class TestRenderedFiles:
                 continue
             head = path.read_text(encoding="utf-8", errors="ignore").splitlines()[:12]
             for line in head:
-                if "Managed by markurtz/template" not in line:
+                if "Managed by markurtz/hello-agentic" not in line:
                     continue
                 rel = path.relative_to(rendered).as_posix()
                 assert "(version in .copier-answers.yml)" in line, rel
@@ -152,9 +152,9 @@ class TestReadmeStandard:
         assert module is not None
         readme = (rendered / "README.md").read_text(encoding="utf-8")
         for region in module.REGIONS:
-            assert f"<!-- >>> template:{region} -->" in readme, region
+            assert f"<!-- >>> hello-agentic:{region} -->" in readme, region
         for region in self.REGIONS:
-            start = readme.index(f"<!-- >>> template:{region} -->\n")
+            start = readme.index(f"<!-- >>> hello-agentic:{region} -->\n")
             assert not readme[start:].split("\n", 2)[1].startswith("<!-- <<<"), region
         assert readme_text(module, rendered) == readme
         assert "Open Issues" not in readme
@@ -291,7 +291,7 @@ class TestLicensing:
         )
         assert header[0].endswith("Apache-2.0")
         assert header[0].startswith("# SPDX-License-Identifier")
-        assert "markurtz/template project" not in header[1]
+        assert "markurtz/hello-agentic project" not in header[1]
 
     @pytest.mark.regression
     def test_reuse_precedence_is_closest(self, rendered: Path) -> None:
@@ -374,7 +374,7 @@ class TestCoreBlock:
             "release/publish",
             "release/pr",
             "repo/pr",
-            "template/update",
+            "hello-agentic/update",
         ):
             assert (others / name).stat().st_mode & 0o111, name
 
@@ -846,7 +846,7 @@ class TestAgentSources:
         "fix-ci",
         "release",
         "add-package",
-        "adopt-template-update",
+        "adopt-hello-agentic-update",
     )
 
     @pytest.mark.smoke
@@ -2795,7 +2795,9 @@ class TestDbBlock:
     @pytest.mark.regression
     def test_strip_refreshes_the_schema(self, db: Path) -> None:
         """Stripping the demo routes rewrites openapi.json, so api:lint stays green."""
-        strip = (db / ".config/mise/tasks/template/strip").read_text(encoding="utf-8")
+        strip = (db / ".config/mise/tasks/hello-agentic/strip").read_text(
+            encoding="utf-8"
+        )
         assert '["mise", "run", "api:openapi"]' in strip
 
 

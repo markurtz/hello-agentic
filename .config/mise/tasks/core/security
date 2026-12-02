@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 #MISE description="Scan for secrets, vulnerable dependencies, risky configs and workflow issues"
 #USAGE flag "--sarif-dir <dir>" help="Write SARIF reports (osv-scanner.sarif, trivy.sarif, zizmor.sarif) into <dir>"
 #

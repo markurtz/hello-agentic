@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 {%- set publish = [] %}
@@ -11,8 +11,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # ==============================================================================
 # README: the inputs of README.md's managed regions
 # ==============================================================================
-# `mise run repo:gen` rewrites every region between `<!-- >>> template:NAME -->`
-# and `<!-- <<< template:NAME -->` in README.md from this file, the manifests
+# `mise run repo:gen` rewrites every region between `<!-- >>> hello-agentic:NAME -->`
+# and `<!-- <<< hello-agentic:NAME -->` in README.md from this file, the manifests
 # (tagline, package names, Python range, MSRV), .config/agents.toml,
 # .github/settings.toml and CITATION.cff; `gen --check` fails when one is stale.
 # Edit here, never inside a region. The sections outside the markers are yours.

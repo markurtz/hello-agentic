@@ -1,26 +1,26 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 name: 🐛 Bug Report
-description: Report something that does not work as documented in markurtz/template
+description: Report something that does not work as documented in markurtz/hello-agentic
 labels: ["type:bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug in `markurtz/template`!
+        Thanks for taking the time to report a bug in `markurtz/hello-agentic`!
         > [!IMPORTANT]
-        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/template/blob/main/.github/SECURITY.md) and do not open a public issue.
-        For general help and Q&A, please use the [Question form](https://github.com/markurtz/template/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/template/blob/main/.github/SUPPORT.md).
+        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/hello-agentic/blob/main/.github/SECURITY.md) and do not open a public issue.
+        For general help and Q&A, please use the [Question form](https://github.com/markurtz/hello-agentic/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/hello-agentic/blob/main/.github/SUPPORT.md).
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       description: Please confirm that you have checked the following before submitting your bug report.
       options:
-        - label: I have searched the [existing issues](https://github.com/markurtz/template/issues) and could not find a similar bug.
+        - label: I have searched the [existing issues](https://github.com/markurtz/hello-agentic/issues) and could not find a similar bug.
           required: true
-        - label: I have read the [documentation](https://markurtz.github.io/template).
+        - label: I have read the [documentation](https://markurtz.github.io/hello-agentic).
           required: true
   - type: textarea
     id: description
@@ -55,7 +55,7 @@ body:
       description: Please provide details about your environment.
       value: |
         - OS (e.g., Linux, macOS, Windows):
-        - `markurtz/template` version or commit:
+        - `markurtz/hello-agentic` version or commit:
         - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
         - Other relevant details:
     validations:

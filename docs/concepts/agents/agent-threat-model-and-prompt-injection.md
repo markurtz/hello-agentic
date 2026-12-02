@@ -1,18 +1,18 @@
 ---
 title: "Agent Threat Model: Lethal Trifecta and Trust Boundaries"
-description: "Why prompt instructions cannot secure AI coding agents alone, and how markurtz/template enforces structural trust boundaries across local sessions, PR verification, zero-SaaS CI/CD, and human merge accountability."
+description: "Why prompt instructions cannot secure AI coding agents alone, and how markurtz/hello-agentic enforces structural trust boundaries across local sessions, PR verification, zero-SaaS CI/CD, and human merge accountability."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Agent Threat Model: Lethal Trifecta and Trust Boundaries
 
 AI coding agents read issues, pull requests, logs, and dependency updates while invoking shell tools, editing code, and calling GitHub APIs. Once untrusted text enters the context window alongside repository write privileges or secrets, system-prompt rules alone become fragile: indirect prompt injection can steer tool calls, tamper with workspace configuration files, or exfiltrate secrets without violating any syntactic permission check.
 
-`markurtz/template` breaks that exploit chain structurally rather than relying on model obedience, composing four independent defense boundaries across local developer machines, pull requests, and CI/CD runners without introducing external telemetry SaaS dependencies:
+`markurtz/hello-agentic` breaks that exploit chain structurally rather than relying on model obedience, composing four independent defense boundaries across local developer machines, pull requests, and CI/CD runners without introducing external telemetry SaaS dependencies:
 
 - **Break the three-capability exploit chain:** Remove at least one leg—untrusted input, sensitive access/write power, or unmediated external egress—at every boundary instead of asking models to resist manipulation in prose.
 - **Keep security-critical files immutable to agents:** Separate executable configs, workflows, hooks, task definitions, and MCP manifests from editable documentation so local sessions cannot rewrite their own guardrails.
@@ -38,7 +38,7 @@ Production security advisories across coding CLIs and CI runners show how real a
 
 ## Four Layered Trust Boundaries
 
-Because no single guardrail covers both interactive developer sessions and automated GitHub events, `markurtz/template` stacks four independent trust boundaries where every boundary backs prose rules with deterministic enforcement:
+Because no single guardrail covers both interactive developer sessions and automated GitHub events, `markurtz/hello-agentic` stacks four independent trust boundaries where every boundary backs prose rules with deterministic enforcement:
 
 ```mermaid
 flowchart LR
@@ -88,7 +88,7 @@ Under [OWASP `LLM06:2025`](https://github.com/OWASP/www-project-top-10-for-large
 
 ## Trade-Offs and When to Keep It Simpler
 
-| Boundary Choice | Adopted Design (`markurtz/template`) | Alternative Pattern | Rationale & Trade-Off |
+| Boundary Choice | Adopted Design (`markurtz/hello-agentic`) | Alternative Pattern | Rationale & Trade-Off |
 | :--- | :--- | :--- | :--- |
 | **Provider security vs. instruction tier** | Lock provider settings, hooks, `.mcp.json`, and `.devcontainer` in `[protected] paths`; keep `AGENTS.md` and `.agents/skills/**` in `review` | Block all `AGENTS.md`/skills locally, or leave `.claude/**`/`.mcp.json` editable | Eliminates hook/MCP persistence escapes without blocking routine skill/instruction maintenance. |
 | **Local OS sandboxing** | Workspace confinement (`codex`) + deny rules + documented opt-in Seatbelt/container flags | Force `bubblewrap`/Seatbelt flags onto every contributor config | Avoids breaking `uv`, localhost servers, and CI containers while leaving strict isolation one flag away. |
@@ -97,7 +97,7 @@ Under [OWASP `LLM06:2025`](https://github.com/OWASP/www-project-top-10-for-large
 
 ## Adopting and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any repository using AI coding assistants or CI bots can apply these four boundaries incrementally without Copier:
 
@@ -106,9 +106,9 @@ Any repository using AI coding assistants or CI bots can apply these four bounda
 3. **Separate untrusted reads from credentials and writes:** Use read-only CI containers, drop network allowlists (`network: {}`) on pure-triage jobs, pre-fetch logs deterministically, and gate writes behind staged `safe-outputs` and fail-closed checks.
 4. **Enforce human attribution and merge authority:** Keep bot accounts unable to approve PRs, disclose AI usage in PR checks, and require human sign-off on merge.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
 - **Tune protected globs or opt-in MCP servers:** Edit `[protected]` (`paths` or `review`) or `[mcp.servers]` in `.config/agents.toml`, then run `mise run gen` and verify locally with `mise run agents:verify --files-only` and `mise run check`.
 - **Adjust CI agent strictness or channels:** Update `[intake]`, `[engine]`, or workflow frontmatter in `.github/workflows/agent-*.md`, run `mise run agents:compile`, and confirm `.lock.yml` currency passes.

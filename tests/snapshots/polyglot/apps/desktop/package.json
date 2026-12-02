@@ -1,8 +1,8 @@
 {
-  "name": "template-polyglot-desktop",
+  "name": "hello-agentic-polyglot-desktop",
   "version": "0.0.0",
   "private": true,
-  "description": "Desktop app of template-polyglot (Tauri)",
+  "description": "Desktop app of hello-agentic-polyglot (Tauri)",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

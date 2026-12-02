@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 
-// template:demo-file: `mise run template:strip` removes this file.
+// hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 import { describe, expect, test } from "vitest";
 
 import { analyze } from "../src/lib/stats";

@@ -1,8 +1,8 @@
 
-<svg xmlns="http://www.w3.org/2000/svg" width="414" height="64" viewBox="0 0 414 64" role="img" aria-label="template-polyglot">
+<svg xmlns="http://www.w3.org/2000/svg" width="524" height="64" viewBox="0 0 524 64" role="img" aria-label="hello-agentic-polyglot">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <!-- SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project -->
+  <!-- SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project -->
   <!-- A placeholder wordmark for the light color scheme: replace it with your logo. -->
-  <title>template-polyglot</title>
-  <text x="20" y="44" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" fill="#1f2328">template-polyglot</text>
+  <title>hello-agentic-polyglot</title>
+  <text x="20" y="44" font-family="Inter, system-ui, sans-serif" font-size="36" font-weight="700" fill="#1f2328">hello-agentic-polyglot</text>
 </svg>

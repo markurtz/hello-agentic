@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 """
 The community files: GOVERNANCE.md, MAINTAINERS.md and the data-backed regions of the policies.
 
 ``mise run repo:gen`` calls :func:`files` to rewrite each region between
-``<!-- >>> template:<name> -->`` and ``<!-- <<< template:<name> -->`` in
+``<!-- >>> hello-agentic:<name> -->`` and ``<!-- <<< hello-agentic:<name> -->`` in
 CODE_OF_CONDUCT.md, CONTRIBUTING.md, SECURITY.md, AI_POLICY.md, GOVERNANCE.md
 and MAINTAINERS.md,
 and :func:`block_owners`, :func:`admin_owners` and :func:`release_reviewers` for

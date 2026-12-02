@@ -1107,7 +1107,7 @@ wheels = [
 ]
 
 [[package]]
-name = "template-tools"
+name = "hello-agentic"
 source = { editable = "." }
 dependencies = [
     { name = "copier" },

@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -24,11 +24,11 @@ name = "{{ wasm_lib }}"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# >>> template:demo
+# >>> hello-agentic:demo
 {{ core_crate }}.workspace = true
 serde.workspace = true
 tsify.workspace = true
-# <<< template:demo
+# <<< hello-agentic:demo
 wasm-bindgen.workspace = true
 
 [dev-dependencies]

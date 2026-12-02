@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Questions go here while GitHub Discussions is off (github_discussions = false).
 name: ❓ Question
-description: Ask how to use template-polyglot-service
+description: Ask how to use hello-agentic-polyglot-service
 labels: ["type:question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ask anything about using `template-polyglot-service`. The [documentation](https://markurtz.github.io/template-polyglot-service) may already answer it.
+        Ask anything about using `hello-agentic-polyglot-service`. The [documentation](https://markurtz.github.io/hello-agentic-polyglot-service) may already answer it.
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       options:
-        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/template-polyglot-service/issues?q=label%3Atype%3Aquestion).
+        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/hello-agentic-polyglot-service/issues?q=label%3Atype%3Aquestion).
           required: true
   - type: textarea
     id: question

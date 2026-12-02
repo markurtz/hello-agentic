@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 // Unit tests in Node. MSW answers every request and fails a test on any request
 // without a handler, so no test reaches a real API.

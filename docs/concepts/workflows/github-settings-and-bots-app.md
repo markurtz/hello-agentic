@@ -5,7 +5,7 @@ description: "Why repository governance drifts in web UIs, and how declarative s
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Settings as Code, Rulesets, Labels and Bots App
@@ -19,8 +19,8 @@ Repository security erodes whenever branch protections, merge rules, Actions pol
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, and platform adopters wanting to understand, reuse in external repositories, or extend `markurtz/template`'s repository settings, ruleset, labeling, and Bots App design.
-> - **Core Files:** `.github/settings.toml`, `.config/mise/tasks/repo/{apply,gen,pr,lock-actions}`, `.github/{CODEOWNERS,labeler.yml,SECRETS.md}`, `.github/workflows/{pr-hygiene,pr-report,weekly,nightly,dependencies,release-pr,release-manual}.yml`, `includes/{ci,agents}.jinja`, and `src/template_tools/selfhost.py`.
+> - **Audience:** Contributors, maintainers, and platform adopters wanting to understand, reuse in external repositories, or extend `markurtz/hello-agentic`'s repository settings, ruleset, labeling, and Bots App design.
+> - **Core Files:** `.github/settings.toml`, `.config/mise/tasks/repo/{apply,gen,pr,lock-actions}`, `.github/{CODEOWNERS,labeler.yml,SECRETS.md}`, `.github/workflows/{pr-hygiene,pr-report,weekly,nightly,dependencies,release-pr,release-manual}.yml`, `includes/{ci,agents}.jinja`, and `src/hello_agentic/selfhost.py`.
 > - **Reference Standards:** [OpenSSF OSPS Baseline](https://baseline.openssf.org/) (`OSPS-AC-03.01`, `OSPS-AC-03.02`, `OSPS-AC-04.01`, `OSPS-BR-01.03`, `OSPS-BR-02.01`, `OSPS-QA-03.01`), [GitHub REST API Versions](https://docs.github.com/en/rest/about-the-rest-api/api-versions) (`2022-11-28` and `2026-03-10`), and [Creating Repository Rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository).
 
 ## Why UI-Managed GitHub Configuration Breaks Down
@@ -52,8 +52,8 @@ flowchart LR
 
 Separating `mise run repo:gen` (pure standard-library file generation with zero network calls) from `mise run repo:apply` (idempotent `gh api` calls) keeps local contributor checks deterministic while giving maintainers one explicit, dry-runnable command for live repository state:
 
-- **Offline checks stay fast and self-contained:** Every derived section in `.github/CODEOWNERS`, `.github/labeler.yml`, `.github/SECRETS.md`, and the `# >>> template:repo-gen` label block of `.github/settings.toml` is verified by `mise run gen --check` during ordinary CI without tokens or API calls.
-- **Self-hosted template synchronization:** In `markurtz/template`, root `.github/settings.toml` is managed through `SELF_HOSTED` overlays in `src/template_tools/selfhost.py` (extending `[drift].local_workflows` with `"generator.yml"` while keeping the `# >>> template:repo-gen` labels region spliced), so `mise run self` keeps template policy improvements synchronized automatically without duplicating hand-maintained config.
+- **Offline checks stay fast and self-contained:** Every derived section in `.github/CODEOWNERS`, `.github/labeler.yml`, `.github/SECRETS.md`, and the `# >>> hello-agentic:repo-gen` label block of `.github/settings.toml` is verified by `mise run gen --check` during ordinary CI without tokens or API calls.
+- **Self-hosted template synchronization:** In `markurtz/hello-agentic`, root `.github/settings.toml` is managed through `SELF_HOSTED` overlays in `src/hello_agentic/selfhost.py` (extending `[drift].local_workflows` with `"generator.yml"` while keeping the `# >>> hello-agentic:repo-gen` labels region spliced), so `mise run self` keeps template policy improvements synchronized automatically without duplicating hand-maintained config.
 
 ## Declarative Settings, Rulesets, and Ownership
 
@@ -101,7 +101,7 @@ Four design principles govern these rulesets:
 
 Repository credentials (aside from non-secret repository variables) live inside named deployment environments rather than repository-level secrets:
 
-- **`release` approval gate (`[environments.release]`):** `settings.toml.jinja` populates reviewers from maintainers carrying `release` access (falling back to the lead maintainer), wraps them in `# >>> template:release-reviewers` so `mise run repo:gen` keeps `reviewers` and `prevent_self_review` synced from `.config/community.toml` post-copy (warning cleanly when absent in older repos), and enables `prevent_self_review = true` for `council` governance or teams of two or more reviewers. During `--check`, `repo:apply` inspects resolved user logins/team slugs, `wait_timer`, and `prevent_self_review` inside `protection_rules`, aborting if any lookup resolves empty or points to an organization login.
+- **`release` approval gate (`[environments.release]`):** `settings.toml.jinja` populates reviewers from maintainers carrying `release` access (falling back to the lead maintainer), wraps them in `# >>> hello-agentic:release-reviewers` so `mise run repo:gen` keeps `reviewers` and `prevent_self_review` synced from `.config/community.toml` post-copy (warning cleanly when absent in older repos), and enables `prevent_self_review = true` for `council` governance or teams of two or more reviewers. During `--check`, `repo:apply` inspects resolved user logins/team slugs, `wait_timer`, and `prevent_self_review` inside `protection_rules`, aborting if any lookup resolves empty or points to an organization login.
 - **Tag-only registry environments (`pypi`, `crates`, `npm`):** Bind exclusively to `tags = ["v*"]` so branches can never access publishing steps or OIDC claims.
 - **Branch-restricted and delivery environments (`pages`, `ghcr`, `bots`, `dhi`):** `bots` restricts its credential strictly to `branches = ["main"]`, while `dhi` stores read-only container pull credentials.
 - **Unbranched agent execution (`[environments.agents]`):** Omits `branches = ["main"]` intentionally because pull-request agent workflows (`agent-review` on open pull requests, `agent-changelog` on `release/next`) run on `refs/pull/<n>/merge`, relying instead on strict `min-integrity` and same-repository filters while using keyless `copilot-requests: write` when `agent_engine == 'copilot'` (see [CI Agents with GitHub Agentic Workflows (`gh-aw`)](agent-workflows.md)).
@@ -137,7 +137,7 @@ Upstream `actions/create-github-app-token` also introduced experimental OIDC aut
 
 ## Adopting or Extending This Architecture
 
-### Adapting Outside `markurtz/template`
+### Adapting Outside `markurtz/hello-agentic`
 
 Repositories built outside Copier can adopt these controls incrementally in three steps:
 
@@ -145,12 +145,12 @@ Repositories built outside Copier can adopt these controls incrementally in thre
 2. **Isolate triggers and `CODEOWNERS`:** Keep pull-request validation read-only, move `actions/labeler` (`sync-labels: true`) into a default-branch `workflow_run` workflow, put sensitive infrastructure globs last in `.github/CODEOWNERS`, and query `GET /repos/{owner}/{repo}/codeowners/errors` during drift checks.
 3. **Replace static PATs with a down-scoped Bots App:** Store the App's `client-id` in a repository variable for clean `if:` gating, isolate its PEM private key inside a branch-protected environment, and request only minimal `permission-*` scopes per job.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 Inside generated repositories and the template itself:
 
 - **Customize repository rules, labels, or workflows:** Edit `.github/settings.toml` (adding repository-specific workflows to `[drift].local_workflows`, extending `[[labels]]`, or tuning rulesets), add secrets/variables via `blocks/<block>/block.toml` (`[[secrets]]`), update protected globs in `.config/agents.toml`, regenerate derived files with `mise run repo:gen`, and push changes with `mise run repo:apply`.
-- **Self-hosted generator overrides:** When adapting root-only overrides inside `markurtz/template` itself (such as `[drift].local_workflows` or a future `[bots].app_slug`), register an `Overlay` for `".github/settings.toml"` in `src/template_tools/selfhost.py` so `mise run self` keeps all shared template rules synced automatically.
+- **Self-hosted generator overrides:** When adapting root-only overrides inside `markurtz/hello-agentic` itself (such as `[drift].local_workflows` or a future `[bots].app_slug`), register an `Overlay` for `".github/settings.toml"` in `src/hello_agentic/selfhost.py` so `mise run self` keeps all shared template rules synced automatically.
 
 ## See Also and References
 

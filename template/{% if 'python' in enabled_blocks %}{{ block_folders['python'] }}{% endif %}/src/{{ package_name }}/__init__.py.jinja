@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -26,13 +26,13 @@ from __future__ import annotations
 
 import logging
 
-from .stats import Stats, analyze  # template:demo
+from .stats import Stats, analyze  # hello-agentic:demo
 from .version import __version__
 
 __all__ = [
-    "Stats",  # template:demo
+    "Stats",  # hello-agentic:demo
     "__version__",
-    "analyze",  # template:demo
+    "analyze",  # hello-agentic:demo
 ]
 
 logging.getLogger(__name__).addHandler(logging.NullHandler())

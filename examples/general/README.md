@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # General Showcase
 
-The general size with the docs block: everything a repo of the standard needs before any language code is added. It is published as [markurtz/template-apache2.0](https://github.com/markurtz/template-apache2.0).
+The general size with the docs block: everything a repo of the standard needs before any language code is added. It is published as [markurtz/hello-agentic-apache2.0](https://github.com/markurtz/hello-agentic-apache2.0).
 
 ## What It Renders
 

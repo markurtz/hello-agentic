@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "template-polyglot-service"
+name = "hello-agentic-polyglot-service"
 description = "Python-first service polyglot template with a root Python package, a FastAPI service with a database, marimo notebooks, a Zensical docs site and container images"
-repo = "https://github.com/markurtz/template-polyglot-service"
-docs = "https://markurtz.github.io/template-polyglot-service"
+repo = "https://github.com/markurtz/hello-agentic-polyglot-service"
+docs = "https://markurtz.github.io/hello-agentic-polyglot-service"
 
 [providers]
 antigravity = true

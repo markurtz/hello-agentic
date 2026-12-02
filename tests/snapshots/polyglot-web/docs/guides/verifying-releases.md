@@ -1,30 +1,30 @@
 ---
 title: "Verify a Release"
-description: "Check that a downloaded template-polyglot-web release was built by this repository's CI."
+description: "Check that a downloaded hello-agentic-polyglot-web release was built by this repository's CI."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 -->
 
 # Verifying Releases
 
-Each template-polyglot-web release is built in GitHub Actions from a tag on `main`, and every asset it publishes can be traced back to that build. This guide shows how to check that what you downloaded is what the release workflow built.
+Each hello-agentic-polyglot-web release is built in GitHub Actions from a tag on `main`, and every asset it publishes can be traced back to that build. This guide shows how to check that what you downloaded is what the release workflow built.
 
 ## Release Assets
 
-[GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock published release assets and the `vX.Y.Z` Git tag once published, so files cannot be swapped or deleted after release. Each [GitHub release](https://github.com/markurtz/template-polyglot-web/releases) lists every asset, an SPDX 3.0 SBOM sidecar for every asset (`<asset>.spdx.json`), a release-wide SPDX 2.3 SBOM (`template-polyglot-web-X.Y.Z-release-spdx2.spdx.json`), and a `SHA256SUMS` file covering all release files. Every built asset and `SHA256SUMS` carries a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), and both the source archive and every built release asset carry an attested SPDX 2.3 SBOM predicate. With the [GitHub CLI](https://cli.github.com):
+[GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock published release assets and the `vX.Y.Z` Git tag once published, so files cannot be swapped or deleted after release. Each [GitHub release](https://github.com/markurtz/hello-agentic-polyglot-web/releases) lists every asset, an SPDX 3.0 SBOM sidecar for every asset (`<asset>.spdx.json`), a release-wide SPDX 2.3 SBOM (`hello-agentic-polyglot-web-X.Y.Z-release-spdx2.spdx.json`), and a `SHA256SUMS` file covering all release files. Every built asset and `SHA256SUMS` carries a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), and both the source archive and every built release asset carry an attested SPDX 2.3 SBOM predicate. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh release download --repo markurtz/template-polyglot-web vX.Y.Z
+gh release download --repo markurtz/hello-agentic-polyglot-web vX.Y.Z
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify <file> --repo markurtz/template-polyglot-web \
-  --signer-workflow markurtz/template-polyglot-web/.github/workflows/release.yml \
+gh attestation verify <file> --repo markurtz/hello-agentic-polyglot-web \
+  --signer-workflow markurtz/hello-agentic-polyglot-web/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
-gh attestation verify <file> --repo markurtz/template-polyglot-web \
-  --signer-workflow markurtz/template-polyglot-web/.github/workflows/release.yml \
+gh attestation verify <file> --repo markurtz/hello-agentic-polyglot-web \
+  --signer-workflow markurtz/hello-agentic-polyglot-web/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners \
   --predicate-type https://spdx.dev/Document/v2.3
@@ -38,17 +38,17 @@ Wheels and source distributions are uploaded with trusted publishing, and TestPy
 
 ## Container Images
 
-Images on `ghcr.io/markurtz/template-polyglot-web` and `ghcr.io/markurtz/template-polyglot-web-api` carry an SBOM, provenance and a GitHub attestation:
+Images on `ghcr.io/markurtz/hello-agentic-polyglot-web` and `ghcr.io/markurtz/hello-agentic-polyglot-web-api` carry an SBOM, provenance and a GitHub attestation:
 
 ```bash
-gh attestation verify oci://ghcr.io/markurtz/template-polyglot-web:X.Y.Z \
-  --repo markurtz/template-polyglot-web \
-  --signer-workflow markurtz/template-polyglot-web/.github/workflows/release.yml \
+gh attestation verify oci://ghcr.io/markurtz/hello-agentic-polyglot-web:X.Y.Z \
+  --repo markurtz/hello-agentic-polyglot-web \
+  --signer-workflow markurtz/hello-agentic-polyglot-web/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
-gh attestation verify oci://ghcr.io/markurtz/template-polyglot-web-api:X.Y.Z \
-  --repo markurtz/template-polyglot-web \
-  --signer-workflow markurtz/template-polyglot-web/.github/workflows/release.yml \
+gh attestation verify oci://ghcr.io/markurtz/hello-agentic-polyglot-web-api:X.Y.Z \
+  --repo markurtz/hello-agentic-polyglot-web \
+  --signer-workflow markurtz/hello-agentic-polyglot-web/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
 ```

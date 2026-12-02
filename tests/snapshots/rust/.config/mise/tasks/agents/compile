@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Compile the agent workflows (.github/workflows/agent-*.md) into their .lock.yml files with gh-aw (--check: fail when one was stale)"
 #USAGE flag "--check" help="Fail when a .lock.yml is missing or stale, and leave it as it was"
 #
@@ -41,7 +41,7 @@ run_gh_aw() {
 # pin is reused (after a gh-aw bump, --check then reports them stale).
 version=$(run_gh_aw version | sed -n 's/.*version \(v[0-9][^[:space:],)]*\).*/\1/p')
 refs=""
-offline_lc=$(printf '%s' "${TEMPLATE_OFFLINE:-}" | tr '[:upper:]' '[:lower:]')
+offline_lc=$(printf '%s' "${HELLO_AGENTIC_OFFLINE:-}" | tr '[:upper:]' '[:lower:]')
 case "$offline_lc" in
 "" | 0 | false | no | off)
 	refs=$(GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)

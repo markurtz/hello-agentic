@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 // Vitest browser mode: the tests import the built package (pkg/, from
 // `mise run wasm:pkg`) and run in Playwright's headless Chromium.

@@ -5,7 +5,7 @@ description: "How polyglot repositories unify JavaScript and TypeScript packages
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `node` Block: Workspaces, `pnpm` Catalogs, and Oxc
@@ -121,7 +121,7 @@ Toolchain resolution, pull-request matrices, and publishing follow one linear co
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any multi-package JavaScript or polyglot repository can adopt this workspace and security posture cleanly in three steps:
 
@@ -129,7 +129,7 @@ Any multi-package JavaScript or polyglot repository can adopt this workspace and
 2. **Run standalone Oxc binaries before package installation:** Pin `oxfmt` and `oxlint` alongside Node and `pnpm` in `.config/mise/conf.d/`, share `.config/oxfmtrc.json` and `.config/oxlintrc.json` with your editor config (`source.fixAll.oxc`), and run format/lint checks in CI before restoring caches or running `pnpm install --frozen-lockfile`.
 3. **Audit runtime licenses and publish with OIDC:** Replace static npm tokens with [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers) (`--provenance`), derive runtime license inventories from `pnpm licenses list --prod --recursive --json`, and key CI cache writes strictly to the default branch.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding a new JavaScript package or customizing the `node` workspace inside a generated repository:
 

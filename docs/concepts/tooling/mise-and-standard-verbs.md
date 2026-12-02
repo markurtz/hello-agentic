@@ -5,7 +5,7 @@ description: "Why centralizing tool pins, lockfiles, and standard task verbs und
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Unified Interface: `mise.toml`, Tool Pinning, and Verbs
@@ -19,7 +19,7 @@ Polyglot repositories usually fracture across two axes: each language installs i
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Maintainers, developer-experience engineers, and adopters adopting or extending `markurtz/template`.
+> - **Audience:** Maintainers, developer-experience engineers, and adopters adopting or extending `markurtz/hello-agentic`.
 > - **Artifacts:** `.config/mise/config.toml`, `.config/mise/conf.d/*.toml`, `.config/mise/mise.lock`, `.config/mise/locks/`, `.config/mise/tasks/**`, `extensions/blocks.py`, `blocks/*/tools.toml.jinja`, `blocks/*/mise.toml.jinja`, `.pre-commit-config.yaml`, `DEVELOPING.md`, `.github/actions/setup/action.yml`, and `.github/workflows/{dependencies,weekly}.yml`.
 > - **Standards:** `mise` (`v2026.11.14`), [`mise.lock` format `v4`](https://github.com/jdx/mise/blob/main/docs/dev-tools/mise-lock-reference.md), [PEP 723](https://github.com/python/peps/blob/main/peps/pep-0723.rst), `jdx/usage`, GNU Coreutils `8.30+` `env -S`, and macOS Bash `3.2.57`.
 
@@ -66,7 +66,7 @@ Per [mise configuration precedence](https://github.com/jdx/mise/blob/main/docs/c
 | `.config/mise/mise.lock` & `locks/` | Derived | Generated at copy time and refreshed by maintainers or dependency PRs; checked offline by `core:lint` |
 | `.config/mise/tasks/**` | Template-managed | Executable per-block scripts checked by `shfmt`, ShellCheck, `ruff`, and portability integration tests; protected via `.config/agents.toml` `[protected]` (`.config/mise/**`) |
 
-Enforcing `min_version = "2026.11.0"` rejects any `mise` installation older than the 2026 advisory fixes, while [`mise` security settings](https://github.com/jdx/mise/blob/main/docs/security.md) enforce interactive trust locally and `MISE_SAFE=1` during automated updates. In the generator repository itself, `.config/mise/conf.d/generator.toml` layers generator-only commands (`self`, `snapshots`, `render`, `defaults`, `matrix`, `test-renders`, `test-matrix`, `template:adopt`) onto the exact same `config.toml` structure.
+Enforcing `min_version = "2026.11.0"` rejects any `mise` installation older than the 2026 advisory fixes, while [`mise` security settings](https://github.com/jdx/mise/blob/main/docs/security.md) enforce interactive trust locally and `MISE_SAFE=1` during automated updates. In the generator repository itself, `.config/mise/conf.d/generator.toml` layers generator-only commands (`self`, `snapshots`, `render`, `defaults`, `matrix`, `test-renders`, `test-matrix`, `hello-agentic:adopt`) onto the exact same `config.toml` structure.
 
 ## Reproducible Tool Pinning and Supply-Chain Gates
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Fixtures for integration tests: one fresh render per example.
@@ -19,8 +19,8 @@ from typing import Any
 
 import pytest
 
-from template_tools.matrix import pairwise_cases
-from template_tools.render import EXAMPLES_DIR, render_example
+from hello_agentic.matrix import pairwise_cases
+from hello_agentic.render import EXAMPLES_DIR, render_example
 
 
 @pytest.fixture(autouse=True, scope="session")

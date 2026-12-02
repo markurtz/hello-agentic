@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 # /// script
 # requires-python = ">=3.11"
 # dependencies = ["marimo"]
@@ -16,7 +16,7 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    from template_polyglot import analyze
+    from hello_agentic_polyglot import analyze
 
     return (analyze,)
 

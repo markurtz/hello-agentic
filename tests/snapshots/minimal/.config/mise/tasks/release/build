@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
 #USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
 set -euo pipefail

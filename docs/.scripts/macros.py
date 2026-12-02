@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 
 """
 Macros for the docs site, loaded by Zensical's macros extension.
@@ -41,7 +41,7 @@ __all__ = [
 
 ROOT_DIR: Annotated[Path, "The repository root."] = Path(__file__).resolve().parents[2]
 REPO_BLOB: Annotated[str, "Base URL for files on the default branch."] = (
-    "https://github.com/markurtz/template/blob/main"
+    "https://github.com/markurtz/hello-agentic/blob/main"
 )
 SITE_PAGES: Annotated[
     dict[str, str],

@@ -5,7 +5,7 @@ description: "Generated catalogs for copier questions, blocks, verbs, configurat
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Reference
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 | [Block Catalog](blocks.md) | `blocks/*/block.toml` |
 | [Verbs](verbs.md) | The root verb registry and each block's verbs |
 | [Configuration](configuration.md) | `.env.example` |
-| [Command Line](cli.md) | The `template-tools` command and its options |
-| [Python API](python/template_tools/index.md) | Docstrings in `src/template_tools/` and `extensions/`, written by api-autonav at build time |
+| [Command Line](cli.md) | The `hello-agentic` command and its options |
+| [Python API](python/hello_agentic/index.md) | Docstrings in `src/hello_agentic/` and `extensions/`, written by api-autonav at build time |
 
 These pages are rendered from the sources at build time, so they always match the release they belong to.

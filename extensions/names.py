@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Name derivation, validation and registry availability warnings.
@@ -7,7 +7,7 @@ Name derivation, validation and registry availability warnings.
 The ``slug``, ``package_name`` and ``npm_scope`` questions derive their defaults
 and run their validators through these helpers. Availability checks look the
 derived names up on PyPI, crates.io and npm and only ever warn: they are skipped
-when offline, on any network error, or when ``TEMPLATE_OFFLINE`` is set.
+when offline, on any network error, or when ``HELLO_AGENTIC_OFFLINE`` is set.
 
 Example:
     .. code-block:: python
@@ -486,14 +486,14 @@ def text_error(value: str, *, required: bool = False) -> str:
 
 def is_offline() -> bool:
     """
-    Return whether ``TEMPLATE_OFFLINE`` requests offline mode.
+    Return whether ``HELLO_AGENTIC_OFFLINE`` requests offline mode.
 
     Empty values and ``0``, ``false``, ``no``, ``off`` (case-insensitive) mean
     online; any other non-empty value enables offline mode.
 
     :returns: ``True`` when offline mode is enabled.
     """
-    val = os.environ.get("TEMPLATE_OFFLINE", "").strip().lower()
+    val = os.environ.get("HELLO_AGENTIC_OFFLINE", "").strip().lower()
     return bool(val) and val not in {"0", "false", "no", "off"}
 
 
@@ -504,7 +504,7 @@ def name_warnings(names: Mapping[str, str | Sequence[str]]) -> list[str]:
     :param names: Name or list of names to check per registry key (``pypi``,
         ``crates``, ``npm``).
     :returns: One message per taken name; empty when offline, on any network
-        error, or when ``TEMPLATE_OFFLINE`` is truthy.
+        error, or when ``HELLO_AGENTIC_OFFLINE`` is truthy.
     """
     if is_offline():
         return []

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Release: verify, build, one owner approval in the `release` environment, then
 # the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
@@ -117,7 +117,7 @@ jobs:
       - run: mise run python:setup
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
-        run: echo "SBOM=build/sbom/template-python-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
+        run: echo "SBOM=build/sbom/hello-agentic-python-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -175,7 +175,7 @@ jobs:
     cache-mode: none
     environment:
       name: pypi
-      url: https://test.pypi.org/project/template-python/
+      url: https://test.pypi.org/project/hello-agentic-python/
     permissions:
       id-token: write
     steps:
@@ -215,8 +215,8 @@ jobs:
       - name: Pick the Python distributions
         run: |
           mkdir pypi
-          mv dist/template_python-*.whl pypi/
-          for sdist in dist/template_python-*.tar.gz; do
+          mv dist/hello_agentic_python-*.whl pypi/
+          for sdist in dist/hello_agentic_python-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
           ls pypi
@@ -236,7 +236,7 @@ jobs:
     cache-mode: none
     environment:
       name: ghcr
-      url: https://github.com/markurtz/template-python/pkgs/container/template-python
+      url: https://github.com/markurtz/hello-agentic-python/pkgs/container/hello-agentic-python
     permissions:
       contents: read
       packages: write
@@ -295,7 +295,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/markurtz/template-python
+          images: ghcr.io/markurtz/hello-agentic-python
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -313,7 +313,7 @@ jobs:
           provenance: mode=max
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ghcr.io/markurtz/template-python
+          subject-name: ghcr.io/markurtz/hello-agentic-python
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
@@ -372,7 +372,7 @@ jobs:
         id: sboms
         run: |
           version="${TAG#v}"
-          sbom="dist/template-python-$version-release-spdx2.spdx.json"
+          sbom="dist/hello-agentic-python-$version-release-spdx2.spdx.json"
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
@@ -381,7 +381,7 @@ jobs:
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
           done
-          syft scan "dir:build/sbom-stage" --quiet --source-name "template-python" --source-version "$version" \
+          syft scan "dir:build/sbom-stage" --quiet --source-name "hello-agentic-python" --source-version "$version" \
             --output "spdx-json@2.3=$sbom"
           echo "path=$sbom" >>"$GITHUB_OUTPUT"
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
@@ -400,8 +400,8 @@ jobs:
         run: mise run release:publish "$TAG"
       - name: Summarize the release
         env:
-          REPO_URL: https://github.com/markurtz/template-python
-          DOCS_URL: https://markurtz.github.io/template-python
+          REPO_URL: https://github.com/markurtz/hello-agentic-python
+          DOCS_URL: https://markurtz.github.io/hello-agentic-python
         run: |
           {
             echo "### Release $TAG"
@@ -410,8 +410,8 @@ jobs:
             if [ -f dist/SHA256SUMS ]; then
               echo "- **SHA256SUMS entries:** $(wc -l <dist/SHA256SUMS | tr -d ' ')"
             fi
-            echo "- **PyPI:** https://test.pypi.org/project/template-python/"
-            echo "- **GHCR:** $REPO_URL/pkgs/container/template-python"
+            echo "- **PyPI:** https://test.pypi.org/project/hello-agentic-python/"
+            echo "- **GHCR:** $REPO_URL/pkgs/container/hello-agentic-python"
             echo "- **Docs:** $DOCS_URL/latest/ (pre-releases keep /latest/ unchanged)"
           } >>"$GITHUB_STEP_SUMMARY"
 
@@ -424,7 +424,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template-python/latest/
+      url: https://markurtz.github.io/hello-agentic-python/latest/
     permissions:
       contents: write
     concurrency:

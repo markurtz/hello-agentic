@@ -1,5 +1,5 @@
 {
-  "name": "template-polyglot-service",
+  "name": "hello-agentic-polyglot-service",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

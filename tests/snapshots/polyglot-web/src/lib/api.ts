@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 /**
  * The API the site calls, fixed when it is built.
  *
  * @packageDocumentation
  */
-import { type Client, createApiClient } from "@markurtz/template-polyglot-web-client";
+import { type Client, createApiClient } from "@markurtz/hello-agentic-polyglot-web-client";
 
 /** The API's origin from `WEB_API_URL` at build time, or `""` when the site has no API. */
 export const apiUrl: string = process.env.WEB_API_URL ?? "";

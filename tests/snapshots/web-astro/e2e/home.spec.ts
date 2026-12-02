@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
@@ -31,7 +31,7 @@ test(
     expect(results.violations).toEqual([]);
   },
 );
-// >>> template:demo
+// >>> hello-agentic:demo
 
 test(
   "the text statistics update as you type",
@@ -44,4 +44,4 @@ test(
     await expect(page.getByRole("list", { name: "Most common words" })).toContainText("the: 2");
   },
 );
-// <<< template:demo
+// <<< hello-agentic:demo

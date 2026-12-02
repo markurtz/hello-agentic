@@ -1,15 +1,15 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
 //! Command-line argument definition shared with the host asset generator.
 
 use clap::{Parser, Subcommand};
-// >>> template:demo
+// >>> hello-agentic:demo
 use std::path::PathBuf;
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// {{ description }}
 #[derive(Debug, Parser)]
@@ -29,7 +29,7 @@ pub(crate) struct Cli {
 /// Top-level subcommands for `{{ slug }}`.
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
-    // >>> template:demo
+    // >>> hello-agentic:demo
     /// Count the words, characters and lines of a file, and list its most common words.
     Stats {
         /// The file to read, or `-` for standard input.
@@ -41,5 +41,5 @@ pub(crate) enum Command {
         #[arg(long)]
         json: bool,
     },
-    // <<< template:demo
+    // <<< hello-agentic:demo
 }

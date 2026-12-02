@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Check examples/manifest.toml against the folders and write the examples/README.md index (--check: fail on drift)"
 #USAGE flag "--check" help="Report problems and an out-of-date index and exit 1 instead of writing"
 # /// script
@@ -13,7 +13,7 @@ examples:gen: the manifest is the index.
 
 Checks that every folder under ``examples/`` has a manifest entry and every entry
 a folder, a README and an entry point per surface, then rewrites the region
-between ``<!-- >>> template:examples -->`` and ``<!-- <<< template:examples -->``
+between ``<!-- >>> hello-agentic:examples -->`` and ``<!-- <<< hello-agentic:examples -->``
 in ``examples/README.md``: one table row per example, grouped by status.
 ``mise run gen`` runs it; ``gen --check`` fails on drift. Standard library only.
 """
@@ -30,8 +30,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _examples  # noqa: E402
 
 README = Path.cwd() / "examples/README.md"
-BEGIN = re.compile(r"^\s*<!--\s*>>>\s*template:examples\s*-->\s*$")
-END = re.compile(r"^\s*<!--\s*<<<\s*template:examples\s*-->\s*$")
+BEGIN = re.compile(r"^\s*<!--\s*>>>\s*hello-agentic:examples\s*-->\s*$")
+END = re.compile(r"^\s*<!--\s*<<<\s*hello-agentic:examples\s*-->\s*$")
 FENCE = re.compile(r"^\s*(```+|~~~+)[ \t]*(.*)$")
 
 
@@ -61,10 +61,10 @@ def _splice_index(text: str, body: str, *, require_markers: bool) -> str:
             ends.append(index_no)
     if not begins and not ends:
         if require_markers:
-            raise ValueError("examples/README.md: missing '<!-- >>> template:examples -->' / '<!-- <<< template:examples -->' markers")
+            raise ValueError("examples/README.md: missing '<!-- >>> hello-agentic:examples -->' / '<!-- <<< hello-agentic:examples -->' markers")
         return text
     if len(begins) != 1 or len(ends) != 1 or begins[0] >= ends[0]:
-        raise ValueError("examples/README.md: malformed '<!-- >>> template:examples -->' / '<!-- <<< template:examples -->' markers")
+        raise ValueError("examples/README.md: malformed '<!-- >>> hello-agentic:examples -->' / '<!-- <<< hello-agentic:examples -->' markers")
     return "".join(lines[: begins[0] + 1]) + body + "".join(lines[ends[0] :])
 
 
@@ -104,7 +104,7 @@ def main() -> int:
         print(f"examples:gen: {line}", file=sys.stderr)
     text = README.read_text(encoding="utf-8")
     # The generator repository (where copier.yml lives) maintains a custom 5-column
-    # showcase index in examples/README.md instead of template:examples markers;
+    # showcase index in examples/README.md instead of hello-agentic:examples markers;
     # parity against examples/manifest.toml is enforced by integration tests.
     require_markers = not (Path.cwd() / "copier.yml").is_file()
     try:

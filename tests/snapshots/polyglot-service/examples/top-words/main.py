@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """List the most common words of a file with ``read_source`` and ``analyze``."""
 
 from pathlib import Path
 
-from template_polyglot_service import analyze
-from template_polyglot_service.sources import read_source
+from hello_agentic_polyglot_service import analyze
+from hello_agentic_polyglot_service.sources import read_source
 
 SAMPLE = Path(__file__).resolve().parent / "sample.txt"
 

@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-apache2.0 repository is laid out and how a change flows through it."
+description: "How the hello-agentic-apache2.0 repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 
 ```mermaid
 flowchart LR
-    root["template-apache2.0"]
+    root["hello-agentic-apache2.0"]
     core["core - ."]
     root --> core
     docs["docs - docs"]

@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
-# Contributing to template-polyglot-service
+# Contributing to hello-agentic-polyglot-service
 
-This guide covers how to get a change into template-polyglot-service: finding something to work on, talking to the maintainers, and the path a pull request takes to `main`. The tools and commands are in [DEVELOPING.md](../DEVELOPING.md); what the project is and how to use it is in the [README](../README.md).
+This guide covers how to get a change into hello-agentic-polyglot-service: finding something to work on, talking to the maintainers, and the path a pull request takes to `main`. The tools and commands are in [DEVELOPING.md](../DEVELOPING.md); what the project is and how to use it is in the [README](../README.md).
 
 ## What We Accept
 
@@ -26,27 +26,27 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to Contribute
 
-- **Report a bug** with the Bug Report form on the [issue tracker](https://github.com/markurtz/template-polyglot-service/issues/new/choose).
+- **Report a bug** with the Bug Report form on the [issue tracker](https://github.com/markurtz/hello-agentic-polyglot-service/issues/new/choose).
 - **Suggest a feature** with the Feature Request form, describing the problem before the solution.
 - **Improve the docs:** fix what is wrong or unclear, or add an example.
 - **Review pull requests:** a second pair of eyes on an open pull request helps everyone.
-- **Answer questions** in [GitHub Issues](https://github.com/markurtz/template-polyglot-service/issues).
+- **Answer questions** in [GitHub Issues](https://github.com/markurtz/hello-agentic-polyglot-service/issues).
 - **Write code:** fix a bug or build an agreed feature.
 
 ## Find a Task
 
-- Issues labelled [`good first issue`](https://github.com/markurtz/template-polyglot-service/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are small and well described, for your first change.
-- Issues labelled [`help wanted`](https://github.com/markurtz/template-polyglot-service/issues?q=is%3Aopen+label%3A%22help+wanted%22) are agreed and waiting for someone to pick them up.
+- Issues labelled [`good first issue`](https://github.com/markurtz/hello-agentic-polyglot-service/issues?q=is%3Aopen+label%3A%22good+first+issue%22) are small and well described, for your first change.
+- Issues labelled [`help wanted`](https://github.com/markurtz/hello-agentic-polyglot-service/issues?q=is%3Aopen+label%3A%22help+wanted%22) are agreed and waiting for someone to pick them up.
 - Comment on the issue before you start, so two people do not do the same work. For anything over about 100 lines, wait for a maintainer to agree the approach.
 - Well-scoped work for an AI agent goes through the Agent Task issue form; see [AI_POLICY.md](AI_POLICY.md).
 
 ## Talk to Us
 
-Ask in [GitHub Issues](https://github.com/markurtz/template-polyglot-service/issues) or on the issue you are working on. [SUPPORT.md](SUPPORT.md) lists every channel.
+Ask in [GitHub Issues](https://github.com/markurtz/hello-agentic-polyglot-service/issues) or on the issue you are working on. [SUPPORT.md](SUPPORT.md) lists every channel.
 
-<!-- >>> template:response -->
+<!-- >>> hello-agentic:response -->
 A maintainer gives every new issue and pull request a first response within **7 days**: an answer, a label or a question. If 7 days pass with no reply, comment again to bump it; nothing is lost by asking.
-<!-- <<< template:response -->
+<!-- <<< hello-agentic:response -->
 
 ## Get Set Up
 
@@ -69,9 +69,9 @@ mise run check
 
 Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) (with an optional known scope, encouraged for block changes, such as `feat(core): add config loader` or `fix(docs): correct install command`). The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a `## Migration` note in the pull request description.
 
-<!-- >>> template:scopes -->
+<!-- >>> hello-agentic:scopes -->
 Known scopes: `core`, `oci`, `python`, `api`, `db`, `docs`, `notebooks`, `deps`, `ci`, `release`.
-<!-- <<< template:scopes -->
+<!-- <<< hello-agentic:scopes -->
 
 Stacked pull requests are welcome but optional: split a large change into a chain of small pull requests, each based on the one before, with the [`gh stack`](https://github.com/github/gh-stack) extension or by hand. CI runs on each one as usual, and they merge in order.
 
@@ -89,13 +89,13 @@ To add a missing sign-off, run `git rebase --signoff main` and force-push your b
 
 Open the pull request against `main` and fill in the template: what changed and why, the issue it closes (`Closes #42`), and any use of AI.
 
-<!-- >>> template:lifecycle -->
+<!-- >>> hello-agentic:lifecycle -->
 1. **Draft:** open the pull request as a draft while you work; CI runs on every push.
 1. **Checks:** mark it ready once `ci-ok` and `pr | hygiene` pass.
 1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.
 1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.
 1. **Stale:** an issue with no activity for 365 days is marked `stale` (never auto-closed) unless someone comments; confirmed bugs, security reports, `help wanted` and `good first issue` never go stale. A pull request labelled `waiting-on-author` is marked stale after 60 days without activity and closes 14 days later; other pull requests never go stale. A maintainer can add `pinned` to keep either open.
-<!-- <<< template:lifecycle -->
+<!-- <<< hello-agentic:lifecycle -->
 
 ## License of Contributions
 

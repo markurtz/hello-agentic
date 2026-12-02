@@ -1,11 +1,11 @@
 ---
 title: "Installation"
-description: "Install template-polyglot-web from a package manager, or set up a working copy."
+description: "Install hello-agentic-polyglot-web from a package manager, or set up a working copy."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 -->
 
 # Installation
@@ -16,12 +16,12 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web proj
 
 ## Set Up a Working Copy
 
-To change template-polyglot-web itself you need [Git](https://git-scm.com/) and [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. mise installs every other tool at the version pinned in `.config/mise/conf.d/`:
+To change hello-agentic-polyglot-web itself you need [Git](https://git-scm.com/) and [mise](https://mise.jdx.dev/getting-started.html), activated in your shell. mise installs every other tool at the version pinned in `.config/mise/conf.d/`:
 
 ```bash
-git clone https://github.com/markurtz/template-polyglot-web.git
-cd template-polyglot-web
+git clone https://github.com/markurtz/hello-agentic-polyglot-web.git
+cd hello-agentic-polyglot-web
 mise trust && mise run setup
 ```
 
-`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/template-polyglot-web/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../project/developing.md) covers the rest.
+`mise run setup` installs the dependencies and the git hooks and never prompts, so it also works in CI and in the [dev container](https://github.com/markurtz/hello-agentic-polyglot-web/blob/main/.devcontainer/devcontainer.json). The [Development Guide](../project/developing.md) covers the rest.

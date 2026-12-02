@@ -1,11 +1,11 @@
 ---
 title: "Support"
-description: "Where to ask questions, report issues, and get help with template-web-astro."
+description: "Where to ask questions, report issues, and get help with hello-agentic-web-astro."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 {{ include_root(".github/SUPPORT.md", "project/support.md") }}

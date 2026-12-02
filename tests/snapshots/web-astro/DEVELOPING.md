@@ -1,26 +1,26 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
-# Developing `template-web-astro`
+# Developing `hello-agentic-web-astro`
 
-This guide is for working on template-web-astro itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
+This guide is for working on hello-agentic-web-astro itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
 ## Prerequisites
 
 Every tool this repository uses is pinned and installed by [mise](https://mise.jdx.dev), so laptops, the dev container, cloud agents and CI run the same versions through the same commands. You install only [Git](https://git-scm.com/) and mise ([installation guide](https://mise.jdx.dev/getting-started.html), then [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise)).
 
-<!-- >>> template:prereqs -->
-<!-- <<< template:prereqs -->
+<!-- >>> hello-agentic:prereqs -->
+<!-- <<< hello-agentic:prereqs -->
 
 ## Setup
 
 ### Local
 
 ```bash
-git clone https://github.com/markurtz/template-web-astro.git
-cd template-web-astro
+git clone https://github.com/markurtz/hello-agentic-web-astro.git
+cd hello-agentic-web-astro
 mise trust          # allow this repository's .config/mise/config.toml
 mise run setup      # install the pinned tools and the git hooks; never prompts
 mise run check      # the local gate: it should pass on a fresh clone
@@ -44,15 +44,15 @@ Cloud agent sandboxes run the same `mise run setup`; [AGENTS.md](AGENTS.md) has 
 
 All commands are mise tasks. Root verbs fan out to every enabled block that implements them, so `mise run lint` runs `core:lint` and every other block's lint. Run one block's task with `mise run <block>:<verb>`, and list everything with `mise tasks`. Pass file paths to limit a run, such as `mise run format README.md`.
 
-<!-- >>> template:verbs -->
-<!-- <<< template:verbs -->
+<!-- >>> hello-agentic:verbs -->
+<!-- <<< hello-agentic:verbs -->
 
 ## Repository Layout
 
-The repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`; turn one on or off with `mise run template:blocks`.
+The repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`; turn one on or off with `mise run hello-agentic:blocks`.
 
-<!-- >>> template:layout -->
-<!-- <<< template:layout -->
+<!-- >>> hello-agentic:layout -->
+<!-- <<< hello-agentic:layout -->
 
 Key locations:
 
@@ -64,8 +64,8 @@ Key locations:
 
 ## Environment
 
-<!-- >>> template:env -->
-<!-- <<< template:env -->
+<!-- >>> hello-agentic:env -->
+<!-- <<< hello-agentic:env -->
 
 `.config/mise/config.toml` enables top-level `redactions` for credential-shaped keys (`*_TOKEN`, `*_SECRET`, `*_KEY`, `*_PASSWORD`, `DATABASE_URL`) so values loaded from `.env` are masked in `mise run` task output while boolean switches stay readable.
 
@@ -104,13 +104,13 @@ Running a suite without filters runs every pathway.
 
 The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. The `main` ruleset requires `ci-ok` (covering every job in `pr.yml` and `ci.yml`) and `pr | hygiene` (from `.github/workflows/pr-hygiene.yml`, so title and PR body edits turn green without restarting CI). The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
 
-<!-- >>> template:ci -->
-<!-- <<< template:ci -->
+<!-- >>> hello-agentic:ci -->
+<!-- <<< hello-agentic:ci -->
 
 ## Dependency Policy
 
 - **Updates:** Renovate runs as a workflow in this repository (`dependencies.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
-- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/template releases.
+- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/hello-agentic releases.
 - **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
 - **Emergency cooldown overrides:** Package managers enforce the 7-day release age locally as well. During an urgent advisory fix inside that window, list the advisory package temporarily in `minimumReleaseAgeExclude` inside `pnpm-workspace.yaml`.
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
@@ -122,17 +122,17 @@ The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs t
 
 ## Updating from the Template
 
-This repository was generated from [markurtz/template](https://github.com/markurtz/template). The answers used are recorded in `.copier-answers.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. Renovate's `copier` manager (`dependencies.yml`) opens a pull request when a new template release ships; to update by hand:
+This repository was generated from [markurtz/hello-agentic](https://github.com/markurtz/hello-agentic). The answers used are recorded in `.copier-answers.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. Renovate's `copier` manager (`dependencies.yml`) opens a pull request when a new template release ships; to update by hand:
 
 ```bash
-mise run template:update            # latest release; conflicts stay as inline markers
-mise run template:blocks --add docs # turn a block on or off at the current version
+mise run hello-agentic:update            # latest release; conflicts stay as inline markers
+mise run hello-agentic:blocks --add docs # turn a block on or off at the current version
 mise run check
 ```
 
-Commit or stash local changes first. Files that start with a "Managed by markurtz/template" header come from the template; local edits to them are kept, but may conflict on update.
+Commit or stash local changes first. Files that start with a "Managed by markurtz/hello-agentic" header come from the template; local edits to them are kept, but may conflict on update.
 
-If this repository was created with GitHub's **Use this template**, run `mise run template:init` once to answer the questions for your project and replace the showcase files.
+If this repository was created with GitHub's **Use this template**, run `mise run hello-agentic:init` once to answer the questions for your project and replace the showcase files.
 
 ## Releasing
 
@@ -156,5 +156,5 @@ People never edit released changelog sections, create `v*` tags outside these wo
 
 ## Package Notes
 
-<!-- >>> template:packages -->
-<!-- <<< template:packages -->
+<!-- >>> hello-agentic:packages -->
+<!-- <<< hello-agentic:packages -->

@@ -5,7 +5,7 @@ description: "How coordinated disclosure, anti-slop reporting forms, machine-rea
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Security Policy, Security Insights, and OSPS Baseline
@@ -51,7 +51,7 @@ flowchart LR
 
 Every repository defines clear coordinated vulnerability disclosure (CVD) rules in `.github/SECURITY.md`, paired with a high-signal private intake gate in `.github/VULNERABILITY_REPORT.yml` and an account-wide fallback under `defaults/.github/`:
 
-- **Single-source SLA regions (`repo:gen`):** Managed marker blocks (`<!-- >>> template:... -->`) inject supported release lines, private reporting URLs, optional fallback email, acknowledgment/triage/disclosure targets (`7` / `14` / `90` days by default, with a `30`-day Critical/High fix target), and the policy owner review year directly from `.config/community.toml` while preserving project-specific prose outside the markers.
+- **Single-source SLA regions (`repo:gen`):** Managed marker blocks (`<!-- >>> hello-agentic:... -->`) inject supported release lines, private reporting URLs, optional fallback email, acknowledgment/triage/disclosure targets (`7` / `14` / `90` days by default, with a `30`-day Critical/High fix target), and the policy owner review year directly from `.config/community.toml` while preserving project-specific prose outside the markers.
 - **Structured private intake (`VULNERABILITY_REPORT.yml`):** Enabling GitHub Private Vulnerability Reporting in `.github/settings.toml` and shipping `.github/VULNERABILITY_REPORT.yml` converts reports straight into draft GitHub Security Advisories (`OSPS-VM-03.01`, `OSPS-VM-04.01`). Requiring a `150`-character minimum proof of concept (`min_length: 150`), explicit impact, AI-tool disclosure, and a live human-run verification checkbox blocks empty submissions upfront without creating a barrier for legitimate researchers.
 - **Good-faith Safe Harbor and annual review:** Prose aligns with standard Safe Harbor protections (`dioterms`), states explicit in-scope vs. out-of-scope boundaries (including scanner-only reports lacking demonstrated impact), and links `.github/workflows/maintenance.yml`, which opens a pinned annual `Yearly policy review` issue every January to re-verify contacts, policies, and maintainer access.
 - **Account-level org fallbacks (`defaults/`):** Repositories within an owner's GitHub account that lack their own security policy or intake form automatically inherit rendered `SECURITY.md` and `VULNERABILITY_REPORT.yml` defaults via `mise run defaults`.

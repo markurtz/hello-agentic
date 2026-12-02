@@ -1,11 +1,11 @@
 ---
 title: "Adopting an Existing Repo"
-description: "Bring an existing repository onto markurtz/template in one reviewable pull request with template:adopt."
+description: "Bring an existing repository onto markurtz/hello-agentic in one reviewable pull request with hello-agentic:adopt."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Adopting an Existing Repo
@@ -15,10 +15,10 @@ copier cannot update a repo it did not create, so an existing repo needs one ado
 Run it from a local checkout of the generator (after `mise trust && mise run setup`), pointing at your target repo:
 
 ```bash
-git clone https://github.com/markurtz/template.git
-cd template && mise trust && mise run setup
-mise run template:adopt ../my-repo                              # plan only; the repo is not touched
-mise run template:adopt ../my-repo --answers answers.yml --apply  # do it on a template/adopt branch
+git clone https://github.com/markurtz/hello-agentic.git
+cd hello-agentic && mise trust && mise run setup
+mise run hello-agentic:adopt ../my-repo                              # plan only; the repo is not touched
+mise run hello-agentic:adopt ../my-repo --answers answers.yml --apply  # do it on a hello-agentic/adopt branch
 ```
 
 ## What adoption does
@@ -29,4 +29,4 @@ mise run template:adopt ../my-repo --answers answers.yml --apply  # do it on a t
 1. **Lists any `loguru` usage** (`import`, `success`, `trace`, `add`, `bind`, etc.) with each module's line numbers in `plan.md` so a person or coding agent can port them cleanly to stdlib `logging` without unintended source rewrites.
 1. **Writes `plan.md`**, the draft PR body: the answers, the moves, every conflicting file, the `loguru` checklist, workflows the template does not ship, and the PyPI trusted publishers to re-point.
 
-With `--apply`, on a new `template/adopt` branch (the repo must be clean), it makes the moves, writes every new file and `.copier-answers.yml`, and leaves each conflicting file as it was with the template's version as a diff in `<file>.rej` (leaving Python source files untouched). Nothing is committed: review, resolve the `.rej` files, port any listed `loguru` uses, run `mise run setup`, `mise run gen` and `mise run check`, then open the PR with `plan.md` as its body.
+With `--apply`, on a new `hello-agentic/adopt` branch (the repo must be clean), it makes the moves, writes every new file and `.copier-answers.yml`, and leaves each conflicting file as it was with the template's version as a diff in `<file>.rej` (leaving Python source files untouched). Nothing is committed: review, resolve the `.rej` files, port any listed `loguru` uses, run `mise run setup`, `mise run gen` and `mise run check`, then open the PR with `plan.md` as its body.

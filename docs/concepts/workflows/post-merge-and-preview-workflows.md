@@ -1,16 +1,16 @@
 ---
 title: "Post-Merge Verification, Failure Issues and Previews"
-description: "How markurtz/template handles post-merge trunk verification, nightly coverage baselines, deduplicated failure tracking, and fork-safe documentation previews."
+description: "How markurtz/hello-agentic handles post-merge trunk verification, nightly coverage baselines, deduplicated failure tracking, and fork-safe documentation previews."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Post-Merge Verification, Failure Issues and Previews
 
-Once a pull request passes pre-merge validation, a repository still needs three downstream guarantees: trunk stays green after independent changes merge concurrently, long-running health signals such as full-suite coverage and external links stay fresh without bogging down every pull request, and contributors can review rendered documentation safely. `markurtz/template` coordinates these responsibilities across `main.yml`, `nightly.yml`, `previews.yml`, `maintenance.yml`, `weekly.yml`, and `.github/actions/ci-failure`.
+Once a pull request passes pre-merge validation, a repository still needs three downstream guarantees: trunk stays green after independent changes merge concurrently, long-running health signals such as full-suite coverage and external links stay fresh without bogging down every pull request, and contributors can review rendered documentation safely. `markurtz/hello-agentic` coordinates these responsibilities across `main.yml`, `nightly.yml`, `previews.yml`, `maintenance.yml`, `weekly.yml`, and `.github/actions/ci-failure`.
 
 - **Fast pull requests paired with unconditional trunk checks (`main.yml`):** Branch rulesets allow non-blocking merge currency (`strict = false`) while `main.yml` runs the full four-stage pipeline (`ci.yml` with `full: true`) on every merge to `main`, deploys `/dev/` documentation and `/app/` web previews, and publishes `:dev` container images.
 - **Targeted pull-request checks plus nightly full-suite coverage (`nightly.yml`):** Pull requests focus on changed-line unit coverage (`diff-cover`) and missing-test advisories (`pr-hygiene.yml`), while `nightly.yml` runs full-suite coverage, alerts on drops exceeding `0.5` points, and keeps `.coverage-baseline.json` current through a bidirectional update pull request.
@@ -19,7 +19,7 @@ Once a pull request passes pre-merge validation, a repository still needs three 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, and platform engineers onboarding onto `markurtz/template` or adapting its post-merge, coverage, preview, and incident-tracking architecture in their own repositories.
+> - **Audience:** Contributors, maintainers, and platform engineers onboarding onto `markurtz/hello-agentic` or adapting its post-merge, coverage, preview, and incident-tracking architecture in their own repositories.
 > - **Core Workflows and Tasks:** `.github/workflows/{main,nightly,previews,pr-report,maintenance,weekly,release}.yml`, `.github/actions/{ci-failure,pr-info}/action.yml`, `.config/mise/tasks/core/coverage-baseline`, `.config/mise/tasks/docs/{_pages.sh,preview,prune}`, `blocks/{python,rust,web}/ci/`, and `lighthouserc.json`.
 > - **Reference Standards:** [OpenSSF OSPS Baseline](https://baseline.openssf.org/) (`OSPS-QA-06.01`–`06.03`, `OSPS-BR-01.01`, `OSPS-BR-01.03`), [GitHub Secure Use reference](https://docs.github.com/en/actions/reference/security/secure-use), and [Google Search Central `noindex` guidance](https://developers.google.com/search/docs/crawling-indexing/block-indexing).
 
@@ -57,7 +57,7 @@ Separating unprivileged pull-request checks, post-merge delivery, nightly baseli
 
 ## Trunk Verification Without Merge Queue Lock-In (`main.yml`)
 
-Requiring every open pull request to rebase onto `main` after any unrelated merge serializes collaboration and forces contributors through repeated CI rebuilds. Conversely, while [GitHub Merge Queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) automate speculative testing, GitHub limits them to organization-owned repositories. `markurtz/template` works smoothly everywhere by combining two safeguards:
+Requiring every open pull request to rebase onto `main` after any unrelated merge serializes collaboration and forces contributors through repeated CI rebuilds. Conversely, while [GitHub Merge Queues](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) automate speculative testing, GitHub limits them to organization-owned repositories. `markurtz/hello-agentic` works smoothly everywhere by combining two safeguards:
 
 - **Non-strict branch rulesets plus `merge_group` readiness:** `.github/settings.toml` keeps `strict = false` alongside linear squash history, while `pr.yml` still listens on `merge_group` so organization repositories can turn on GitHub Merge Queues later with zero workflow edits.
 - **Unconditional post-merge integration (`full: true`, `cadence: main`):** Every push to `main` invokes `ci.yml` with `full: true` and `cadence: main` under per-commit concurrency (`main-<sha>`, `cancel-in-progress: false`). Even when a pull request ran only filtered block checks before merge, `main.yml` validates every enabled language, container build, and end-to-end suite immediately on trunk.
@@ -74,7 +74,7 @@ Unlike pull requests that display red status checks directly on a merge button, 
 
 ## Targeted PR Coverage + Nightly Full-Suite Baselines
 
-Collecting full multi-package branch and line coverage on every pull request adds heavy test instrumentation latency to minor edits, while uploading reports to third-party coverage SaaS endpoints requires external tokens and widens runner secret exposure. `markurtz/template` splits fast pull-request feedback from full nightly accounting:
+Collecting full multi-package branch and line coverage on every pull request adds heavy test instrumentation latency to minor edits, while uploading reports to third-party coverage SaaS endpoints requires external tokens and widens runner secret exposure. `markurtz/hello-agentic` splits fast pull-request feedback from full nightly accounting:
 
 1. **Lightweight pull-request signal (`diff-cover` and `pr-hygiene`):** During pull requests, Linux unit test jobs across Python (`python`, `api`, `python-ext`), Rust, Web, and Contract capture unit coverage, compare against `HEAD^1` using `diff-cover`, and post changed-line coverage tables in `$GITHUB_STEP_SUMMARY`. In parallel, `pr-hygiene.yml` inspects changed files via API (zero checkout) and emits a non-blocking notice whenever production source directories change without accompanying test updates or inline `#[cfg(test)]` additions.
 2. **Nightly full-suite collection (`nightly.yml` with `coverage: true`):** Full cross-suite coverage jobs (`python-cov`, `rust-cov`, `web-cov`, and `contract-cov`) run inside `ci.yml` only when `inputs.coverage` is `true`, set exclusively by `nightly.yml` when the default branch has moved since the last passing run. Generated reports stay self-contained inside GitHub Actions artifacts (`retention-days: 14`).
@@ -117,7 +117,7 @@ External documentation links follow the same latency-isolation principle: pull r
 >
 > Branch-based GitHub Pages publishing shares a platform soft limit of roughly **10 builds per hour** per repository. Serving documentation previews without a separate `/pr-<n>/app/` web push halves `gh-pages` deployments per pull request, and gating automated bot PRs behind the `preview` label prevents dependency update waves from exhausting the quota.
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Repositories using standard GitHub Actions without Copier can adopt these patterns incrementally:
 
@@ -125,9 +125,9 @@ Repositories using standard GitHub Actions without Copier can adopt these patter
 2. **Split PR diff feedback from nightly accounting:** Run fast changed-line unit coverage (`diff-cover`) and non-blocking test-file heuristics on PRs, and schedule full coverage + baseline updates nightly via a single commit-independent job.
 3. **Keep PR previews read-only and single-purpose:** Publish only built static artifacts via default-branch `workflow_run` + `cache-mode: none`, inject `noindex, nofollow` into preview HTML, run `lhci autorun --collect.staticDistDir` directly inside PR E2E jobs, and route PR-close cleanup through a non-privileged dispatch instead of `pull_request_target`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
 - **Opting an automated bot PR into a docs preview:** Add the `preview` label to a trusted same-repo bot pull request and re-run `pr.yml` so `pr-info` sets `has-preview-label=true` for both `previews.yml` and `pr-report.yml`.
 - **Resetting or tuning coverage tolerances:** Edit `TOLERANCE` in `.config/mise/tasks/core/coverage-baseline` (synced through template sources) or pass `--write --force` locally to record an intentional `< 0.5`-point adjustment.

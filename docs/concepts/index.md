@@ -1,16 +1,16 @@
 ---
 title: "Concepts"
-description: "Why markurtz/template is built the way it is: architecture, workflows, agents, security, and block design."
+description: "Why markurtz/hello-agentic is built the way it is: architecture, workflows, agents, security, and block design."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Concepts
 
-Concept pages explain **why** `markurtz/template` is designed the way it is — the engineering trade-offs, security boundaries, and external standards behind each subsystem. For step-by-step setup or procedures, use [Getting Started](../getting-started/index.md) or [Guides](../guides/index.md); for a concise repository map and change flow, start with [Architecture](../project/architecture.md).
+Concept pages explain **why** `markurtz/hello-agentic` is designed the way it is — the engineering trade-offs, security boundaries, and external standards behind each subsystem. For step-by-step setup or procedures, use [Getting Started](../getting-started/index.md) or [Guides](../guides/index.md); for a concise repository map and change flow, start with [Architecture](../project/architecture.md).
 
 ## Architecture and Composition
 
@@ -75,7 +75,7 @@ Deep dives into each language, runtime, container, and application block: `pytho
 
 - [The `docs` Block: Zensical, Diátaxis, and Modules](blocks/docs.md): seven-tab Diátaxis site, `docs:gen` and `api-autonav`, privacy-first asset bundling, `mike` versioning, and offline prose/link checks.
 - [The `python` Block: Packaging and Quality Gates](blocks/python.md): `src/` and `uv` workspace layouts, PEP 639/735 metadata, 7-day `exclude-newer` `uv.lock`, `gitversioned`, `ruff`/`ty`, and PEP 740 releases.
-- [Python Runtime Patterns: Logging, Config, HTTP and CLI](blocks/python-runtime-patterns.md): `NullHandler`/`RichHandler` logging, frozen `pydantic-settings`, unified `httpx2`, `clig.dev` CLI streams, and `template:strip` demos.
+- [Python Runtime Patterns: Logging, Config, HTTP and CLI](blocks/python-runtime-patterns.md): `NullHandler`/`RichHandler` logging, frozen `pydantic-settings`, unified `httpx2`, `clig.dev` CLI streams, and `hello-agentic:strip` demos.
 - [The `rust` Block: Workspaces, Policy, and Release Gates](blocks/rust.md): single-workspace `Cargo.toml` (`edition = "2024"`, `resolver = "3"`), pinned `rust-toolchain.toml` vs. MSRV/SemVer checks, `cargo-deny`, and `cargo-nextest`.
 - [The `oci` Block: Hardened Images and Compose](blocks/oci.md): non-root Docker Hardened Images (`dhi.io`), three-file CIS Compose hardening, `hadolint`/`dclint`/`trivy`/`cst.yaml`, and attested GHCR publishing.
 - [The `cli` Block: Thin Binaries and Cross-Platform Releases](blocks/cli.md): thin `crates/cli/` over `crates/core/`, `BrokenPipe`/`NO_COLOR` conventions, shell completions, `cargo-dist` multi-target builds, and XDG installers.

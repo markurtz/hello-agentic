@@ -1,20 +1,20 @@
 ---
 title: "Deploy"
-description: "Run the template-polyglot-service API in production from its container image."
+description: "Run the hello-agentic-polyglot-service API in production from its container image."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
 # Deploy
 
-The API ships as a container image built from [`apps/api/Dockerfile`](https://github.com/markurtz/template-polyglot-service/blob/main/apps/api/Dockerfile) and published to GitHub Container Registry with every release.
+The API ships as a container image built from [`apps/api/Dockerfile`](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/apps/api/Dockerfile) and published to GitHub Container Registry with every release.
 
 ## Run It With Compose
 
-[`compose.deploy.yaml`](https://github.com/markurtz/template-polyglot-service/blob/main/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`](https://github.com/markurtz/template-polyglot-service/blob/main/compose.yaml). Pin `IMAGE_TAG` to a release version (or `@sha256:` digest) because `compose.yaml` defaults `IMAGE_TAG` to the mutable `:dev` tag:
+[`compose.deploy.yaml`](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/compose.yaml). Pin `IMAGE_TAG` to a release version (or `@sha256:` digest) because `compose.yaml` defaults `IMAGE_TAG` to the mutable `:dev` tag:
 
 ```bash
 IMAGE_TAG=X.Y.Z docker compose -f compose.yaml -f compose.deploy.yaml up -d

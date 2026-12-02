@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-# Answers for the general showcase, published as markurtz/template-apache2.0.
+# Answers for the general showcase, published as markurtz/hello-agentic-apache2.0.
 # Render: mise run render general
-project_name: template-apache2.0
-slug: template-apache2-0
-repo_name: template-apache2.0
+project_name: hello-agentic-apache2.0
+slug: hello-agentic-apache2-0
+repo_name: hello-agentic-apache2.0
 description: General-purpose, agentic-ready repo template under the Apache-2.0 license
 owner: markurtz
 author_name: Mark Kurtz

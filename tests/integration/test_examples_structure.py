@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Integration tests: the examples structure (E1-E28).
@@ -26,7 +26,7 @@ import pytest
 import yaml
 
 from extensions.blocks import example_surfaces
-from template_tools.render import ROOT_DIR, render_example
+from hello_agentic.render import ROOT_DIR, render_example
 
 pytestmark = pytest.mark.integration
 
@@ -322,21 +322,21 @@ class TestDocsPages:
 
 
 class TestStrip:
-    """template:strip removes whole demo example folders and keeps the manifest."""
+    """hello-agentic:strip removes whole demo example folders and keeps the manifest."""
 
     @pytest.mark.sanity
     def test_example_folders_marked(self, rendered: Path) -> None:
         """Every example README is a demo file, so strip deletes the folder whole."""
         for readme in (rendered / "examples").glob("*/README.md"):
             head = readme.read_text(encoding="utf-8").splitlines()[:12]
-            assert any("template:demo-file:" in line for line in head), readme
+            assert any("hello-agentic:demo-file:" in line for line in head), readme
 
     @pytest.mark.sanity
     def test_manifest_region(self, rendered: Path) -> None:
         """The entries sit in one demo region, so a stripped manifest has none."""
         text = (rendered / "examples/manifest.toml").read_text(encoding="utf-8")
-        before, _, rest = text.partition("# >>> template:demo")
-        region, _, after = rest.partition("# <<< template:demo")
+        before, _, rest = text.partition("# >>> hello-agentic:demo")
+        region, _, after = rest.partition("# <<< hello-agentic:demo")
         tables = [
             line for line in (before + after).splitlines() if line.startswith("[")
         ]
@@ -399,7 +399,7 @@ class TestGeneratorShowcases:
             assert (folder / "cli.md").is_file(), topic
             assert (folder / "README.md").is_file(), topic
             cli_text = (folder / "cli.md").read_text(encoding="utf-8")
-            assert f"template-tools render {topic} --skip-tasks" in cli_text, topic
+            assert f"hello-agentic render {topic} --skip-tasks" in cli_text, topic
             assert (defaults | examples[topic]).get("network") is False, topic
 
         readme_text = (ROOT_DIR / "examples/README.md").read_text(encoding="utf-8")

@@ -1,7 +1,7 @@
 
-template\-web\-astro
+hello\-agentic\-web\-astro
 markurtz
-template_web_astro
+hello_agentic_web_astro
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

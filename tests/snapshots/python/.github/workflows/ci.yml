@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # The stage pipeline, called by pr, main and nightly so every event runs the
 # same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
 # `stage-*` gates that skip cleanly when all members are skipped and fail fast
@@ -614,18 +614,18 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: template-python:ci
+          tags: hello-agentic-python:ci
           cache-from: type=gha,scope=oci
           # Only main writes the layer cache; PRs read it.
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=oci' || '' }}
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:test-e2e
         env:
-          OCI_IMAGE: template-python:ci
+          OCI_IMAGE: hello-agentic-python:ci
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:security
         env:
-          OCI_IMAGE: template-python:ci
+          OCI_IMAGE: hello-agentic-python:ci
       - name: Record build summary (oci-build)
         if: always()
         shell: bash

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 // The built npm package in Node: the "node" entrypoint loads index_bg.wasm
 // from disk, init() is a safe no-op, and exports match the browser build.
@@ -14,7 +14,7 @@ describe("node entrypoint", () => {
     await init();
     assert.match(wasm.version(), /^\d+\.\d+\.\d+/);
   });
-  // >>> template:demo
+  // >>> hello-agentic:demo
 
   test("analyze counts a text and rejects invalid top values", () => {
     assert.deepEqual(wasm.analyze("The cat and the hat.\nThe end.", 2), {
@@ -28,5 +28,5 @@ describe("node entrypoint", () => {
     });
     assert.throws(() => wasm.analyze("a", -1), /non-negative integer/);
   });
-  // <<< template:demo
+  // <<< hello-agentic:demo
 });

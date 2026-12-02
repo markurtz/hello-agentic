@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-polyglot-rust repository is laid out and how a change flows through it."
+description: "How the hello-agentic-polyglot-rust repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust pro
 
 ```mermaid
 flowchart LR
-    root["template-polyglot-rust"]
+    root["hello-agentic-polyglot-rust"]
     core["core - ."]
     root --> core
     rust["rust - ."]

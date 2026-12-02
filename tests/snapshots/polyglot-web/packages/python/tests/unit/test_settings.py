@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
-"""Unit tests for settings (src/template_polyglot_web/settings.py)."""
+"""Unit tests for settings (src/hello_agentic_polyglot_web/settings.py)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 import pytest
 from pydantic import ValidationError
 
-from template_polyglot_web.settings import ENV_PREFIX, LogLevel, Settings
+from hello_agentic_polyglot_web.settings import ENV_PREFIX, LogLevel, Settings
 
 pytestmark = pytest.mark.unit
 

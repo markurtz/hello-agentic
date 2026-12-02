@@ -1,32 +1,32 @@
 ---
 title: "Quickstart"
-description: "Use template-rust for the first time, in five minutes."
+description: "Use hello-agentic-rust for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 -->
 
 # Quickstart
 
 ## Prerequisites
 
-template-rust [installed](installation.md), and Rust 1.98 or newer (`rust-toolchain.toml` pins 1.100.0).
+hello-agentic-rust [installed](installation.md), and Rust 1.98 or newer (`rust-toolchain.toml` pins 1.100.0).
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## What You'll Build
 
-Count the words, characters and lines of a text with `template_rust::analyze`.
+Count the words, characters and lines of a text with `hello_agentic_rust::analyze`.
 
 ## Analyze a Text
 
 ```rust
-let stats = template_rust::analyze("one fish two fish red fish blue fish", 2);
+let stats = hello_agentic_rust::analyze("one fish two fish red fish blue fish", 2);
 assert_eq!(stats.words, 8);
 assert_eq!(stats.top_words, [("fish".into(), 4), ("blue".into(), 1)]);
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 <!-- Add your quickstart example here: a short walkthrough showing the main crate API in five minutes. -->
 
 ## Next Steps

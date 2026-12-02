@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Unit tests for reading sources (src/template_python/sources.py)."""
+"""Unit tests for reading sources (src/hello_agentic_python/sources.py)."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from pathlib import Path
 import httpx2
 import pytest
 
-from template_python import sources
-from template_python.sources import SourceError, read_source
+from hello_agentic_python import sources
+from hello_agentic_python.sources import SourceError, read_source
 
 pytestmark = pytest.mark.unit
 

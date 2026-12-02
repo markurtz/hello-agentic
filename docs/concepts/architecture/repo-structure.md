@@ -5,7 +5,7 @@ description: "A scalable repository layout that centralizes tooling in .config/ 
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Anatomy of the Repository Structure
@@ -19,7 +19,7 @@ Most growing repositories break down in two predictable ways: top-level director
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Engineers, maintainers, and adopters structuring new repositories or extending `markurtz/template`.
+> - **Audience:** Engineers, maintainers, and adopters structuring new repositories or extending `markurtz/hello-agentic`.
 > - **Artifacts:** `extensions/blocks.py`, `blocks/*/block.toml`, `template/.config/`, `template/.github/`, `template/.gitattributes.jinja`, `.vscode/settings.json`, and `.devcontainer/devcontainer.json`.
 > - **Standards:** XDG Base Directory `v0.8`, PyPA `src/` layout, Cargo Workspaces, `uv` Workspaces, `pnpm-workspace.yaml`, OpenSSF OSPS Baseline `v2026.08.28`, and FSFE REUSE `3.3`.
 
@@ -35,7 +35,7 @@ Flagship CLI repositories face the same pressure when each tool drops its own do
 
 ## How Concern-Based Layout Organizes the Repo
 
-Every repository rendered from `markurtz/template` divides its top level into clear functional zones: a lean root entry point, `.config/` for local tooling and pinned environments, `.github/` for forge automation and community standards, `.agents/` for portable agent workflows, `docs/` for human and site documentation, and primary-anchored code directories.
+Every repository rendered from `markurtz/hello-agentic` divides its top level into clear functional zones: a lean root entry point, `.config/` for local tooling and pinned environments, `.github/` for forge automation and community standards, `.agents/` for portable agent workflows, `docs/` for human and site documentation, and primary-anchored code directories.
 
 ```mermaid
 flowchart LR
@@ -90,7 +90,7 @@ Project-level `.config/` builds on the [XDG Base Directory Specification](https:
 | **CLI flags + IDE settings** | [`typos`](https://github.com/tekumara/typos-lsp/blob/main/README.md), [`hadolint`](https://github.com/hadolint/hadolint/blob/master/src/Hadolint/Config/Configfile.hs), `oxlint` / `oxfmt`, `shellcheck` | Task scripts pass explicit `--config` paths while editor configs wire matching extension keys so editor diagnostics never diverge from CI. |
 | **Task-mediated scanners & hooks** | [`yamllint`](https://github.com/adrienverge/yamllint/blob/main/docs/configuration.rst), `yamlfmt`, [`zizmor`](https://docs.zizmor.sh/configuration/), `jactionlint`, `gitleaks`, `osv-scanner`, `trivy`, `agnix`, `lychee` | `core:lint`, `core:format`, `core:security`, and `agents:verify` always pass `.config/` paths explicitly, and `hooks:run` invokes `prek run` against root `.pre-commit-config.yaml`. |
 
-In `markurtz/template`, `editor_config()` inside `extensions/blocks.py` merges each active block's `[editor]` extensions and settings into `.vscode/settings.json` and `.devcontainer/devcontainer.json`—keeping editor plugins aligned with CLI tasks:
+In `markurtz/hello-agentic`, `editor_config()` inside `extensions/blocks.py` merges each active block's `[editor]` extensions and settings into `.vscode/settings.json` and `.devcontainer/devcontainer.json`—keeping editor plugins aligned with CLI tasks:
 
 ```json
 {
@@ -150,7 +150,7 @@ Physical grouping also turns security enforcement into readable policy. Inside `
 
 ## Adopting This Pattern Elsewhere
 
-You can apply these structural principles cleanly to any new or existing codebase outside `markurtz/template`:
+You can apply these structural principles cleanly to any new or existing codebase outside `markurtz/hello-agentic`:
 
 1. **Move native `.config/` tools first:** Relocate `mise`, `cargo-deny`, `cargo-nextest`, `rumdl`, `tombi`, and `Vale` configurations into `.config/`—every one picks them up automatically.
 2. **Pair non-XDG configs with editor settings:** Whenever you move `typos`, `hadolint`, `oxfmt`, or `oxlint` into `.config/`, commit matching paths in `.vscode/settings.json` and wrapper task flags, while leaving zero-flag tools like `.pre-commit-config.yaml` at root if contributors run them directly.

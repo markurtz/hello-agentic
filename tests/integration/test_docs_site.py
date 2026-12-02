@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Integration tests: the docs site's structure, navigation and generated pages.
@@ -30,7 +30,7 @@ import yaml
 from zensical.config import parse_zensical_config
 
 from extensions.blocks import example_surfaces
-from template_tools.render import render_example
+from hello_agentic.render import render_example
 
 pytestmark = pytest.mark.integration
 
@@ -169,14 +169,14 @@ class TestNav:
         for line in (
             (rendered / "zensical.toml").read_text(encoding="utf-8").splitlines()
         ):
-            region = (region or ">>> template:demo" in line) and (
-                "<<< template:demo" not in line
+            region = (region or ">>> hello-agentic:demo" in line) and (
+                "<<< hello-agentic:demo" not in line
             )
             demo = ("count-words.md", "text-statistics.md")
             if any(page in line for page in demo) or (
                 line.strip().startswith('"examples/') and "index.md" not in line
             ):
-                assert region or line.rstrip().endswith("# template:demo"), line
+                assert region or line.rstrip().endswith("# hello-agentic:demo"), line
 
 
 class TestSiteConfig:
@@ -477,7 +477,7 @@ class TestDocsGen:
             for readme in (rendered / "examples").glob("*/README.md"):
                 assert f"]({readme.parent.name}.md)" in index
                 page = rendered / f"docs/examples/{readme.parent.name}.md"
-                assert "template:demo-file" not in page.read_text(encoding="utf-8")
+                assert "hello-agentic:demo-file" not in page.read_text(encoding="utf-8")
 
 
 @pytest.fixture(scope="module")

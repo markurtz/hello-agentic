@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Git hooks, run by prek (reads standard .pre-commit-config.yaml so Renovate tracks hook SHAs).
 # Every local hook calls a mise verb, so a commit runs what CI runs. Install: mise run hooks:install.
 default_install_hook_types: [pre-commit]

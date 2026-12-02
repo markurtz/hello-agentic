@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # The WebAssembly binding: wasm-bindgen exports over the core crate, built by
-# wasm-pack (mise run wasm:build) and published to npm as @markurtz/template-polyglot
+# wasm-pack (mise run wasm:build) and published to npm as @markurtz/hello-agentic-polyglot
 # (package.json), never to crates.io.
 [package]
-name = "template-polyglot-wasm"
-description = "WebAssembly binding of template-polyglot"
+name = "hello-agentic-polyglot-wasm"
+description = "WebAssembly binding of hello-agentic-polyglot"
 publish = false
 version.workspace = true
 edition.workspace = true
@@ -16,16 +16,16 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "template_polyglot_wasm"
+name = "hello_agentic_polyglot_wasm"
 # cdylib is the .wasm module; rlib lets the native tests and clippy link the crate.
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# >>> template:demo
-template-polyglot-core.workspace = true
+# >>> hello-agentic:demo
+hello-agentic-polyglot-core.workspace = true
 serde.workspace = true
 tsify.workspace = true
-# <<< template:demo
+# <<< hello-agentic:demo
 wasm-bindgen.workspace = true
 
 [dev-dependencies]

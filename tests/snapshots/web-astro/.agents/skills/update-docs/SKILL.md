@@ -5,8 +5,8 @@ description: Update the documentation site and its generated pages. Use when beh
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Update Docs

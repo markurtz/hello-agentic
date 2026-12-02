@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -171,11 +171,11 @@ run = "uv run --quiet zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]
@@ -575,12 +575,12 @@ PY
 description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
 run = """
 set -eu
-rm -f dist/template_tools-*.whl dist/template_tools-*.tar.gz
+rm -f dist/hello_agentic-*.whl dist/hello_agentic-*.tar.gz
 uv build --quiet --out-dir dist
-twine check --strict dist/template_tools-*
-check-wheel-contents dist/template_tools-*.whl
-pydistcheck dist/template_tools-*.whl
+twine check --strict dist/hello_agentic-*
+check-wheel-contents dist/hello_agentic-*.whl
+pydistcheck dist/hello_agentic-*.whl
 # [tool.pydistcheck] in pyproject.toml configures the sdist ignores.
-pydistcheck dist/template_tools-*.tar.gz
-uv run --quiet --isolated --no-project --with dist/template_tools-*.whl template-tools --version
+pydistcheck dist/hello_agentic-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/hello_agentic-*.whl hello-agentic --version
 """

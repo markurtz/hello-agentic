@@ -1,9 +1,9 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
-# template:demo-file: `mise run template:strip` removes this file.
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """
 Text statistics: the demo feature every showcase shares.
@@ -14,8 +14,8 @@ apostrophes, compared case-insensitively.
 {%- if 'python-ext' in enabled_blocks %}
 
 With the ``fast`` extra installed, the counting runs in the compiled Rust core
-(``{{ package_name }}_core``), which gives the same results; :data:`NATIVE` says
-which one is in use.
+(``{{ package_name }}_core``), which gives the same results;
+:data:`NATIVE` says which one is in use.
 {%- endif %}
 
 Example:
@@ -108,7 +108,8 @@ except ImportError:  # the fast extra is not installed
     _core = None
 
 NATIVE: Annotated[
-    bool, "Whether analyze runs in the compiled core ({{ package_name }}_core)."
+    bool,
+    "Whether analyze runs in the compiled core ({{ package_name }}_core).",
 ] = _core is not None
 {%- endif %}
 

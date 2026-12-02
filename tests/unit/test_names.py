@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """Unit tests for the name helpers extension (extensions/names.py)."""
 
@@ -75,7 +75,7 @@ class TestValidators:
         assert "Rust keyword" in names.slug_error("async", primary="rust")
 
     @pytest.mark.sanity
-    @pytest.mark.parametrize("value", ["template-apache2.0", "Repo_Name", "a"])
+    @pytest.mark.parametrize("value", ["hello-agentic-apache2.0", "Repo_Name", "a"])
     def test_valid_repo_names(self, value: str) -> None:
         """GitHub repo names may hold dots, underscores and capitals."""
         assert names.repo_name_error(value) == ""
@@ -190,8 +190,8 @@ class TestNameWarnings:
 
     @pytest.mark.smoke
     def test_offline_skips(self, monkeypatch: pytest.MonkeyPatch) -> None:
-        """TEMPLATE_OFFLINE skips the network entirely."""
-        monkeypatch.setenv("TEMPLATE_OFFLINE", "1")
+        """HELLO_AGENTIC_OFFLINE skips the network entirely."""
+        monkeypatch.setenv("HELLO_AGENTIC_OFFLINE", "1")
         assert names.name_warnings({"pypi": "requests"}) == []
 
     @pytest.mark.regression
@@ -214,18 +214,18 @@ class TestNameWarnings:
     def test_is_offline_truthiness(
         self, monkeypatch: pytest.MonkeyPatch, value: str, expected: bool
     ) -> None:
-        """TEMPLATE_OFFLINE recognizes boolean-like strings consistently (HIGH-10)."""
-        monkeypatch.setenv("TEMPLATE_OFFLINE", value)
+        """HELLO_AGENTIC_OFFLINE reads boolean-like strings consistently (HIGH-10)."""
+        monkeypatch.setenv("HELLO_AGENTIC_OFFLINE", value)
         assert names.is_offline() is expected
 
     @pytest.mark.regression
     def test_falsy_offline_env_still_checks_registry(
         self, monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
     ) -> None:
-        """TEMPLATE_OFFLINE=0 or false does not disable name lookups (HIGH-10)."""
+        """HELLO_AGENTIC_OFFLINE=0 or false does not disable name lookups (HIGH-10)."""
         mocker.patch.object(names, "_is_taken", return_value=True)
         for value in ("0", "false"):
-            monkeypatch.setenv("TEMPLATE_OFFLINE", value)
+            monkeypatch.setenv("HELLO_AGENTIC_OFFLINE", value)
             assert names.name_warnings({"pypi": "name"}) == [
                 "pypi: name is already taken"
             ]
@@ -235,7 +235,7 @@ class TestNameWarnings:
         self, monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
     ) -> None:
         """Network failures never produce warnings."""
-        monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
+        monkeypatch.delenv("HELLO_AGENTIC_OFFLINE", raising=False)
         mocker.patch.object(names, "_is_taken", return_value=None)
         assert names.name_warnings({"pypi": "name", "crates": "name"}) == []
 
@@ -244,7 +244,7 @@ class TestNameWarnings:
         self, monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
     ) -> None:
         """A taken name produces one warning naming the registry."""
-        monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
+        monkeypatch.delenv("HELLO_AGENTIC_OFFLINE", raising=False)
         mocker.patch.object(names, "_is_taken", return_value=True)
         assert names.name_warnings({"pypi": "name"}) == ["pypi: name is already taken"]
 
@@ -253,7 +253,7 @@ class TestNameWarnings:
         self, monkeypatch: pytest.MonkeyPatch, mocker: MockerFixture
     ) -> None:
         """Multiple candidate names per registry each produce a warning (MED-03)."""
-        monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
+        monkeypatch.delenv("HELLO_AGENTIC_OFFLINE", raising=False)
         mocker.patch.object(names, "_is_taken", return_value=True)
         assert names.name_warnings(
             {"pypi": ["text-stats", "text-stats-core"], "crates": "text-stats-core"}

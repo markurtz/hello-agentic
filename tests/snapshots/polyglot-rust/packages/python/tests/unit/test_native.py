@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """The compiled core and the pure-Python fallback give the same results."""
 
@@ -11,7 +11,7 @@ import sys
 
 import pytest
 
-from template_polyglot_rust import stats
+from hello_agentic_polyglot_rust import stats
 
 pytestmark = pytest.mark.unit
 
@@ -33,7 +33,7 @@ class TestNative:
     @pytest.mark.smoke
     def test_dev_environment_uses_the_core(self) -> None:
         """python:setup installs the fast extra, so tests run the compiled core."""
-        pytest.importorskip("template_polyglot_rust_core")
+        pytest.importorskip("hello_agentic_polyglot_rust_core")
         assert stats.NATIVE
 
     @pytest.mark.sanity
@@ -41,7 +41,7 @@ class TestNative:
     @pytest.mark.parametrize("top", [0, 1, 3, 10])
     def test_same_results_as_python(self, text: str, top: int) -> None:
         """The Rust and Python counts agree on words, characters, lines and ranks."""
-        pytest.importorskip("template_polyglot_rust_core")
+        pytest.importorskip("hello_agentic_polyglot_rust_core")
         assert stats.analyze(text, top) == stats.analyze_python(text, top)
 
     @pytest.mark.regression
@@ -53,13 +53,13 @@ class TestNative:
     @pytest.mark.regression
     def test_huge_top_matches_python(self) -> None:
         """Passing top above usize::MAX matches Python without overflowing."""
-        pytest.importorskip("template_polyglot_rust_core")
+        pytest.importorskip("hello_agentic_polyglot_rust_core")
         assert stats.analyze("a b a", 10**20) == stats.analyze_python("a b a", 10**20)
 
     @pytest.mark.regression
     def test_indic_combining_marks_parity(self) -> None:
         """Python and Rust tokenize Indic vowel signs the same way."""
-        pytest.importorskip("template_polyglot_rust_core")
+        pytest.importorskip("hello_agentic_polyglot_rust_core")
         text = "हिन्दी नमस्ते தமிழ்"
         assert stats.analyze(text, 10) == stats.analyze_python(text, 10)
 
@@ -73,8 +73,8 @@ class TestNative:
     def test_imports_without_the_core(self) -> None:
         """The package imports when the fast extra is missing."""
         code = (
-            "import sys; sys.modules['template_polyglot_rust_core'] = None; "
-            "from template_polyglot_rust import stats; print(stats.NATIVE)"
+            "import sys; sys.modules['hello_agentic_polyglot_rust_core'] = None; "
+            "from hello_agentic_polyglot_rust import stats; print(stats.NATIVE)"
         )
         result = subprocess.run(
             [sys.executable, "-c", code], capture_output=True, text=True, check=True

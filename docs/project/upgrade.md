@@ -1,16 +1,16 @@
 ---
 title: "Upgrade Guide"
-description: "What changes when you move to a new major version of markurtz/template."
+description: "What changes when you move to a new major version of markurtz/hello-agentic."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Upgrade Guide
 
-This page covers upgrading the generator (`template-tools`) and migrating rendered repositories across template releases. See [Updating Rendered Repos](../guides/updates.md) for the step-by-step `copier update` workflow and the [changelog](changelog.md) for every change per release.
+This page covers upgrading the generator (`hello-agentic`) and migrating rendered repositories across template releases. See [Updating Rendered Repos](../guides/updates.md) for the step-by-step `copier update` workflow and the [changelog](changelog.md) for every change per release.
 
 ## Pre-1.0 Template Migrations
 
@@ -24,6 +24,6 @@ Before `1.0.0`, minor releases can introduce layout changes, tool pin moves, or 
 
 ### Steps
 
-1. Run `mise run template:update` (or `copier update --trust --conflict inline`) in a clean working tree.
+1. Run `mise run hello-agentic:update` (or `copier update --trust --conflict inline`) in a clean working tree.
 2. Resolve any inline conflict markers (`<<<` / `===` / `>>>`) left in modified files.
 3. Run `mise run setup`, `mise run gen`, and `mise run check` before committing the update.

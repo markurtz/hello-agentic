@@ -1,8 +1,8 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-The regions between `<!-- >>> template:NAME -->` and `<!-- <<< template:NAME -->`
+The regions between `<!-- >>> hello-agentic:NAME -->` and `<!-- <<< hello-agentic:NAME -->`
 render empty here: `mise run repo:gen` fills `model`, `ladder`, `lifecycle` and
 `amendments` from .config/community.toml.
 -#}
@@ -14,8 +14,8 @@ This page describes how decisions are made for {{ project_name }}, the roles peo
 
 ## Model
 
-<!-- >>> template:model -->
-<!-- <<< template:model -->
+<!-- >>> hello-agentic:model -->
+<!-- <<< hello-agentic:model -->
 
 - **Day-to-day changes** are decided in pull requests. A maintainer merges a change once `ci-ok` and `pr | hygiene` pass; with more than one maintainer, another maintainer reviews it first.
 - **Larger changes** (new features, breaking changes, new dependencies, or changes to policy files) start as an issue{{ ' or discussion' if github_discussions }} so others can weigh in before code is written.
@@ -23,13 +23,13 @@ This page describes how decisions are made for {{ project_name }}, the roles peo
 
 ## Contributor Ladder
 
-<!-- >>> template:ladder -->
-<!-- <<< template:ladder -->
+<!-- >>> hello-agentic:ladder -->
+<!-- <<< hello-agentic:ladder -->
 
 ## Adding, Succession and Removing Maintainers
 
-<!-- >>> template:lifecycle -->
-<!-- <<< template:lifecycle -->
+<!-- >>> hello-agentic:lifecycle -->
+<!-- <<< hello-agentic:lifecycle -->
 
 ## Security Response
 
@@ -41,5 +41,5 @@ Releases are cut from `main` by tagging it `vX.Y.Z`. Only maintainers can releas
 
 ## Changing This Document
 
-<!-- >>> template:amendments -->
-<!-- <<< template:amendments -->
+<!-- >>> hello-agentic:amendments -->
+<!-- <<< hello-agentic:amendments -->

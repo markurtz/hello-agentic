@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 # Member of the root uv workspace (pyproject.toml anchors uv.lock and shared tools).
 
 
@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = "template-polyglot-rust"
+name = "hello-agentic-polyglot-rust"
 dynamic = ["version"]
 description = "Rust-first polyglot template with a root Rust crate, a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image"
 readme = "README.md"
@@ -62,17 +62,17 @@ opentelemetry = [
   "opentelemetry-instrumentation-logging>=0.66b2",
 ]
 # The compiled core (crates/python-ext); without it the package runs in pure Python.
-fast = ["template-polyglot-rust-core"]
+fast = ["hello-agentic-polyglot-rust-core"]
 
 [project.scripts]
-template-polyglot-rust = "template_polyglot_rust.__main__:main"
+hello-agentic-polyglot-rust = "hello_agentic_polyglot_rust.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/markurtz/template-polyglot-rust"
-Repository = "https://github.com/markurtz/template-polyglot-rust.git"
-Issues = "https://github.com/markurtz/template-polyglot-rust/issues"
-Documentation = "https://markurtz.github.io/template-polyglot-rust"
-Changelog = "https://github.com/markurtz/template-polyglot-rust/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/markurtz/hello-agentic-polyglot-rust"
+Repository = "https://github.com/markurtz/hello-agentic-polyglot-rust.git"
+Issues = "https://github.com/markurtz/hello-agentic-polyglot-rust/issues"
+Documentation = "https://markurtz.github.io/hello-agentic-polyglot-rust"
+Changelog = "https://github.com/markurtz/hello-agentic-polyglot-rust/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
@@ -82,11 +82,11 @@ Changelog = "https://github.com/markurtz/template-polyglot-rust/blob/main/CHANGE
 [tool.hatch.version]
 source = "gitversioned"
 
-# Writes src/template_polyglot_rust/version.py at build time (gitignored).
+# Writes src/hello_agentic_polyglot_rust/version.py at build time (gitignored).
 [tool.hatch.build.hooks.gitversioned]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_polyglot_rust"]
+packages = ["src/hello_agentic_polyglot_rust"]
 
 # Paths start with / so they match only at the package root (README.md would also match
 # examples/*/README.md). The sdist carries the tests so distributors can run them.

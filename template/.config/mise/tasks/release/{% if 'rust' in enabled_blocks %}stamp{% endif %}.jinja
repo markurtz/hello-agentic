@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 #MISE description="Write a release tag's version into the Cargo workspace (Cargo.toml and Cargo.lock){% if 'node' in enabled_blocks %} and the npm packages{% endif %}, in the working tree only"

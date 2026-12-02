@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for example rendering (template_tools/render.py)."""
+"""Unit tests for example rendering (hello_agentic/render.py)."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from pytest_mock import MockerFixture
 
-from template_tools import render
+from hello_agentic import render
 
 pytestmark = pytest.mark.unit
 

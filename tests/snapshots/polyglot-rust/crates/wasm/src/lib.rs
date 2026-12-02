@@ -1,18 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 //! WebAssembly binding of the core crate, published to npm as
-//! `@markurtz/template-polyglot-rust`.
+//! `@markurtz/hello-agentic-polyglot-rust`.
 //!
 //! Every `#[wasm_bindgen]` item becomes an export of the package's JavaScript
 //! module, with TypeScript types in `index.d.ts`.
 
-// >>> template:demo
+// >>> hello-agentic:demo
 use serde::{Deserialize, Serialize};
 use tsify::{Ts, Tsify};
-// <<< template:demo
+// <<< hello-agentic:demo
 use wasm_bindgen::prelude::*;
-// >>> template:demo
+// >>> hello-agentic:demo
 
 /// Counts for one text; `topWords` is most common first, ties alphabetical.
 #[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Tsify)]
@@ -57,7 +57,7 @@ pub fn analyze(text: &str, top: Option<f64>) -> Result<Ts<Stats>, JsError> {
             }
         }
     };
-    let stats = template_polyglot_rust::analyze(text, top);
+    let stats = hello_agentic_polyglot_rust::analyze(text, top);
     Ok(Stats {
         words: stats.words,
         chars: stats.chars,
@@ -66,7 +66,7 @@ pub fn analyze(text: &str, top: Option<f64>) -> Result<Ts<Stats>, JsError> {
     }
     .into_ts()?)
 }
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// The package's version, as published to npm.
 #[wasm_bindgen]

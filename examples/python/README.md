@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Python Example
 
-The python showcase, published as [template-python](https://github.com/markurtz/template-python). It renders the general size plus the python and oci blocks: a root package in `src/template_python/` built with hatchling and gitversioned, uv dependency groups, ruff, ty, pytest with unit, integration and end-to-end tiers, Sybil for the docs samples, coverage, and a hardened `Dockerfile`, Compose setup and container image on ghcr.io.
+The python showcase, published as [hello-agentic-python](https://github.com/markurtz/hello-agentic-python). It renders the general size plus the python and oci blocks: a root package in `src/hello_agentic_python/` built with hatchling and gitversioned, uv dependency groups, ruff, ty, pytest with unit, integration and end-to-end tiers, Sybil for the docs samples, coverage, and a hardened `Dockerfile`, Compose setup and container image on ghcr.io.
 
 | Answer | Value |
 | :-- | :-- |

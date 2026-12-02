@@ -5,7 +5,7 @@ description: "Why open-source repositories separate human legal sign-off (DCO) f
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Designing `AI_POLICY.md`, Attribution, DCO, and Anti-Slop
@@ -38,7 +38,7 @@ Policy design becomes brittle when one document or git trailer tries to solve le
 
 ## How the Architecture Works
 
-Rather than scattering conflicting rules across contributor guides, agent prompts, CI scripts, and forms, `markurtz/template` coordinates policy from single-source configuration across local authoring, pull requests, private vulnerability reports, and annual maintainer reviews.
+Rather than scattering conflicting rules across contributor guides, agent prompts, CI scripts, and forms, `markurtz/hello-agentic` coordinates policy from single-source configuration across local authoring, pull requests, private vulnerability reports, and annual maintainer reviews.
 
 ### 1. Single-Source Disclosure and Local Client Hygiene
 
@@ -54,7 +54,7 @@ flowchart LR
     claude --> dev
 ```
 
-1. **Calibrated `Assisted-by:` trailers via `.config/agents.toml`:** By default, `[disclosure]` configures `Assisted-by: <Tool>:<model-id>` strictly for **substantial** AI-generated code, tests, or documentation—skipping single-line completions, renames, or formatting edits. Teams can customize the trailer format or disable commit trailers altogether (`trailer = "none"`) in one line, and `mise run repo:gen` renders the matching policy paragraph automatically inside `<!-- >>> template:disclosure -->` in `.github/AI_POLICY.md`.
+1. **Calibrated `Assisted-by:` trailers via `.config/agents.toml`:** By default, `[disclosure]` configures `Assisted-by: <Tool>:<model-id>` strictly for **substantial** AI-generated code, tests, or documentation—skipping single-line completions, renames, or formatting edits. Teams can customize the trailer format or disable commit trailers altogether (`trailer = "none"`) in one line, and `mise run repo:gen` renders the matching policy paragraph automatically inside `<!-- >>> hello-agentic:disclosure -->` in `.github/AI_POLICY.md`.
 2. **Preserve `main` history alongside branch loop protection:** Under squash merges with `squash_merge_commit_message = "PR_BODY"` (`.github/settings.toml`), branch commits carry `Assisted-by:` trailers during code review (and prevent CI bot retry loops in workflows like `agent-bot-fix.md`), while the PR template's `## Use of AI` and `## Agent Work` sections land on `main` permanently in the squashed commit body.
 3. **Suppress default client `Co-Authored-By:` footers:** In [Claude Code settings](https://code.claude.com/docs/en/settings-reference.md), omitting `attribution` injects a default `Co-Authored-By:` footer on commits (replacing the deprecated `includeCoAuthoredBy` toggle from `v2.0.62`). Generating `"attribution": {"commit": "", "pr": ""}` in `.claude/settings.json` silences those noisy footers cleanly without stamping static fake model placeholders on trivial edits, leaving `AGENTS.md` to emit accurate `Assisted-by:` trailers only where warranted.
 4. **Shared `good first issue` guardrails:** [CONTRIBUTING.md](../../project/contributing.md), `repo:gen` issue labels, and `AGENTS.md` Boundaries all align with `.github/AI_POLICY.md` so both human newcomers and local coding agents know `good first issue` tasks remain reserved for people learning the codebase.
@@ -97,7 +97,7 @@ Choosing calibrated disclosure with targeted intake gates avoids heavy contribut
 
 ## Applying and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any repository using GitHub Actions can lift this architecture incrementally without Copier:
 
@@ -106,12 +106,12 @@ Any repository using GitHub Actions can lift this architecture incrementally wit
 3. **Add one lightweight `dco` workflow job + web sign-off:** Turn on GitHub web commit sign-off and run a read-only `github-script` check requiring `Signed-off-by:` (rejecting `[bot]`/`AI` signers, exempting same-repo verified bots only, and failing closed past `250` commits).
 4. **Gate PR metadata and security forms independently:** Require a short `## Use of AI` section in `.github/PULL_REQUEST_TEMPLATE.md`, add an AI + human-executed reproducer check to `.github/VULNERABILITY_REPORT.yml`, and include `AI_POLICY.md` in an annual issue reminder.
 
-### Using and Expanding Inside `markurtz/template`
+### Using and Expanding Inside `markurtz/hello-agentic`
 
 Maintainers customize attribution and review policy through configuration sources rather than editing generated text:
 
 - **Adjust commit disclosure rules:** Change `[disclosure]` (`trailer` or `format`, including `trailer = "none"`) in `.config/agents.toml` and run `mise run gen` (`repo:gen` updates `.github/AI_POLICY.md`'s `disclosure` region; `agents:gen` updates `AGENTS.md`).
-- **Customize project-specific exceptions:** Edit prose outside `<!-- >>> template:disclosure -->` and `<!-- >>> template:agents -->` in `.github/AI_POLICY.md` cleanly (`repo:gen` preserves surrounding sections).
+- **Customize project-specific exceptions:** Edit prose outside `<!-- >>> hello-agentic:disclosure -->` and `<!-- >>> hello-agentic:agents -->` in `.github/AI_POLICY.md` cleanly (`repo:gen` preserves surrounding sections).
 - **Audit yearly and verify changes:** Follow the scheduled `policy-review` issue in `.github/workflows/maintenance.yml`, use `ai:extractive` or Contributor Covenant escalation on abusive traffic, and run `mise run check` after any template or workflow change.
 
 ## See Also and References

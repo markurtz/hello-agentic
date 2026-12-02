@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 # Citation metadata (https://citation-file-format.github.io). GitHub shows a
 # "Cite this repository" button from it; the README's BibTeX matches it.
 cff-version: 1.2.0
-title: "template-polyglot-rust"
+title: "hello-agentic-polyglot-rust"
 message: "If you use this software, please cite it as below."
 type: software
 abstract: "Rust-first polyglot template with a root Rust crate, a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image"
@@ -12,7 +12,7 @@ license: Apache-2.0
 authors:
   - given-names: "Mark"
     family-names: "Kurtz"
-repository-code: "https://github.com/markurtz/template-polyglot-rust"
-url: "https://markurtz.github.io/template-polyglot-rust"
+repository-code: "https://github.com/markurtz/hello-agentic-polyglot-rust"
+url: "https://markurtz.github.io/hello-agentic-polyglot-rust"
 # version and date-released are written by the release pull request (gitversioned
 # stamps them with the other manifests), so GitHub's citation names the latest release.

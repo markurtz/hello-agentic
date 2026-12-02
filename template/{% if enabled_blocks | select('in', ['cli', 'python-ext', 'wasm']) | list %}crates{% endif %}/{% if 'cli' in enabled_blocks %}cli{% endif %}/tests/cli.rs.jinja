@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 //! Runs the built `{{ slug }}` binary like a user would.
@@ -39,7 +39,7 @@ fn prints_its_version() {
     assert_eq!(stdout.trim(), expected);
 }
 
-// >>> template:demo
+// >>> hello-agentic:demo
 #[test]
 fn invalid_log_level_fails() {
     let output = Command::new(env!("CARGO_BIN_EXE_{{ slug }}"))
@@ -122,4 +122,4 @@ fn missing_file_fails_with_a_message() {
     assert!(!ok);
     assert!(stderr.contains("no-such-file.txt"));
 }
-// <<< template:demo
+// <<< hello-agentic:demo

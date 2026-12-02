@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # The command line: a thin layer over the core crate. Published to crates.io as
-# template-polyglot (`cargo install template-polyglot`) and as dist archives on each GitHub release.
+# hello-agentic-polyglot (`cargo install hello-agentic-polyglot`) and as dist archives on each GitHub release.
 [package]
-name = "template-polyglot"
-description = "Command line for template-polyglot"
+name = "hello-agentic-polyglot"
+description = "Command line for hello-agentic-polyglot"
 readme = "README.md"
 keywords = []
 categories = ["command-line-utilities"]
@@ -17,18 +17,18 @@ repository.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "template-polyglot"
+name = "hello-agentic-polyglot"
 path = "src/main.rs"
 
 [dependencies]
-# >>> template:demo
-template-polyglot-core.workspace = true
-# <<< template:demo
+# >>> hello-agentic:demo
+hello-agentic-polyglot-core.workspace = true
+# <<< hello-agentic:demo
 anyhow.workspace = true
 clap.workspace = true
-# >>> template:demo
+# >>> hello-agentic:demo
 serde_json.workspace = true
-# <<< template:demo
+# <<< hello-agentic:demo
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

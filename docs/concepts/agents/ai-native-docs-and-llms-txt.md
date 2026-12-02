@@ -5,7 +5,7 @@ description: "Why AI coding agents struggle with HTML documentation, how index-f
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # AI-Native Documentation: `llms.txt` and Machine-Readable Sites
@@ -19,7 +19,7 @@ Publishing documentation for humans no longer covers the primary way software li
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Newcomers, technical writers, maintainers, and platform engineers learning how machine-readable documentation works and how to adopt or extend it inside `markurtz/template` or standalone sites.
+> - **Audience:** Newcomers, technical writers, maintainers, and platform engineers learning how machine-readable documentation works and how to adopt or extend it inside `markurtz/hello-agentic` or standalone sites.
 > - **Reference Surface:** `zensical.toml` (`[project.plugins.llmstxt]`), `docs/project/agents/index.md`, `AGENTS.md`, `README.md`, `.agents/skills/update-docs/SKILL.md`, and `.config/agents.toml`.
 > - **Standards & Evidence:** [`llms.txt` v2](https://llmstxt.org/changes.html), [RFC 7763 (`text/markdown`)](https://www.rfc-editor.org/rfc/rfc7763.txt), [RFC 8288 (Web Linking)](https://www.rfc-editor.org/rfc/rfc8288.txt), [RFC 9110 (HTTP Semantics)](https://www.rfc-editor.org/rfc/rfc9110.txt), and the [OWASP Top 10 for Agentic Applications](https://genai.owasp.org/resource/owasp-top-10-for-agentic-applications-for-2026/).
 
@@ -99,7 +99,7 @@ Published AI documentation sits in an untrusted boundary between external web te
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply the same AI-native documentation architecture to any static documentation repository in four steps:
 
@@ -108,9 +108,9 @@ You can apply the same AI-native documentation architecture to any static docume
 3. **Never strip `.md` files from deployed release versions:** Keep companion Markdown files paired with every versioned HTML deployment so historical links and **Copy as Markdown** buttons always resolve.
 4. **Harden agent entry points and prose:** Put a concise navigation hint in your `llms.txt` preamble (`Append index.md to any page URL for clean Markdown`), keep `llms.txt` preambles free of unverified package names, point `AGENTS.md` and `README.md` directly to the live `llms.txt` URL, and verify generated HTML links offline in CI.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Inside `markurtz/template` or repositories generated from it, extend AI-native doc publishing along declarative seams:
+Inside `markurtz/hello-agentic` or repositories generated from it, extend AI-native doc publishing along declarative seams:
 
 - **Tuning section priority in `zensical.toml`:** Adjust `[project.plugins.llmstxt.sections]` cleanly to promote or demote folders between operational top sections and `Optional` while preserving `.md` generation and **Copy as Markdown** across all routes.
 - **Custom domain migration:** Update `docs` / `site_url` to your custom domain and re-run `mise run gen` and `mise run docs:build`; `agents:gen` and `repo:gen` detect `[project.plugins.llmstxt]` automatically and update `AGENTS.md`, `README.md`, and `docs/project/agents/index.md` (`Reading These Docs with AI`).

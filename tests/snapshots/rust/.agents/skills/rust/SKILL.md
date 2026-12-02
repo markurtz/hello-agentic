@@ -6,8 +6,8 @@ paths: ["src/**", "tests/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml",
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Rust Workspace
@@ -16,7 +16,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 | Path | Holds |
 | :--- | :---- |
-| `Cargo.toml, src/` | The core crate (template-rust): all the logic; the other crates only wrap it |
+| `Cargo.toml, src/` | The core crate (hello-agentic-rust): all the logic; the other crates only wrap it |
 | `Cargo.toml` (root) | The workspace: shared package fields, one version per dependency, lints |
 
 ## Rules

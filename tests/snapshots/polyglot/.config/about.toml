@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # cargo-about: the Rust half of THIRD_PARTY_LICENSES.txt (release:notices).
 # Shared with .config/deny.toml via includes/rust.jinja (Unicode-DFS-2016 remains active on SPDX 3.29.0).
 accepted = [

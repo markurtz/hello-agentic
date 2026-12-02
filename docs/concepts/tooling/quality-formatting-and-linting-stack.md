@@ -5,7 +5,7 @@ description: "How pinned single-binary tools, shared formatting contracts with c
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Core Quality Stack: Format, Lint, Links, and Prose

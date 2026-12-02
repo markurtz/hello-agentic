@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 // Unit and component tests in jsdom. MSW answers every request a test makes and
 // fails the test on any request without a handler, so no test reaches the network.

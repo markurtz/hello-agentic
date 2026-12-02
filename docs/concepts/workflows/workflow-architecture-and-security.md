@@ -5,12 +5,12 @@ description: "A layered model for hardening GitHub Actions: least-privilege iden
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # GitHub Actions and Supply-Chain Hardening
 
-Most CI/CD compromises do not start with a leaked maintainer password; they chain small gaps across permissive tokens, mutable third-party actions, shared build caches, and unrestricted outbound runner networking. Relying on a single safeguard such as OIDC trusted publishing or action SHA pinning breaks down whenever untrusted pull-request code poisons a build cache or a hijacked composite dependency steals secrets from runner memory. Instead of trusting any single check, `markurtz/template` composes six independent boundaries from trigger entry through release attestation—built strictly on native GitHub controls and open-source tooling with zero third-party SaaS dependencies.
+Most CI/CD compromises do not start with a leaked maintainer password; they chain small gaps across permissive tokens, mutable third-party actions, shared build caches, and unrestricted outbound runner networking. Relying on a single safeguard such as OIDC trusted publishing or action SHA pinning breaks down whenever untrusted pull-request code poisons a build cache or a hijacked composite dependency steals secrets from runner memory. Instead of trusting any single check, `markurtz/hello-agentic` composes six independent boundaries from trigger entry through release attestation—built strictly on native GitHub controls and open-source tooling with zero third-party SaaS dependencies.
 
 - **Default-deny identity and immutable pins:** Every workflow starts with empty `permissions: {}` and read-only repository defaults, pins third-party actions to full 40-character commit SHAs under an explicit allowlist, resolves local actions via self-repository `$/` syntax, and supports `.github/workflows/actions.lock` for transitive composite dependencies.
 - **Trigger, cache, and runner isolation:** Read-only `pull_request` workflows stay separated from default-branch `workflow_run` writers via live API checks, GitHub's `cache-mode` isolates untrusted caches at the service layer, and Linux VM jobs enforce outbound allowlists with [`bullfrogsec/bullfrog`](https://github.com/bullfrogsec/bullfrog) reporting straight to `$GITHUB_STEP_SUMMARY`.

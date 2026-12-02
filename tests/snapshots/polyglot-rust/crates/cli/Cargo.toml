@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 # The command line: a thin layer over the core crate. Published to crates.io as
-# template-polyglot-rust-cli (`cargo install template-polyglot-rust-cli`) and as dist archives on each GitHub release.
+# hello-agentic-polyglot-rust-cli (`cargo install hello-agentic-polyglot-rust-cli`) and as dist archives on each GitHub release.
 [package]
-name = "template-polyglot-rust-cli"
-description = "Command line for template-polyglot-rust"
+name = "hello-agentic-polyglot-rust-cli"
+description = "Command line for hello-agentic-polyglot-rust"
 readme = "README.md"
 keywords = []
 categories = ["command-line-utilities"]
@@ -17,18 +17,18 @@ repository.workspace = true
 authors.workspace = true
 
 [[bin]]
-name = "template-polyglot-rust"
+name = "hello-agentic-polyglot-rust"
 path = "src/main.rs"
 
 [dependencies]
-# >>> template:demo
-template-polyglot-rust.workspace = true
-# <<< template:demo
+# >>> hello-agentic:demo
+hello-agentic-polyglot-rust.workspace = true
+# <<< hello-agentic:demo
 anyhow.workspace = true
 clap.workspace = true
-# >>> template:demo
+# >>> hello-agentic:demo
 serde_json.workspace = true
-# <<< template:demo
+# <<< hello-agentic:demo
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

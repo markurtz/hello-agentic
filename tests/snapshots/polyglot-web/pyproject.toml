@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 # Virtual workspace root for Python packages (packages/python/ and any members):
 # anchors one uv.lock, one .venv and shared lint, type-check and test config.
 
@@ -182,7 +182,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["template_polyglot_web", "template_polyglot_web_api"]
+known-first-party = ["hello_agentic_polyglot_web", "hello_agentic_polyglot_web_api"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -236,7 +236,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["template_polyglot_web", "template_polyglot_web_api"]
+source = ["hello_agentic_polyglot_web", "hello_agentic_polyglot_web_api"]
 parallel = true
 
 [tool.coverage.report]

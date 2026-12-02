@@ -5,7 +5,7 @@ description: "Configure repository settings, the bots GitHub App, secrets, OIDC 
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # GitHub Setup and Releasing

@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 //! Command-line argument definition shared with the host asset generator.
 
 use clap::{Parser, Subcommand};
-// >>> template:demo
+// >>> hello-agentic:demo
 use std::path::PathBuf;
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// Rust-first polyglot template with a root Rust crate, a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image
 #[derive(Debug, Parser)]
-// The binary name is always template-polyglot-rust, even when the crate is template-polyglot-rust-cli.
-#[command(name = "template-polyglot-rust")]
+// The binary name is always hello-agentic-polyglot-rust, even when the crate is hello-agentic-polyglot-rust-cli.
+#[command(name = "hello-agentic-polyglot-rust")]
 #[command(version, about, arg_required_else_help = true)]
 pub(crate) struct Cli {
     /// Log level or `tracing` filter directive for stderr logs (overridden by `RUST_LOG`).
@@ -23,10 +23,10 @@ pub(crate) struct Cli {
     pub(crate) command: Option<Command>,
 }
 
-/// Top-level subcommands for `template-polyglot-rust`.
+/// Top-level subcommands for `hello-agentic-polyglot-rust`.
 #[derive(Debug, Subcommand)]
 pub(crate) enum Command {
-    // >>> template:demo
+    // >>> hello-agentic:demo
     /// Count the words, characters and lines of a file, and list its most common words.
     Stats {
         /// The file to read, or `-` for standard input.
@@ -38,5 +38,5 @@ pub(crate) enum Command {
         #[arg(long)]
         json: bool,
     },
-    // <<< template:demo
+    // <<< hello-agentic:demo
 }

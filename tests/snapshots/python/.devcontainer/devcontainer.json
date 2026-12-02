@@ -1,5 +1,5 @@
 {
-  "name": "template-python",
+  "name": "hello-agentic-python",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

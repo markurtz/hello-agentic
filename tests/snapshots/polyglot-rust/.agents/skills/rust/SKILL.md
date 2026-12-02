@@ -6,8 +6,8 @@ paths: ["src/**", "tests/**", "crates/cli/**", "crates/python-ext/**", "crates/w
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Rust Workspace
@@ -16,8 +16,8 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 | Path | Holds |
 | :--- | :---- |
-| `Cargo.toml, src/` | The core crate (template-polyglot-rust): all the logic; the other crates only wrap it |
-| `crates/cli/` | The command line (template-polyglot-rust-cli, binary `template-polyglot-rust`): clap, anyhow, tracing |
+| `Cargo.toml, src/` | The core crate (hello-agentic-polyglot-rust): all the logic; the other crates only wrap it |
+| `crates/cli/` | The command line (hello-agentic-polyglot-rust-cli, binary `hello-agentic-polyglot-rust`): clap, anyhow, tracing |
 | `crates/python-ext/` | The PyO3 binding, built by maturin; its `.pyi` stubs are generated (`mise run python-ext:stubs`) |
 | `crates/wasm/` | The wasm-bindgen binding, also the npm package; wasm-bindgen is pinned exactly to the CLI in `.config/mise/conf.d/wasm.toml` |
 | `Cargo.toml` (root) | The workspace: shared package fields, one version per dependency, lints |

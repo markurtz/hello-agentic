@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # PR hygiene gate on every title or body edit, apart from pr.yml so metadata
 # edits never restart (or cancel) the stage pipeline. `pr | hygiene` is a required
 # check directly on the main and release-branches rulesets alongside `ci-ok`, so

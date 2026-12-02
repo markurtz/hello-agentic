@@ -1,11 +1,11 @@
 ---
 title: "The notebooks Block: Reactive marimo Notebooks"
-description: "How markurtz/template pairs plain-Python marimo reactive notebooks with fail-fast quality gates, helper-safe headless execution, federated ty LSP support, and declarative Altair visualizations."
+description: "How markurtz/hello-agentic pairs plain-Python marimo reactive notebooks with fail-fast quality gates, helper-safe headless execution, federated ty LSP support, and declarative Altair visualizations."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `notebooks` Block: Reactive `marimo` Notebooks
@@ -62,7 +62,7 @@ Each notebook in `notebooks/` is an ordinary Python module decorated with `app =
 Repositories distinguish between **project notebooks** and **portable examples**:
 
 - **Project notebooks (`notebooks/`):** Depend on the repository's shared environment via the `notebooks` dependency group in `pyproject.toml`, importing first-party packages cleanly across both single-package layouts and multi-package `uv` workspaces (`--all-packages`). Interactive authoring runs via `mise run notebooks:serve` (`marimo edit`), while read-only sharing uses `mise run notebooks:run` (`marimo run`).
-- **Standalone examples (`examples/explore-stats/notebook.py`):** Embed inline `# /// script` headers specifying `requires-python` and `dependencies`, allowing any contributor to run or edit a showcase in an isolated transient environment (`uv run --quiet python notebook.py` or `marimo edit --sandbox`). Both starter demos (`notebooks/stats.py` and `examples/explore-stats/notebook.py`) carry `template:demo` markers so `mise run template:strip` clears showcase material cleanly when initializing a new product repo.
+- **Standalone examples (`examples/explore-stats/notebook.py`):** Embed inline `# /// script` headers specifying `requires-python` and `dependencies`, allowing any contributor to run or edit a showcase in an isolated transient environment (`uv run --quiet python notebook.py` or `marimo edit --sandbox`). Both starter demos (`notebooks/stats.py` and `examples/explore-stats/notebook.py`) carry `hello-agentic:demo` markers so `mise run hello-agentic:strip` clears showcase material cleanly when initializing a new product repo.
 
 ### 2. Two-Layer Static Quality and Helper-Safe Execution
 
@@ -104,7 +104,7 @@ For plotting inside `marimo`, **Altair** optimizes tabular statistical explorati
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply this reactive notebook architecture incrementally in any existing Python project:
 
@@ -112,7 +112,7 @@ You can apply this reactive notebook architecture incrementally in any existing 
 2. **Enforce two-layer CI checks:** Add `marimo check --strict --ignore-scripts <notebooks>` alongside `ruff format --check` and `ruff check` in your fast quality stage, and run headless `python <notebook>` over files matching `app = marimo.App(` in integration CI.
 3. **Keep notebooks thin over reusable packages:** Place domain logic inside your importable `src/` package (or helper modules checked alongside notebooks) so unit tests verify core algorithms cleanly while notebooks orchestrate interactive parameters and charts.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When tailoring a generated repository or adding new interactive analytical workflows:
 

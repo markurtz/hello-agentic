@@ -8,6 +8,6 @@
     "start": "node main.ts"
   },
   "dependencies": {
-    "@markurtz/template-polyglot-rust": "workspace:*"
+    "@markurtz/hello-agentic-polyglot-rust": "workspace:*"
   }
 }

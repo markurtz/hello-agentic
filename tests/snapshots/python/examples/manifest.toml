@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 
 # The examples, one [example.<topic>] table per folder under examples/: the single
 # source of truth for the index (examples/README.md), the docs pages, AGENTS.md
@@ -15,7 +15,7 @@ env = []           # keys from .env.example the example needs (unset: skipped)
 network = false    # true: runs weekly only, never in the end-to-end tier
 # Valid surfaces: python | rust | ts | web | cli | notebook
 surfaces = ["python"]
-# >>> template:demo
+# >>> hello-agentic:demo
 
 [example.text-stats]
 title = "Text statistics"
@@ -61,4 +61,4 @@ services = ["files"]
 blocks = ["python", "oci"]
 tags = ["services", "network"]
 timeout = 120
-# <<< template:demo
+# <<< hello-agentic:demo

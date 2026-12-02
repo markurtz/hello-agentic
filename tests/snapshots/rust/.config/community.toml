@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 
 # ==============================================================================
 # Community: who maintains the project and the promises its policies make
 # ==============================================================================
 # `mise run repo:gen` renders MAINTAINERS.md, .github/CODEOWNERS, the
 # `[environments.release]` section of .github/settings.toml, and the regions
-# between `<!-- >>> template:NAME -->` and `<!-- <<< template:NAME -->` in
+# between `<!-- >>> hello-agentic:NAME -->` and `<!-- <<< hello-agentic:NAME -->` in
 # GOVERNANCE.md, .github/CODE_OF_CONDUCT.md, .github/CONTRIBUTING.md,
 # .github/SECURITY.md and .github/AI_POLICY.md from this file; `gen --check`
 # fails when one is stale. Edit here, never inside a region.

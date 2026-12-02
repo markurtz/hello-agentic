@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # ==============================================================================
 # Build System
@@ -17,7 +17,7 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = "template-tools"
+name = "hello-agentic"
 dynamic = ["version"]
 description = "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 readme = "README.md"
@@ -63,14 +63,14 @@ dependencies = [
 ]
 
 [project.scripts]
-template-tools = "template_tools.__main__:main"
+hello-agentic = "hello_agentic.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/markurtz/template"
-Repository = "https://github.com/markurtz/template.git"
-Issues = "https://github.com/markurtz/template/issues"
-Documentation = "https://markurtz.github.io/template/"
-Changelog = "https://github.com/markurtz/template/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/markurtz/hello-agentic"
+Repository = "https://github.com/markurtz/hello-agentic.git"
+Issues = "https://github.com/markurtz/hello-agentic/issues"
+Documentation = "https://markurtz.github.io/hello-agentic/"
+Changelog = "https://github.com/markurtz/hello-agentic/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
@@ -118,10 +118,10 @@ source = "gitversioned"
 [tool.hatch.build.hooks.gitversioned]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_tools", "extensions"]
+packages = ["src/hello_agentic", "extensions"]
 
 [tool.check-wheel-contents]
-# The generator wheel ships both template_tools and the copier Jinja extensions package.
+# The generator wheel ships both hello_agentic and the copier Jinja extensions package.
 ignore = ["W009"]
 
 [tool.pydistcheck]
@@ -271,7 +271,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["extensions", "template_tools"]
+known-first-party = ["extensions", "hello_agentic"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -323,7 +323,7 @@ filterwarnings = [
 markers = [
   "unit: fast, isolated tests of extensions and helpers",
   "integration: renders the template and checks the rendered tree",
-  "e2e: tests the installed template-tools package (a built wheel in CI)",
+  "e2e: tests the installed hello-agentic package (a built wheel in CI)",
   "renders: renders the template and runs the render's own mise verbs",
   "matrix: renders each matrix case and runs its own setup and check",
   "smoke: fast critical-path proof that core entrypoints and contracts initialize and succeed",
@@ -342,7 +342,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["extensions", "template_tools"]
+source = ["extensions", "hello_agentic"]
 parallel = true
 
 [tool.coverage.report]

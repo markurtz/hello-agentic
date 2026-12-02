@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 
 <%
 summary = " ".join((message or "schema change").replace('"""', "'''").split())

@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
-# AI Policy for markurtz/template
+# AI Policy for markurtz/hello-agentic
 
-This policy sets the rules for using AI tools on markurtz/template, from code completion to coding agents that open pull requests. It applies to everyone, maintainers included. [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](../AGENTS.md) and the pull request template point here.
+This policy sets the rules for using AI tools on markurtz/hello-agentic, from code completion to coding agents that open pull requests. It applies to everyone, maintainers included. [CONTRIBUTING.md](CONTRIBUTING.md), [AGENTS.md](../AGENTS.md) and the pull request template point here.
 
 ## 1. Our Stance
 
@@ -13,9 +13,9 @@ AI tools are allowed. You answer for every line you submit, you say when a tool 
 
 ## 2. Disclose AI Use
 
-<!-- >>> template:disclosure -->
+<!-- >>> hello-agentic:disclosure -->
 - **Commits:** add an `Assisted-by: <Tool>:<model-id>` trailer to commits with substantial AI-generated content, for example `Assisted-by: Codex:<model-id>`. Completion of a line, renames and formatting do not need it. `[disclosure]` in `.config/agents.toml` sets the trailer agents are told to write; squash merges carry `## Use of AI` and `## Agent Work` onto `main` through `PR_BODY`, while branch commits retain per-commit provenance and guard CI bot loops.
-<!-- <<< template:disclosure -->
+<!-- <<< hello-agentic:disclosure -->
 - **Never `Co-authored-by:` for a tool:** that trailer is for people. CI warns when a commit names an AI tool in it.
 - **Pull requests:** fill in the "Use of AI" section of the pull request template. Pull requests opened by agents fill in the "Agent Work" section: the task, the commands run and their results, the files touched and open questions.
 
@@ -44,7 +44,7 @@ Agents act in the repository's own spaces (issues, pull requests, CI) only when 
 - **Public bot outputs:** automated issue comments or reports posted without prior human review clearly identify themselves as AI-generated.
 - **Instructions:** [AGENTS.md](../AGENTS.md) holds what every agent reads, generated from the repository's tasks and checked in CI. Well-scoped work for an agent goes through the Agent Task issue form: a goal, acceptance checks, files in scope and what is out of scope.
 
-<!-- >>> template:agents -->
+<!-- >>> hello-agentic:agents -->
 Agent files are set up for: Antigravity, Claude Code, Codex, GitHub Copilot, Cursor, Gemini CLI.
 
 CI agent jobs run on the Claude Code engine, and only when:
@@ -53,7 +53,7 @@ CI agent jobs run on the Claude Code engine, and only when:
 - a scheduled or `main` run fails and opens a `ci-failure` issue (one attempt)
 - a release pull request (`release/next`) opens or updates, or a maintainer adds `agent:changelog`
 - a weekly schedule checks recent commits and opens one draft docs PR when docs drift
-<!-- <<< template:agents -->
+<!-- <<< hello-agentic:agents -->
 
 ## 6. Good First Issues Are for People
 

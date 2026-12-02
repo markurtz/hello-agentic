@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 #MISE description="Run every example (end-to-end tier and weekly); --network adds the ones that need it"
 #USAGE flag "--network" help="Also run network = true examples (the weekly workflow does, with the repo secrets)"
 #USAGE flag "--surface <surface>" help="Run only this surface (python, rust, ts, web, cli or notebook)"

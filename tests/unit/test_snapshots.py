@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for the snapshot helpers (src/template_tools/snapshots.py)."""
+"""Unit tests for the snapshot helpers (src/hello_agentic/snapshots.py)."""
 
 from __future__ import annotations
 
@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from template_tools import snapshots
+from hello_agentic import snapshots
 
 pytestmark = pytest.mark.unit
 

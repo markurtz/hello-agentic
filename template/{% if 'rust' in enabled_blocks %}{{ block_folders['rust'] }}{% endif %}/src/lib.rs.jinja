@@ -1,11 +1,11 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
 //! Core library of {{ project_name }}.
-// >>> template:demo
+// >>> hello-agentic:demo
 //!
 //! Text statistics, the demo every showcase shares: [`analyze`] counts the words,
 //! characters and lines of a text and ranks its most common words. Words are runs
@@ -87,7 +87,7 @@ fn count_lines(text: &str) -> usize {
     lines + usize::from(open)
 }
 
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// The crate's version, as published.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -100,7 +100,7 @@ pub struct ReadmeDoctests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    // >>> template:demo
+    // >>> hello-agentic:demo
 {%- if fuzzing | default(false) %}
     use proptest::prelude::*;
 {%- endif %}
@@ -154,7 +154,7 @@ mod tests {
         }
     }
 {%- endif %}
-    // <<< template:demo
+    // <<< hello-agentic:demo
 
     #[test]
     fn version_is_the_package_version() {

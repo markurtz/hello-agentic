@@ -1,18 +1,18 @@
 ---
 title: "Release Engineering and Trusted Publishing"
-description: "Why markurtz/template isolates tag-triggered builds with zero caches and domain allowlists, publishes across PyPI, crates.io, npm, and GHCR via OIDC provenance without 2FA queues, and ships full SPDX 3.0/2.3 SBOMs inside Immutable Releases."
+description: "Why markurtz/hello-agentic isolates tag-triggered builds with zero caches and domain allowlists, publishes across PyPI, crates.io, npm, and GHCR via OIDC provenance without 2FA queues, and ships full SPDX 3.0/2.3 SBOMs inside Immutable Releases."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Release Engineering and Trusted Publishing
 
 Shipping packages, container images, CLI binaries, and desktop installers sits at the highest-privilege boundary in a repository. A poisoned pull-request cache, leaked registry API token, or retroactively modified Git tag can turn a clean commit on `main` into compromised artifacts for downstream users. Relying on static secret rotation or registry provenance alone leaves seams whenever release workflows reuse branch caches, rebuild unattested archives between jobs, or leave published assets mutable.
 
-`markurtz/template` closes those seams through three architectural choices implemented across `release.yml`, `release-manual.yml`, `release-pr.yml`, `agent-changelog.md`, `.config/mise/tasks/release/*`, and `.github/settings.toml`:
+`markurtz/hello-agentic` closes those seams through three architectural choices implemented across `release.yml`, `release-manual.yml`, `release-pr.yml`, `agent-changelog.md`, `.config/mise/tasks/release/*`, and `.github/settings.toml`:
 
 - **Isolated zero-cache builds from protected `main` tags:** Every release runs only from a `v*` tag whose commit is an ancestor of `main`, builds on pinned runners with `cache-mode: none` and zero-SaaS `bullfrog` egress allowlists, and attests artifacts before registry jobs run.
 - **Passwordless OIDC publishing with provenance everywhere possible:** PyPI (PEP 740), crates.io, npm (`npm publish --provenance`), and GHCR (`artifact-metadata: write`) authenticate with short-lived workflow tokens behind one human `release` approval gate, eliminating stored registry secrets and post-CI 2FA staging queues.
@@ -21,7 +21,7 @@ Shipping packages, container images, CLI binaries, and desktop installers sits a
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, release engineers, and platform adopters looking to understand, customize, or reuse `markurtz/template`'s release model in their own repositories.
+> - **Audience:** Contributors, release engineers, and platform adopters looking to understand, customize, or reuse `markurtz/hello-agentic`'s release model in their own repositories.
 > - **Core Artifacts:** `.github/workflows/{release,release-manual,release-pr}.yml`, `template/.github/workflows/{% raw %}{% if agent_workflows and 'changelog' in agent_intake %}agent-changelog.md{% endif %}{% endraw %}.jinja`, `.config/mise/tasks/release/{_lib.sh,verify,build,publish,notices,pr}` (plus conditional `stamp`), `includes/ci.jinja`, `.github/settings.toml`, and `docs/guides/verifying-releases.md`.
 > - **Standards & Specifications:** [SLSA `v1.2` Build Track](https://slsa.dev/spec/v1.2/build-track-basics), [OpenSSF OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28), [GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases), [PEP 740](https://peps.python.org/pep-0740/), [SPDX `3.0.1`](https://spdx.github.io/spdx-spec/v3.0.1/), and [OpenSSF Scorecard](https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md).
 
@@ -136,7 +136,7 @@ Inspecting live release workflows across active open-source projects—including
 
 ## Adopting or Extending This Pattern
 
-### Adapting Outside `markurtz/template`
+### Adapting Outside `markurtz/hello-agentic`
 
 Repositories using standard GitHub Actions can adopt these safeguards incrementally without Copier:
 
@@ -144,11 +144,11 @@ Repositories using standard GitHub Actions can adopt these safeguards incrementa
 2. **Replace static registry secrets with OIDC + one human gate:** Put a protected `release` environment (`prevent_self_review` for multi-maintainer teams) ahead of parallel OIDC upload jobs (`gh-action-pypi-publish`, `crates-io-auth-action`, `npm publish --provenance`), and wrap Linux VM jobs with `bullfrog` in `block` mode (`no api-token`).
 3. **Seal releases cleanly:** Enable GitHub Immutable Releases, attest provenance + SPDX 2.3 SBOMs + `SHA256SUMS` via `actions/attest@v4`, create releases as drafts, upload all assets, and flip `--draft=false` last.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
-- **Configure registries, dry runs, and governance:** Update template answers via `mise run template:update` or `copier update --data ...` (never edit `.copier-answers.yml` by hand), edit `[[maintainers]]` in `.config/community.toml` and run `mise run repo:gen` to sync `[environments.release]` `reviewers` and `prevent_self_review` in `.github/settings.toml` (editing other custom settings in `.github/settings.toml` directly), add any custom release egress hosts to the matching slice in `includes/ci.jinja`, and apply settings with `mise run repo:apply`.
+- **Configure registries, dry runs, and governance:** Update template answers via `mise run hello-agentic:update` or `copier update --data ...` (never edit `.copier-answers.yml` by hand), edit `[[maintainers]]` in `.config/community.toml` and run `mise run repo:gen` to sync `[environments.release]` `reviewers` and `prevent_self_review` in `.github/settings.toml` (editing other custom settings in `.github/settings.toml` directly), add any custom release egress hosts to the matching slice in `includes/ci.jinja`, and apply settings with `mise run repo:apply`.
 - **Add desktop code signing or enable automated release PRs:** Gate Apple/Windows signing secret steps inside the `desktop` job of `template/.github/workflows/release.yml.jinja`, and set `RELEASE_PR_ENABLED=true` once `gitversioned` supports `release-pr` (keeping `release-manual.yml` ready for emergency tags).
 
 ## See Also and References

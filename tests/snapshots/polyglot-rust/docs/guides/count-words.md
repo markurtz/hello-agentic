@@ -1,12 +1,12 @@
 ---
-# template:demo-file: `mise run template:strip` removes this file.
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 title: "Count the Words in a File"
 description: "Get the word, character and line counts of a file or URL, and its most common words."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
 
 # Count the Words in a File
@@ -15,26 +15,26 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust pro
 
 ## Before You Start
 
-[Install template-polyglot-rust](../getting-started/installation.md).
+[Install hello-agentic-polyglot-rust](../getting-started/installation.md).
 
 ## Steps
 
 1. Run the `stats` command on a file or an `http(s)` URL. `--top` sets how many common words to list:
 
     ```bash
-    uv run --all-packages template-polyglot-rust stats README.md --top 5
+    uv run --all-packages hello-agentic-polyglot-rust stats README.md --top 5
     ```
 
 2. Add `--json` for output another program can read:
 
     ```bash
-    uv run --all-packages template-polyglot-rust stats README.md --json
+    uv run --all-packages hello-agentic-polyglot-rust stats README.md --json
     ```
 
 3. From Python, read the text yourself and call `analyze`:
 
     ```python
-    from template_polyglot_rust import analyze
+    from hello_agentic_polyglot_rust import analyze
 
     stats = analyze("the rose is a rose is a rose", top=1)
     assert stats.top_words == [("rose", 3)]
@@ -48,4 +48,4 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust pro
 ## Related
 
 - [Text statistics](../concepts/text-statistics.md): what counts as a word, and how ties are ordered.
-- [Command line reference](../reference/cli.md): every option of `template-polyglot-rust`.
+- [Command line reference](../reference/cli.md): every option of `hello-agentic-polyglot-rust`.

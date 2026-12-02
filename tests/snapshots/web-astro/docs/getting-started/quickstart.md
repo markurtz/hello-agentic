@@ -1,11 +1,11 @@
 ---
 title: "Quickstart"
-description: "Use template-web-astro for the first time, in five minutes."
+description: "Use hello-agentic-web-astro for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 # Quickstart
@@ -21,8 +21,8 @@ Get a working copy, start the Astro dev server, and run the checks.
 ## Get the Code
 
 ```bash
-git clone https://github.com/markurtz/template-web-astro.git
-cd template-web-astro
+git clone https://github.com/markurtz/hello-agentic-web-astro.git
+cd hello-agentic-web-astro
 mise trust && mise run setup
 ```
 

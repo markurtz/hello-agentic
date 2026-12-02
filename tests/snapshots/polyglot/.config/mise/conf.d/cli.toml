@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # cli block pins. Written once by the template; Renovate owns them
 # afterwards. dist builds the release archives and shell/PowerShell installers;

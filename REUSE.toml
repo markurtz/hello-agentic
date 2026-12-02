@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 
 # ==============================================================================
 # REUSE: licensing for files that cannot carry an SPDX comment header
@@ -10,9 +10,9 @@
 # REUSE-IgnoreStart
 
 version = 1
-SPDX-PackageName = "markurtz/template"
+SPDX-PackageName = "markurtz/hello-agentic"
 SPDX-PackageSupplier = "Mark Kurtz"
-SPDX-PackageDownloadLocation = "https://github.com/markurtz/template"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/hello-agentic"
 
 [[annotations]]
 # Lockfiles, generated files, marker files, the prose vocabulary.
@@ -40,7 +40,7 @@ path = [
   ".github/workflows/agent-*.lock.yml",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/hello-agentic project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
@@ -50,7 +50,7 @@ SPDX-License-Identifier = "Apache-2.0"
 # in parallel, after reuse has read the ignore list.
 path = ["**/__pycache__/**", "**/.pytest_cache/**"]
 precedence = "override"
-SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/hello-agentic project"
 SPDX-License-Identifier = "Apache-2.0"
 # REUSE-IgnoreEnd
 
@@ -62,7 +62,7 @@ path = [
   "template/**/icons/**",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
+SPDX-FileCopyrightText = "Copyright contributors to the markurtz/hello-agentic project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]

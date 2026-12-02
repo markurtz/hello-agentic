@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Unit tests for text statistics (src/template_python/stats.py)."""
+"""Unit tests for text statistics (src/hello_agentic_python/stats.py)."""
 
 from __future__ import annotations
 
 import pytest
 from pydantic import ValidationError
 
-from template_python.stats import Stats, analyze
+from hello_agentic_python.stats import Stats, analyze
 
 pytestmark = pytest.mark.unit
 

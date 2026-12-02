@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Run every example (end-to-end tier and weekly); --network adds the ones that need it"
 #USAGE flag "--network" help="Also run network = true examples (the weekly workflow does, with the repo secrets)"
 #USAGE flag "--surface <surface>" help="Run only this surface (python, rust, ts, web, cli or notebook)"

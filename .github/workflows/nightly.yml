@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Nightly: the full stage set across every supported OS and runtime, skipped
 # when the default branch has not changed since the last successful nightly.
 # Dispatch with force to run anyway. The only nightly artifact is the GHCR

@@ -5,7 +5,7 @@ description: "How to separate social contribution contracts from setup manuals, 
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Designing `CONTRIBUTING.md`, Issue Forms, and PRs
@@ -19,7 +19,7 @@ Most open-source contribution pipelines fail quietly at the seams: contributor g
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Engineers building contributor workflows, maintainers adapting `markurtz/template`, and teams adopting structured intake and human-only DCO governance elsewhere.
+> - **Audience:** Engineers building contributor workflows, maintainers adapting `markurtz/hello-agentic`, and teams adopting structured intake and human-only DCO governance elsewhere.
 > - **Core Pattern:** Scoped social guide with derived policy regions, safe YAML issue forms, `PR_BODY`-clean pull request templates, decoupled commit-title validation, and in-repo DCO checks.
 > - **Standards:** OpenSSF OSPS Baseline `v2026.08.28` (`OSPS-GV-03`, `OSPS-DO-02`, `OSPS-LE-01`), OpenSSF Security Insights `v2.2.0`, Conventional Commits `1.0.0`, Developer Certificate of Origin `1.1`, and GitHub Form Schema.
 
@@ -54,7 +54,7 @@ Keeping `.github/CONTRIBUTING.md` concise means dedicating it strictly to contri
 
 Opening with `## What We Accept`, the guide welcomes fixes, docs, tests, reviews, and agreed features while explicitly refusing five common sources of maintainer drag: unapproved refactors or dependencies, AI-authored PRs targeting `good first issue` tasks reserved for human learners, submissions the author cannot explain without an AI tool, sweeping formatting or typo churn, and public security reports. Contributors are also directed not to edit `CHANGELOG.md` by hand because release notes are generated from squashed pull request titles and curated at release time (while template contributors note Copier migrations in PR descriptions). For multi-step work, stacked pull requests are welcomed via GitHub's official [`github/gh-stack`](https://github.com/github/gh-stack) CLI extension without requiring third-party stacking services.
 
-Because response SLAs, supported PR scopes, and stale thresholds change over a project's life, `.github/CONTRIBUTING.md` uses Tier 3 hybrid marker pairs (`<!-- >>> template:NAME -->` / `<!-- <<< template:NAME -->`) populated by `mise run repo:gen` without touching surrounding project prose:
+Because response SLAs, supported PR scopes, and stale thresholds change over a project's life, `.github/CONTRIBUTING.md` uses Tier 3 hybrid marker pairs (`<!-- >>> hello-agentic:NAME -->` / `<!-- <<< hello-agentic:NAME -->`) populated by `mise run repo:gen` without touching surrounding project prose:
 
 - **First-response SLA (`response`):** Reads `response_days` from `.config/community.toml` (default `7 days`) so stated triage commitments match maintainer capacity.
 - **Known commit scopes (`scopes`):** Derives active scopes directly from `.config/blocks.toml` plus standard cross-cutting tags (`deps`, `ci`, `docs`, `release`).
@@ -108,7 +108,7 @@ With squash merges copying the PR title onto `main`, [Conventional Commits `1.0.
 
 ## Applying and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Teams can lift this architecture into any GitHub repository without using Copier:
 
@@ -117,12 +117,12 @@ Teams can lift this architecture into any GitHub repository without using Copier
 3. **Move PR template headers out of squash commits:** If merging with `PR_BODY`, remove HTML boilerplate from `.github/PULL_REQUEST_TEMPLATE.md` and cover licensing via `REUSE.toml`.
 4. **Decouple PR hygiene linting from test runs:** Require both `ci-ok` and a lightweight `pr | hygiene` workflow on branch rulesets, and pair an in-repo DCO check with `web_commit_signoff_required`.
 
-### Using and Expanding Inside `markurtz/template`
+### Using and Expanding Inside `markurtz/hello-agentic`
 
 Maintainers tailor these controls cleanly from repository configuration rather than patching generated text:
 
 - **Customize SLAs, intake, and governance in config:** Update `response_days` in `.config/community.toml` (`mise run repo:gen`), adjust `[intake]` and `[disclosure]` in `.config/agents.toml` (`mise run agents:gen`), or switch `governance_model`, `github_discussions`, and `agent_intake` in Copier answers (`mise run repo:apply` syncs `.github/settings.toml`).
-- **Keep project prose outside derived markers:** Edit contribution scope notes freely outside `<!-- >>> template:* -->` pairs in `.github/CONTRIBUTING.md` while leaving `response`, `scopes`, and `lifecycle` managed by `repo:gen`.
+- **Keep project prose outside derived markers:** Edit contribution scope notes freely outside `<!-- >>> hello-agentic:* -->` pairs in `.github/CONTRIBUTING.md` while leaving `response`, `scopes`, and `lifecycle` managed by `repo:gen`.
 - **Extend forms or CI rules in templates first:** Add or modify shared scopes in `includes/ci.jinja`, edit templates under `template/.github/` and `defaults/`, propagate via `mise run self`, refresh snapshots (`mise run snapshots`), and verify everything with `mise run check` and `tests/integration/test_github_files.py`.
 
 ## See Also and References

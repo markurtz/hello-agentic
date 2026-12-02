@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -10,7 +10,7 @@ The compiled core of {{ project_name }}.
 The functions here run in Rust. ``{{ package_name }}`` uses them when this
 package is installed, and its pure-Python code otherwise. Install it with the
 package's ``fast`` extra: ``pip install "{{ slug }}[fast]"``.
-# >>> template:demo
+# >>> hello-agentic:demo
 
 Example:
     .. code-block:: python
@@ -19,16 +19,16 @@ Example:
 
         stats = {{ package_name }}_core.analyze("the cat and the hat")
         assert stats.top_words[0] == ("the", 2)
-# <<< template:demo
+# <<< hello-agentic:demo
 """
 
 from __future__ import annotations
 
 # The compiled module, which every public name comes from.
 from . import _native as _native
-from ._native import Stats, analyze  # template:demo
+from ._native import Stats, analyze  # hello-agentic:demo
 
 __all__ = [
-    "Stats",  # template:demo
-    "analyze",  # template:demo
+    "Stats",  # hello-agentic:demo
+    "analyze",  # hello-agentic:demo
 ]

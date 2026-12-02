@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Release: verify, build, one owner approval in the `release` environment, then
 # the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
@@ -123,7 +123,7 @@ jobs:
         run: rustup toolchain install --no-self-update
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
-        run: echo "SBOM=build/sbom/template-rust-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
+        run: echo "SBOM=build/sbom/hello-agentic-rust-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -227,7 +227,7 @@ jobs:
     cache-mode: none
     environment:
       name: ghcr
-      url: https://github.com/markurtz/template-rust/pkgs/container/template-rust
+      url: https://github.com/markurtz/hello-agentic-rust/pkgs/container/hello-agentic-rust
     permissions:
       contents: read
       packages: write
@@ -282,7 +282,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/markurtz/template-rust
+          images: ghcr.io/markurtz/hello-agentic-rust
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -300,7 +300,7 @@ jobs:
           provenance: mode=max
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ghcr.io/markurtz/template-rust
+          subject-name: ghcr.io/markurtz/hello-agentic-rust
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
@@ -359,7 +359,7 @@ jobs:
         id: sboms
         run: |
           version="${TAG#v}"
-          sbom="dist/template-rust-$version-release-spdx2.spdx.json"
+          sbom="dist/hello-agentic-rust-$version-release-spdx2.spdx.json"
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
@@ -368,7 +368,7 @@ jobs:
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
           done
-          syft scan "dir:build/sbom-stage" --quiet --source-name "template-rust" --source-version "$version" \
+          syft scan "dir:build/sbom-stage" --quiet --source-name "hello-agentic-rust" --source-version "$version" \
             --output "spdx-json@2.3=$sbom"
           echo "path=$sbom" >>"$GITHUB_OUTPUT"
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
@@ -387,8 +387,8 @@ jobs:
         run: mise run release:publish "$TAG"
       - name: Summarize the release
         env:
-          REPO_URL: https://github.com/markurtz/template-rust
-          DOCS_URL: https://markurtz.github.io/template-rust
+          REPO_URL: https://github.com/markurtz/hello-agentic-rust
+          DOCS_URL: https://markurtz.github.io/hello-agentic-rust
         run: |
           {
             echo "### Release $TAG"
@@ -397,7 +397,7 @@ jobs:
             if [ -f dist/SHA256SUMS ]; then
               echo "- **SHA256SUMS entries:** $(wc -l <dist/SHA256SUMS | tr -d ' ')"
             fi
-            echo "- **GHCR:** $REPO_URL/pkgs/container/template-rust"
+            echo "- **GHCR:** $REPO_URL/pkgs/container/hello-agentic-rust"
             echo "- **Docs:** $DOCS_URL/latest/ (pre-releases keep /latest/ unchanged)"
           } >>"$GITHUB_STEP_SUMMARY"
 
@@ -410,7 +410,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template-rust/latest/
+      url: https://markurtz.github.io/hello-agentic-rust/latest/
     permissions:
       contents: write
     concurrency:

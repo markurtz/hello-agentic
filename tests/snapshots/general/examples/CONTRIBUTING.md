@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 # Contributing an Example

@@ -1,11 +1,11 @@
 ---
 title: "The docs Block: Zensical, Diátaxis, and Modules"
-description: "How markurtz/template structures Diátaxis documentation with Zensical, generates zero-drift reference pages, enforces privacy and version SEO, and gates builds through offline prose and E2E link checks."
+description: "How markurtz/hello-agentic structures Diátaxis documentation with Zensical, generates zero-drift reference pages, enforces privacy and version SEO, and gates builds through offline prose and E2E link checks."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `docs` Block: Zensical, Diátaxis, and Modules
@@ -106,7 +106,7 @@ Splitting cheap prose checks from full HTML verification keeps local feedback fa
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can adopt the same documentation hygiene cleanly in any standalone project:
 
@@ -114,7 +114,7 @@ You can adopt the same documentation hygiene cleanly in any standalone project:
 2. **Automate asset privacy and canonical versioning:** Enable `privacy` asset bundling, require `[project.extra.consent]` whenever external analytics run, set `canonical_version = "latest"` on multi-version deploys, and add `<meta name="robots" content="noindex, nofollow">` to ephemeral preview builds.
 3. **Separate offline prose lint from single-build HTML checks:** Run Vale offline on every commit or PR, build cleanly with `--strict`, verify generated internal HTML anchors offline (`lychee --offline --include-fragments`), and keep live external URL checks on a cached weekly schedule.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 Inside generated repositories or customizations of this template, extensions plug into declarative seams:
 

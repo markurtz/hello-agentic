@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "template-web-astro"
+name = "hello-agentic-web-astro"
 description = "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site"
-repo = "https://github.com/markurtz/template-web-astro"
-docs = "https://markurtz.github.io/template-web-astro"
+repo = "https://github.com/markurtz/hello-agentic-web-astro"
+docs = "https://markurtz.github.io/hello-agentic-web-astro"
 
 [providers]
 antigravity = true

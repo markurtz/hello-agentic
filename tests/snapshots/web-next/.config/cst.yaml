@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # container-structure-test: checks on the built image (mise run oci:test-e2e).
 # Docs: https://github.com/GoogleContainerTools/container-structure-test
 schemaVersion: 2.0.0
@@ -13,8 +13,8 @@ fileExistenceTests:
     path: /bin/sh
     shouldExist: false
   - name: the license ships with the image
-    path: /usr/share/doc/template-web-next/LICENSE
+    path: /usr/share/doc/hello-agentic-web-next/LICENSE
     shouldExist: true
   - name: the notices ship with the image
-    path: /usr/share/doc/template-web-next/NOTICE
+    path: /usr/share/doc/hello-agentic-web-next/NOTICE
     shouldExist: true

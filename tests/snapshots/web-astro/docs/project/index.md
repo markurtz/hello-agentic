@@ -1,16 +1,16 @@
 ---
 title: "Project"
-description: "Releases, compliance, community governance, and agent workflows for template-web-astro."
+description: "Releases, compliance, community governance, and agent workflows for hello-agentic-web-astro."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 # Project
 
-template-web-astro is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
+hello-agentic-web-astro is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
 
 ## Releases & Compliance
 

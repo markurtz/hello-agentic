@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 # The core crate: the logic every other surface (CLI, Python binding, WASM) wraps.
 [package]
-name = "template-polyglot-web-core"
-description = "Core library of template-polyglot-web"
+name = "hello-agentic-polyglot-web-core"
+description = "Core library of hello-agentic-polyglot-web"
 readme = "README.md"
 keywords = []
 categories = []
@@ -16,7 +16,7 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "template_polyglot_web_core"
+name = "hello_agentic_polyglot_web_core"
 
 [dependencies]
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # desktop block pins: none here. The Tauri CLI is a devDependency in the pnpm
 # catalog, the tauri crates are in apps/desktop/src-tauri/Cargo.lock, and Rust

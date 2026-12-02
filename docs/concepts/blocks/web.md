@@ -5,7 +5,7 @@ description: "How companion web applications combine static-first Next.js or Ast
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `web` Block: Static Frontends, Accessibility, and Budgets
@@ -91,7 +91,7 @@ Stage 4: web-test-e2e (WEB_E2E_SKIP_BUILD=1)
 Automated checks reinforce `.github/ACCESSIBILITY.md`'s WCAG 2.2 Level AA commitment without relying on external SaaS dashboards:
 
 - **Static + DOM accessibility layers:** Pre-install `oxlint` `jsx-a11y` rules catch missing labels and semantic errors immediately; [`@axe-core/playwright`](https://playwright.dev/docs/accessibility-testing) passes `.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])` on every visited route (activating `axe-core`'s disabled-by-default [`target-size.json`](https://raw.githubusercontent.com/dequelabs/axe-core/develop/lib/rules/target-size.json) check); and Stage 4 Lighthouse CI enforces `categories:accessibility >= 0.95` (`error`) alongside `0.9` (`warn`) thresholds for Performance, Best Practices, and SEO. Human keyboard and screen-reader review fills the ~43% of issues automation cannot detect.
-- **Compressed JS and CSS budgets with empty-asset safety:** `package.json` configures `@size-limit/file` Brotli caps of `200 kB` for JavaScript (`out/**/*.js`) and `50 kB` for CSS (`out/**/*.css`). In `web:build`, if an Astro site contains neither `.js` nor `.css` files (for instance after `template:strip`), `size-limit` is skipped cleanly; otherwise `pnpm exec size-limit --ignore-missing` enforces present asset classes without crashing when only one extension exists.
+- **Compressed JS and CSS budgets with empty-asset safety:** `package.json` configures `@size-limit/file` Brotli caps of `200 kB` for JavaScript (`out/**/*.js`) and `50 kB` for CSS (`out/**/*.css`). In `web:build`, if an Astro site contains neither `.js` nor `.css` files (for instance after `hello-agentic:strip`), `size-limit` is skipped cleanly; otherwise `pnpm exec size-limit --ignore-missing` enforces present asset classes without crashing when only one extension exists.
 - **Zero-SaaS Stage 4 Lighthouse & clean TypeDoc gating:** Instead of deploying a separate PR app preview or uploading reports to a public LHCI server, `web-test-e2e` downloads Stage 3's `web-out` artifact (`WEB_E2E_SKIP_BUILD=1`), runs `lhci autorun --collect.staticDistDir=./out` (`upload.target: "filesystem"`), prints a Markdown score summary, and uploads `.lighthouseci/` as a 14-day artifact. When the `docs` block is disabled, `typedoc.json` and the `typedoc` dev dependency are omitted cleanly while `[tasks."web:docs"]` prints a non-failing skip message so root `mise run docs` stays intact. All four runtime configuration switches (`WEB_BASE_PATH`, `WEB_E2E_SKIP_BUILD`, plus `WEB_API_URL` and `WEB_E2E_API_PORT` when applicable) live in `.env.example`.
 
 ## Trade-Offs and Alternatives
@@ -111,7 +111,7 @@ Automated checks reinforce `.github/ACCESSIBILITY.md`'s WCAG 2.2 Level AA commit
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any Next.js or Astro repository can adopt this architecture incrementally:
 
@@ -119,11 +119,11 @@ Any Next.js or Astro repository can adopt this architecture incrementally:
 2. **Enforce network-isolated unit tests and WCAG 2.2 E2E:** Add `server.listen({ onUnhandledFrame: "error" })` in Vitest `setupFiles`, configure Playwright against built `out/` (`serve` with `NO_UPDATE_CHECK=1`), and include `.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])` in `@axe-core/playwright`.
 3. **Add byte budgets and zero-SaaS Lighthouse assertions:** Configure Brotli `size-limit` budgets (`--ignore-missing`) on your build step and run `lhci autorun --collect.staticDistDir=./out` with `upload.target: "filesystem"` in CI after E2E build artifacts pass.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When expanding the `web` block inside a generated repository:
 
-- **Respect catalog and directory conventions:** Add third-party npm packages to root `pnpm-workspace.yaml` (`catalog:`) before referencing `"catalog:"` in `package.json`, place components under `src/components/`, reusable TypeScript modules under `src/lib/` (documented for TypeDoc when `docs` is on), and preserve `// >>> template:demo` markers cleanly when customizing or stripping starter UI.
+- **Respect catalog and directory conventions:** Add third-party npm packages to root `pnpm-workspace.yaml` (`catalog:`) before referencing `"catalog:"` in `package.json`, place components under `src/components/`, reusable TypeScript modules under `src/lib/` (documented for TypeDoc when `docs` is on), and preserve `// >>> hello-agentic:demo` markers cleanly when customizing or stripping starter UI.
 - **Keep tests, cadence tags, and configuration docs aligned:** Query UI elements by ARIA role and accessible name, tag lightweight smoke checks with `@smoke` (and slower or multi-browser regression coverage appropriately for `TEST_CADENCE`), adjust `size-limit` thresholds in `package.json` as needed, and document any new `WEB_*` build or runtime variable in `.env.example`.
 
 ## See Also

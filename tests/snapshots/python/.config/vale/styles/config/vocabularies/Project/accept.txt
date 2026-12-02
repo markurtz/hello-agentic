@@ -1,7 +1,7 @@
 
-template\-python
+hello\-agentic\-python
 markurtz
-template_python
+hello_agentic_python
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

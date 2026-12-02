@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -20,16 +20,16 @@ from __future__ import annotations
 import os
 import threading
 from collections.abc import AsyncIterator
-from datetime import UTC, datetime  # template:demo
+from datetime import UTC, datetime  # hello-agentic:demo
 from typing import Annotated, Any
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from sqlalchemy import (
-    JSON,  # template:demo
-    DateTime,  # template:demo
+    JSON,  # hello-agentic:demo
+    DateTime,  # hello-agentic:demo
     MetaData,
-    Text,  # template:demo
+    Text,  # hello-agentic:demo
 )
 from sqlalchemy.engine import make_url
 from sqlalchemy.event import listen
@@ -41,14 +41,14 @@ from sqlalchemy.ext.asyncio import (
 )
 from sqlalchemy.orm import (
     DeclarativeBase,
-    Mapped,  # template:demo
-    mapped_column,  # template:demo
+    Mapped,  # hello-agentic:demo
+    mapped_column,  # hello-agentic:demo
 )
 
 __all__ = [
     "DEFAULT_URL",
     "NAMING_CONVENTION",
-    "Analysis",  # template:demo
+    "Analysis",  # hello-agentic:demo
     "Base",
     "async_database_url",
     "create_db_engine",
@@ -216,7 +216,7 @@ def _sqlite_pragmas(connection: Any, _record: Any, *, wal: bool = False) -> None
         cursor.close()
 
 
-# >>> template:demo
+# >>> hello-agentic:demo
 class Analysis(Base):
     """One saved analysis: the text, its options and its statistics."""
 
@@ -236,4 +236,4 @@ class Analysis(Base):
     )
 
 
-# <<< template:demo
+# <<< hello-agentic:demo

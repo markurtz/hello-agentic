@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # The examples, one [example.<topic>] table per folder under examples/: the single
 # source of truth for the docs pages, AGENTS.md and the runner (`mise run example

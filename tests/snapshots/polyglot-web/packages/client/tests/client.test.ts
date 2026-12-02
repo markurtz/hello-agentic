@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -49,7 +49,7 @@ describe("createApiClient", () => {
     expect(data?.status).toBe("ok");
   });
 });
-// >>> template:demo
+// >>> hello-agentic:demo
 
 describe("analyses", () => {
   const saved = {
@@ -96,4 +96,4 @@ describe("analyses", () => {
     expect(error).toBeDefined();
   });
 });
-// <<< template:demo
+// <<< hello-agentic:demo

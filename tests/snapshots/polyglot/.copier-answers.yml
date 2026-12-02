@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -62,11 +62,11 @@ node_lts:
 npm_dry_run: true
 npm_scope: '@markurtz'
 owner: markurtz
-package_name: template_polyglot
+package_name: hello_agentic_polyglot
 pages: true
 preferred_citation: {}
 primary: python
-project_name: template-polyglot
+project_name: hello-agentic-polyglot
 providers:
 - antigravity
 - claude
@@ -86,11 +86,11 @@ registries:
 - crates
 - npm
 - ghcr
-repo_name: template-polyglot
+repo_name: hello-agentic-polyglot
 response_days: 7
 roadmap: false
 security_contact: ''
 size: polyglot
-slug: template-polyglot
+slug: hello-agentic-polyglot
 web_framework: next
 year: 2026

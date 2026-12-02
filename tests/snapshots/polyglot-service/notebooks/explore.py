@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 
 """A starting notebook: the package and its version (mise run notebooks:serve)."""
 
@@ -13,15 +13,15 @@ app = marimo.App(width="medium")
 def _():
     import marimo as mo
 
-    import template_polyglot_service
+    import hello_agentic_polyglot_service
 
-    return mo, template_polyglot_service
+    return mo, hello_agentic_polyglot_service
 
 
 @app.cell
-def _(mo, template_polyglot_service):
-    version = template_polyglot_service.__version__
-    mo.md(f"# template_polyglot_service\n\nVersion {version}.")
+def _(mo, hello_agentic_polyglot_service):
+    version = hello_agentic_polyglot_service.__version__
+    mo.md(f"# hello_agentic_polyglot_service\n\nVersion {version}.")
     return
 
 

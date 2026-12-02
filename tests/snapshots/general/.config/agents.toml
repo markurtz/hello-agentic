@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "template-apache2.0"
+name = "hello-agentic-apache2.0"
 description = "General-purpose, agentic-ready repo template under the Apache-2.0 license"
-repo = "https://github.com/markurtz/template-apache2.0"
-docs = "https://markurtz.github.io/template-apache2.0"
+repo = "https://github.com/markurtz/hello-agentic-apache2.0"
+docs = "https://markurtz.github.io/hello-agentic-apache2.0"
 
 [providers]
 antigravity = true

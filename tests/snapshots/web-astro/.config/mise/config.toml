@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -171,11 +171,11 @@ run = "zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template-web-astro/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic-web-astro/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template\-web\-astro/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic\-web\-astro/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]
@@ -515,7 +515,7 @@ set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
 if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
 pnpm exec astro build
-# A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
+# A site with no JavaScript or CSS (for example after hello-agentic:strip) has nothing to budget.
 if [ -n "$(find out -name '*.js' -print -quit)" ] || [ -n "$(find out -name '*.css' -print -quit)" ]; then
   pnpm exec size-limit --ignore-missing
 else
@@ -578,7 +578,7 @@ run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source .config/mise/tasks/docs/_pages.sh
-WEB_BASE_PATH=/template-web-astro/app mise run --quiet web:build
+WEB_BASE_PATH=/hello-agentic-web-astro/app mise run --quiet web:build
 pages_open
 rm -rf "$PAGES_DIR/app"
 cp -R out "$PAGES_DIR/app"

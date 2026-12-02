@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # After each merge to main: the full stage set once, then the /dev/ docs.
 # A failure opens or updates the ci-failure issue; the next green run closes it.
 name: main
@@ -35,7 +35,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template-web-astro/dev/
+      url: https://markurtz.github.io/hello-agentic-web-astro/dev/
     permissions:
       contents: write
     concurrency:
@@ -105,13 +105,13 @@ jobs:
           mise run web:deploy --push
       - name: Summarize /dev/ deployment
         env:
-          DEV_URL: https://markurtz.github.io/template-web-astro/dev/
+          DEV_URL: https://markurtz.github.io/hello-agentic-web-astro/dev/
         run: |
           {
             echo "### GitHub Pages dev deployment"
             echo ""
             echo "- **Docs:** $DEV_URL"
-            echo "- **Web app:** https://markurtz.github.io/template-web-astro/app/"
+            echo "- **Web app:** https://markurtz.github.io/hello-agentic-web-astro/app/"
           } >>"$GITHUB_STEP_SUMMARY"
 
   ci-failure:

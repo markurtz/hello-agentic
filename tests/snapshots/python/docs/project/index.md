@@ -1,16 +1,16 @@
 ---
 title: "Project"
-description: "Releases, compliance, community governance, and agent workflows for template-python."
+description: "Releases, compliance, community governance, and agent workflows for hello-agentic-python."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-python project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 -->
 
 # Project
 
-template-python is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
+hello-agentic-python is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
 
 ## Releases & Compliance
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Generate CODEOWNERS, dependency automation config, labeler, path filters, .github/SECRETS.md, labels, release reviewers, .gitignore entries, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, SECURITY, AI_POLICY, GOVERNANCE and MAINTAINERS (--check: fail on drift)"
 #USAGE flag "--check" help="Report out-of-date files and exit 1 instead of writing them"
 # /// script
@@ -25,9 +25,9 @@ paths, which feed labels, CODEOWNERS and .github/SECRETS.md). Writes:
   cargo, maturin and npm package only files inside the crate's folder, and the
   license makes every redistribution carry both.
 - The generated sections of ``.github/settings.toml`` (labels between
-  ``# >>> template:repo-gen`` markers, and ``[environments.release]`` between
-  ``# >>> template:release-reviewers`` markers) and ``.gitignore`` (block ignores).
-- The managed regions of ``README.md`` (``<!-- >>> template:<name> -->``), from
+  ``# >>> hello-agentic:repo-gen`` markers, and ``[environments.release]`` between
+  ``# >>> hello-agentic:release-reviewers`` markers) and ``.gitignore`` (block ignores).
+- The managed regions of ``README.md`` (``<!-- >>> hello-agentic:<name> -->``), from
   ``.config/readme.toml``, the manifests and ``CITATION.cff``; see ``_readme.py``.
 - The managed regions of ``.github/CONTRIBUTING.md``, ``.github/SECURITY.md``,
   ``.github/AI_POLICY.md``, ``GOVERNANCE.md`` and ``MAINTAINERS.md``, from
@@ -167,10 +167,10 @@ OBSOLETE: Annotated[
     if DEPENDENCY_UPDATER == "dependabot"
     else [".github/renovate.json5", ".github/dependabot.yml"]
 )
-BEGIN: Annotated[str, "Start of a generated section."] = ">>> template:repo-gen"
-END: Annotated[str, "End of a generated section."] = "<<< template:repo-gen"
-RELEASE_BEGIN: Annotated[str, "Start of release-reviewers section."] = ">>> template:release-reviewers"
-RELEASE_END: Annotated[str, "End of release-reviewers section."] = "<<< template:release-reviewers"
+BEGIN: Annotated[str, "Start of a generated section."] = ">>> hello-agentic:repo-gen"
+END: Annotated[str, "End of a generated section."] = "<<< hello-agentic:repo-gen"
+RELEASE_BEGIN: Annotated[str, "Start of release-reviewers section."] = ">>> hello-agentic:release-reviewers"
+RELEASE_END: Annotated[str, "End of release-reviewers section."] = "<<< hello-agentic:release-reviewers"
 
 
 def main() -> int:

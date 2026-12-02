@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Production-like: always pull the published image, never build.
 # Set IMAGE_TAG to an immutable release tag or @sha256: digest; Renovate pinDigests pins base images.
 # The API and database come back up after a crash or a reboot, with API docs disabled.
-name: template-polyglot
+name: hello-agentic-polyglot
 
 services:
   api:
     environment:
       API_DOCS_ENABLED: "false"
-      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
+      DATABASE_URL: postgresql+psycopg://hello_agentic_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/hello_agentic_polyglot
     restart: unless-stopped
     pull_policy: always
   app:
@@ -22,5 +22,5 @@ services:
     restart: unless-stopped
   migrate:
     environment:
-      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
+      DATABASE_URL: postgresql+psycopg://hello_agentic_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/hello_agentic_polyglot
     pull_policy: always

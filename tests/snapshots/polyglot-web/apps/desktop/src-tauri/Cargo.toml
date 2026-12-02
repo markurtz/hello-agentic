@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 # The desktop shell: its own Cargo workspace and lockfile, apart from the root one,
 # so the rust block's jobs never build Tauri or need the system webview libraries.
 [package]
-name = "template-polyglot-web-desktop"
+name = "hello-agentic-polyglot-web-desktop"
 # release:stamp writes the tag's version here at release time; 0.0.0 between releases.
 version = "0.0.0"
-description = "Desktop app of template-polyglot-web"
+description = "Desktop app of hello-agentic-polyglot-web"
 edition = "2024"
 rust-version = "1.98"
 license = "Apache-2.0"
-repository = "https://github.com/markurtz/template-polyglot-web"
+repository = "https://github.com/markurtz/hello-agentic-polyglot-web"
 publish = false
 
 [lib]
-name = "template_polyglot_web_desktop"
+name = "hello_agentic_polyglot_web_desktop"
 crate-type = ["rlib"]
 
 [build-dependencies]

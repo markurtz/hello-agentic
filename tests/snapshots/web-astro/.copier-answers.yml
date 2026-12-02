@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -48,7 +48,7 @@ npm_scope: '@markurtz'
 owner: markurtz
 pages: true
 preferred_citation: {}
-project_name: template-web-astro
+project_name: hello-agentic-web-astro
 providers:
 - antigravity
 - claude
@@ -56,11 +56,11 @@ providers:
 - copilot
 - cursor
 - gemini
-repo_name: template-web-astro
+repo_name: hello-agentic-web-astro
 response_days: 7
 roadmap: false
 security_contact: ''
 size: web
-slug: template-web-astro
+slug: hello-agentic-web-astro
 web_framework: astro
 year: 2026

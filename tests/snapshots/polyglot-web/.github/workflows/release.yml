@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Release: verify, build, one owner approval in the `release` environment, then
 # the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
@@ -125,7 +125,7 @@ jobs:
       - run: mise run node:setup
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
-        run: echo "SBOM=build/sbom/template-polyglot-web-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
+        run: echo "SBOM=build/sbom/hello-agentic-polyglot-web-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -287,7 +287,7 @@ jobs:
     cache-mode: none
     environment:
       name: pypi
-      url: https://test.pypi.org/project/template-polyglot-web/
+      url: https://test.pypi.org/project/hello-agentic-polyglot-web/
     permissions:
       id-token: write
     steps:
@@ -327,8 +327,8 @@ jobs:
       - name: Pick the Python distributions
         run: |
           mkdir pypi
-          mv dist/template_polyglot_web-*.whl pypi/
-          for sdist in dist/template_polyglot_web-*.tar.gz; do
+          mv dist/hello_agentic_polyglot_web-*.whl pypi/
+          for sdist in dist/hello_agentic_polyglot_web-*.tar.gz; do
             case "$sdist" in *-source.tar.gz) ;; *) mv "$sdist" pypi/ ;; esac
           done
           ls pypi
@@ -395,7 +395,7 @@ jobs:
     cache-mode: none
     environment:
       name: ghcr
-      url: https://github.com/markurtz/template-polyglot-web/pkgs/container/template-polyglot-web
+      url: https://github.com/markurtz/hello-agentic-polyglot-web/pkgs/container/hello-agentic-polyglot-web
     permissions:
       contents: read
       packages: write
@@ -454,7 +454,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/markurtz/template-polyglot-web
+          images: ghcr.io/markurtz/hello-agentic-polyglot-web
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -472,7 +472,7 @@ jobs:
           provenance: mode=max
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ghcr.io/markurtz/template-polyglot-web
+          subject-name: ghcr.io/markurtz/hello-agentic-polyglot-web
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
@@ -485,7 +485,7 @@ jobs:
     cache-mode: none
     environment:
       name: ghcr
-      url: https://github.com/markurtz/template-polyglot-web/pkgs/container/template-polyglot-web-api
+      url: https://github.com/markurtz/hello-agentic-polyglot-web/pkgs/container/hello-agentic-polyglot-web-api
     permissions:
       contents: read
       packages: write
@@ -551,7 +551,7 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/markurtz/template-polyglot-web-api
+          images: ghcr.io/markurtz/hello-agentic-polyglot-web-api
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -570,7 +570,7 @@ jobs:
           provenance: mode=max
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
-          subject-name: ghcr.io/markurtz/template-polyglot-web-api
+          subject-name: ghcr.io/markurtz/hello-agentic-polyglot-web-api
           subject-digest: ${{ steps.push.outputs.digest }}
           push-to-registry: true
 
@@ -634,7 +634,7 @@ jobs:
         id: sboms
         run: |
           version="${TAG#v}"
-          sbom="dist/template-polyglot-web-$version-release-spdx2.spdx.json"
+          sbom="dist/hello-agentic-polyglot-web-$version-release-spdx2.spdx.json"
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
@@ -643,7 +643,7 @@ jobs:
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
           done
-          syft scan "dir:build/sbom-stage" --quiet --source-name "template-polyglot-web" --source-version "$version" \
+          syft scan "dir:build/sbom-stage" --quiet --source-name "hello-agentic-polyglot-web" --source-version "$version" \
             --output "spdx-json@2.3=$sbom"
           echo "path=$sbom" >>"$GITHUB_OUTPUT"
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
@@ -662,8 +662,8 @@ jobs:
         run: mise run release:publish "$TAG"
       - name: Summarize the release
         env:
-          REPO_URL: https://github.com/markurtz/template-polyglot-web
-          DOCS_URL: https://markurtz.github.io/template-polyglot-web
+          REPO_URL: https://github.com/markurtz/hello-agentic-polyglot-web
+          DOCS_URL: https://markurtz.github.io/hello-agentic-polyglot-web
         run: |
           {
             echo "### Release $TAG"
@@ -672,9 +672,9 @@ jobs:
             if [ -f dist/SHA256SUMS ]; then
               echo "- **SHA256SUMS entries:** $(wc -l <dist/SHA256SUMS | tr -d ' ')"
             fi
-            echo "- **PyPI:** https://test.pypi.org/project/template-polyglot-web/"
-            echo "- **GHCR:** $REPO_URL/pkgs/container/template-polyglot-web"
-            echo "- **GHCR API:** $REPO_URL/pkgs/container/template-polyglot-web-api"
+            echo "- **PyPI:** https://test.pypi.org/project/hello-agentic-polyglot-web/"
+            echo "- **GHCR:** $REPO_URL/pkgs/container/hello-agentic-polyglot-web"
+            echo "- **GHCR API:** $REPO_URL/pkgs/container/hello-agentic-polyglot-web-api"
             echo "- **Docs:** $DOCS_URL/latest/ (pre-releases keep /latest/ unchanged)"
           } >>"$GITHUB_STEP_SUMMARY"
 
@@ -687,7 +687,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template-polyglot-web/latest/
+      url: https://markurtz.github.io/hello-agentic-polyglot-web/latest/
     permissions:
       contents: write
     concurrency:

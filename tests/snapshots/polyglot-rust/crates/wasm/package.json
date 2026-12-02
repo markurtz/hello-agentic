@@ -1,12 +1,12 @@
 {
-  "name": "@markurtz/template-polyglot-rust",
+  "name": "@markurtz/hello-agentic-polyglot-rust",
   "version": "0.0.0",
-  "description": "WebAssembly build of template-polyglot-rust, for browsers, bundlers and Node",
+  "description": "WebAssembly build of hello-agentic-polyglot-rust, for browsers, bundlers and Node",
   "license": "Apache-2.0",
   "author": "Mark Kurtz",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/markurtz/template-polyglot-rust.git",
+    "url": "git+https://github.com/markurtz/hello-agentic-polyglot-rust.git",
     "directory": "crates/wasm"
   },
   "files": [

@@ -1,4 +1,4 @@
 {
-  "name": "template-web-astro",
+  "name": "hello-agentic-web-astro",
   "description": "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site"
 }

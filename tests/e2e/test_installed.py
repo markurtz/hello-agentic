@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""End-to-end tests: the installed ``template-tools`` command (a built wheel in CI)."""
+"""End-to-end tests: the installed ``hello-agentic`` command (a built wheel in CI)."""
 
 from __future__ import annotations
 
@@ -12,13 +12,13 @@ from pathlib import Path
 
 import pytest
 
-from template_tools import render
+from hello_agentic import render
 
 pytestmark = pytest.mark.e2e
 
 
 def _run(*args: str) -> subprocess.CompletedProcess[str]:
-    command = shutil.which("template-tools")
+    command = shutil.which("hello-agentic")
     if command is None:
         ci = os.environ.get("CI", "").strip().lower() not in (
             "",
@@ -29,8 +29,8 @@ def _run(*args: str) -> subprocess.CompletedProcess[str]:
         )
         wheel = bool(os.environ.get("PYTHON_WHEEL"))
         if ci or wheel:
-            pytest.fail("template-tools is not installed on PATH")
-        pytest.skip("template-tools is not installed")
+            pytest.fail("hello-agentic is not installed on PATH")
+        pytest.skip("hello-agentic is not installed")
     return subprocess.run(
         [command, *args], capture_output=True, text=True, check=False, timeout=120
     )
@@ -44,7 +44,7 @@ class TestCommand:
         """--version prints the installed package version and exits 0."""
         result = _run("--version")
         assert result.returncode == 0, result.stderr
-        assert "template-tools v" in result.stdout
+        assert "hello-agentic v" in result.stdout
 
     @pytest.mark.smoke
     def test_help(self) -> None:

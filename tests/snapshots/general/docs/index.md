@@ -1,5 +1,5 @@
 ---
-title: "template-apache2.0"
+title: "hello-agentic-apache2.0"
 description: "General-purpose, agentic-ready repo template under the Apache-2.0 license."
 hide:
   - navigation
@@ -8,20 +8,20 @@ hide:
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 <div class="hero" markdown>
 
-![template-apache2.0](assets/logo-light.svg#only-light){ width="320" }
-![template-apache2.0](assets/logo-dark.svg#only-dark){ width="320" }
+![hello-agentic-apache2.0](assets/logo-light.svg#only-light){ width="320" }
+![hello-agentic-apache2.0](assets/logo-dark.svg#only-dark){ width="320" }
 
-# template-apache2.0
+# hello-agentic-apache2.0
 
 **General-purpose, agentic-ready repo template under the Apache-2.0 license.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/markurtz/template-apache2.0){ .md-button }
+[View on GitHub](https://github.com/markurtz/hello-agentic-apache2.0){ .md-button }
 
 </div>
 
@@ -41,7 +41,7 @@ mise run docs:serve # preview this site with live reload
 
 ## Features
 
-<!-- Replace these cards with what template-apache2.0 does for its users. -->
+<!-- Replace these cards with what hello-agentic-apache2.0 does for its users. -->
 
 <div class="grid cards" markdown>
 
@@ -49,7 +49,7 @@ mise run docs:serve # preview this site with live reload
 
     ---
 
-    Understand how template-apache2.0 works and why its design choices exist.
+    Understand how hello-agentic-apache2.0 works and why its design choices exist.
 
     [Concepts](concepts/index.md)
 
@@ -76,7 +76,7 @@ mise run docs:serve # preview this site with live reload
 <div class="grid cards" markdown>
 
 - [**Guides**](guides/index.md): how to do one task, start to finish.
-- [**Concepts**](concepts/index.md): how template-apache2.0 works and why.
+- [**Concepts**](concepts/index.md): how hello-agentic-apache2.0 works and why.
 - [**Reference**](reference/index.md): settings, commands and APIs.
 - [**Contributing**](project/contributing.md): report a bug or send a change.
 

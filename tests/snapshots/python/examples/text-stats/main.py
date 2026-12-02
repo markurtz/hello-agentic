@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Count words, characters and lines with ``template_python.analyze``."""
+"""Count words, characters and lines with ``hello_agentic_python.analyze``."""
 
-from template_python import analyze
+from hello_agentic_python import analyze
 
 TEXT = "The cat and the hat.\nThe end."
 

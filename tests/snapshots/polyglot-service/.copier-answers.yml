@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -49,11 +49,11 @@ maintainers:
     github: markurtz
     name: Mark Kurtz
 owner: markurtz
-package_name: template_polyglot_service
+package_name: hello_agentic_polyglot_service
 pages: true
 preferred_citation: {}
 primary: python
-project_name: template-polyglot-service
+project_name: hello-agentic-polyglot-service
 providers:
 - antigravity
 - claude
@@ -71,10 +71,10 @@ python_versions:
 registries:
 - pypi
 - ghcr
-repo_name: template-polyglot-service
+repo_name: hello-agentic-polyglot-service
 response_days: 7
 roadmap: false
 security_contact: ''
 size: polyglot
-slug: template-polyglot-service
+slug: hello-agentic-polyglot-service
 year: 2026

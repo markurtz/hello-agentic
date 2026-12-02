@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # Answers for the polyglot-rust showcase (local showcase; not published as a separate GitHub repo).
 # Render: mise run render polyglot-rust
-project_name: template-polyglot-rust
+project_name: hello-agentic-polyglot-rust
 description: Rust-first polyglot template with a root Rust crate, a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image
 owner: markurtz
 author_name: Mark Kurtz

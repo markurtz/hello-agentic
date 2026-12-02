@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # REUSE: licensing for files that cannot carry an SPDX comment header
@@ -10,9 +10,9 @@
 # REUSE-IgnoreStart
 
 version = 1
-SPDX-PackageName = "template-web-next"
+SPDX-PackageName = "hello-agentic-web-next"
 SPDX-PackageSupplier = "Mark Kurtz"
-SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-web-next"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/hello-agentic-web-next"
 
 [[annotations]]
 # Lockfiles, generated files, marker files, the prose vocabulary.
@@ -40,7 +40,7 @@ path = [
   ".github/workflows/agent-*.lock.yml",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "Copyright contributors to the template-web-next project"
+SPDX-FileCopyrightText = "Copyright contributors to the hello-agentic-web-next project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
@@ -50,6 +50,6 @@ SPDX-License-Identifier = "Apache-2.0"
 # in parallel, after reuse has read the ignore list.
 path = ["**/*.tsbuildinfo", ".next/**", "next-env.d.ts", ".astro/**"]
 precedence = "override"
-SPDX-FileCopyrightText = "Copyright contributors to the template-web-next project"
+SPDX-FileCopyrightText = "Copyright contributors to the hello-agentic-web-next project"
 SPDX-License-Identifier = "Apache-2.0"
 # REUSE-IgnoreEnd

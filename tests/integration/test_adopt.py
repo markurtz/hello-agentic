@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
-Integration tests: template:adopt plans and carries out an adoption.
+Integration tests: hello-agentic:adopt plans and carries out an adoption.
 
 The fixture builds a small repo in the shape of the repos the standard adopts
 (Hatch, loguru, tests under ``tests/python/``, MkDocs, root tool configs, a
@@ -20,13 +20,13 @@ from pathlib import Path
 import pytest
 import yaml
 
-from template_tools.adopt import (
+from hello_agentic.adopt import (
     CANONICAL_SOURCE,
     apply_adoption,
     infer_answers,
     plan_adoption,
 )
-from template_tools.render import GIT_IDENTITY
+from hello_agentic.render import GIT_IDENTITY
 
 pytestmark = pytest.mark.integration
 
@@ -429,7 +429,7 @@ class TestApplyAdoption:
         """Moves, new files and .rej diffs land on adopt branch cleanly."""
         plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
         apply_adoption(plan)
-        assert _git(legacy, "branch", "--show-current").strip() == "template/adopt"
+        assert _git(legacy, "branch", "--show-current").strip() == "hello-agentic/adopt"
         assert (legacy / "tests/unit/test_greet.py").is_file()
         assert not (legacy / "tests/python").exists()
         assert not (legacy / "mkdocs.yml").exists()

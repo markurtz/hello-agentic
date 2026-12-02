@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Integration tests: the rendered Python tasks and hooks, function by function.
 
-agents:gen, repo:gen, repo:apply, template:blocks, template:init,
-template:strip and the format-on-edit hook are stdlib scripts rendered into
+agents:gen, repo:gen, repo:apply, hello-agentic:blocks, hello-agentic:init,
+hello-agentic:strip and the format-on-edit hook are stdlib scripts rendered into
 every repo. These tests load them straight from a render and exercise their
 edge cases offline; the e2e tier runs them as tasks.
 """
@@ -28,7 +28,7 @@ from typing import Any
 
 import pytest
 
-from template_tools.render import render_example
+from hello_agentic.render import render_example
 
 pytestmark = pytest.mark.integration
 
@@ -74,12 +74,12 @@ def scripts(script_render: Path) -> Iterator[dict[str, ModuleType]]:
             "examples": _load(script_render / ".config/mise/tasks/examples/gen"),
             "repo": _load(script_render / ".config/mise/tasks/repo/gen"),
             "apply": _load(script_render / ".config/mise/tasks/repo/apply"),
-            "blocks": _load(script_render / ".config/mise/tasks/template/blocks"),
-            "init": _load(script_render / ".config/mise/tasks/template/init"),
+            "blocks": _load(script_render / ".config/mise/tasks/hello-agentic/blocks"),
+            "init": _load(script_render / ".config/mise/tasks/hello-agentic/init"),
             **(
                 {"strip": _load(strip)}
                 if (
-                    strip := script_render / ".config/mise/tasks/template/strip"
+                    strip := script_render / ".config/mise/tasks/hello-agentic/strip"
                 ).is_file()
                 else {}
             ),
@@ -371,7 +371,7 @@ class TestRepoApply:
         assert apply._generated_workflow(codex_lock)
 
         custom = wf / "agent-custom.md"
-        custom.write_text("# Managed by markurtz/template\n", encoding="utf-8")
+        custom.write_text("# Managed by markurtz/hello-agentic\n", encoding="utf-8")
         assert apply._generated_workflow(custom)
 
         class ActionGh(apply.Gh):
@@ -524,9 +524,13 @@ class TestRepoGen:
     ) -> None:
         """Only the lines between the markers change."""
         repo = scripts["repo"]
-        text = "keep\n# >>> template:repo-gen\nold\n# <<< template:repo-gen\nafter\n"
+        text = (
+            "keep\n# >>> hello-agentic:repo-gen\nold\n"
+            "# <<< hello-agentic:repo-gen\nafter\n"
+        )
         assert repo._splice(text, ["new"]) == (
-            "keep\n# >>> template:repo-gen\nnew\n# <<< template:repo-gen\nafter\n"
+            "keep\n# >>> hello-agentic:repo-gen\nnew\n"
+            "# <<< hello-agentic:repo-gen\nafter\n"
         )
 
     @pytest.mark.regression
@@ -534,12 +538,12 @@ class TestRepoGen:
         "bad",
         [
             "no markers\n",
-            "# >>> template:repo-gen\nold\n",
-            "old\n# <<< template:repo-gen\n",
-            "# <<< template:repo-gen\n# >>> template:repo-gen\n",
+            "# >>> hello-agentic:repo-gen\nold\n",
+            "old\n# <<< hello-agentic:repo-gen\n",
+            "# <<< hello-agentic:repo-gen\n# >>> hello-agentic:repo-gen\n",
             (
-                "# >>> template:repo-gen\n# <<< template:repo-gen\n"
-                "# >>> template:repo-gen\n# <<< template:repo-gen\n"
+                "# >>> hello-agentic:repo-gen\n# <<< hello-agentic:repo-gen\n"
+                "# >>> hello-agentic:repo-gen\n# <<< hello-agentic:repo-gen\n"
             ),
         ],
     )
@@ -556,8 +560,10 @@ class TestRepoGen:
                 examples._splice_index(bad, "rows\n", require_markers=True)
         else:
             examples_bad = bad.replace(
-                "# >>> template:repo-gen", "<!-- >>> template:examples -->"
-            ).replace("# <<< template:repo-gen", "<!-- <<< template:examples -->")
+                "# >>> hello-agentic:repo-gen", "<!-- >>> hello-agentic:examples -->"
+            ).replace(
+                "# <<< hello-agentic:repo-gen", "<!-- <<< hello-agentic:examples -->"
+            )
             with pytest.raises(ValueError, match="markers"):
                 examples._splice_index(examples_bad, "rows\n", require_markers=False)
 
@@ -1196,7 +1202,7 @@ class TestAgentsGen:
 
 
 class TestTemplateBlocks:
-    """template:blocks reads and changes the blocks answer."""
+    """hello-agentic:blocks reads and changes the blocks answer."""
 
     @pytest.mark.smoke
     @pytest.mark.parametrize(
@@ -1231,7 +1237,7 @@ class TestTemplateBlocks:
         capsys: pytest.CaptureFixture[str],
         tmp_path: Path,
     ) -> None:
-        """template:blocks refuses to run inside the template source repo."""
+        """hello-agentic:blocks refuses to run inside the template source repo."""
         (tmp_path / "copier.yml").write_text(
             "_subdirectory: template\n", encoding="utf-8"
         )
@@ -1241,7 +1247,7 @@ class TestTemplateBlocks:
 
 
 class TestTemplateInit:
-    """template:init reads the template source and swaps in a fresh render."""
+    """hello-agentic:init reads the template source and swaps in a fresh render."""
 
     @pytest.mark.smoke
     def test_template_source(self, scripts: dict[str, ModuleType]) -> None:
@@ -1249,11 +1255,11 @@ class TestTemplateInit:
         init = scripts["init"]
         answers = (
             "_commit: v0.1.0\n"
-            "_src_path: 'https://github.com/markurtz/template'\n"
+            "_src_path: 'https://github.com/markurtz/hello-agentic'\n"
             "owner: x\n"
         )
         assert init.template_source(answers) == (
-            "https://github.com/markurtz/template",
+            "https://github.com/markurtz/hello-agentic",
             "v0.1.0",
         )
         with pytest.raises(SystemExit):
@@ -1293,7 +1299,7 @@ class TestTemplateInit:
         """init runs `mise run gen` and `mise lock` with no trailing `repo:gen`."""
         init = scripts["init"]
         (tmp_path / ".copier-answers.yml").write_text(
-            "_commit: v0.1.0\n_src_path: https://github.com/markurtz/template\n",
+            "_commit: v0.1.0\n_src_path: https://github.com/markurtz/hello-agentic\n",
             encoding="utf-8",
         )
         calls: list[list[str]] = []
@@ -1306,14 +1312,14 @@ class TestTemplateInit:
             "run",
             lambda cmd, **_kw: calls.append(cmd) or subprocess.CompletedProcess(cmd, 0),
         )
-        monkeypatch.delenv("TEMPLATE_OFFLINE", raising=False)
+        monkeypatch.delenv("HELLO_AGENTIC_OFFLINE", raising=False)
         assert init.main() == 0
         assert ["mise", "install", "--quiet"] in calls
         assert ["mise", "run", "gen"] in calls
         assert ["mise", "lock", "--quiet"] in calls
         assert ["mise", "run", "--quiet", "repo:gen"] not in calls
         calls.clear()
-        monkeypatch.setenv("TEMPLATE_OFFLINE", "1")
+        monkeypatch.setenv("HELLO_AGENTIC_OFFLINE", "1")
         assert init.main() == 0
         assert ["mise", "install", "--quiet"] not in calls
         assert ["mise", "lock", "--quiet"] not in calls
@@ -1338,7 +1344,7 @@ class TestTemplateInit:
 
 
 class TestTemplateStrip:
-    """template:strip's marker handling."""
+    """hello-agentic:strip's marker handling."""
 
     @pytest.fixture
     def strip(self, scripts: dict[str, ModuleType]) -> ModuleType:
@@ -1352,12 +1358,12 @@ class TestTemplateStrip:
         """Regions and marked lines go; the spacing around a cut is kept."""
         text = (
             "import a\n"
-            "import demo  # template:demo\n"
+            "import demo  # hello-agentic:demo\n"
             "\n\n"
-            "# >>> template:demo\n"
+            "# >>> hello-agentic:demo\n"
             "def demo():\n"
             "    pass\n"
-            "# <<< template:demo\n"
+            "# <<< hello-agentic:demo\n"
             "\n\n"
             "def kept():\n"
             "    pass\n"
@@ -1368,26 +1374,27 @@ class TestTemplateStrip:
     def test_markdown_and_trailing_region(self, strip: ModuleType) -> None:
         """HTML comment markers work, and a cut at the end leaves one newline."""
         text = (
-            "# Title\n\n<!-- >>> template:demo -->\nDemo.\n<!-- <<< template:demo -->\n"
+            "# Title\n\n<!-- >>> hello-agentic:demo -->\nDemo.\n"
+            "<!-- <<< hello-agentic:demo -->\n"
         )
         assert strip.strip_text(text) == "# Title\n"
-        assert strip.strip_text("a <!-- template:demo -->\nb\n") == "b\n"
+        assert strip.strip_text("a <!-- hello-agentic:demo -->\nb\n") == "b\n"
 
     @pytest.mark.sanity
     def test_demo_file(self, strip: ModuleType) -> None:
         """Only a marker comment near the top marks a demo file."""
-        assert strip.demo_file("# header\n# template:demo-file: gone\n")
-        assert strip.demo_file("<!-- template:demo-file: gone -->\n")
-        assert not strip.demo_file('text = "# template:demo-file: no"\n')
-        assert not strip.demo_file("\n" * 20 + "# template:demo-file: too late\n")
+        assert strip.demo_file("# header\n# hello-agentic:demo-file: gone\n")
+        assert strip.demo_file("<!-- hello-agentic:demo-file: gone -->\n")
+        assert not strip.demo_file('text = "# hello-agentic:demo-file: no"\n')
+        assert not strip.demo_file("\n" * 20 + "# hello-agentic:demo-file: too late\n")
 
     @pytest.mark.regression
     @pytest.mark.parametrize(
-        "text", ["# >>> template:demo\nx\n", "x\n# <<< template:demo\n"]
+        "text", ["# >>> hello-agentic:demo\nx\n", "x\n# <<< hello-agentic:demo\n"]
     )
     def test_unbalanced_markers(self, strip: ModuleType, text: str) -> None:
         """An unclosed or unopened region is an error, not a silent cut."""
-        with pytest.raises(ValueError, match="template:demo"):
+        with pytest.raises(ValueError, match="hello-agentic:demo"):
             strip.strip_text(text, "f.py")
 
     @pytest.mark.regression
@@ -1415,10 +1422,10 @@ class TestTemplateStrip:
         repo = tmp_path / "repo"
         repo.mkdir()
         (repo / "a_demo.py").write_text(
-            "# template:demo-file: demo\n", encoding="utf-8"
+            "# hello-agentic:demo-file: demo\n", encoding="utf-8"
         )
         (repo / "b_bad.py").write_text(
-            "# >>> template:demo\nunclosed\n", encoding="utf-8"
+            "# >>> hello-agentic:demo\nunclosed\n", encoding="utf-8"
         )
         monkeypatch.chdir(repo)
         monkeypatch.setattr(strip, "_files", lambda _repo: ["a_demo.py", "b_bad.py"])
@@ -2163,20 +2170,21 @@ class TestReadmeAndMetadata:
         doc = (
             "````markdown\n"
             "```md\n"
-            "<!-- >>> template:badges -->\n"
+            "<!-- >>> hello-agentic:badges -->\n"
             "decoy inside nested fence\n"
-            "<!-- <<< template:badges -->\n"
+            "<!-- <<< hello-agentic:badges -->\n"
             "```\n"
             "````\n"
             "Inline ```not-a-fence``` sample.\n"
-            "<!-- >>> template:badges -->\n"
+            "<!-- >>> hello-agentic:badges -->\n"
             "old\n"
-            "<!-- <<< template:badges -->\n"
+            "<!-- <<< hello-agentic:badges -->\n"
         )
         spliced = readme.splice(doc, {"badges": "new"})
         assert "decoy inside nested fence" in spliced
         assert (
-            "<!-- >>> template:badges -->\nnew\n<!-- <<< template:badges -->" in spliced
+            "<!-- >>> hello-agentic:badges -->\nnew\n<!-- <<< hello-agentic:badges -->"
+            in spliced
         )
         assert spliced.count("decoy inside nested fence") == 1
         assert (
@@ -2884,7 +2892,10 @@ class TestShellTasksBash32:
             "_subdirectory: template\n", encoding="utf-8"
         )
         upd_res = subprocess.run(
-            ["/bin/bash", str(script_render / ".config/mise/tasks/template/update")],
+            [
+                "/bin/bash",
+                str(script_render / ".config/mise/tasks/hello-agentic/update"),
+            ],
             cwd=git_repo,
             capture_output=True,
             text=True,
@@ -2932,20 +2943,20 @@ class TestShellTasksBash32:
     def test_template_update_preserves_mise_run_gen_exit_code(
         self, script_render: Path, tmp_path: Path
     ) -> None:
-        """template:update propagates non-zero exit code when mise run gen fails."""
+        """hello-agentic:update exits non-zero when mise run gen fails."""
         work = tmp_path / "consumer"
         work.mkdir()
         (work / ".config/mise/tasks/core").mkdir(parents=True)
-        (work / ".config/mise/tasks/template").mkdir(parents=True)
+        (work / ".config/mise/tasks/hello-agentic").mkdir(parents=True)
         (work / ".config/mise/tasks/core/_lib.sh").write_text(
             (script_render / ".config/mise/tasks/core/_lib.sh").read_text(
                 encoding="utf-8"
             ),
             encoding="utf-8",
         )
-        update_task = work / ".config/mise/tasks/template/update"
+        update_task = work / ".config/mise/tasks/hello-agentic/update"
         update_task.write_text(
-            (script_render / ".config/mise/tasks/template/update").read_text(
+            (script_render / ".config/mise/tasks/hello-agentic/update").read_text(
                 encoding="utf-8"
             ),
             encoding="utf-8",
@@ -2972,7 +2983,7 @@ class TestShellTasksBash32:
             timeout=60,
         )
         assert res.returncode == 3, res.stdout + res.stderr
-        assert "template:update: mise run gen failed" in res.stderr
+        assert "hello-agentic:update: mise run gen failed" in res.stderr
 
     @pytest.mark.regression
     def test_core_read_core_files_propagates_unclosed_quote_error(

@@ -3,15 +3,15 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 -->
 
-<!-- >>> template:header -->
+<!-- >>> hello-agentic:header -->
 <h1 align="center">minimal-example</h1>
 
 <p align="center">
   <em>Smallest render of the standard, core block only</em>
 </p>
-<!-- <<< template:header -->
+<!-- <<< hello-agentic:header -->
 
-<!-- >>> template:badges -->
+<!-- >>> hello-agentic:badges -->
 <p align="center">
   <a href="https://github.com/markurtz/minimal-example/releases">
     <img src="https://img.shields.io/github/v/release/markurtz/minimal-example?label=Release" alt="GitHub Release">
@@ -23,9 +23,9 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License: Apache 2.0">
   </a>
 </p>
-<!-- <<< template:badges -->
+<!-- <<< hello-agentic:badges -->
 
-<!-- >>> template:links -->
+<!-- >>> hello-agentic:links -->
 <p align="center">
   <a href="https://github.com/markurtz/minimal-example#readme">Documentation</a> |
   <a href="https://github.com/markurtz/minimal-example/tree/main/examples">Examples</a> |
@@ -33,10 +33,10 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
   <a href="https://github.com/markurtz/minimal-example/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/minimal-example/issues">Issues</a>
 </p>
-<!-- <<< template:links -->
+<!-- <<< hello-agentic:links -->
 
-<!-- >>> template:status -->
-<!-- <<< template:status -->
+<!-- >>> hello-agentic:status -->
+<!-- <<< hello-agentic:status -->
 
 ## Overview
 
@@ -44,21 +44,21 @@ SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
 
 `minimal-example`: Smallest render of the standard, core block only.
 
-<!-- >>> template:install -->
-<!-- <<< template:install -->
+<!-- >>> hello-agentic:install -->
+<!-- <<< hello-agentic:install -->
 
-<!-- >>> template:packages -->
-<!-- <<< template:packages -->
+<!-- >>> hello-agentic:packages -->
+<!-- <<< hello-agentic:packages -->
 
-<!-- >>> template:docs -->
+<!-- >>> hello-agentic:docs -->
 ## Documentation
 
 - [Developing](https://github.com/markurtz/minimal-example/blob/main/DEVELOPING.md): the tools and every `mise run` task.
 - [Examples](https://github.com/markurtz/minimal-example/tree/main/examples): runnable examples, tested in CI.
 - [Changelog](https://github.com/markurtz/minimal-example/blob/main/CHANGELOG.md): what changed in each release.
-<!-- <<< template:docs -->
+<!-- <<< hello-agentic:docs -->
 
-<!-- >>> template:contributing -->
+<!-- >>> hello-agentic:contributing -->
 ## Contributing
 
 Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/minimal-example/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/minimal-example/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
@@ -70,22 +70,22 @@ mise trust && mise run setup
 ```
 
 Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/minimal-example/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/minimal-example/blob/main/.github/CODE_OF_CONDUCT.md).
-<!-- <<< template:contributing -->
+<!-- <<< hello-agentic:contributing -->
 
-<!-- >>> template:support -->
+<!-- >>> hello-agentic:support -->
 ## Support & Security
 
 - Questions and help: [SUPPORT.md](https://github.com/markurtz/minimal-example/blob/main/.github/SUPPORT.md).
 - Report a vulnerability privately through [GitHub](https://github.com/markurtz/minimal-example/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/minimal-example/blob/main/.github/SECURITY.md) has the policy.
-<!-- <<< template:support -->
+<!-- <<< hello-agentic:support -->
 
-<!-- >>> template:license -->
+<!-- >>> hello-agentic:license -->
 ## License
 
 Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/minimal-example/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/minimal-example/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/minimal-example/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
-<!-- <<< template:license -->
+<!-- <<< hello-agentic:license -->
 
-<!-- >>> template:citation -->
+<!-- >>> hello-agentic:citation -->
 ## Citation
 
 If you use minimal-example in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/minimal-example/blob/main/CITATION.cff)):
@@ -98,4 +98,4 @@ If you use minimal-example in your research, please cite it (GitHub's "Cite this
   url = {https://github.com/markurtz/minimal-example}
 }
 ```
-<!-- <<< template:citation -->
+<!-- <<< hello-agentic:citation -->

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # Answers for the web-astro showcase (local showcase; not published as a separate GitHub repo).
 # Render: mise run render web-astro
-project_name: template-web-astro
+project_name: hello-agentic-web-astro
 description: Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site
 owner: markurtz
 author_name: Mark Kurtz

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
-//! Core library of template-polyglot-rust.
-// >>> template:demo
+//! Core library of hello-agentic-polyglot-rust.
+// >>> hello-agentic:demo
 //!
 //! Text statistics, the demo every showcase shares: [`analyze`] counts the words,
 //! characters and lines of a text and ranks its most common words. Words are runs
@@ -10,7 +10,7 @@
 //! the same rule as the Python package, so both give the same numbers.
 //!
 //! ```
-//! let stats = template_polyglot_rust::analyze("the cat and the hat", 10);
+//! let stats = hello_agentic_polyglot_rust::analyze("the cat and the hat", 10);
 //! assert_eq!(stats.words, 5);
 //! assert_eq!(stats.top_words[0], ("the".to_string(), 2));
 //! ```
@@ -84,7 +84,7 @@ fn count_lines(text: &str) -> usize {
     lines + usize::from(open)
 }
 
-// <<< template:demo
+// <<< hello-agentic:demo
 
 /// The crate's version, as published.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -97,7 +97,7 @@ pub struct ReadmeDoctests;
 #[cfg(test)]
 mod tests {
     use super::*;
-    // >>> template:demo
+    // >>> hello-agentic:demo
 
     #[test]
     fn counts_words_chars_and_lines() {
@@ -135,7 +135,7 @@ mod tests {
         assert_eq!(count_lines("a\r\nb\rc\u{2028}d"), 4);
         assert_eq!(count_lines("a\n\n"), 2);
     }
-    // <<< template:demo
+    // <<< hello-agentic:demo
 
     #[test]
     fn version_is_the_package_version() {

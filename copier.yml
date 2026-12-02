@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-# markurtz/template: questions, validators and composition settings (A4.2).
+# markurtz/hello-agentic: questions, validators and composition settings (A4.2).
 # Every question has a default: `copier copy --trust --defaults --data project_name=x <dir>` works.
 
 _min_copier_version: "9.19.1"
@@ -41,18 +41,18 @@ _exclude:
   - ".DS_Store"
 # Idempotent steps that bring older renders up to this release (A4.11). Each runs
 # once, when an update crosses its version; the scripts use only the standard
-# library and run with copier's own Python. See src/template_tools/migrations/.
+# library and run with copier's own Python. See src/hello_agentic/migrations/.
 _migrations:
   - version: v0.2.0
     command:
       - "{{ _copier_python }}"
-      - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
+      - "{{ _copier_conf.src_path }}/src/hello_agentic/migrations/run.py"
       - raise-pins
       - move-tests-python
   - version: v0.7.0
     command:
       - "{{ _copier_python }}"
-      - "{{ _copier_conf.src_path }}/src/template_tools/migrations/run.py"
+      - "{{ _copier_conf.src_path }}/src/hello_agentic/migrations/run.py"
       - migrate-pypi-pins
       - migrate-taplo-to-tombi
       - migrate-v07-tools
@@ -91,7 +91,7 @@ _tasks:
       fi
     when: "{{ _copier_operation == 'copy' and not is_offline() and 'node' in (blocks | enabled_blocks) }}"
   # .config/mise/mise.lock: each tool's URL and checksum for every platform in
-  # lockfile_platforms. Offline renders (TEMPLATE_OFFLINE) leave it to `mise lock`.
+  # lockfile_platforms. Offline renders (HELLO_AGENTIC_OFFLINE) leave it to `mise lock`.
   - command: >-
       if command -v mise >/dev/null 2>&1; then mise lock --quiet || echo 'mise lock failed: run `mise lock` and commit .config/mise/mise.lock';
       else echo 'mise not found: run `mise lock` after installing mise';
@@ -130,7 +130,7 @@ slug:
 
 repo_name:
   type: str
-  help: GitHub repository name (may differ from the slug, e.g. template-apache2.0)
+  help: GitHub repository name (may differ from the slug, e.g. hello-agentic-apache2.0)
   default: "{{ slug }}"
   validator: "{{ repo_name_error(repo_name) }}"
 

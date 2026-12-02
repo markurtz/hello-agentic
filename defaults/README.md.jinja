@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 <!--
 SPDX-License-Identifier: Apache-2.0
@@ -26,6 +26,6 @@ SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
 {%- if funding -%}
   {%- set items = items + ['the sponsor button'] -%}
 {%- endif -%}
-GitHub shows these files in every repository (public or private) of [{{ owner }}](https://github.com/{{ owner }}) that has no copy of its own: {{ items[:-1] | join(', ') }} and {{ items[-1] }}. Repositories made from [markurtz/template](https://github.com/markurtz/template) carry their own, more specific copies, which always win.
+GitHub shows these files in every repository (public or private) of [{{ owner }}](https://github.com/{{ owner }}) that has no copy of its own: {{ items[:-1] | join(', ') }} and {{ items[-1] }}. Repositories made from [markurtz/hello-agentic](https://github.com/markurtz/hello-agentic) carry their own, more specific copies, which always win.
 
-This repository is rendered by `template-tools defaults` in markurtz/template. Change the generator's `defaults/` folder or its `.config/defaults.yml` answers, render again and commit; do not edit the files here by hand.
+This repository is rendered by `hello-agentic defaults` in markurtz/hello-agentic. Change the generator's `defaults/` folder or its `.config/defaults.yml` answers, render again and commit; do not edit the files here by hand.

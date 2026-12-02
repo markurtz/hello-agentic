@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # ==============================================================================
 # README: the inputs of README.md's managed regions
 # ==============================================================================
 # The generator follows the README standard its renders get: `mise run gen`
-# (repo:gen) rewrites every region between `<!-- >>> template:NAME -->` and
-# `<!-- <<< template:NAME -->` in README.md from this file, .config/agents.toml,
+# (repo:gen) rewrites every region between `<!-- >>> hello-agentic:NAME -->` and
+# `<!-- <<< hello-agentic:NAME -->` in README.md from this file, .config/agents.toml,
 # .github/settings.toml, pyproject.toml (tagline) and CITATION.cff; `gen --check`
 # fails when one is stale. The sections outside the markers are written by hand.
 

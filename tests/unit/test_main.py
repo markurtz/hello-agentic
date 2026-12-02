@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for the template-tools CLI (template_tools/__main__.py)."""
+"""Unit tests for the hello-agentic CLI (hello_agentic/__main__.py)."""
 
 from __future__ import annotations
 
@@ -11,8 +11,8 @@ import pytest
 from pytest_mock import MockerFixture
 from typer.testing import CliRunner
 
-from template_tools import __main__ as cli
-from template_tools.version import __version__
+from hello_agentic import __main__ as cli
+from hello_agentic.version import __version__
 
 pytestmark = pytest.mark.unit
 

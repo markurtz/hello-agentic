@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 """Tests of the API through its ASGI app, with no server."""
 
@@ -17,8 +17,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
-from template_polyglot_web import __version__
-from template_polyglot_web_api import (
+from hello_agentic_polyglot_web import __version__
+from hello_agentic_polyglot_web_api import (
     API_VERSION,
     ApiSettings,
     app,
@@ -26,9 +26,9 @@ from template_polyglot_web_api import (
     create_app,
     db,
 )
-from template_polyglot_web_api.db import Base, create_db_engine, get_session
-from template_polyglot_web_api.openapi import schema_json
-from template_polyglot_web_api.settings import API_ENV_PREFIX
+from hello_agentic_polyglot_web_api.db import Base, create_db_engine, get_session
+from hello_agentic_polyglot_web_api.openapi import schema_json
+from hello_agentic_polyglot_web_api.settings import API_ENV_PREFIX
 
 pytestmark = pytest.mark.unit
 
@@ -254,7 +254,7 @@ class TestDatabase:
         assert db._session_factory is None
 
 
-# >>> template:demo
+# >>> hello-agentic:demo
 class TestStats:
     """Test suite for POST /stats."""
 
@@ -302,4 +302,4 @@ class TestAnalyses:
         assert (await client.get("/analyses/2147483648")).status_code == 422
 
 
-# <<< template:demo
+# <<< hello-agentic:demo

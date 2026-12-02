@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Release: verify, build, one owner approval in the `release` environment, then
 # the package registries, a draft GitHub release with assets and attestations,
 # published at the end (works with immutable releases), and the versioned docs.
@@ -112,7 +112,7 @@ jobs:
           cache: none
       - run: mise run release:build "$TAG"
       - name: Name the SBOM
-        run: echo "SBOM=build/sbom/template-apache2.0-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
+        run: echo "SBOM=build/sbom/hello-agentic-apache2.0-${TAG#v}-source.spdx.json" >>"$GITHUB_ENV"
       - name: Attest build provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -213,7 +213,7 @@ jobs:
         id: sboms
         run: |
           version="${TAG#v}"
-          sbom="dist/template-apache2.0-$version-release-spdx2.spdx.json"
+          sbom="dist/hello-agentic-apache2.0-$version-release-spdx2.spdx.json"
           rm -rf build/subjects build/sbom-stage
           mkdir -p build/subjects build/sbom-stage
           for asset in dist/*; do
@@ -222,7 +222,7 @@ jobs:
             cp "$asset" build/subjects/
             cp "$asset" build/sbom-stage/
           done
-          syft scan "dir:build/sbom-stage" --quiet --source-name "template-apache2.0" --source-version "$version" \
+          syft scan "dir:build/sbom-stage" --quiet --source-name "hello-agentic-apache2.0" --source-version "$version" \
             --output "spdx-json@2.3=$sbom"
           echo "path=$sbom" >>"$GITHUB_OUTPUT"
           (cd dist && rm -f SHA256SUMS && sha256sum -- * >SHA256SUMS)
@@ -241,8 +241,8 @@ jobs:
         run: mise run release:publish "$TAG"
       - name: Summarize the release
         env:
-          REPO_URL: https://github.com/markurtz/template-apache2.0
-          DOCS_URL: https://markurtz.github.io/template-apache2.0
+          REPO_URL: https://github.com/markurtz/hello-agentic-apache2.0
+          DOCS_URL: https://markurtz.github.io/hello-agentic-apache2.0
         run: |
           {
             echo "### Release $TAG"
@@ -263,7 +263,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template-apache2.0/latest/
+      url: https://markurtz.github.io/hello-agentic-apache2.0/latest/
     permissions:
       contents: write
     concurrency:

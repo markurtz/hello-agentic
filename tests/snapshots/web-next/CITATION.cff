@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 
 # Citation metadata (https://citation-file-format.github.io). GitHub shows a
 # "Cite this repository" button from it; the README's BibTeX matches it.
 cff-version: 1.2.0
-title: "template-web-next"
+title: "hello-agentic-web-next"
 message: "If you use this software, please cite it as below."
 type: software
 abstract: "Next.js static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI, a Zensical docs site and a container image"
@@ -12,7 +12,7 @@ license: Apache-2.0
 authors:
   - given-names: "Mark"
     family-names: "Kurtz"
-repository-code: "https://github.com/markurtz/template-web-next"
-url: "https://markurtz.github.io/template-web-next"
+repository-code: "https://github.com/markurtz/hello-agentic-web-next"
+url: "https://markurtz.github.io/hello-agentic-web-next"
 # version and date-released are written by the release pull request (gitversioned
 # stamps them with the other manifests), so GitHub's citation names the latest release.

@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
 [project]
-site_name = "template-polyglot"
-site_url = "https://markurtz.github.io/template-polyglot/"
+site_name = "hello-agentic-polyglot"
+site_url = "https://markurtz.github.io/hello-agentic-polyglot/"
 site_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
 site_author = "Mark Kurtz"
-repo_url = "https://github.com/markurtz/template-polyglot"
-repo_name = "markurtz/template-polyglot"
+repo_url = "https://github.com/markurtz/hello-agentic-polyglot"
+repo_name = "markurtz/hello-agentic-polyglot"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
-copyright = "Copyright contributors to the template-polyglot project. Apache-2.0."
+copyright = "Copyright contributors to the hello-agentic-polyglot project. Apache-2.0."
 # Macro sources and docs:gen helpers are not site pages.
 exclude_docs = """
 .scripts/
@@ -33,18 +33,18 @@ nav = [
   ] },
   { "Guides" = [
     "guides/index.md",
-    "guides/count-words.md",        # template:demo
+    "guides/count-words.md",        # hello-agentic:demo
     "guides/deploy.md",
     "guides/verifying-releases.md",
   ] },
   { "Concepts" = [
     "concepts/index.md",
-    "concepts/text-statistics.md", # template:demo
+    "concepts/text-statistics.md", # hello-agentic:demo
   ] },
   # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
     "examples/index.md",
-    # >>> template:demo
+    # >>> hello-agentic:demo
     "examples/text-stats.md",
     "examples/top-words.md",
     "examples/compare-texts.md",
@@ -52,7 +52,7 @@ nav = [
     "examples/url-stats.md",
     "examples/served-text.md",
     "examples/explore-stats.md",
-    # <<< template:demo
+    # <<< hello-agentic:demo
   ] },
   { "Reference" = [
     "reference/index.md",
@@ -116,7 +116,7 @@ alias = true
 canonical_version = "latest"
 
 [project.extra]
-social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-polyglot" }]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/hello-agentic-polyglot" }]
 
 
 # ==============================================================================
@@ -199,13 +199,13 @@ redirect_maps = {}
 # The Python API reference: one page per public module under reference/python/,
 # built while the site builds. Docstrings use Sphinx fields (:param:, :returns:, :raises:).
 [project.plugins.api-autonav]
-modules = ["src/template_polyglot"]
+modules = ["src/hello_agentic_polyglot"]
 api_root_uri = "reference/python"
 nav_section_title = "Python API"
 nav_item_prefix = ""
 exclude_private = true
 # Written at build time from the git tag, so it documents nothing.
-exclude = ["template_polyglot.version"]
+exclude = ["hello_agentic_polyglot.version"]
 
 [project.plugins.mkdocstrings.handlers.python]
 paths = ["src"]
@@ -239,6 +239,6 @@ Examples = ["examples/*.md"]
 # Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
 Optional = [
   "concepts/*/*.md",
-  "concepts/text-statistics.md", # template:demo
+  "concepts/text-statistics.md", # hello-agentic:demo
   "project/**/*.md",
 ]

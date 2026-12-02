@@ -1,30 +1,30 @@
 ---
 title: "Verify a Release"
-description: "Check that a downloaded markurtz/template release was built by this repository's CI."
+description: "Check that a downloaded markurtz/hello-agentic release was built by this repository's CI."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Verifying Releases
 
-Each markurtz/template release is built in GitHub Actions from a tag on `main`, and every asset it publishes can be traced back to that build. This guide shows how to check that what you downloaded is what the release workflow built.
+Each markurtz/hello-agentic release is built in GitHub Actions from a tag on `main`, and every asset it publishes can be traced back to that build. This guide shows how to check that what you downloaded is what the release workflow built.
 
 ## Release Assets
 
-[GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock published release assets and the `vX.Y.Z` Git tag once published, so files cannot be swapped or deleted after release. Each [GitHub release](https://github.com/markurtz/template/releases) lists every asset, an SPDX 3.0 SBOM sidecar for every asset (`<asset>.spdx.json`), a release-wide SPDX 2.3 SBOM (`template-X.Y.Z-release-spdx2.spdx.json`), and a `SHA256SUMS` file covering all release files. Every built asset and `SHA256SUMS` carries a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), and both the source archive and every built release asset carry an attested SPDX 2.3 SBOM predicate. With the [GitHub CLI](https://cli.github.com):
+[GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases) lock published release assets and the `vX.Y.Z` Git tag once published, so files cannot be swapped or deleted after release. Each [GitHub release](https://github.com/markurtz/hello-agentic/releases) lists every asset, an SPDX 3.0 SBOM sidecar for every asset (`<asset>.spdx.json`), a release-wide SPDX 2.3 SBOM (`hello-agentic-X.Y.Z-release-spdx2.spdx.json`), and a `SHA256SUMS` file covering all release files. Every built asset and `SHA256SUMS` carries a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations), and both the source archive and every built release asset carry an attested SPDX 2.3 SBOM predicate. With the [GitHub CLI](https://cli.github.com):
 
 ```bash
-gh release download --repo markurtz/template vX.Y.Z
+gh release download --repo markurtz/hello-agentic vX.Y.Z
 sha256sum --check --ignore-missing SHA256SUMS
-gh attestation verify <file> --repo markurtz/template \
-  --signer-workflow markurtz/template/.github/workflows/release.yml \
+gh attestation verify <file> --repo markurtz/hello-agentic \
+  --signer-workflow markurtz/hello-agentic/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
-gh attestation verify <file> --repo markurtz/template \
-  --signer-workflow markurtz/template/.github/workflows/release.yml \
+gh attestation verify <file> --repo markurtz/hello-agentic \
+  --signer-workflow markurtz/hello-agentic/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners \
   --predicate-type https://spdx.dev/Document/v2.3

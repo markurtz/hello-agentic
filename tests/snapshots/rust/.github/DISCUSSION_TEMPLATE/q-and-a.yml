@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 # Discussion category form for Q&A (seeded so it is ready whenever GitHub Discussions are turned on).
 title: ""
 body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `template-rust`. Check the [documentation](https://markurtz.github.io/template-rust/latest) first.
+        Ask a question about using `hello-agentic-rust`. Check the [documentation](https://markurtz.github.io/hello-agentic-rust/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template-rust/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template-rust/blob/main/.github/SECURITY.md).
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/hello-agentic-rust/security/advisories/new) following our [Security Policy](https://github.com/markurtz/hello-agentic-rust/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

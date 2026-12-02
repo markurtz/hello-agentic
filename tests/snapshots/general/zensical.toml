@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
 [project]
-site_name = "template-apache2.0"
-site_url = "https://markurtz.github.io/template-apache2.0/"
+site_name = "hello-agentic-apache2.0"
+site_url = "https://markurtz.github.io/hello-agentic-apache2.0/"
 site_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license"
 site_author = "Mark Kurtz"
-repo_url = "https://github.com/markurtz/template-apache2.0"
-repo_name = "markurtz/template-apache2.0"
+repo_url = "https://github.com/markurtz/hello-agentic-apache2.0"
+repo_name = "markurtz/hello-agentic-apache2.0"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
-copyright = "Copyright contributors to the template-apache2.0 project. Apache-2.0."
+copyright = "Copyright contributors to the hello-agentic-apache2.0 project. Apache-2.0."
 # Macro sources and docs:gen helpers are not site pages.
 exclude_docs = """
 .scripts/
@@ -80,7 +80,7 @@ alias = true
 canonical_version = "latest"
 
 [project.extra]
-social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-apache2.0" }]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/hello-agentic-apache2.0" }]
 
 
 # ==============================================================================

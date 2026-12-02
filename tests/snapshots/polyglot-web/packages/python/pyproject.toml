@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 # Member of the root uv workspace (pyproject.toml anchors uv.lock and shared tools).
 
 
@@ -19,7 +19,7 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = "template-polyglot-web"
+name = "hello-agentic-polyglot-web"
 dynamic = ["version"]
 description = "Web-first polyglot template with a root Next.js app, a FastAPI service with a database and typed client, a Python package, a Rust core, a Tauri desktop app, a Zensical docs site and container images"
 readme = "README.md"
@@ -63,14 +63,14 @@ opentelemetry = [
 ]
 
 [project.scripts]
-template-polyglot-web = "template_polyglot_web.__main__:main"
+hello-agentic-polyglot-web = "hello_agentic_polyglot_web.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/markurtz/template-polyglot-web"
-Repository = "https://github.com/markurtz/template-polyglot-web.git"
-Issues = "https://github.com/markurtz/template-polyglot-web/issues"
-Documentation = "https://markurtz.github.io/template-polyglot-web"
-Changelog = "https://github.com/markurtz/template-polyglot-web/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/markurtz/hello-agentic-polyglot-web"
+Repository = "https://github.com/markurtz/hello-agentic-polyglot-web.git"
+Issues = "https://github.com/markurtz/hello-agentic-polyglot-web/issues"
+Documentation = "https://markurtz.github.io/hello-agentic-polyglot-web"
+Changelog = "https://github.com/markurtz/hello-agentic-polyglot-web/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
@@ -80,11 +80,11 @@ Changelog = "https://github.com/markurtz/template-polyglot-web/blob/main/CHANGEL
 [tool.hatch.version]
 source = "gitversioned"
 
-# Writes src/template_polyglot_web/version.py at build time (gitignored).
+# Writes src/hello_agentic_polyglot_web/version.py at build time (gitignored).
 [tool.hatch.build.hooks.gitversioned]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_polyglot_web"]
+packages = ["src/hello_agentic_polyglot_web"]
 
 # Paths start with / so they match only at the package root (README.md would also match
 # examples/*/README.md). The sdist carries the tests so distributors can run them.

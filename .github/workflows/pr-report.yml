@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # PR report: after each pr.yml run, labels the PR by path, labels protected-path
 # changes needs-human and upserts one report comment. It has a write token, so
 # it runs only the default branch's code: the PR, its files and the protected list
@@ -92,7 +92,7 @@ jobs:
             if (process.env.HAS_SITE !== "true") {
               lines.push("- **Docs preview:** none for this run (the docs did not change, or the build did not finish).");
             } else if (previewAllowed) {
-              lines.push(`- **Docs preview:** https://markurtz.github.io/template/pr-${issue_number}/ (deployed by previews.yml)`);
+              lines.push(`- **Docs preview:** https://markurtz.github.io/hello-agentic/pr-${issue_number}/ (deployed by previews.yml)`);
             } else {
               lines.push(`- **Docs preview:** fork PRs and bot PRs without the \`preview\` label get the built site as the \`site\` artifact on [the run](${process.env.RUN_URL}).`);
             }

@@ -1,11 +1,11 @@
 ---
 title: "Contributing"
-description: "How to propose changes, run checks, and submit pull requests to template-polyglot."
+description: "How to propose changes, run checks, and submit pull requests to hello-agentic-polyglot."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
 {{ include_root(".github/CONTRIBUTING.md", "project/contributing.md") }}

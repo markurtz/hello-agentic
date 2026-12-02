@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -168,11 +168,11 @@ run = "zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template-apache2.0/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic-apache2.0/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template\-apache2\.0/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic\-apache2\.0/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]

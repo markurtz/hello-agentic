@@ -1,11 +1,11 @@
 ---
 title: "Guides"
-description: "How-to guides for template-web-next, one task per page."
+description: "How-to guides for hello-agentic-web-next, one task per page."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 -->
 
 # Guides

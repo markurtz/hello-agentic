@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # Answers that describe the generator itself. The generator is a python-size
 # render of its own template: `mise run self` renders the template with these
 # answers and keeps every managed file in this repo equal to the render (see
-# src/template_tools/selfhost.py), so the generator runs the same workflows,
+# src/hello_agentic/selfhost.py), so the generator runs the same workflows,
 # checks and agent setup its renders get.
-project_name: markurtz/template
-slug: template-tools
-repo_name: template
-package_name: template_tools
+project_name: markurtz/hello-agentic
+slug: hello-agentic
+repo_name: hello-agentic
+package_name: hello_agentic
 description: "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 owner: markurtz
 author_name: Mark Kurtz

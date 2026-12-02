@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 # Node workspace pins. Written once by the template; Renovate's mise manager owns
 # them afterwards. Apps run on this Node line; published packages are also tested on the

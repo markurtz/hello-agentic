@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Compare coverage/<block>.json with .coverage-baseline.json (--write: bidirectional update with 0.5-point deadband)"
 #USAGE arg "<block>" var=#true help="Blocks whose coverage summary to read, such as python, rust, web or contract"
 #USAGE flag "--write" help="Update .coverage-baseline.json when coverage shifts by at least 0.5 points (or initialize missing entries)"

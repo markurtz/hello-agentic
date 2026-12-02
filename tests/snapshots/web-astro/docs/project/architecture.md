@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-web-astro repository is laid out and how a change flows through it."
+description: "How the hello-agentic-web-astro repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
 
 ```mermaid
 flowchart LR
-    root["template-web-astro"]
+    root["hello-agentic-web-astro"]
     core["core - ."]
     root --> core
     docs["docs - docs"]

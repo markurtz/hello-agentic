@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Explore Statistics in a Notebook
 
@@ -21,7 +21,7 @@ uv run marimo edit examples/explore-stats/notebook.py   # interactively
 
 ## How It Works
 
-1. `notebook.py`: a PEP 723 header names `marimo` (install `template-polyglot-service` from TestPyPI when running outside the repo); the cells read the text, analyze it and check the counts.
+1. `notebook.py`: a PEP 723 header names `marimo` (install `hello-agentic-polyglot-service` from TestPyPI when running outside the repo); the cells read the text, analyze it and check the counts.
 
 ## Next
 

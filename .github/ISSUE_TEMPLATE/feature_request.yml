@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 name: 🚀 Feature Request
-description: Suggest an idea or enhancement for markurtz/template
+description: Suggest an idea or enhancement for markurtz/hello-agentic
 labels: ["type:feature"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting an improvement to `markurtz/template`!
-        For larger changes, please read [GOVERNANCE.md](https://github.com/markurtz/template/blob/main/GOVERNANCE.md) first: they are discussed before code is written.
+        Thanks for suggesting an improvement to `markurtz/hello-agentic`!
+        For larger changes, please read [GOVERNANCE.md](https://github.com/markurtz/hello-agentic/blob/main/GOVERNANCE.md) first: they are discussed before code is written.
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       options:
-        - label: I have searched the [existing issues](https://github.com/markurtz/template/issues) and could not find a similar request.
+        - label: I have searched the [existing issues](https://github.com/markurtz/hello-agentic/issues) and could not find a similar request.
           required: true
   - type: textarea
     id: problem

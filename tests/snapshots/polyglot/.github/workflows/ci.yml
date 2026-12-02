@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # The stage pipeline, called by pr, main and nightly so every event runs the
 # same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
 # `stage-*` gates that skip cleanly when all members are skipped and fail fast
@@ -2221,18 +2221,18 @@ jobs:
           context: .
           platforms: linux/amd64
           load: true
-          tags: template-polyglot:ci
+          tags: hello-agentic-polyglot:ci
           cache-from: type=gha,scope=oci
           # Only main writes the layer cache; PRs read it.
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=oci' || '' }}
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:test-e2e
         env:
-          OCI_IMAGE: template-polyglot:ci
+          OCI_IMAGE: hello-agentic-polyglot:ci
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:security
         env:
-          OCI_IMAGE: template-polyglot:ci
+          OCI_IMAGE: hello-agentic-polyglot:ci
       - name: Record build summary (oci-build)
         if: always()
         shell: bash
@@ -2368,18 +2368,18 @@ jobs:
           file: apps/api/Dockerfile
           platforms: linux/amd64
           load: true
-          tags: template-polyglot-api:ci
+          tags: hello-agentic-polyglot-api:ci
           cache-from: type=gha,scope=api
           # Only main writes the layer cache; PRs read it.
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=api' || '' }}
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run api:test-e2e
         env:
-          API_IMAGE: template-polyglot-api:ci
+          API_IMAGE: hello-agentic-polyglot-api:ci
       - if: steps.dhi.outputs.ok == 'true'
         run: mise run oci:security
         env:
-          OCI_IMAGE: template-polyglot-api:ci
+          OCI_IMAGE: hello-agentic-polyglot-api:ci
       - name: Record build summary (api-build)
         if: always()
         shell: bash
@@ -2492,11 +2492,11 @@ jobs:
       # This runner's release archive and release binary (Stage 4 tests cli-dist).
       - run: mise run cli:build
       - name: Stage release binary for E2E verification
-        run: test -x target/release/template-polyglot || cargo build --quiet --locked --release -p template-polyglot
+        run: test -x target/release/hello-agentic-polyglot || cargo build --quiet --locked --release -p hello-agentic-polyglot
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: cli-dist
-          path: target/release/template-polyglot
+          path: target/release/hello-agentic-polyglot
           retention-days: 1
           if-no-files-found: error
       - name: Record build summary (cli-build)
@@ -3121,8 +3121,8 @@ jobs:
       - name: Test the built CLI binary
         shell: bash
         run: |
-          chmod +x dist/template-polyglot
-          CLI_BIN="dist/template-polyglot" mise run cli:test-e2e
+          chmod +x dist/hello-agentic-polyglot
+          CLI_BIN="dist/hello-agentic-polyglot" mise run cli:test-e2e
       - name: Record e2e summary (cli-test-e2e)
         if: always()
         shell: bash

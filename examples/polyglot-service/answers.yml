@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # Answers for the polyglot-service showcase (local showcase; not published as a separate GitHub repo).
 # Render: mise run render polyglot-service
-project_name: template-polyglot-service
+project_name: hello-agentic-polyglot-service
 description: Python-first service polyglot template with a root Python package, a FastAPI service with a database, marimo notebooks, a Zensical docs site and container images
 owner: markurtz
 author_name: Mark Kurtz

@@ -1,16 +1,16 @@
 ---
 title: "Project"
-description: "Releases, compliance, community governance, and agent workflows for template-polyglot-service."
+description: "Releases, compliance, community governance, and agent workflows for hello-agentic-polyglot-service."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
 # Project
 
-template-polyglot-service is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
+hello-agentic-polyglot-service is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
 
 ## Releases & Compliance
 

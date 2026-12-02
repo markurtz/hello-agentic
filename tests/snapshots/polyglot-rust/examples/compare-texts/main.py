@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """Find the words two texts share and round-trip their ``Stats`` through JSON."""
 
 import tempfile
 from pathlib import Path
 
-from template_polyglot_rust import Stats, analyze
+from hello_agentic_polyglot_rust import Stats, analyze
 
 FIRST = "The cat sat on the mat."
 SECOND = "The cat and the hat."

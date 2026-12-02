@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
 [project]
-site_name = "template-rust"
-site_url = "https://markurtz.github.io/template-rust/"
+site_name = "hello-agentic-rust"
+site_url = "https://markurtz.github.io/hello-agentic-rust/"
 site_description = "Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image"
 site_author = "Mark Kurtz"
-repo_url = "https://github.com/markurtz/template-rust"
-repo_name = "markurtz/template-rust"
+repo_url = "https://github.com/markurtz/hello-agentic-rust"
+repo_name = "markurtz/hello-agentic-rust"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
-copyright = "Copyright contributors to the template-rust project. Apache-2.0."
+copyright = "Copyright contributors to the hello-agentic-rust project. Apache-2.0."
 # Macro sources and docs:gen helpers are not site pages.
 exclude_docs = """
 .scripts/
@@ -41,10 +41,10 @@ nav = [
   # One page per examples/manifest.toml entry, written by docs:gen.
   { "Examples" = [
     "examples/index.md",
-    # >>> template:demo
+    # >>> hello-agentic:demo
     "examples/text-stats.md",
     "examples/top-words.md",
-    # <<< template:demo
+    # <<< hello-agentic:demo
   ] },
   { "Reference" = [
     "reference/index.md",
@@ -90,7 +90,7 @@ alias = true
 canonical_version = "latest"
 
 [project.extra]
-social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-rust" }]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/hello-agentic-rust" }]
 
 
 # ==============================================================================

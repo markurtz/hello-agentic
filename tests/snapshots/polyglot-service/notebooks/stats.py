@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """The most common words of a text, as a chart, from the API when API_URL is set."""
 
@@ -18,7 +18,7 @@ def _():
     import httpx2
     import marimo as mo
 
-    from template_polyglot_service.stats import analyze
+    from hello_agentic_polyglot_service.stats import analyze
 
     return alt, analyze, httpx2, mo, os
 

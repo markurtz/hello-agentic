@@ -1,11 +1,11 @@
 ---
 title: "The oci Block: Hardened Images and Compose"
-description: "How markurtz/template builds shell-less non-root Docker Hardened Images, enforces CIS Compose confinement, separates linters cleanly, and publishes multi-arch SLSA v1.2 containers."
+description: "How markurtz/hello-agentic builds shell-less non-root Docker Hardened Images, enforces CIS Compose confinement, separates linters cleanly, and publishes multi-arch SLSA v1.2 containers."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `oci` Block: Hardened Images and Compose
@@ -112,7 +112,7 @@ Pull requests, trunk builds, and tagged releases balance feedback speed with str
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply the same hardened container model in any standalone repository:
 
@@ -120,7 +120,7 @@ You can apply the same hardened container model in any standalone repository:
 2. **Harden Compose defaults centrally:** Put `cap_drop: [ALL]`, `read_only: true`, `security_opt: [no-new-privileges:true]`, bounded `pids_limit`, `rw,noexec,nosuid,nodev` `tmpfs` mounts, and `127.0.0.1:` ports in `compose.yaml`, keeping local `pull_policy: never` in `compose.override.yaml` and prod policies in `compose.deploy.yaml`.
 3. **Separate linters, structure tests, and OIDC attestations:** Gate PRs statically with `hadolint` and `dclint` (`no-unbound-port-interfaces: 2`), verify `USER`/`/bin/sh` absence with `container-structure-test`, scan images via lockfile-pinned `trivy`, and publish multi-arch tags with zero shared cache plus `actions/attest`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When tailoring a generated repository or adding new containerized services inside this template:
 

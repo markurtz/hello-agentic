@@ -1,11 +1,11 @@
 ---
 title: "Accessibility"
-description: "Accessibility commitments and how to report a barrier in template-web-astro."
+description: "Accessibility commitments and how to report a barrier in hello-agentic-web-astro."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 {{ include_root(".github/ACCESSIBILITY.md", "project/accessibility.md") }}

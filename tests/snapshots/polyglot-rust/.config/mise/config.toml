@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -243,7 +243,7 @@ cargo test --workspace --doc --locked --quiet
 
 [tasks."rust:test-int"]
 description = "Integration tests (each crate's tests/) with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
-# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after hello-agentic:strip).
 run = """
 set -e
 if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
@@ -366,11 +366,11 @@ cargo semver-checks --workspace --baseline-rev "$last_tag" --release-type minor
 description = "Run the release CLI binary on a sample text"
 run = """
 set -eu
-bin="${CLI_BIN:-target/release/template-polyglot-rust}"
+bin="${CLI_BIN:-target/release/hello-agentic-polyglot-rust}"
 if [ -z "${CLI_BIN:-}" ]; then
-  cargo build --quiet --locked --release -p template-polyglot-rust-cli
+  cargo build --quiet --locked --release -p hello-agentic-polyglot-rust-cli
 fi
-printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"' # template:demo
+printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"' # hello-agentic:demo
 "$bin" --version
 """
 
@@ -378,7 +378,7 @@ printf 'the cat and the hat\\n' | "$bin" stats - --top 1 --json | grep -q '"the"
 description = "Generate shell completions and manpages on the host into target/cli-assets/"
 run = """
 set -eu
-cargo run --quiet --locked -p template-polyglot-rust-cli --example gen_assets -- target/cli-assets
+cargo run --quiet --locked -p hello-agentic-polyglot-rust-cli --example gen_assets -- target/cli-assets
 """
 
 [tasks."cli:build"]
@@ -389,7 +389,7 @@ if [ "${CLI_BUILD:-}" = "skip" ]; then
   echo "-- cli: build skipped (CLI_BUILD=skip)"
   exit 0
 fi
-cargo run --quiet --locked -p template-polyglot-rust-cli --example gen_assets -- target/cli-assets
+cargo run --quiet --locked -p hello-agentic-polyglot-rust-cli --example gen_assets -- target/cli-assets
 # Builds this machine's target by default (set DIST_TARGET to override). CI builds every release target.
 host=$(rustc -vV | sed -n 's/^host: //p')
 dist build --artifacts=local --allow-dirty --target "${DIST_TARGET:-$host}"
@@ -414,11 +414,11 @@ run = "uv run --quiet zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template-polyglot-rust/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic-polyglot-rust/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template\-polyglot\-rust/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic\-polyglot\-rust/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]
@@ -607,14 +607,14 @@ case "$platforms" in
   *) flags+=(--load) ;;
 esac
 docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
-  --tag "${OCI_IMAGE:-template-polyglot-rust:local}" .
+  --tag "${OCI_IMAGE:-hello-agentic-polyglot-rust:local}" .
 """
 
 [tasks."oci:test-e2e"]
 description = "Run container-structure-test against the built image (oci:build first)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-polyglot-rust:local}
+image=${OCI_IMAGE:-hello-agentic-polyglot-rust:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
   # CI shows the skip on the run summary, so a green run never hides it.
@@ -628,7 +628,7 @@ container-structure-test test --image "$image" --config .config/cst.yaml
 description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-polyglot-rust:local}
+image=${OCI_IMAGE:-hello-agentic-polyglot-rust:local}
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
   echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
   exit 0
@@ -947,14 +947,14 @@ PY
 description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
 run = """
 set -eu
-rm -f dist/template_polyglot_rust-*.whl dist/template_polyglot_rust-*.tar.gz
-uv build --quiet --package template-polyglot-rust --out-dir dist
-twine check --strict dist/template_polyglot_rust-*
-check-wheel-contents dist/template_polyglot_rust-*.whl
-pydistcheck dist/template_polyglot_rust-*.whl
+rm -f dist/hello_agentic_polyglot_rust-*.whl dist/hello_agentic_polyglot_rust-*.tar.gz
+uv build --quiet --package hello-agentic-polyglot-rust --out-dir dist
+twine check --strict dist/hello_agentic_polyglot_rust-*
+check-wheel-contents dist/hello_agentic_polyglot_rust-*.whl
+pydistcheck dist/hello_agentic_polyglot_rust-*.whl
 # hatchling always ships .gitignore in the sdist, so that one check is off for it.
-pydistcheck --ignore unexpected-files dist/template_polyglot_rust-*.tar.gz
-uv run --quiet --isolated --no-project --with dist/template_polyglot_rust-*.whl template-polyglot-rust --version
+pydistcheck --ignore unexpected-files dist/hello_agentic_polyglot_rust-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/hello_agentic_polyglot_rust-*.whl hello-agentic-polyglot-rust --version
 """
 
 # ------------------------------------------------------------------ python-ext
@@ -965,11 +965,11 @@ description = "Regenerate the binding's .pyi stubs with pyo3-stub-gen (--check f
 usage = 'flag "--check" help="Fail if the committed stubs differ instead of writing them"'
 run = """
 set -e
-stubs=crates/python-ext/python/template_polyglot_rust_core/_native/__init__.pyi
+stubs=crates/python-ext/python/hello_agentic_polyglot_rust_core/_native/__init__.pyi
 # pyo3 builds against .venv's Python (PYO3_PYTHON), so make it before setup has.
 uv venv --quiet --allow-existing
 if [ -z "${usage_check:-}" ]; then
-  cargo run --quiet --locked -p template-polyglot-rust-python-ext --bin stub_gen
+  cargo run --quiet --locked -p hello-agentic-polyglot-rust-python-ext --bin stub_gen
   # ruff format owns the layout, so a fresh stub matches the committed one.
   uv run --all-packages --quiet ruff format --quiet "$stubs"
   exit 0
@@ -978,8 +978,8 @@ fi
 # which format, lint and types read at the same time under `mise run check`.
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p template-polyglot-rust-python-ext --bin stub_gen
-fresh="$scratch/template_polyglot_rust_core/_native/__init__.pyi"
+STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p hello-agentic-polyglot-rust-python-ext --bin stub_gen
+fresh="$scratch/hello_agentic_polyglot_rust_core/_native/__init__.pyi"
 if [ ! -f "$fresh" ]; then
   echo "python-ext:stubs: stub_gen did not write $fresh" >&2
   exit 1
@@ -1027,15 +1027,15 @@ flag "--skip-runtime" help="Skip isolated pytest on cross-libc or cross-arch run
 run = """
 set -eu
 dir="${usage_dir:-dist}"
-set -- "$dir"/template_polyglot_rust_core-*.whl
+set -- "$dir"/hello_agentic_polyglot_rust_core-*.whl
 if [ ! -f "$1" ]; then
-  echo "python-ext:check-wheel: no wheel matching $dir/template_polyglot_rust_core-*.whl" >&2
+  echo "python-ext:check-wheel: no wheel matching $dir/hello_agentic_polyglot_rust_core-*.whl" >&2
   exit 1
 fi
-twine check --strict "$dir"/template_polyglot_rust_core-*
+twine check --strict "$dir"/hello_agentic_polyglot_rust_core-*
 check-wheel-contents "$@"
 pydistcheck "$@"
-for sdist in "$dir"/template_polyglot_rust_core-*.tar.gz; do
+for sdist in "$dir"/hello_agentic_polyglot_rust_core-*.tar.gz; do
   if [ -f "$sdist" ]; then pydistcheck "$sdist"; fi
 done
 # Audit before stripping: abi3audit warns that stripped binaries hide inlined symbols.
@@ -1056,16 +1056,16 @@ if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
   echo "-- python-ext: build skipped (PYTHON_EXT_BUILD=skip)"
   exit 0
 fi
-rm -f dist/template_polyglot_rust_core-*
+rm -f dist/hello_agentic_polyglot_rust_core-*
 maturin build --release --locked --manifest-path crates/python-ext/Cargo.toml --out dist
 maturin sdist --manifest-path crates/python-ext/Cargo.toml --out dist
 mise run --quiet python-ext:check-wheel dist
 # Strip after abi3audit from warm target/ cache so PEP 770 SBOMs and RECORD stay exact.
-rm -f dist/template_polyglot_rust_core-*.whl
+rm -f dist/hello_agentic_polyglot_rust_core-*.whl
 maturin build --release --locked --strip --manifest-path crates/python-ext/Cargo.toml --out dist
-twine check --strict dist/template_polyglot_rust_core-*.whl
-check-wheel-contents dist/template_polyglot_rust_core-*.whl
-pydistcheck dist/template_polyglot_rust_core-*.whl
+twine check --strict dist/hello_agentic_polyglot_rust_core-*.whl
+check-wheel-contents dist/hello_agentic_polyglot_rust_core-*.whl
+pydistcheck dist/hello_agentic_polyglot_rust_core-*.whl
 """
 
 # ------------------------------------------------------------------ node
@@ -1228,7 +1228,7 @@ description = "Lint the binding for wasm32 with clippy, and check the wasm-bindg
 usage = 'arg "[files]..." help="Ignored: clippy checks the whole crate" var=#true'
 run = """
 set -eu
-cargo clippy -p template-polyglot-rust-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
+cargo clippy -p hello-agentic-polyglot-rust-wasm --target wasm32-unknown-unknown --all-targets --locked --quiet -- -D warnings
 crate=$(awk -F'"' '/^name = "wasm-bindgen"$/ { getline; print $2; exit }' Cargo.lock)
 cli=$(wasm-bindgen --version | awk '{ print $2 }')
 if [ "$crate" != "$cli" ]; then
@@ -1315,10 +1315,10 @@ set -eu
 mise run --quiet wasm:pkg
 pnpm --dir crates/wasm exec publint --strict
 mkdir -p dist
-rm -f dist/markurtz-template-polyglot-rust-*.tgz
+rm -f dist/markurtz-hello-agentic-polyglot-rust-*.tgz
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 # The published npm tarball must carry its README, license and attribution notice.
-for tarball in dist/markurtz-template-polyglot-rust-*.tgz; do
+for tarball in dist/markurtz-hello-agentic-polyglot-rust-*.tgz; do
   contents=$(tar -tzf "$tarball")
   for file in package/README.md package/LICENSE package/NOTICE; do
     if ! printf '%s\\n' "$contents" | grep -qx "$file"; then

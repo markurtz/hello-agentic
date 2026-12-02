@@ -1,11 +1,11 @@
 ---
 title: "Reference"
-description: "Settings, commands and APIs of template-rust."
+description: "Settings, commands and APIs of hello-agentic-rust."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 -->
 
 # Reference

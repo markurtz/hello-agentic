@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Matrix tests: every matrix render passes its own local gate.
@@ -20,8 +20,8 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.matrix import MatrixCase, matrix_cases
-from template_tools.render import bootstrap_render, render_env, render_example
+from hello_agentic.matrix import MatrixCase, matrix_cases
+from hello_agentic.render import bootstrap_render, render_env, render_example
 
 pytestmark = pytest.mark.matrix
 

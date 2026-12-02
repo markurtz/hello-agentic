@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Count words, characters and lines with ``template_polyglot.analyze``."""
+"""Count words, characters and lines with ``hello_agentic_polyglot.analyze``."""
 
-from template_polyglot import analyze
+from hello_agentic_polyglot import analyze
 
 TEXT = "The cat and the hat.\nThe end."
 

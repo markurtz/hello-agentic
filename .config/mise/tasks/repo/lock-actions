@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 #MISE description="Write .github/workflows/actions.lock: every action the workflows use, pinned to a verified commit (needs gh signed in)"
 #USAGE flag "--verify" help="Check the lockfile against the workflows and upstream instead of writing it"
 #

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Maintenance automation: cleanup when a PR closes and daily, stale issues and
 # PRs, and the yearly policy review and gh-pages reset. Dependency, tool and template
 # updates come from dependency automation (dependencies.yml or Dependabot).

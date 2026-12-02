@@ -5,7 +5,7 @@ description: "A concise, adaptable 6-beat template for technical explainers, gen
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 <!-- TEMPLATE:meta

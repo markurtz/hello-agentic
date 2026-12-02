@@ -5,8 +5,8 @@ description: Add or change tests in the right tier, folder and pathway. Use when
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 -->
 
 # Write Tests

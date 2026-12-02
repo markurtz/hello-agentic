@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 
 import { describe, expect, test } from "vitest";
 

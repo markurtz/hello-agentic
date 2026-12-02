@@ -5,7 +5,7 @@ description: "How a repository template stays updatable from day-zero scaffoldin
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Generator Lifecycle, Migrations, and Self-Hosting
@@ -19,7 +19,7 @@ Most repository templates optimize only for day-zero creation: they render a fol
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Engineers building internal platform templates, maintainers designing multi-project scaffolding, and contributors working on `markurtz/template`.
+> - **Audience:** Engineers building internal platform templates, maintainers designing multi-project scaffolding, and contributors working on `markurtz/hello-agentic`.
 > - **Core Pattern:** [Copier](https://github.com/copier-org/copier/releases/tag/v9.19.1) three-way updates, phase-gated context hooks, standard-library version migrations, non-destructive brownfield adoption, and overlay-based self-hosting.
 > - **Related Architecture:** Builds on [Declarative Block Composition](blocks-and-composition.md) and [The Four-Tier File Ownership Model](generated-and-owned-files.md).
 
@@ -47,7 +47,7 @@ flowchart LR
     self --> source
 ```
 
-In `markurtz/template`, every stage obeys clear ownership boundaries and isolates template logic from downstream runtime dependencies.
+In `markurtz/hello-agentic`, every stage obeys clear ownership boundaries and isolates template logic from downstream runtime dependencies.
 
 ### 1. Provisioning, Dynamic Answers, and Strict Contexts
 
@@ -70,7 +70,7 @@ Complex templates often compute derived mappings—such as topological block ord
 Three-way merges update files that changed in the template, yet structural changes—renaming directories, retiring obsolete config files, or bumping minimum tool pins without overwriting newer project overrides—require imperative logic.
 
 - **Use `version:` and `command:` with `{% raw %}{{ _copier_python }}{% endraw %}`:** Modern `_migrations` declare an explicit [PEP 440](https://peps.python.org/pep-0440/) `version:` and invoke a repository script via `{% raw %}{{ _copier_python }}{% endraw %}` so each step executes automatically if and only if an update crosses that version threshold (`new >= declared > old`).
-- **Write migrations strictly with Python's standard library:** During `copier update` or automated bot runs, the generator package itself (`template_tools`) is not installed inside Copier's ephemeral environment. Keeping migration helpers self-contained under `src/template_tools/migrations/` using only `pathlib`, `re`, and `json` guarantees scripts work under bare Python (`python -I`) anywhere.
+- **Write migrations strictly with Python's standard library:** During `copier update` or automated bot runs, the generator package itself (`hello_agentic`) is not installed inside Copier's ephemeral environment. Keeping migration helpers self-contained under `src/hello_agentic/migrations/` using only `pathlib`, `re`, and `json` guarantees scripts work under bare Python (`python -I`) anywhere.
 - **Make inline conflicts and automated bots safe by default:** Inline conflict markers keep `copier update` interactive and lossless even when local edits clash with template changes, but Copier intentionally leaves Git outside a real merge state. Enabling `args: [--assume-in-merge]` on pre-commit's conflict hook catches leftover `<<<<<<<` markers reliably. For automated updates through [Renovate's Copier manager](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/readme.md), recording canonical HTTPS URLs (validated by Renovate's [schema rules](https://raw.githubusercontent.com/renovatebot/renovate/main/lib/modules/manager/copier/schema.ts)) and executing with self-hosted script permissions ensures PRs apply template migrations end to end.
 
 ### 4. Non-Destructive Brownfield Adoption
@@ -118,12 +118,12 @@ Teams designing internal platform templates can adopt the architecture increment
 - **Keep brownfield onboarding honest:** Emit `.rej` diffs and report-only checklists rather than risky whole-file overwrites or implicit code rewrites.
 - **Exercise full upgrade paths in CI:** Test tagged releases across versions (`vX.Y.Z` to head) with full Git history (`fetch-depth: 0`) rather than testing only fresh day-zero copies.
 
-### Working Inside `markurtz/template`
+### Working Inside `markurtz/hello-agentic`
 
 Contributors and maintainers manage the full lifecycle using standard `mise` tasks and guides:
 
 - **Initialize or update repositories:** Follow [Handling Template Updates](../../guides/updates.md), [Adopting an Existing Repository](../../getting-started/adopting.md), and [Troubleshooting](../../guides/troubleshooting.md) for day-two upgrades, block switches, and adoption workflows.
-- **Keep the generator aligned:** Edit files inside `template/`, `blocks/`, `extensions/`, or `src/template_tools/`, run `mise run self` and `mise run snapshots` to propagate rendered outputs, and verify end-to-end upgrade paths with `mise run test-renders -k lifecycle`.
+- **Keep the generator aligned:** Edit files inside `template/`, `blocks/`, `extensions/`, or `src/hello_agentic/`, run `mise run self` and `mise run snapshots` to propagate rendered outputs, and verify end-to-end upgrade paths with `mise run test-renders -k lifecycle`.
 
 ## See Also and References
 

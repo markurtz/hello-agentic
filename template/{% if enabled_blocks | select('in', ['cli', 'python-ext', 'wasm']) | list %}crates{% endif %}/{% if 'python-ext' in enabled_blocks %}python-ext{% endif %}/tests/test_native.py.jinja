@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import pytest
 
-import {{ package_name }}_core  # template:demo
+import {{ package_name }}_core  # hello-agentic:demo
 from {{ package_name }}_core import _native
 
 pytestmark = pytest.mark.unit
@@ -25,14 +25,15 @@ class TestModule:
         assert _native.__name__ == "{{ package_name }}_core._native"
 
 
-# >>> template:demo
+# >>> hello-agentic:demo
 class TestAnalyze:
     """Test suite for the compiled analyze."""
 
     @pytest.mark.smoke
     def test_counts(self) -> None:
         """Words, characters, lines and the top words come back from Rust."""
-        stats = {{ package_name }}_core.analyze("One two\ntwo three three three\n")
+        text = "One two\ntwo three three three\n"
+        stats = {{ package_name }}_core.analyze(text)
         assert (stats.words, stats.chars, stats.lines) == (6, 30, 2)
         assert stats.top_words[0] == ("three", 3)
 
@@ -56,4 +57,4 @@ class TestAnalyze:
             setattr(stats, "words", 2)  # noqa: B010 - the stubs say read-only
 
 
-# <<< template:demo
+# <<< hello-agentic:demo

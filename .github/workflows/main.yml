@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # After each merge to main: the full stage set once, then the /dev/ docs.
 # A failure opens or updates the ci-failure issue; the next green run closes it.
 name: main
@@ -35,7 +35,7 @@ jobs:
     cache-mode: none
     environment:
       name: pages
-      url: https://markurtz.github.io/template/dev/
+      url: https://markurtz.github.io/hello-agentic/dev/
     permissions:
       contents: write
     concurrency:
@@ -94,7 +94,7 @@ jobs:
           mise run docs:deploy dev --push
       - name: Summarize /dev/ deployment
         env:
-          DEV_URL: https://markurtz.github.io/template/dev/
+          DEV_URL: https://markurtz.github.io/hello-agentic/dev/
         run: |
           {
             echo "### GitHub Pages dev deployment"

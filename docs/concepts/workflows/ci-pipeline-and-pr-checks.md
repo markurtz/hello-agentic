@@ -1,18 +1,18 @@
 ---
 title: "The Staged CI Pipeline and PR Gate"
-description: "Why markurtz/template separates unprivileged PR validation from privileged reporting, chains four fail-fast stages in ci.yml, hands built artifacts to E2E tests, and embeds stage reports in docs."
+description: "Why markurtz/hello-agentic separates unprivileged PR validation from privileged reporting, chains four fail-fast stages in ci.yml, hands built artifacts to E2E tests, and embeds stage reports in docs."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The Staged CI Pipeline and PR Gate
 
 Pull-request pipelines break in predictable ways as repositories grow across languages, containers, and release targets: workflow-level path filters leave required status checks stuck pending forever, cross-OS test matrices start before a fast linter finishes, end-to-end jobs rebuild wheels or web bundles from scratch, fork pull requests trade away either security isolation or basic feedback, and fixing a typo in a PR title or description restarts the entire build.
 
-`markurtz/template` avoids those failure modes with four structural boundaries:
+`markurtz/hello-agentic` avoids those failure modes with four structural boundaries:
 
 - **Trusted Task Execution Through `ci.yml`:** Pull requests, `main` pushes, and nightly builds all invoke one reusable four-stage `ci.yml` DAG (`quality` -> `functional` -> `build` -> `e2e`, followed by post-E2E `docs-build`) backed by pinned `mise` verbs so CI matches local `mise run check`.
 - **No-Rebuild Artifact Handoff Across Stages:** Stage 3 (`build`) produces wheels, release binaries, static bundles, and verified container images once, then hands built artifacts directly to Stage 4 (`e2e`) and embeds Stage 1–4 JSON summaries and coverage reports into the generated documentation site (`docs/project/reports/`).
@@ -174,7 +174,7 @@ Comparing peer workflows ([`astral-sh/uv`](https://github.com/astral-sh/uv/blob/
 >
 > Large monorepos where unrelated stacks rarely share releases can drop `stage-*` dependencies on non-overlapping blocks (such as letting `docs-build` depend only on `changes` + `stage-quality`) while keeping `ci-ok` (`alls-green`) as the single branch-protection aggregator.
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can lift this pattern into any GitHub Actions repository without Copier:
 
@@ -183,7 +183,7 @@ You can lift this pattern into any GitHub Actions repository without Copier:
 3. **Move title and PR template validation into a standalone `pull_request` + `merge_group` workflow (`pull-requests: read`)** so metadata edits never restart builds.
 4. **Separate build-self checks (`size-limit`, container smoke/security scans) from artifact-consuming E2E jobs (`wheels`, release binaries, static sites)** using compact `upload-artifact` / `download-artifact` handoffs, and isolate PR side effects (labels, sticky comments) in a default-branch `workflow_run`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 Inside generated repositories or template forks, extensions snap directly onto existing extension points:
 

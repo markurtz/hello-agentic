@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """End-to-end tests: every example render passes its own verbs (A4.10)."""
 
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.render import (
+from hello_agentic.render import (
     ROOT_DIR,
     SNAPSHOT_IGNORED,
     render_env,
@@ -1190,15 +1190,15 @@ class TestExamples:
 
 
 class TestTemplateStrip:
-    """template:strip leaves a repo whose checks still pass."""
+    """hello-agentic:strip leaves a repo whose checks still pass."""
 
     @pytest.mark.sanity
     def test_strip_then_check(self, project: Path, tmp_path: Path, mise: str) -> None:
         """Demo files go, marked lines go, and check and the test tiers pass."""
-        if not (project / ".config/mise/tasks/template/strip").is_file():
+        if not (project / ".config/mise/tasks/hello-agentic/strip").is_file():
             pytest.skip("this size ships no demo code")
         repo, run = _scratch_copy(project, tmp_path, mise)
-        result = run("template:strip")
+        result = run("hello-agentic:strip")
         assert result.returncode == 0, _output(result)
         py_dir = _block_dir(repo, "python")
         if py_dir is not None:
@@ -1211,7 +1211,9 @@ class TestTemplateStrip:
         assert "\n[example." not in (repo / "examples/manifest.toml").read_text(
             encoding="utf-8"
         )
-        assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
+        assert "hello-agentic:demo" not in (repo / "README.md").read_text(
+            encoding="utf-8"
+        )
         rust_dir = _block_dir(repo, "rust")
         if rust_dir is not None:
             # Each crate keeps one test to grow from; the fuzz targets go with the demo.
@@ -1221,7 +1223,7 @@ class TestTemplateStrip:
             assert "fn prints_its_version" in (
                 repo / "crates/cli/tests/cli.rs"
             ).read_text(encoding="utf-8")
-        again = run("template:strip")
+        again = run("hello-agentic:strip")
         assert "no demo code left" in _output(again)
         for verb in ("setup", "check", "test-int", "test-e2e", "test-docs"):
             result = run(verb)
@@ -1229,7 +1231,7 @@ class TestTemplateStrip:
 
 
 class TestTemplateInit:
-    """template:init turns a showcase copy into a new repo."""
+    """hello-agentic:init turns a showcase copy into a new repo."""
 
     @pytest.mark.regression
     def test_init_renames_the_showcase(self, tmp_path: Path, mise: str) -> None:
@@ -1265,7 +1267,7 @@ class TestTemplateInit:
             subprocess.run(command, cwd=project, env=env, check=True, timeout=60)
         result = subprocess.run(
             [
-                *(mise, "run", "template:init", "--", "--defaults"),
+                *(mise, "run", "hello-agentic:init", "--", "--defaults"),
                 *("--data", "project_name=Fresh Thing", "--data", "owner=someone"),
             ],
             cwd=project,

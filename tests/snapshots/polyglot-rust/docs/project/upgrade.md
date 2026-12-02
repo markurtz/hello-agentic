@@ -1,11 +1,11 @@
 ---
 title: "Upgrade Guide"
-description: "What changes when you move to a new major version of template-polyglot-rust."
+description: "What changes when you move to a new major version of hello-agentic-polyglot-rust."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
 
 # Upgrade Guide

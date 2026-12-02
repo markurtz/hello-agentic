@@ -5,8 +5,8 @@ description: Add or change tests in the right tier, folder and pathway. Use when
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Write Tests

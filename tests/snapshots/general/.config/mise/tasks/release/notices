@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Write the licenses of the runtime dependencies to dist/THIRD_PARTY_LICENSES.txt"
 set -euo pipefail
 
@@ -12,7 +12,7 @@ tmp_out=$(mktemp "$out.XXXXXX")
 trap 'rm -rf "$scratch" "$tmp_out"' EXIT
 
 {
-	printf '%s\n' 'Third-party licenses for template-apache2.0'
+	printf '%s\n' 'Third-party licenses for hello-agentic-apache2.0'
 	echo
 	echo "The licenses of the dependencies the released packages install at run time."
 } >"$tmp_out"

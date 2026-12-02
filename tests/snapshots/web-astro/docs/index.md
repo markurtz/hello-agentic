@@ -1,5 +1,5 @@
 ---
-title: "template-web-astro"
+title: "hello-agentic-web-astro"
 description: "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site."
 hide:
   - navigation
@@ -8,20 +8,20 @@ hide:
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 <div class="hero" markdown>
 
-![template-web-astro](assets/logo-light.svg#only-light){ width="320" }
-![template-web-astro](assets/logo-dark.svg#only-dark){ width="320" }
+![hello-agentic-web-astro](assets/logo-light.svg#only-light){ width="320" }
+![hello-agentic-web-astro](assets/logo-dark.svg#only-dark){ width="320" }
 
-# template-web-astro
+# hello-agentic-web-astro
 
 **Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/markurtz/template-web-astro){ .md-button }
+[View on GitHub](https://github.com/markurtz/hello-agentic-web-astro){ .md-button }
 
 </div>
 
@@ -41,7 +41,7 @@ mise run docs:serve # preview this site with live reload
 
 ## Features
 
-<!-- Replace these cards with what template-web-astro does for its users. -->
+<!-- Replace these cards with what hello-agentic-web-astro does for its users. -->
 
 <div class="grid cards" markdown>
 
@@ -49,7 +49,7 @@ mise run docs:serve # preview this site with live reload
 
     ---
 
-    Understand how template-web-astro works and why its design choices exist.
+    Understand how hello-agentic-web-astro works and why its design choices exist.
 
     [Concepts](concepts/index.md)
 
@@ -76,7 +76,7 @@ mise run docs:serve # preview this site with live reload
 <div class="grid cards" markdown>
 
 - [**Guides**](guides/index.md): how to do one task, start to finish.
-- [**Concepts**](concepts/index.md): how template-web-astro works and why.
+- [**Concepts**](concepts/index.md): how hello-agentic-web-astro works and why.
 - [**Reference**](reference/index.md): settings, commands and APIs.
 - [**Contributing**](project/contributing.md): report a bug or send a change.
 

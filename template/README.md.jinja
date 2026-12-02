@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 The managed regions render empty: `mise run gen` (copier runs it after the first
 render) fills them from the project files and keeps them current, so copier
@@ -11,17 +11,17 @@ update never merges generated text.
 {%- set effective_primary = primary if size == 'polyglot' else (size if size in ['python', 'rust', 'web'] else 'python') %}
 {%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' %}
 
-<!-- >>> template:header -->
-<!-- <<< template:header -->
+<!-- >>> hello-agentic:header -->
+<!-- <<< hello-agentic:header -->
 
-<!-- >>> template:badges -->
-<!-- <<< template:badges -->
+<!-- >>> hello-agentic:badges -->
+<!-- <<< hello-agentic:badges -->
 
-<!-- >>> template:links -->
-<!-- <<< template:links -->
+<!-- >>> hello-agentic:links -->
+<!-- <<< hello-agentic:links -->
 
-<!-- >>> template:status -->
-<!-- <<< template:status -->
+<!-- >>> hello-agentic:status -->
+<!-- <<< hello-agentic:status -->
 
 ## Overview
 
@@ -30,7 +30,7 @@ update never merges generated text.
 `{{ project_name }}`: {{ desc_sentence }}
 {%- if effective_primary == 'python' and 'python' in enabled_blocks %}
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## Example
 
 Count the words in a file from the command line:
@@ -48,10 +48,10 @@ stats = analyze("the cat and the hat", top=1)
 assert stats.words == 5
 assert stats.top_words == [("the", 2)]
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 {%- elif effective_primary == 'rust' and 'rust' in enabled_blocks %}
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## Example
 
 Count the words in a text from Rust (this sample runs as a doctest with `mise run rust:test-unit`):
@@ -69,10 +69,10 @@ Or run the command line from the workspace:
 cargo run -p {{ cli_crate }} -- stats README.md --top 5
 ```
 {%- endif %}
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 {%- elif effective_primary == 'web' and 'web' in enabled_blocks %}
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## Example
 
 Start the local development server or build the static site:
@@ -81,7 +81,7 @@ Start the local development server or build the static site:
 mise run web:serve   # dev server with live reload
 mise run web:build   # static site in out/
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 {%- endif %}
 {%- if not minimal %}
 
@@ -109,23 +109,23 @@ mise run web:build   # static site in out/
 **When not to use it:** for a one-off script that will never be released or shared.
 {%- endif %}
 
-<!-- >>> template:install -->
-<!-- <<< template:install -->
+<!-- >>> hello-agentic:install -->
+<!-- <<< hello-agentic:install -->
 
-<!-- >>> template:packages -->
-<!-- <<< template:packages -->
+<!-- >>> hello-agentic:packages -->
+<!-- <<< hello-agentic:packages -->
 
-<!-- >>> template:docs -->
-<!-- <<< template:docs -->
+<!-- >>> hello-agentic:docs -->
+<!-- <<< hello-agentic:docs -->
 
-<!-- >>> template:contributing -->
-<!-- <<< template:contributing -->
+<!-- >>> hello-agentic:contributing -->
+<!-- <<< hello-agentic:contributing -->
 
-<!-- >>> template:support -->
-<!-- <<< template:support -->
+<!-- >>> hello-agentic:support -->
+<!-- <<< hello-agentic:support -->
 
-<!-- >>> template:license -->
-<!-- <<< template:license -->
+<!-- >>> hello-agentic:license -->
+<!-- <<< hello-agentic:license -->
 
-<!-- >>> template:citation -->
-<!-- <<< template:citation -->
+<!-- >>> hello-agentic:citation -->
+<!-- <<< hello-agentic:citation -->

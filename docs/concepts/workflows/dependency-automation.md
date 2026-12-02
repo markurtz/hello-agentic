@@ -1,16 +1,16 @@
 ---
 title: "Dependency Automation, Cooldowns and Update Pipelines"
-description: "Why markurtz/template treats dependency automation as a selectable, zero-SaaS architecture—combining dual-layer 7-day release cooldowns across update bots and native package managers with hardened runner isolation, read-only tool caching, and unified PR/CD verification."
+description: "Why markurtz/hello-agentic treats dependency automation as a selectable, zero-SaaS architecture—combining dual-layer 7-day release cooldowns across update bots and native package managers with hardened runner isolation, read-only tool caching, and unified PR/CD verification."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Dependency Automation, Cooldowns and Update Pipelines
 
-Automated dependency updating fails when treated as an isolated bot toggle: pulling brand-new package releases immediately turns CI runners into detonation environments for supply-chain worms, mismatched cooldowns between bots and package managers break lockfile generation, third-party SaaS apps request broad write access, and uncoordinated bot PRs bypass or stall required status checks. Rather than hardcoding a single vendor across every project, `markurtz/template` composes dependency automation as one selectable, layered pipeline:
+Automated dependency updating fails when treated as an isolated bot toggle: pulling brand-new package releases immediately turns CI runners into detonation environments for supply-chain worms, mismatched cooldowns between bots and package managers break lockfile generation, third-party SaaS apps request broad write access, and uncoordinated bot PRs bypass or stall required status checks. Rather than hardcoding a single vendor across every project, `markurtz/hello-agentic` composes dependency automation as one selectable, layered pipeline:
 
 - **Tool selection fitted to the repository:** Repositories pick `dependency_updater` (`renovate`, `dependabot`, or `none`) in `copier.yml`, with `mise run repo:gen` generating `.github/renovate.json5` or `.github/dependabot.yml` and keeping `[security] automated_security_fixes` synchronized in `.github/settings.toml`.
 - **Dual-layer cooldowns with advisory bypasses:** Routine non-major updates wait **7 days** (**14 days** for majors) inside the update bot while `pnpm`, `uv`, and Cargo enforce matching **7-day** native resolver floors (`mise` enforces a **24-hour** default) so transitive resolution and local installs share the same buffer, with `minimumReleaseAgePackageManagerSync: true` coordinating urgent CVE lockfile updates.
@@ -19,7 +19,7 @@ Automated dependency updating fails when treated as an isolated bot toggle: pull
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, and platform adopters looking to understand, reuse externally, or extend `markurtz/template`'s dependency-automation model.
+> - **Audience:** Contributors, maintainers, and platform adopters looking to understand, reuse externally, or extend `markurtz/hello-agentic`'s dependency-automation model.
 > - **Artifacts:** `copier.yml`, `.config/mise/tasks/repo/gen`, `.github/workflows/dependencies.yml`, `.github/renovate.json5` or `.github/dependabot.yml`, `.github/settings.toml`, `pyproject.toml`, `.cargo/config.toml`, `pnpm-workspace.yaml`, `.pre-commit-config.yaml`, and `.github/workflows/{pr,pr-hygiene,ci,pr-report,maintenance,agent-bot-fix}.yml`.
 > - **Standards and Tooling:** [OpenSSF OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28) (`OSPS-BR-05.01`, `OSPS-QA-02.01`, `OSPS-VM-05.01`, `OSPS-VM-05.03`), OpenSSF Scorecard [`Dependency-Update-Tool`](https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go), [`actions/dependency-review-action`](https://github.com/actions/dependency-review-action) (`v5.0.1`), and [`renovatebot/github-action`](https://github.com/renovatebot/github-action) (`v46.3.15`).
 
@@ -41,7 +41,7 @@ Good dependency automation matches tooling to a repository's manifest surface, s
 | **App / Secret Setup** | Built into GitHub (`automated_security_fixes = true`) | Owner GitHub App (`BOTS_APP_CLIENT_ID`, `BOTS_APP_PRIVATE_KEY`) so PRs start CI | Third-party SaaS app install | None |
 | **Actions Runner Cost** | Zero for checks (CI runs only on opened PRs) | Scheduled `dependencies.yml` every 4h (`ubuntu-26.04`) | Zero for checks | Zero |
 | **Cooldown Control** | `cooldown: default-days: 7` in `.github/dependabot.yml`; immediate CVE PRs | `7 days` / `14 days` + `minimumReleaseAgePackageManagerSync: true` | `minimumReleaseAge` without custom scripts | Local resolver floors only |
-| **Toolchain & Custom Managers** | Standard ecosystems (`github-actions`, `uv`, `cargo`, `npm`, `docker`) | Adds [`mise`](https://docs.renovatebot.com/modules/manager/mise/), [`copier`](https://docs.renovatebot.com/modules/manager/copier/), [`pre-commit`](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/pre-commit/index.ts), `devcontainer`, and `custom.regex` | Blocks `copier --trust`, `mise lock`, and tasks | Manual `mise run template:update` |
+| **Toolchain & Custom Managers** | Standard ecosystems (`github-actions`, `uv`, `cargo`, `npm`, `docker`) | Adds [`mise`](https://docs.renovatebot.com/modules/manager/mise/), [`copier`](https://docs.renovatebot.com/modules/manager/copier/), [`pre-commit`](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/pre-commit/index.ts), `devcontainer`, and `custom.regex` | Blocks `copier --trust`, `mise lock`, and tasks | Manual `mise run hello-agentic:update` |
 | **Derived File Sync** | Follow-up commit or CI repair required | Native `postUpgradeTasks` running `mise trust --all` and `mise run --quiet gen` | Blocked | Manual `mise run gen` |
 | **OpenSSF Scorecard** | Passes `Dependency-Update-Tool` | Passes `Dependency-Update-Tool` | Passes `Dependency-Update-Tool` | Scores **0** |
 
@@ -89,7 +89,7 @@ flowchart LR
 
 1. **Isolated self-hosted runner execution (`dependencies.yml`):**
    - **Zero-SaaS egress firewall and privilege drop:** The Linux runner (`ubuntu-26.04`) starts with open-source `bullfrog` (`egress-policy: block`, `dns-policy: allowed-domains-only`, bare `dependency_endpoints`, `enable-sudo: false`, zero external telemetry tokens).
-   - **Read-only tool caching (`cache-mode: read`):** Rather than downloading floating tools from Containerbase at runtime (`RENOVATE_BINARY_SOURCE: install`), the job checks out the repository (`contents: read` at job scope, `permissions: {}` at workflow top level), installs pinned tools from `.config/mise/mise.lock` via `$/.github/actions/setup` with `cache: read` (warming caches populated on `main` without letting bot jobs write shared keys, plus `rustup` when Rust is active), and sets `RENOVATE_BINARY_SOURCE: global`. Because Renovate uses the exact locked Python/Copier environment (including `copier-template-extensions`), template updates behave identically to local `mise run template:update` runs.
+   - **Read-only tool caching (`cache-mode: read`):** Rather than downloading floating tools from Containerbase at runtime (`RENOVATE_BINARY_SOURCE: install`), the job checks out the repository (`contents: read` at job scope, `permissions: {}` at workflow top level), installs pinned tools from `.config/mise/mise.lock` via `$/.github/actions/setup` with `cache: read` (warming caches populated on `main` without letting bot jobs write shared keys, plus `rustup` when Rust is active), and sets `RENOVATE_BINARY_SOURCE: global`. Because Renovate uses the exact locked Python/Copier environment (including `copier-template-extensions`), template updates behave identically to local `mise run hello-agentic:update` runs.
    - **Short-lived App authentication (`BOTS_APP_*`):** Pull requests created with GitHub's default `GITHUB_TOKEN` do not trigger `pull_request` workflows. Minting an ephemeral token via `actions/create-github-app-token` (`BOTS_APP_CLIENT_ID` variable guard + `BOTS_APP_PRIVATE_KEY` in the `main`-restricted `bots` environment, `workflows: write`, `vulnerability-alerts: read`) signs commits cleanly (`platformCommit: enabled`) so `pr.yml` and `pr-hygiene.yml` fire immediately.
    - **Strict config, scoped scripts, and sidecar hygiene:** Setting `RENOVATE_CONFIG_VALIDATION_ERROR: "true"` turns malformed `.github/renovate.json5` edits into hard failures; `ignoreScripts: true` keeps npm/PyPI lifecycle scripts disabled globally while allowing `ignoreScripts: false` + `RENOVATE_ALLOW_SCRIPTS: "true"` solely for `copier` (human-merged); `RENOVATE_ALLOWED_UNSAFE_EXECUTIONS` permits only `'["mise"]'`; `RENOVATE_ALLOWED_COMMANDS` locks `postUpgradeTasks` strictly to `^mise (trust --all|run --quiet gen)$`; root `.pre-commit-config.yaml` and `constraints.ghActionsLock` (for opt-in `.github/workflows/actions.lock`) are auto-detected; and a rule disables `**/.config/mise/locks/**` and `**/.mise/locks/**` outside the `mise` manager so sidecar files never spawn duplicate PRs.
 2. **Pre-merge PR verification (`pr-hygiene.yml`, `pr.yml`, `ci.yml`):** Bot PRs carry `chore(deps): ...` titles so `pr-hygiene.yml` (`ubuntu-slim`, `cache-mode: none`, skipping human body-section prompts for `[bot]` users) turns green independently. Inside `pr.yml`, `dco` accepts verified signature bot commits on same-repo PRs, `dependency-review` (`actions/dependency-review-action@v5.0.1`, read-only on public repos or opt-in `DEPENDENCY_REVIEW_ENABLED`) checks new vulnerabilities and licenses in `$GITHUB_STEP_SUMMARY`, and `ci.yml` executes the four fail-fast stages (`quality -> functional -> build -> e2e`) plus post-E2E `docs-build` before aggregating into `ci-ok`.
@@ -109,7 +109,7 @@ flowchart LR
 
 ## Adopting or Extending This Architecture
 
-### Adapting Outside `markurtz/template`
+### Adapting Outside `markurtz/hello-agentic`
 
 Repositories using standard GitHub Actions outside Copier can adopt these core patterns incrementally:
 
@@ -117,11 +117,11 @@ Repositories using standard GitHub Actions outside Copier can adopt these core p
 2. **Pair bot delays with native resolver floors:** Configure `pnpm` `minimumReleaseAge`, `uv` `[tool.uv] exclude-newer`, and Cargo `[registry] global-min-publish-age` to match your bot's non-major cooldown so neither CI lockfile updates nor developer laptops install newly compromised transitive packages.
 3. **Feed bot PRs through read-only checks and exempt tracking issues:** Run `actions/dependency-review-action@v5` with `contents: read` inside PR checks, add a `"deps"` exemption label to `actions/stale`, and gate bot-repair workflows on `!Assisted-by:` and `run_attempt == 1`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
-- **Switch update engines or adjust schedules:** Update `dependency_updater` in `.copier-answers.yml` (via `mise run template:update`) or tune group/automerge/schedule settings inside `.config/mise/tasks/repo/gen`, then run `mise run gen` and `mise run check` (enforced by `test_dependency_automation` and `test_dependency_updater_variants` in `tests/integration/test_github_files.py`).
+- **Switch update engines or adjust schedules:** Update `dependency_updater` in `.copier-answers.yml` (via `mise run hello-agentic:update`) or tune group/automerge/schedule settings inside `.config/mise/tasks/repo/gen`, then run `mise run gen` and `mise run check` (enforced by `test_dependency_automation` and `test_dependency_updater_variants` in `tests/integration/test_github_files.py`).
 - **Enable DHI or lockfiles:** Add `DHI_USERNAME` / `DHI_TOKEN` (`environment: dhi` / `bots`) for Docker Hardened Images, run `mise run repo:lock-actions` to enable `.github/workflows/actions.lock` synchronization, or consult [The Cooldown Tracker (`cooldowns.dev`)](https://cooldowns.dev/) when adopting cooldown settings in new ecosystems.
 
 ## See Also

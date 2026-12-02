@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for repository adoption helpers (src/template_tools/adopt.py)."""
+"""Unit tests for repository adoption helpers (src/hello_agentic/adopt.py)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from pytest_mock import MockerFixture
 
-from template_tools import adopt
+from hello_agentic import adopt
 
 pytestmark = pytest.mark.unit
 
@@ -293,7 +293,9 @@ class TestSortRenderedAndPlan:
             adopt, "run_copy", side_effect=RuntimeError("boom")
         )
         with pytest.raises(RuntimeError, match="boom"):
-            adopt.plan_adoption(repo, source="https://github.com/markurtz/template")
+            adopt.plan_adoption(
+                repo, source="https://github.com/markurtz/hello-agentic"
+            )
         assert run_copy.call_args.kwargs["vcs_ref"] is None
         assert len(created_dirs) == 1
         assert not created_dirs[0].exists()

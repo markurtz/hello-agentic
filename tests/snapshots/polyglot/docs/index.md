@@ -1,5 +1,5 @@
 ---
-title: "template-polyglot"
+title: "hello-agentic-polyglot"
 description: "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site."
 hide:
   - navigation
@@ -8,20 +8,20 @@ hide:
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
 <div class="hero" markdown>
 
-![template-polyglot](assets/logo-light.svg#only-light){ width="320" }
-![template-polyglot](assets/logo-dark.svg#only-dark){ width="320" }
+![hello-agentic-polyglot](assets/logo-light.svg#only-light){ width="320" }
+![hello-agentic-polyglot](assets/logo-dark.svg#only-dark){ width="320" }
 
-# template-polyglot
+# hello-agentic-polyglot
 
 **Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/markurtz/template-polyglot){ .md-button }
+[View on GitHub](https://github.com/markurtz/hello-agentic-polyglot){ .md-button }
 
 </div>
 
@@ -29,23 +29,23 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 {{ install_tabs() }}
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## Try It
 
 Count the words in a text (this sample runs as a test with `mise run test-docs`):
 
 ```python
-from template_polyglot import analyze
+from hello_agentic_polyglot import analyze
 
 stats = analyze("the cat and the hat", top=1)
 assert stats.words == 5
 assert stats.top_words == [("the", 2)]
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 
 ## Features
 
-<!-- Replace these cards with what template-polyglot does for its users. -->
+<!-- Replace these cards with what hello-agentic-polyglot does for its users. -->
 
 <div class="grid cards" markdown>
 
@@ -53,7 +53,7 @@ assert stats.top_words == [("the", 2)]
 
     ---
 
-    Understand how template-polyglot works and why its design choices exist.
+    Understand how hello-agentic-polyglot works and why its design choices exist.
 
     [Concepts](concepts/index.md)
 
@@ -80,7 +80,7 @@ assert stats.top_words == [("the", 2)]
 <div class="grid cards" markdown>
 
 - [**Guides**](guides/index.md): how to do one task, start to finish.
-- [**Concepts**](concepts/index.md): how template-polyglot works and why.
+- [**Concepts**](concepts/index.md): how hello-agentic-polyglot works and why.
 - [**Reference**](reference/index.md): settings, commands and APIs.
 - [**Contributing**](project/contributing.md): report a bug or send a change.
 

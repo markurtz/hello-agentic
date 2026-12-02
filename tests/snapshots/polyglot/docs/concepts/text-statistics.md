@@ -1,12 +1,12 @@
 ---
-# template:demo-file: `mise run template:strip` removes this file.
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 title: "Text Statistics"
-description: "How template-polyglot turns a text into word, character and line counts."
+description: "How hello-agentic-polyglot turns a text into word, character and line counts."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
 # Text Statistics
@@ -39,4 +39,4 @@ A regular expression is fast and has no dependencies, but it knows nothing about
 
 - [Count the words in a file](../guides/count-words.md)
 <!-- api-autonav writes the Python API pages at build time. -->
-- [`analyze` in the Python API](../reference/python/template_polyglot/index.md)
+- [`analyze` in the Python API](../reference/python/hello_agentic_polyglot/index.md)

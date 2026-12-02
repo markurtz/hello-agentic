@@ -44,9 +44,9 @@ Everyone taking part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 Ask in [GitHub Issues](https://github.com/markurtz/minimal-example/issues) or on the issue you are working on. [SUPPORT.md](SUPPORT.md) lists every channel.
 
-<!-- >>> template:response -->
+<!-- >>> hello-agentic:response -->
 A maintainer gives every new issue and pull request a first response within **7 days**: an answer, a label or a question. If 7 days pass with no reply, comment again to bump it; nothing is lost by asking.
-<!-- <<< template:response -->
+<!-- <<< hello-agentic:response -->
 
 ## Get Set Up
 
@@ -69,9 +69,9 @@ mise run check
 
 Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) (with an optional known scope, encouraged for block changes, such as `feat(core): add config loader` or `fix(docs): correct install command`). The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a `## Migration` note in the pull request description.
 
-<!-- >>> template:scopes -->
+<!-- >>> hello-agentic:scopes -->
 Known scopes: `core`, `deps`, `ci`, `docs`, `release`.
-<!-- <<< template:scopes -->
+<!-- <<< hello-agentic:scopes -->
 
 Stacked pull requests are welcome but optional: split a large change into a chain of small pull requests, each based on the one before, with the [`gh stack`](https://github.com/github/gh-stack) extension or by hand. CI runs on each one as usual, and they merge in order.
 
@@ -89,13 +89,13 @@ To add a missing sign-off, run `git rebase --signoff main` and force-push your b
 
 Open the pull request against `main` and fill in the template: what changed and why, the issue it closes (`Closes #42`), and any use of AI.
 
-<!-- >>> template:lifecycle -->
+<!-- >>> hello-agentic:lifecycle -->
 1. **Draft:** open the pull request as a draft while you work; CI runs on every push.
 1. **Checks:** mark it ready once `ci-ok` and `pr | hygiene` pass.
 1. **Review:** a maintainer reviews it; the owners in `.github/CODEOWNERS` are asked automatically.
 1. **Merge:** a maintainer squash merges it, so the title becomes the commit on `main`.
 1. **Stale:** an issue with no activity for 365 days is marked `stale` (never auto-closed) unless someone comments; confirmed bugs, security reports, `help wanted` and `good first issue` never go stale. A pull request labelled `waiting-on-author` is marked stale after 60 days without activity and closes 14 days later; other pull requests never go stale. A maintainer can add `pinned` to keep either open.
-<!-- <<< template:lifecycle -->
+<!-- <<< hello-agentic:lifecycle -->
 
 ## License of Contributions
 

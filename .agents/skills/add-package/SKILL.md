@@ -5,8 +5,8 @@ description: Add a block or package to the repository the supported way. Use whe
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 -->
 
 # Add a Block or Package
@@ -14,12 +14,12 @@ Managed by markurtz/template (its own render): change the template, then run `mi
 Blocks come from the template, so adding one is a template operation, not a hand edit:
 
 ```bash
-mise run template:blocks   # choose the blocks to turn on
+mise run hello-agentic:blocks   # choose the blocks to turn on
 mise run gen               # regenerate AGENTS.md, CODEOWNERS, Renovate, labels, ...
 mise run check
 ```
 
-`template:blocks` re-runs copier with the new selection, which renders the block's folder, tool pins (`.config/mise/conf.d/<block>.toml`), tasks and workflow jobs. Commit everything it writes in one pull request scoped to the new block.
+`hello-agentic:blocks` re-runs copier with the new selection, which renders the block's folder, tool pins (`.config/mise/conf.d/<block>.toml`), tasks and workflow jobs. Commit everything it writes in one pull request scoped to the new block.
 
 ## Rules
 

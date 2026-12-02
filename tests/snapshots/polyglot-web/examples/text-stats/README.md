@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Text Statistics
 
@@ -30,8 +30,8 @@ mise run example text-stats --surface rust
 
 ## How It Works
 
-1. `python/main.py`: calls `template_polyglot_web.analyze` and checks the counts.
-1. `rust/src/main.rs`: the same with `template_polyglot_web_core::analyze`.
+1. `python/main.py`: calls `hello_agentic_polyglot_web.analyze` and checks the counts.
+1. `rust/src/main.rs`: the same with `hello_agentic_polyglot_web_core::analyze`.
 
 ## Next
 

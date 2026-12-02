@@ -1,15 +1,15 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Transcript
 
 The Python command line, as JSON:
 
 ```console
-$ uv run --quiet template-polyglot-service stats examples/cli-stats/sample.txt --top 2 --json
+$ uv run --quiet hello-agentic-polyglot-service stats examples/cli-stats/sample.txt --top 2 --json
 {
   "words": 7,
   "chars": 30,

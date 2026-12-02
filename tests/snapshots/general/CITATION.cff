@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 
 # Citation metadata (https://citation-file-format.github.io). GitHub shows a
 # "Cite this repository" button from it; the README's BibTeX matches it.
 cff-version: 1.2.0
-title: "template-apache2.0"
+title: "hello-agentic-apache2.0"
 message: "If you use this software, please cite it as below."
 type: software
 abstract: "General-purpose, agentic-ready repo template under the Apache-2.0 license"
@@ -12,7 +12,7 @@ license: Apache-2.0
 authors:
   - given-names: "Mark"
     family-names: "Kurtz"
-repository-code: "https://github.com/markurtz/template-apache2.0"
-url: "https://markurtz.github.io/template-apache2.0"
+repository-code: "https://github.com/markurtz/hello-agentic-apache2.0"
+url: "https://markurtz.github.io/hello-agentic-apache2.0"
 # version and date-released are written by the release pull request (gitversioned
 # stamps them with the other manifests), so GitHub's citation names the latest release.

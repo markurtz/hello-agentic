@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "template-python"
+name = "hello-agentic-python"
 description = "Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image"
-repo = "https://github.com/markurtz/template-python"
-docs = "https://markurtz.github.io/template-python"
+repo = "https://github.com/markurtz/hello-agentic-python"
+docs = "https://markurtz.github.io/hello-agentic-python"
 
 [providers]
 antigravity = true

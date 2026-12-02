@@ -1,11 +1,11 @@
 ---
 title: "The rust Block: Workspaces, Policy, and Release Gates"
-description: "How markurtz/template organizes single-crate and polyglot Rust workspaces with pinned toolchains, cargo-deny policy enforcement, fast nextest verification, MSRV compatibility, and OIDC publishing."
+description: "How markurtz/hello-agentic organizes single-crate and polyglot Rust workspaces with pinned toolchains, cargo-deny policy enforcement, fast nextest verification, MSRV compatibility, and OIDC publishing."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `rust` Block: Workspaces, Policy, and Release Gates
@@ -108,7 +108,7 @@ Verification scales from fast developer edits through cross-OS functional runs a
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply the same workspace discipline cleanly in any existing Rust repository:
 
@@ -116,7 +116,7 @@ You can apply the same workspace discipline cleanly in any existing Rust reposit
 2. **Enforce cooldowns and policy gates:** Commit `.cargo/config.toml` with `[registry] global-min-publish-age = "7 days"`, configure `.config/deny.toml` (`yanked = "deny"`, `unsound = "all"`, `unmaintained = "workspace"`, `ignore-expiry = "P90D"`, and `std-replacements` `{ level = "warn", scope = "workspace" }`), and keep one SPDX allowlist shared with `.config/about.toml`.
 3. **Separate stable tooling from MSRV and SemVer gates:** Pin `rust-toolchain.toml` to a concrete stable release updated independently from library bumps, test `rust-version` across `--feature-powerset` with `cargo hack`, verify API changes via `cargo semver-checks`, and require Trusted Publishing (OIDC) without stored `CARGO_REGISTRY_TOKEN` secrets.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding crates or extending Rust automation inside generated projects:
 

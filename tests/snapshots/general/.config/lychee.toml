@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # lychee: link checker (mise run test-int). Options: https://lychee.cli.rs/usage/config/
 
 # Results are cached in .lycheecache (gitignored) for a day.
@@ -20,8 +20,8 @@ exclude_all_private = true
 # Links into this repo and its site: they 404 until the repo is published or the
 # change is merged. rumdl checks relative links (MD057) instead.
 exclude = [
-  "^https://github\\.com/markurtz/template-apache2\\.0([/#?]|$)",
-  "^https://markurtz\\.github\\.io/template-apache2\\.0([/#?]|$)",
+  "^https://github\\.com/markurtz/hello-agentic-apache2\\.0([/#?]|$)",
+  "^https://markurtz\\.github\\.io/hello-agentic-apache2\\.0([/#?]|$)",
   # Pages that need a login.
   "^https://github\\.com/[^/]+/[^/]+/(edit|new)/",
   # Badges for services that know the repo only after it is published.

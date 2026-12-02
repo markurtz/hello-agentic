@@ -1,11 +1,11 @@
 ---
 title: "Quickstart"
-description: "Use template-web-next for the first time, in five minutes."
+description: "Use hello-agentic-web-next for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 -->
 
 # Quickstart
@@ -21,8 +21,8 @@ Get a working copy, start the Next.js dev server, and run the checks.
 ## Get the Code
 
 ```bash
-git clone https://github.com/markurtz/template-web-next.git
-cd template-web-next
+git clone https://github.com/markurtz/hello-agentic-web-next.git
+cd hello-agentic-web-next
 mise trust && mise run setup
 ```
 

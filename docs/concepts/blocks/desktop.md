@@ -5,7 +5,7 @@ description: "How desktop applications wrap static web builds in an isolated Tau
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `desktop` Block: Tauri 2 and Capabilities
@@ -59,7 +59,7 @@ Each layer owns a focused responsibility across local development, Dev Container
 
 ### 1. Isolated Cargo Workspace Wrapping a Static Frontend
 
-Rather than adding `apps/desktop/src-tauri` as a member of the root `Cargo.toml`, the desktop crate declares its own empty `[workspace]` and separate `Cargo.lock` (`copier.yml` and `template:init` initialize its lockfile, while a shared `_cargo.sh` helper passes `--manifest-path` and conditional `--locked` flags across tasks):
+Rather than adding `apps/desktop/src-tauri` as a member of the root `Cargo.toml`, the desktop crate declares its own empty `[workspace]` and separate `Cargo.lock` (`copier.yml` and `hello-agentic:init` initialize its lockfile, while a shared `_cargo.sh` helper passes `--manifest-path` and conditional `--locked` flags across tasks):
 
 - **Fast headless core Rust CI:** Core library, CLI, WebAssembly, and Python extension crates build, lint, test, and compute coverage on standard Linux runners without installing `libwebkit2gtk-4.1-dev`.
 - **Single-source dependency and metadata plumbing:** Adding the explicit lockfile path to `blocks/desktop/mise.toml.jinja` (`desktop:security --locked`), `.config/mise/tasks/release/stamp`, `release:notices`, `blocks/desktop/block.toml` (`cargo@apps/desktop/src-tauri` for Dependabot beside Renovate's `cargo` manager), and `publiccode.yml` OS platform detection prevents an isolated crate from falling through repository-wide checks.
@@ -105,7 +105,7 @@ Running full GUI bundling across every pull request slows feedback dramatically,
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any repository pairing a static web export with a desktop shell can apply these practices incrementally:
 
@@ -113,7 +113,7 @@ Any repository pairing a static web export with a desktop shell can apply these 
 2. **Lock down `tauri.conf.json` and add mock tests:** Explicitly declare `"app": { "security": { "capabilities": ["default"], "csp": "..." } }`, enable `"removeUnusedCommands": true`, add `"local": true` inside `capabilities/default.json`, and write unit tests with `tauri::test::mock_builder()` under `[dev-dependencies]`.
 3. **Standardize LTS Linux baselines and ad-hoc macOS signing:** Build Linux `.deb`/`.AppImage` artifacts on Ubuntu 22.04 LTS (updating to 24.04 before 22.04 EOL), set `"signingIdentity": "-"` under `bundle.macOS`, and pass `--bundles nsis` on Windows ARM64 runners.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding custom Rust commands, plugins, or native integrations inside a generated `polyglot` project:
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 # wasm block pins. Written once by the template; Renovate owns them
 # afterwards. The wasm-bindgen CLI must match the wasm-bindgen crate in Cargo.lock

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-// template:demo-file: `mise run template:strip` removes this file.
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+// hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 // Show a text's statistics in a page with the WebAssembly package.
-import init, { analyze } from "@markurtz/template-polyglot";
+import init, { analyze } from "@markurtz/hello-agentic-polyglot";
 
 /** Analyze `text` and list its counts in `root`. */
 export async function render(root: HTMLElement, text: string): Promise<void> {

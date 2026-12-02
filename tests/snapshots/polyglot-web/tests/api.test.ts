@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
-import { health } from "@markurtz/template-polyglot-web-client";
+import { health } from "@markurtz/hello-agentic-polyglot-web-client";
 import { http, HttpResponse } from "msw";
 import { describe, expect, test } from "vitest";
 

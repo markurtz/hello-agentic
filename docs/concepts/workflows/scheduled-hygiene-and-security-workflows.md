@@ -5,16 +5,16 @@ description: "Why repositories still decay between pull requests, and how four l
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Scheduled Hygiene, Nightly, Weekly and Security
 
-Pull-request pipelines validate what contributors just edited, not what decays around the repository while it sits quiet: newly disclosed CVEs against unchanged lockfiles, rotted external URLs, LRU-thrashed Actions caches, growing preview branches, idle issue queues, and out-of-band ruleset drift. Running all of those sweeps inside every pull request would stall merges for tens of minutes; omitting them leaves security and operational hygiene to ad-hoc memory. `markurtz/template` resolves this tension by separating time-driven automation into four concise, single-purpose workflows — `maintenance.yml`, `nightly.yml`, `weekly.yml`, and `security.yml` — built purely on native GitHub controls and open-source CLIs without external SaaS dashboards.
+Pull-request pipelines validate what contributors just edited, not what decays around the repository while it sits quiet: newly disclosed CVEs against unchanged lockfiles, rotted external URLs, LRU-thrashed Actions caches, growing preview branches, idle issue queues, and out-of-band ruleset drift. Running all of those sweeps inside every pull request would stall merges for tens of minutes; omitting them leaves security and operational hygiene to ad-hoc memory. `markurtz/hello-agentic` resolves this tension by separating time-driven automation into four concise, single-purpose workflows — `maintenance.yml`, `nightly.yml`, `weekly.yml`, and `security.yml` — built purely on native GitHub controls and open-source CLIs without external SaaS dashboards.
 
 - **Lightweight by design:** Zero-checkout API checks run on fast `ubuntu-slim` containers with `cache-mode: none`, write jobs use open-source `bullfrogsec/bullfrog` host firewalls with zero external telemetry, and every cron runs off the top of the hour (`:00`) to dodge scheduler contention.
 - **Focused cadence separation:** `maintenance.yml` bounds caches, previews, and idle queues without alienating contributors; `nightly.yml` skips unchanged branches while running full cross-OS matrices and bidirectional coverage baselines; `weekly.yml` exercises fallback tools, external links, network examples, cached fuzz corpora, and settings drift; and `security.yml` pairs PR/weekly CodeQL with daily commit-independent dependency and secret scanning.
-- **Reusable anywhere:** Every pattern maps directly onto standard GitHub Actions triggers, permissions, cache isolation, and native job summaries (`$GITHUB_STEP_SUMMARY`) so teams can adopt individual workflows outside `markurtz/template` or extend them internally.
+- **Reusable anywhere:** Every pattern maps directly onto standard GitHub Actions triggers, permissions, cache isolation, and native job summaries (`$GITHUB_STEP_SUMMARY`) so teams can adopt individual workflows outside `markurtz/hello-agentic` or extend them internally.
 
 > [!NOTE]
 > **Context and Scope**
@@ -117,7 +117,7 @@ flowchart LR
 
 ## Trade-Offs and Adopting or Extending This Pattern
 
-| Design Area | `markurtz/template` Approach | Alternative Considered | Rationale & Trade-Off |
+| Design Area | `markurtz/hello-agentic` Approach | Alternative Considered | Rationale & Trade-Off |
 | :--- | :--- | :--- | :--- |
 | **Issue stale handling** | Label-only (`days-before-issue-close: -1`); auto-close only `waiting-on-author` PRs (`60 + 14`) | Automatic issue closure after 1–2 weeks | Avoids contributor alienation (`arXiv:2305.18150`); labeled stale issues remain visible for periodic human triage. |
 | **Runner weight & egress control** | `ubuntu-slim` + `cache-mode: none` on API-only checks (`cleanup-pr`, `policy-review`, `freshness`); VM `bullfrog` `block` + `enable-sudo: false` on `cleanup-daily`, `pages-reset`, `coverage-baseline`, `settings-drift`; VM `audit` on dynamic `mise` sweeps | Full VM + SaaS egress firewall everywhere | Zero external SaaS telemetry and fast slim startup on zero-checkout steps, accepting container non-VM scope where no repo code executes. |
@@ -130,7 +130,7 @@ flowchart LR
 >
 > GitHub pauses all scheduled workflows in public repositories after **60 days without repository activity**. Keeping repositories free of artificial keepalive commits preserves clean history, so maintainers returning to an idle repository should trigger `security.yml` and `maintenance.yml` once via `workflow_dispatch` (or the Actions UI **Enable workflow** button) to resume daily scans and cache cleanup.
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Repositories using plain GitHub Actions without Copier can adopt this architecture piecewise:
 
@@ -138,9 +138,9 @@ Repositories using plain GitHub Actions without Copier can adopt this architectu
 2. **Use non-SaaS defense in depth:** Put pure GitHub API cleanup/freshness jobs on `ubuntu-slim` with `cache-mode: none`, isolate checkout/publish VM jobs with open-source `bullfrog` (`egress-policy: block`), and replace third-party security wrapper actions with pinned CLIs.
 3. **Protect contributors and `gh-pages`:** Use `actions/stale` with `days-before-issue-close: -1` and `exempt-draft-pr: true`, tolerate `404` races on cache deletion, check `gh-pages` existence before maintenance operations, and skip unrelated `ci-failure` resets via `skip_if`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Inside repositories generated from `markurtz/template`:
+Inside repositories generated from `markurtz/hello-agentic`:
 
 - **Exempting labels or tuning stale thresholds:** Update `exempt` labels or PR wait durations in `.github/workflows/maintenance.yml`, then run `mise run repo:gen` so `.github/CONTRIBUTING.md` stays synchronized with the live stale day counts.
 - **Adjusting swap fallbacks or scheduled checks:** Add `[[swap]]` entries in a block manifest (`blocks/<block>/block.toml`) to automatically enroll tools in `weekly.yml:swaps`, or customize `.config/{lychee,gitleaks,osv-scanner,trivy,zizmor}.*` directly — local `mise` tasks and CI share identical configurations.

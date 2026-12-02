@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 End-to-end tests: a rendered repo across its template lifecycle.
 
 Each test renders from a git snapshot of the generator tagged ``v0.0.1``, with
 copier's post-render tasks on, then drives the repo's own template tasks:
-``template:strip`` followed by ``template:update`` to a new release, and
-``template:blocks`` adding and removing blocks. These need mise and the
+``hello-agentic:strip`` followed by ``hello-agentic:update`` to a new release, and
+``hello-agentic:blocks`` adding and removing blocks. These need mise and the
 network (copier and the tools install on first use).
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.render import (
+from hello_agentic.render import (
     GIT_IDENTITY,
     git_snapshot,
     render_env,
@@ -86,7 +86,7 @@ class TestPostRenderTasks:
         self, generator: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """git init, gen and uv lock run, so derived files are current."""
-        monkeypatch.setenv("TEMPLATE_OFFLINE", "0")
+        monkeypatch.setenv("HELLO_AGENTIC_OFFLINE", "0")
         project = render_example(
             "python",
             destination=tmp_path / "python",
@@ -105,11 +105,11 @@ class TestStripThenUpdate:
 
     @pytest.mark.regression
     def test_strip_survives_update(self, generator: Path, tmp_path: Path) -> None:
-        """template:strip, then template:update: no demo, no conflicts, check passes."""
+        """Strip, then update: no demo, no conflicts, and check passes."""
         project = _render(generator, "python", tmp_path / "python")
         demo = list(project.glob("src/*/stats.py"))
         assert demo, "the python example ships the demo"
-        _ok(project, "mise", "run", "--quiet", "template:strip")
+        _ok(project, "mise", "run", "--quiet", "hello-agentic:strip")
         _commit(project, "chore: remove the demo")
 
         support = generator / "template/.github/SUPPORT.md.jinja"
@@ -119,7 +119,7 @@ class TestStripThenUpdate:
         _commit(generator, "release 0.0.2")
         _ok(generator, "git", "tag", "v0.0.2")
 
-        _ok(project, "mise", "run", "--quiet", "template:update")
+        _ok(project, "mise", "run", "--quiet", "hello-agentic:update")
         _no_conflicts(project)
         assert "New in v0.0.2." in (project / ".github/SUPPORT.md").read_text(
             encoding="utf-8"
@@ -131,21 +131,21 @@ class TestStripThenUpdate:
 
 
 class TestTemplateBlocks:
-    """template:blocks turns blocks on and off through copier update."""
+    """hello-agentic:blocks turns blocks on and off through copier update."""
 
     @pytest.mark.regression
     def test_add_and_remove(self, generator: Path, tmp_path: Path) -> None:
         """Adding oci and removing docs changes the files and keeps check green."""
         project = _render(generator, "general", tmp_path / "general")
         assert (project / "zensical.toml").is_file()
-        listed = _ok(project, "mise", "run", "--quiet", "template:blocks")
+        listed = _ok(project, "mise", "run", "--quiet", "hello-agentic:blocks")
         assert listed.split() == ["core", "(always", "on)", "docs"]
         result = _ok(
             project,
             "mise",
             "run",
             "--quiet",
-            "template:blocks",
+            "hello-agentic:blocks",
             "--add",
             "oci",
             "--remove",

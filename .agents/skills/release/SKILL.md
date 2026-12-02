@@ -5,8 +5,8 @@ description: How releases work and what agents must never do during one. Use whe
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 -->
 
 # Release

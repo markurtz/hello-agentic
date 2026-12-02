@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Integration tests: the rendered GitHub files do what the repo says they do.
@@ -29,15 +29,15 @@ import pytest
 import yaml
 
 from extensions import blocks as block_ext
-from template_tools.render import community_module, render_example
+from hello_agentic.render import community_module, render_example
 
 pytestmark = pytest.mark.integration
 
 MISE_RUN = re.compile(r"mise run (?:--quiet )?(?P<task>[A-Za-z0-9:_-]+)")
 FORM_TYPES = frozenset({"checkboxes", "dropdown", "input", "markdown", "textarea"})
 REGION = re.compile(
-    r"^<!-- >>> template:(?P<name>[a-z-]+) -->\n"
-    r"(?P<body>(?:.*\n)*?)<!-- <<< template:(?P=name) -->$",
+    r"^<!-- >>> hello-agentic:(?P<name>[a-z-]+) -->\n"
+    r"(?P<body>(?:.*\n)*?)<!-- <<< hello-agentic:(?P=name) -->$",
     re.MULTILINE,
 )
 
@@ -1724,7 +1724,7 @@ class TestCommunityFiles:
     def test_ai_policy_disclosure_and_rules(self, rendered: Path) -> None:
         """AI_POLICY.md renders disclosure rules matching AGENTS.md and Claude."""
         text = (rendered / ".github/AI_POLICY.md").read_text(encoding="utf-8")
-        assert "<!-- >>> template:disclosure -->" in text
+        assert "<!-- >>> hello-agentic:disclosure -->" in text
         assert "PR_BODY" in text
         assert "`ci-ok` and `pr | hygiene`" in text
         assert "Translation and copy-editing" in text
@@ -1765,7 +1765,7 @@ class TestCommunityFiles:
         text = (rendered / ".github/CODE_OF_CONDUCT.md").read_text(encoding="utf-8")
         assert "# Contributor Covenant 3.0 Code of Conduct" in text
         assert "## Addressing and Repairing Harm" in text
-        assert "<!-- >>> template:conduct -->" in text
+        assert "<!-- >>> hello-agentic:conduct -->" in text
         assert "[NOTE" not in text
         # Built at runtime so reuse does not read the literal as this file's tag.
         assert "-".join(("SPDX", "License", "Identifier")) + ": CC-BY-SA-4.0" in text
@@ -2018,8 +2018,8 @@ class TestCommunityAnswers:
             },
         )
         raw_settings = (multi / ".github/settings.toml").read_text(encoding="utf-8")
-        assert "# >>> template:release-reviewers" in raw_settings
-        assert "# <<< template:release-reviewers" in raw_settings
+        assert "# >>> hello-agentic:release-reviewers" in raw_settings
+        assert "# <<< hello-agentic:release-reviewers" in raw_settings
         settings = _settings(multi)
         assert settings["environments"]["release"]["reviewers"] == ["ada", "grace"]
         assert settings["environments"]["release"]["prevent_self_review"] is True
@@ -2128,13 +2128,13 @@ class TestCommunityAnswers:
         settings_path = org_repo / ".github/settings.toml"
         cleaned = (
             settings_path.read_text(encoding="utf-8")
-            .replace("# >>> template:release-reviewers\n", "")
-            .replace("# <<< template:release-reviewers\n", "")
+            .replace("# >>> hello-agentic:release-reviewers\n", "")
+            .replace("# <<< hello-agentic:release-reviewers\n", "")
         )
         settings_path.write_text(cleaned, encoding="utf-8")
         warn_res = _run_repo_gen(org_repo)
         assert warn_res.returncode == 0
-        assert "template:release-reviewers" in warn_res.stderr
+        assert "hello-agentic:release-reviewers" in warn_res.stderr
         # Invalid governance/access fails loudly in repo:gen.
         try:
             comm_path.write_text(
@@ -2187,7 +2187,7 @@ class TestCommunityAnswers:
         )
         comm_path.write_text(comm_text, encoding="utf-8")
         funding_path = repo / ".github/FUNDING.yml"
-        assert "Managed by markurtz/template" not in funding_path.read_text(
+        assert "Managed by markurtz/hello-agentic" not in funding_path.read_text(
             encoding="utf-8"
         )
         funding_path.write_text("open_collective: my-collective\n", encoding="utf-8")

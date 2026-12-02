@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Statistics of a Web Page
 

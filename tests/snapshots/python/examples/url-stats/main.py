@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """Fetch a page over HTTPS with ``read_source`` and count its words."""
 
-from template_python import analyze
-from template_python.sources import read_source
+from hello_agentic_python import analyze
+from hello_agentic_python.sources import read_source
 
 URL = "https://www.rfc-editor.org/rfc/rfc2119.txt"
 

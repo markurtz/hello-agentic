@@ -1,15 +1,15 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Transcript
 
 The Python command line, as JSON:
 
 ```console
-$ uv run --quiet --all-packages template-polyglot-rust stats examples/cli-stats/sample.txt --top 2 --json
+$ uv run --quiet --all-packages hello-agentic-polyglot-rust stats examples/cli-stats/sample.txt --top 2 --json
 {
   "words": 7,
   "chars": 30,
@@ -30,7 +30,7 @@ $ uv run --quiet --all-packages template-polyglot-rust stats examples/cli-stats/
 The Rust command line:
 
 ```console
-$ cargo run --quiet --locked -p template-polyglot-rust-cli -- stats examples/cli-stats/sample.txt --top 2
+$ cargo run --quiet --locked -p hello-agentic-polyglot-rust-cli -- stats examples/cli-stats/sample.txt --top 2
 words  7
 chars  30
 lines  2

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 
 # The HTTP API over the root package, a uv workspace member. It is never published
 # to PyPI: api:build builds its wheel into the image (apps/api/Dockerfile).
@@ -8,10 +8,10 @@ requires = ["hatchling>=1.33"]
 build-backend = "hatchling.build"
 
 [project]
-name = "template-polyglot-service-api"
+name = "hello-agentic-polyglot-service-api"
 # The API contract's version is API_VERSION in the package; this one never ships.
 version = "0.0.0"
-description = "HTTP API of template-polyglot-service"
+description = "HTTP API of hello-agentic-polyglot-service"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -19,7 +19,7 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Mark Kurtz" }]
 classifiers = ["Private :: Do Not Upload"]
 dependencies = [
-  "template-polyglot-service",
+  "hello-agentic-polyglot-service",
   "fastapi>=0.165,<1",
   "pydantic-settings>=2.16",
   "uvicorn>=0.54,<1",
@@ -31,12 +31,12 @@ dependencies = [
 ]
 
 [project.scripts]
-template-polyglot-service-api = "template_polyglot_service_api.__main__:main"
-template-polyglot-service-api-migrate = "template_polyglot_service_api.migrate:main"
+hello-agentic-polyglot-service-api = "hello_agentic_polyglot_service_api.__main__:main"
+hello-agentic-polyglot-service-api-migrate = "hello_agentic_polyglot_service_api.migrate:main"
 
 # The root package, from this workspace.
 [tool.uv.sources]
-template-polyglot-service = { workspace = true }
+hello-agentic-polyglot-service = { workspace = true }
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_polyglot_service_api"]
+packages = ["src/hello_agentic_polyglot_service_api"]

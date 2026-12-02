@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 """End-to-end tests: the installed console script runs as users run it."""
 
@@ -11,19 +11,19 @@ import sys
 
 import pytest
 
-from template_polyglot import __version__
+from hello_agentic_polyglot import __version__
 
 pytestmark = pytest.mark.e2e
 
 
 class TestConsoleScript:
-    """Test suite for the template-polyglot console script."""
+    """Test suite for the hello-agentic-polyglot console script."""
 
     @pytest.mark.smoke
     def test_module_entry_point(self) -> None:
-        """python -m template_polyglot --version prints the version."""
+        """python -m hello_agentic_polyglot --version prints the version."""
         result = subprocess.run(
-            [sys.executable, "-m", "template_polyglot", "--version"],
+            [sys.executable, "-m", "hello_agentic_polyglot", "--version"],
             capture_output=True,
             text=True,
             check=True,
@@ -32,8 +32,8 @@ class TestConsoleScript:
 
     @pytest.mark.sanity
     def test_console_script(self) -> None:
-        """The template-polyglot script is on PATH and runs."""
-        script = shutil.which("template-polyglot")
+        """The hello-agentic-polyglot script is on PATH and runs."""
+        script = shutil.which("hello-agentic-polyglot")
         assert script, "the console script is not installed"
         result = subprocess.run(
             [script, "--help"], capture_output=True, text=True, check=True

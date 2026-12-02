@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Shared fixtures for the generator's test suite.
@@ -12,4 +12,4 @@ from __future__ import annotations
 
 import os
 
-os.environ.setdefault("TEMPLATE_OFFLINE", "1")
+os.environ.setdefault("HELLO_AGENTIC_OFFLINE", "1")

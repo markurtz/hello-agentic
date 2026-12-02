@@ -6,8 +6,8 @@ paths: ["crates/core/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".c
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Rust Workspace
@@ -16,7 +16,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 | Path | Holds |
 | :--- | :---- |
-| `crates/core/` | The core crate (template-polyglot-web-core): all the logic; the other crates only wrap it |
+| `crates/core/` | The core crate (hello-agentic-polyglot-web-core): all the logic; the other crates only wrap it |
 | `Cargo.toml` (root) | The workspace: shared package fields, one version per dependency, lints |
 
 ## Rules

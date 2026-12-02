@@ -5,7 +5,7 @@ description: "Why one universal AGENTS.md replaces duplicated shim files, how si
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Designing `AGENTS.md` and Multi-Provider Config
@@ -19,7 +19,7 @@ Repository-level AI agent configuration fails in two opposite ways: bloated inst
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Maintainers, developer-experience engineers, and adopters designing multi-agent repositories or working inside `markurtz/template`.
+> - **Audience:** Maintainers, developer-experience engineers, and adopters designing multi-agent repositories or working inside `markurtz/hello-agentic`.
 > - **Core Pattern:** One generated `AGENTS.md` plus six provider settings trees derived from `.config/agents.toml`, paired with progressive skills and static hook guardrails.
 > - **Standards:** [AAIF `AGENTS.md`](https://www.linuxfoundation.org/press/linux-foundation-announces-the-formation-of-the-agentic-ai-foundation) governance, [Agent Skills Specification](https://agentskills.io/specification), and `agnix` `v0.61.0`.
 
@@ -38,7 +38,7 @@ Shipping one Markdown prompt at the repository root looks simple until empirical
 
 ## How Single-Source Multi-Provider Configuration Works
 
-Under the Linux Foundation's `AAIF` stewardship, the [`AGENTS.md` specification](https://raw.githubusercontent.com/agentsmd/agents.md/main/README.md) keeps instructions schema-free Markdown while leaving hooks, permissions, sandboxes, and MCP server schemas to each harness. Rather than maintaining six diverging configurations by hand, `markurtz/template` drives everything from canonical repository sources via `mise run agents:gen`:
+Under the Linux Foundation's `AAIF` stewardship, the [`AGENTS.md` specification](https://raw.githubusercontent.com/agentsmd/agents.md/main/README.md) keeps instructions schema-free Markdown while leaving hooks, permissions, sandboxes, and MCP server schemas to each harness. Rather than maintaining six diverging configurations by hand, `markurtz/hello-agentic` drives everything from canonical repository sources via `mise run agents:gen`:
 
 ```mermaid
 flowchart LR
@@ -114,7 +114,7 @@ Comparing active open-source conventions—such as concise [`uv` rules](https://
 
 ## Applying and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any multi-tool team can lift the underlying design without adopting a full Copier generator:
 
@@ -123,7 +123,7 @@ Any multi-tool team can lift the underlying design without adopting a full Copie
 3. **Separate advisory prose from hard guards:** Protect workflows, task runners, and `.env` files with provider permission denies, pre-tool hooks, hidden-Unicode checks, and `CODEOWNERS` rather than relying on prompt rules.
 4. **Automate size and drift gates in CI:** Cap `AGENTS.md` beneath your strictest tool limit (`200` lines / `24,000` bytes / `32 KiB`) and collapse derived JSON configs in PR diffs with `linguist-generated=true`.
 
-### Using and Extending Inside `markurtz/template`
+### Using and Extending Inside `markurtz/hello-agentic`
 
 Maintainers and contributors customize agent behavior cleanly through `.config/agents.toml` without editing generated files:
 

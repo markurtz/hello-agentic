@@ -1,25 +1,25 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
-"""Integration tests for the CLI (src/template_polyglot_rust/__main__.py)."""
+"""Integration tests for the CLI (src/hello_agentic_polyglot_rust/__main__.py)."""
 
 from __future__ import annotations
 
-import json  # template:demo
+import json  # hello-agentic:demo
 import logging
-from pathlib import Path  # template:demo
+from pathlib import Path  # hello-agentic:demo
 
-import httpx2  # template:demo
+import httpx2  # hello-agentic:demo
 import pytest
 from rich.logging import RichHandler
 from typer.testing import CliRunner
 
-from template_polyglot_rust import (
+from hello_agentic_polyglot_rust import (
     __version__,
-    sources,  # template:demo
+    sources,  # hello-agentic:demo
 )
-from template_polyglot_rust.__main__ import app, configure_logging
-from template_polyglot_rust.settings import ENV_PREFIX, LogLevel, Settings
+from hello_agentic_polyglot_rust.__main__ import app, configure_logging
+from hello_agentic_polyglot_rust.settings import ENV_PREFIX, LogLevel, Settings
 
 pytestmark = pytest.mark.integration
 
@@ -83,7 +83,7 @@ class TestConfigureLogging:
         assert package_logger.level == logging.INFO
 
 
-# >>> template:demo
+# >>> hello-agentic:demo
 @pytest.fixture
 def sample(tmp_path: Path) -> Path:
     """A small text file with a known word count."""
@@ -194,4 +194,4 @@ class TestStats:
         assert json.loads(allowed.output)["top_words"][0] == ["final", 2]
 
 
-# <<< template:demo
+# <<< hello-agentic:demo

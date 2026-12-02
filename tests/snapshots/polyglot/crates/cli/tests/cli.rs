@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-//! Runs the built `template-polyglot` binary like a user would.
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+//! Runs the built `hello-agentic-polyglot` binary like a user would.
 
 use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn run(args: &[&str], stdin: &str) -> (bool, String, String) {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_template-polyglot"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hello-agentic-polyglot"))
         .args(args)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -31,15 +31,15 @@ fn run(args: &[&str], stdin: &str) -> (bool, String, String) {
 fn prints_its_version() {
     let (ok, stdout, _) = run(&["--version"], "");
     assert!(ok);
-    // The command is named template-polyglot, whatever the crate is called.
-    let expected = format!("template-polyglot {}", env!("CARGO_PKG_VERSION"));
+    // The command is named hello-agentic-polyglot, whatever the crate is called.
+    let expected = format!("hello-agentic-polyglot {}", env!("CARGO_PKG_VERSION"));
     assert_eq!(stdout.trim(), expected);
 }
 
-// >>> template:demo
+// >>> hello-agentic:demo
 #[test]
 fn invalid_log_level_fails() {
-    let output = Command::new(env!("CARGO_BIN_EXE_template-polyglot"))
+    let output = Command::new(env!("CARGO_BIN_EXE_hello-agentic-polyglot"))
         .args(["--log-level", "not[valid", "stats", "-"])
         .stdin(Stdio::piped())
         .env_remove("RUST_LOG")
@@ -52,7 +52,7 @@ fn invalid_log_level_fails() {
 
 #[test]
 fn no_color_disables_ansi_in_stderr() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_template-polyglot"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hello-agentic-polyglot"))
         .args(["--log-level", "debug", "stats", "-"])
         .env("NO_COLOR", "1")
         .env_remove("RUST_LOG")
@@ -76,7 +76,7 @@ fn no_color_disables_ansi_in_stderr() {
 
 #[test]
 fn broken_pipe_exits_cleanly() {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_template-polyglot"))
+    let mut child = Command::new(env!("CARGO_BIN_EXE_hello-agentic-polyglot"))
         .args(["stats", "-", "--top", "1"])
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -119,4 +119,4 @@ fn missing_file_fails_with_a_message() {
     assert!(!ok);
     assert!(stderr.contains("no-such-file.txt"));
 }
-// <<< template:demo
+// <<< hello-agentic:demo

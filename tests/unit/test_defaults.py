@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for org .github defaults rendering (src/template_tools/defaults.py)."""
+"""Unit tests for org .github defaults rendering (src/hello_agentic/defaults.py)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 import yaml
 
-from template_tools import defaults
+from hello_agentic import defaults
 
 pytestmark = pytest.mark.unit
 

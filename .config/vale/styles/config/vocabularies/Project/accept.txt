@@ -1,7 +1,7 @@
-markurtz/template
-template\-tools
+markurtz/hello\-agentic
+hello\-agentic
 markurtz
-template_tools
+hello_agentic
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

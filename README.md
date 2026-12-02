@@ -1,59 +1,59 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
-<!-- >>> template:header -->
-<h1 align="center">markurtz/template</h1>
+<!-- >>> hello-agentic:header -->
+<h1 align="center">markurtz/hello-agentic</h1>
 
 <p align="center">
   <em>One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot.</em>
 </p>
-<!-- <<< template:header -->
+<!-- <<< hello-agentic:header -->
 
-<!-- >>> template:badges -->
+<!-- >>> hello-agentic:badges -->
 <p align="center">
-  <a href="https://github.com/markurtz/template/releases">
-    <img src="https://img.shields.io/github/v/release/markurtz/template?label=Release" alt="GitHub Release">
+  <a href="https://github.com/markurtz/hello-agentic/releases">
+    <img src="https://img.shields.io/github/v/release/markurtz/hello-agentic?label=Release" alt="GitHub Release">
   </a>
   <a href="https://copier.readthedocs.io/">
     <img src="https://img.shields.io/badge/Built%20with-copier-blue" alt="Built with copier">
   </a>
   <br/>
-  <a href="https://github.com/markurtz/template/actions/workflows/main.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/main.yml/badge.svg?branch=main" alt="CI">
+  <a href="https://github.com/markurtz/hello-agentic/actions/workflows/main.yml">
+    <img src="https://github.com/markurtz/hello-agentic/actions/workflows/main.yml/badge.svg?branch=main" alt="CI">
   </a>
-  <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/template">
-    <img src="https://api.scorecard.dev/projects/github.com/markurtz/template/badge" alt="OpenSSF Scorecard">
+  <a href="https://scorecard.dev/viewer/?uri=github.com/markurtz/hello-agentic">
+    <img src="https://api.scorecard.dev/projects/github.com/markurtz/hello-agentic/badge" alt="OpenSSF Scorecard">
   </a>
-  <a href="https://github.com/markurtz/template/actions/workflows/agents-verify.yml">
-    <img src="https://github.com/markurtz/template/actions/workflows/agents-verify.yml/badge.svg?branch=main" alt="Agent-ready">
+  <a href="https://github.com/markurtz/hello-agentic/actions/workflows/agents-verify.yml">
+    <img src="https://github.com/markurtz/hello-agentic/actions/workflows/agents-verify.yml/badge.svg?branch=main" alt="Agent-ready">
   </a>
   <br/>
-  <a href="https://github.com/markurtz/template/blob/main/LICENSE">
+  <a href="https://github.com/markurtz/hello-agentic/blob/main/LICENSE">
     <img src="https://img.shields.io/badge/License-Apache%202.0-blue" alt="License: Apache 2.0">
   </a>
 </p>
-<!-- <<< template:badges -->
+<!-- <<< hello-agentic:badges -->
 
-<!-- >>> template:links -->
+<!-- >>> hello-agentic:links -->
 <p align="center">
-  <a href="https://markurtz.github.io/template">Documentation</a> |
-  <a href="https://markurtz.github.io/template/latest/examples/">Examples</a> |
-  <a href="https://github.com/markurtz/template/blob/main/CHANGELOG.md">Changelog</a> |
-  <a href="https://github.com/markurtz/template/milestones">Roadmap</a> |
-  <a href="https://github.com/markurtz/template/issues">Issues</a>
+  <a href="https://markurtz.github.io/hello-agentic">Documentation</a> |
+  <a href="https://markurtz.github.io/hello-agentic/latest/examples/">Examples</a> |
+  <a href="https://github.com/markurtz/hello-agentic/blob/main/CHANGELOG.md">Changelog</a> |
+  <a href="https://github.com/markurtz/hello-agentic/milestones">Roadmap</a> |
+  <a href="https://github.com/markurtz/hello-agentic/issues">Issues</a>
 </p>
-<!-- <<< template:links -->
+<!-- <<< hello-agentic:links -->
 
-<!-- >>> template:status -->
+<!-- >>> hello-agentic:status -->
 > [!NOTE]
 > Pre-1.0: questions, blocks and generated files may change between minor releases; each release's CHANGELOG lists the migrations.
-<!-- <<< template:status -->
+<!-- <<< hello-agentic:status -->
 
 ## Overview
 
-`markurtz/template` is the [copier](https://copier.readthedocs.io/) source behind one repo standard in five sizes. A render gives you a repo where people, CI and coding agents run the same commands: every tool is pinned and run through [mise](https://mise.jdx.dev/) verbs, every workflow is generated from the blocks you turn on, and the agent instructions are generated from the same verb registry so they never drift. Rendered repos take template updates through a weekly `copier update` PR.
+`markurtz/hello-agentic` is the [copier](https://copier.readthedocs.io/) source behind one repo standard in five sizes. A render gives you a repo where people, CI and coding agents run the same commands: every tool is pinned and run through [mise](https://mise.jdx.dev/) verbs, every workflow is generated from the blocks you turn on, and the agent instructions are generated from the same verb registry so they never drift. Rendered repos take template updates through a weekly `copier update` PR.
 
 ## Why Use This Template?
 
@@ -65,7 +65,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 ## Comparisons
 
-| Feature | GitHub template repo | `markurtz/template` |
+| Feature | GitHub template repo | `markurtz/hello-agentic` |
 | :-- | :-- | :-- |
 | **Updates after creation** | None; copies drift | Weekly `copier update` PR with migrations |
 | **Optional parts** | Delete by hand | Blocks with requirements, verbs, CI jobs and owners |
@@ -85,7 +85,7 @@ uv tool install copier --with copier-template-extensions
 Render a repo (`--trust` lets the template load its Jinja extensions and run `git init` and `mise run gen` after rendering):
 
 ```bash
-copier copy --trust https://github.com/markurtz/template my-project
+copier copy --trust https://github.com/markurtz/hello-agentic my-project
 cd my-project
 mise run setup
 mise run check
@@ -94,73 +94,73 @@ mise run check
 Answer non-interactively with `--defaults --data`:
 
 ```bash
-copier copy --trust --defaults --data project_name="My Project" https://github.com/markurtz/template my-project
+copier copy --trust --defaults --data project_name="My Project" https://github.com/markurtz/hello-agentic my-project
 ```
 
 ## Template Sizes
 
 | Size | Showcase | Blocks |
 | :-- | :-- | :-- |
-| general | [template-apache2.0](https://github.com/markurtz/template-apache2.0) | `core`, `docs` |
-| python | [template-python](https://github.com/markurtz/template-python) | `core`, `docs`, `python`, `oci` |
+| general | [hello-agentic-apache2.0](https://github.com/markurtz/hello-agentic-apache2.0) | `core`, `docs` |
+| python | [hello-agentic-python](https://github.com/markurtz/hello-agentic-python) | `core`, `docs`, `python`, `oci` |
 | rust | — *(single-package Rust)* | `core`, `docs`, `rust`, `oci` |
 | web | — *(single-package web)* | `core`, `docs`, `web`, `node`, `oci` |
-| polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | `core`, `docs`, `python`, `oci`, `rust`, `cli`, `python-ext`, `wasm`, `web`, `api`, `db`, `contract`, `notebooks`, `desktop` |
+| polyglot | [hello-agentic-polyglot](https://github.com/markurtz/hello-agentic-polyglot) | `core`, `docs`, `python`, `oci`, `rust`, `cli`, `python-ext`, `wasm`, `web`, `api`, `db`, `contract`, `notebooks`, `desktop` |
 
 > [!NOTE]
-> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root, with secondary packages in workspace folders; see [Polyglot Repos](https://markurtz.github.io/template/latest/guides/polyglot/#choosing-the-primary).
+> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root, with secondary packages in workspace folders; see [Polyglot Repos](https://markurtz.github.io/hello-agentic/latest/guides/polyglot/#choosing-the-primary).
 
-<!-- >>> template:docs -->
+<!-- >>> hello-agentic:docs -->
 ## Documentation
 
-- [Getting started](https://markurtz.github.io/template/latest/getting-started/): install it and run it for the first time.
-- [Guides](https://markurtz.github.io/template/latest/guides/): how to use each part of markurtz/template.
-- [Concepts](https://markurtz.github.io/template/latest/concepts/): how markurtz/template works and why.
-- [Reference](https://markurtz.github.io/template/latest/reference/): every module, command and option.
-- [Examples](https://markurtz.github.io/template/latest/examples/): runnable examples, tested in CI.
-- [llms.txt](https://markurtz.github.io/template/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
-- [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
-<!-- <<< template:docs -->
+- [Getting started](https://markurtz.github.io/hello-agentic/latest/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/hello-agentic/latest/guides/): how to use each part of markurtz/hello-agentic.
+- [Concepts](https://markurtz.github.io/hello-agentic/latest/concepts/): how markurtz/hello-agentic works and why.
+- [Reference](https://markurtz.github.io/hello-agentic/latest/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/hello-agentic/latest/examples/): runnable examples, tested in CI.
+- [llms.txt](https://markurtz.github.io/hello-agentic/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
+- [Changelog](https://github.com/markurtz/hello-agentic/blob/main/CHANGELOG.md): what changed in each release.
+<!-- <<< hello-agentic:docs -->
 
-<!-- >>> template:contributing -->
+<!-- >>> hello-agentic:contributing -->
 ## Contributing
 
-Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/template/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/template/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
+Contributions are welcome: [CONTRIBUTING.md](https://github.com/markurtz/hello-agentic/blob/main/.github/CONTRIBUTING.md) covers the workflow and [DEVELOPING.md](https://github.com/markurtz/hello-agentic/blob/main/DEVELOPING.md) the tools. Set up a checkout with [mise](https://mise.jdx.dev), which installs every pinned tool:
 
 ```bash
-git clone https://github.com/markurtz/template.git
-cd template
+git clone https://github.com/markurtz/hello-agentic.git
+cd hello-agentic
 mise trust && mise run setup
 ```
 
-Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/template/blob/main/AGENTS.md); AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/template/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/template/blob/main/.github/CODE_OF_CONDUCT.md).
-<!-- <<< template:contributing -->
+Sign off every commit (`git commit -s`) under the [Developer Certificate of Origin](https://developercertificate.org). AI coding agents read [AGENTS.md](https://github.com/markurtz/hello-agentic/blob/main/AGENTS.md); AI-assisted contributions follow [AI_POLICY.md](https://github.com/markurtz/hello-agentic/blob/main/.github/AI_POLICY.md). Everyone follows the [Code of Conduct](https://github.com/markurtz/hello-agentic/blob/main/.github/CODE_OF_CONDUCT.md).
+<!-- <<< hello-agentic:contributing -->
 
-<!-- >>> template:support -->
+<!-- >>> hello-agentic:support -->
 ## Support & Security
 
-- Questions and help: [SUPPORT.md](https://github.com/markurtz/template/blob/main/.github/SUPPORT.md).
-- Report a vulnerability privately through [GitHub](https://github.com/markurtz/template/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/template/blob/main/.github/SECURITY.md) has the policy.
-<!-- <<< template:support -->
+- Questions and help: [SUPPORT.md](https://github.com/markurtz/hello-agentic/blob/main/.github/SUPPORT.md).
+- Report a vulnerability privately through [GitHub](https://github.com/markurtz/hello-agentic/security/advisories/new), never in a public issue; [SECURITY.md](https://github.com/markurtz/hello-agentic/blob/main/.github/SECURITY.md) has the policy.
+<!-- <<< hello-agentic:support -->
 
-<!-- >>> template:license -->
+<!-- >>> hello-agentic:license -->
 ## License
 
-Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/template/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/template/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/template/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
-<!-- <<< template:license -->
+Licensed under the Apache License 2.0. See the [LICENSE](https://github.com/markurtz/hello-agentic/blob/main/LICENSE) and [NOTICE](https://github.com/markurtz/hello-agentic/blob/main/NOTICE) files for details. Every file carries SPDX license and copyright tags, or an entry in [REUSE.toml](https://github.com/markurtz/hello-agentic/blob/main/REUSE.toml), following the [REUSE specification](https://reuse.software). Each release attaches `THIRD_PARTY_LICENSES.txt`, the licenses of the runtime dependencies.
+<!-- <<< hello-agentic:license -->
 
-<!-- >>> template:citation -->
+<!-- >>> hello-agentic:citation -->
 ## Citation
 
-If you use markurtz/template in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/template/blob/main/CITATION.cff)):
+If you use markurtz/hello-agentic in your research, please cite it (GitHub's "Cite this repository" button reads the same [CITATION.cff](https://github.com/markurtz/hello-agentic/blob/main/CITATION.cff)):
 
 ```bibtex
-@software{markurtz_template,
+@software{markurtz_hello_agentic,
   author = {Kurtz, Mark},
-  title = {markurtz/template: agentic-ready repo templates},
+  title = {markurtz/hello-agentic: agentic-ready repo templates},
   version = {0.6.1},
   year = {2026},
-  url = {https://github.com/markurtz/template}
+  url = {https://github.com/markurtz/hello-agentic}
 }
 ```
-<!-- <<< template:citation -->
+<!-- <<< hello-agentic:citation -->

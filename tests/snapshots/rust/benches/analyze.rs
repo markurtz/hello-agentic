@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-// template:demo-file: `mise run template:strip` removes this file.
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+// hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 //! Benchmarks of `analyze` on a short and a long text (`mise run rust:bench`).
 
@@ -12,10 +12,10 @@ fn analyze(c: &mut Criterion) {
     let short = "It was the best of times, it was the worst of times.";
     let long = short.repeat(1_000);
     c.bench_function("analyze short", |b| {
-        b.iter(|| template_rust::analyze(black_box(short), 10));
+        b.iter(|| hello_agentic_rust::analyze(black_box(short), 10));
     });
     c.bench_function("analyze long", |b| {
-        b.iter(|| template_rust::analyze(black_box(&long), 10));
+        b.iter(|| hello_agentic_rust::analyze(black_box(&long), 10));
     });
 }
 

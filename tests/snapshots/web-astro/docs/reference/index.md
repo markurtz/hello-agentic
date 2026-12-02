@@ -1,11 +1,11 @@
 ---
 title: "Reference"
-description: "Settings, commands and APIs of template-web-astro."
+description: "Settings, commands and APIs of hello-agentic-web-astro."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 -->
 
 # Reference

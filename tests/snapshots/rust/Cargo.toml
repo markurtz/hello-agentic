@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 
 # ==============================================================================
 # Cargo workspace
@@ -18,7 +18,7 @@ edition = "2024"
 # Latest stable minus two; rust:compat (cargo-hack) checks the workspace builds on it.
 rust-version = "1.98"
 license = "Apache-2.0"
-repository = "https://github.com/markurtz/template-rust"
+repository = "https://github.com/markurtz/hello-agentic-rust"
 authors = ["Mark Kurtz"]
 
 # ==============================================================================
@@ -36,10 +36,10 @@ criterion = "0.8.2"
 # ==============================================================================
 # The core crate
 # ==============================================================================
-# The logic every other surface wraps, published to crates.io as template-rust.
+# The logic every other surface wraps, published to crates.io as hello-agentic-rust.
 
 [package]
-name = "template-rust"
+name = "hello-agentic-rust"
 description = "Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image"
 readme = "README.md"
 keywords = []
@@ -54,7 +54,7 @@ authors.workspace = true
 include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [lib]
-name = "template_rust"
+name = "hello_agentic_rust"
 
 [dependencies]
 
@@ -62,15 +62,15 @@ name = "template_rust"
 criterion.workspace = true
 proptest.workspace = true
 
-# >>> template:demo
+# >>> hello-agentic:demo
 [[bench]]
 name = "analyze"
 harness = false
-# <<< template:demo
+# <<< hello-agentic:demo
 
 # The Rust legs of examples/ (examples/manifest.toml): `mise run example <topic>`
 # runs one; docs.rs scrapes them into the API docs as usage examples.
-# >>> template:demo
+# >>> hello-agentic:demo
 [[example]]
 name = "text-stats"
 path = "examples/text-stats/main.rs"
@@ -79,7 +79,7 @@ doc-scrape-examples = true
 name = "top-words"
 path = "examples/top-words/main.rs"
 doc-scrape-examples = true
-# <<< template:demo
+# <<< hello-agentic:demo
 
 [package.metadata.docs.rs]
 cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]

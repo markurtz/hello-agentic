@@ -1,5 +1,5 @@
 {
-  "name": "template-rust",
+  "name": "hello-agentic-rust",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

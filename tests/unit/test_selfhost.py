@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for the self-hosting overlay (src/template_tools/selfhost.py)."""
+"""Unit tests for the self-hosting overlay (src/hello_agentic/selfhost.py)."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from typing import Any
 import pytest
 from copier.errors import DirtyLocalWarning
 
-from template_tools import selfhost
+from hello_agentic import selfhost
 
 pytestmark = pytest.mark.unit
 
@@ -25,7 +25,8 @@ class TestSelfFiles:
         """A fake render with one-line and multi-line arrays."""
         (tmp_path / "a.toml").write_text(
             "# SPDX-FileCopyrightText: Copyright contributors to the template project\n"
-            "# Managed by markurtz/template (version in .copier-answers.yml) — kept\n"
+            "# Managed by markurtz/hello-agentic (version in"
+            " .copier-answers.yml) — kept\n"
             'exclude = ["x"]\n',
             encoding="utf-8",
         )
@@ -49,9 +50,10 @@ class TestSelfFiles:
         """Arrays grow in their own style, headers name the generator, text appends."""
         files = selfhost.self_files(render)
         assert files["a.toml"] == (
-            "# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template"
+            "# SPDX-FileCopyrightText: Copyright contributors to the"
+            " markurtz/hello-agentic"
             " project\n"
-            "# Managed by markurtz/template (its own render): change the template,"
+            "# Managed by markurtz/hello-agentic (its own render): change the template,"
             " then run `mise run self`.\n"
             'exclude = ["x", "y"]\n'
             "z = 1\n"
@@ -100,7 +102,7 @@ class TestSelfFiles:
             "<!--\n"
             f"{lic}\n"
             f"{copy} the template project\n"
-            "Managed by markurtz/template (version in .copier-answers.yml)"
+            "Managed by markurtz/hello-agentic (version in .copier-answers.yml)"
             " — local edits are kept by copier update but may conflict\n"
             "-->\n"
             "# Guide\n",
@@ -111,8 +113,8 @@ class TestSelfFiles:
         assert files["guide.md"] == (
             "<!--\n"
             f"{lic}\n"
-            f"{copy} the markurtz/template project\n"
-            "Managed by markurtz/template (its own render): change the template,"
+            f"{copy} the markurtz/hello-agentic project\n"
+            "Managed by markurtz/hello-agentic (its own render): change the template,"
             " then run `mise run self`.\n"
             "-->\n"
             "# Guide\n"
@@ -124,13 +126,15 @@ class TestSelfFiles:
     ) -> None:
         """Single-line HTML comment headers preserve the closing delimiter."""
         (render / "note.md").write_text(
-            "<!-- Managed by markurtz/template (version in .copier-answers.yml) -->\n",
+            "<!-- Managed by markurtz/hello-agentic (version in"
+            " .copier-answers.yml) -->\n",
             encoding="utf-8",
         )
         monkeypatch.setattr(selfhost, "SELF_HOSTED", {})
         files = selfhost.self_files(render)
         assert files["note.md"] == (
-            "<!-- Managed by markurtz/template (its own render): change the template,"
+            "<!-- Managed by markurtz/hello-agentic (its own render):"
+            " change the template,"
             " then run `mise run self`. -->\n"
         )
 
@@ -223,14 +227,14 @@ class TestSelfFiles:
         sample = (
             "# hatchling always ships .gitignore in the sdist, so that "
             "one check is off for it.\n"
-            "pydistcheck --ignore unexpected-files dist/template_tools-*.tar.gz\n"
+            "pydistcheck --ignore unexpected-files dist/hello_agentic-*.tar.gz\n"
         )
         updated = selfhost._overlay(".config/mise/config.toml", sample)
         assert (
             "[tool.pydistcheck] in pyproject.toml configures the sdist ignores."
             in updated
         )
-        assert "pydistcheck dist/template_tools-*.tar.gz\n" in updated
+        assert "pydistcheck dist/hello_agentic-*.tar.gz\n" in updated
         assert "--ignore unexpected-files" not in updated
 
     @pytest.mark.regression
@@ -359,8 +363,8 @@ class TestSelfHost:
         render = tmp_path / "render"
         render.mkdir()
         (render / "a.md").write_text(
-            "top\n<!-- >>> template:repo-gen -->\n"
-            "<!-- <<< template:repo-gen -->\nend\n",
+            "top\n<!-- >>> hello-agentic:repo-gen -->\n"
+            "<!-- <<< hello-agentic:repo-gen -->\nend\n",
             encoding="utf-8",
         )
         (render / "run").write_text("#!/bin/sh\n", encoding="utf-8")
@@ -394,9 +398,9 @@ class TestSelfHost:
         root.mkdir()
         selfhost.self_host(root=root)
         filled = (
-            "top\n<!-- >>> template:repo-gen -->\n"
+            "top\n<!-- >>> hello-agentic:repo-gen -->\n"
             "made by gen\n"
-            "<!-- <<< template:repo-gen -->\nend\n"
+            "<!-- <<< hello-agentic:repo-gen -->\nend\n"
         )
         (root / "a.md").write_text(filled, encoding="utf-8")
         (root / "README.md").write_text("our own words\n", encoding="utf-8")
@@ -415,9 +419,9 @@ class TestSelfHost:
     ) -> None:
         """Docstrings or regexes naming >>>/<<< markers still update on self."""
         (render / "script.py").write_text(
-            '"""\nUses ``<!-- >>> template:<name> -->``.\n"""\n'
+            '"""\nUses ``<!-- >>> hello-agentic:<name> -->``.\n"""\n'
             "X = 2\n"
-            'RE = r"<!-- <<< template:{name} -->"\n',
+            'RE = r"<!-- <<< hello-agentic:{name} -->"\n',
             encoding="utf-8",
         )
         root = tmp_path / "root"
@@ -437,16 +441,17 @@ class TestSelfHost:
 
     @pytest.mark.sanity
     def test_hash_region_kept(self, render: Path, tmp_path: Path) -> None:
-        """Hash-commented # >>> template:repo-gen regions are preserved by self."""
+        """Hash-commented # >>> hello-agentic:repo-gen regions are preserved by self."""
         (render / "cfg.toml").write_text(
-            "top = 1\n# >>> template:repo-gen\n# <<< template:repo-gen\n",
+            "top = 1\n# >>> hello-agentic:repo-gen\n# <<< hello-agentic:repo-gen\n",
             encoding="utf-8",
         )
         root = tmp_path / "root"
         root.mkdir()
         selfhost.self_host(root=root)
         filled = (
-            "top = 1\n# >>> template:repo-gen\nname = 'x'\n# <<< template:repo-gen\n"
+            "top = 1\n# >>> hello-agentic:repo-gen\nname = 'x'\n"
+            "# <<< hello-agentic:repo-gen\n"
         )
         (root / "cfg.toml").write_text(filled, encoding="utf-8")
         assert selfhost.self_host(check=True, root=root) == []

@@ -14,5 +14,5 @@ mise run test-examples         # run every example that needs no network
 
 To add one, follow [CONTRIBUTING.md](CONTRIBUTING.md) (or the add-example skill). The table below is generated from [`manifest.toml`](manifest.toml) by `mise run gen`; edit the manifest, not the table.
 
-<!-- >>> template:examples -->
-<!-- <<< template:examples -->
+<!-- >>> hello-agentic:examples -->
+<!-- <<< hello-agentic:examples -->

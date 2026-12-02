@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 """Alembic environment: the API's SQLAlchemy tables, against DATABASE_URL."""
 
@@ -12,7 +12,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.pool import NullPool
 
-from template_polyglot_web_api import db
+from hello_agentic_polyglot_web_api import db
 
 config = context.config
 if config.config_file_name is not None:

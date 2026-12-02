@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 # Virtual workspace root for Python packages (packages/python/ and any members):
 # anchors one uv.lock, one .venv and shared lint, type-check and test config.
 
@@ -46,7 +46,7 @@ exclude-newer = "7 days"
 members = ["packages/python", "crates/python-ext"]
 
 [tool.uv.sources]
-template-polyglot-rust-core = { workspace = true }
+hello-agentic-polyglot-rust-core = { workspace = true }
 
 
 # ==============================================================================
@@ -188,7 +188,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["template_polyglot_rust", "template_polyglot_rust_core"]
+known-first-party = ["hello_agentic_polyglot_rust", "hello_agentic_polyglot_rust_core"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -242,7 +242,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["template_polyglot_rust", "template_polyglot_rust_core"]
+source = ["hello_agentic_polyglot_rust", "hello_agentic_polyglot_rust_core"]
 parallel = true
 
 [tool.coverage.report]

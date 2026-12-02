@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Integration tests: `copier update` keeps local edits across a release (A4.10).
@@ -35,8 +35,8 @@ import pytest
 import yaml
 from copier import run_update
 
-from template_tools.migrations.steps import PIN_FLOORS
-from template_tools.render import (
+from hello_agentic.migrations.steps import PIN_FLOORS
+from hello_agentic.render import (
     EXAMPLES_DIR,
     ROOT_DIR,
     SNAPSHOT_IGNORED,

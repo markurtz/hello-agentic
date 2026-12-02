@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # ==============================================================================
 # Generator-only tasks
@@ -12,7 +12,7 @@
 
 [env]
 # Skip registry name checks in renders made by tasks and tests.
-TEMPLATE_OFFLINE = "1"
+HELLO_AGENTIC_OFFLINE = "1"
 
 [tasks.self]
 description = "Keep the generator's managed files equal to its own render (--check: fail on drift)"
@@ -20,9 +20,9 @@ usage = 'flag "--check" help="Fail on drift instead of writing"'
 run = """
 set -e
 if [ "${usage_check:-false}" = "true" ]; then
-  uv run template-tools self --check
+  uv run hello-agentic self --check
 else
-  uv run template-tools self
+  uv run hello-agentic self
   # The derived files follow the managed ones, as after `copier update`.
   mise run --quiet gen
 fi
@@ -36,22 +36,22 @@ run = """
 set -euo pipefail
 source .config/mise/tasks/core/_lib.sh
 core_split_words __examples "${usage_examples:-}"
-uv run template-tools snapshots ${__examples[@]+"${__examples[@]}"}
+uv run hello-agentic snapshots ${__examples[@]+"${__examples[@]}"}
 """
 
 [tasks.render]
 description = "Render an example into .renders/<example> from the working tree"
 usage = 'arg "<example>" default="general" help="Example under examples/"'
-run = 'uv run template-tools render "${usage_example}"'
+run = 'uv run hello-agentic render "${usage_example}"'
 
 [tasks.defaults]
 description = "Render the owner's .github defaults repository from defaults/ into .renders/github-defaults"
-run = "uv run template-tools defaults"
+run = "uv run hello-agentic defaults"
 
 [tasks.matrix]
 description = "List the render matrix cases (pairwise or full) and what each changes"
 usage = 'arg "<kind>" default="pairwise" help="pairwise or full"'
-run = 'uv run template-tools matrix "${usage_kind}"'
+run = 'uv run hello-agentic matrix "${usage_kind}"'
 
 [tasks.test-renders]
 description = "Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle)"
@@ -76,15 +76,15 @@ core_split_words __args "${usage_args:-}"
 uv run pytest tests/matrix ${__args[@]+"${__args[@]}"}
 """
 
-[tasks."template:adopt"]
+[tasks."hello-agentic:adopt"]
 description = "Plan adopting an existing repo (draft answers and PR checklist); --apply does it on a branch"
 usage = """
 arg "<repo>" help="Path to the repo to adopt"
-flag "--apply" help="Make the changes on a new template/adopt branch"
+flag "--apply" help="Make the changes on a new hello-agentic/adopt branch"
 flag "--answers <file>" help="Reviewed answers file to use over the inferred ones"
 flag "--vcs-ref <ref>" help="Template version to adopt (default: the latest release tag)"
 flag "--source <source>" help="copier source to render from (default: this checkout)"
 """
-run = '''uv run template-tools adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) \
+run = '''uv run hello-agentic adopt "$usage_repo" $([ "${usage_apply:-false}" = true ] && echo --apply) \
   ${usage_answers:+--answers "$usage_answers"} ${usage_vcs_ref:+--vcs-ref "$usage_vcs_ref"} \
   ${usage_source:+--source "$usage_source"}'''

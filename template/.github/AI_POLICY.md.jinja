@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 The `disclosure` and `agents` regions render empty here: `mise run repo:gen`
 fills them from .config/agents.toml (disclosure settings, providers, the CI
@@ -18,8 +18,8 @@ AI tools are allowed. You answer for every line you submit, you say when a tool 
 
 ## 2. Disclose AI Use
 
-<!-- >>> template:disclosure -->
-<!-- <<< template:disclosure -->
+<!-- >>> hello-agentic:disclosure -->
+<!-- <<< hello-agentic:disclosure -->
 - **Never `Co-authored-by:` for a tool:** that trailer is for people. CI warns when a commit names an AI tool in it.
 - **Pull requests:** fill in the "Use of AI" section of the pull request template. Pull requests opened by agents fill in the "Agent Work" section: the task, the commands run and their results, the files touched and open questions.
 
@@ -48,8 +48,8 @@ Agents act in the repository's own spaces (issues, pull requests, CI) only when 
 - **Public bot outputs:** automated issue comments or reports posted without prior human review clearly identify themselves as AI-generated.
 - **Instructions:** [AGENTS.md](../AGENTS.md) holds what every agent reads, generated from the repository's tasks and checked in CI.{% if 'form' in (agent_intake | default([])) %} Well-scoped work for an agent goes through the Agent Task issue form: a goal, acceptance checks, files in scope and what is out of scope.{% endif %}
 
-<!-- >>> template:agents -->
-<!-- <<< template:agents -->
+<!-- >>> hello-agentic:agents -->
+<!-- <<< hello-agentic:agents -->
 
 ## 6. Good First Issues Are for People
 

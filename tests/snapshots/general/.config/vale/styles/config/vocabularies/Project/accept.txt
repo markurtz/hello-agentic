@@ -1,8 +1,8 @@
 
-template\-apache2\.0
-template\-apache2\-0
+hello\-agentic\-apache2\.0
+hello\-agentic\-apache2\-0
 markurtz
-template_apache2_0
+hello_agentic_apache2_0
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

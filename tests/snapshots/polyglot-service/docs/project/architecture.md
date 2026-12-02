@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-polyglot-service repository is laid out and how a change flows through it."
+description: "How the hello-agentic-polyglot-service repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service 
 
 ```mermaid
 flowchart LR
-    root["template-polyglot-service"]
+    root["hello-agentic-polyglot-service"]
     core["core - ."]
     root --> core
     oci["oci - ."]

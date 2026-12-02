@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 # Discussion category form for Q&A (seeded so it is ready whenever GitHub Discussions are turned on).
 title: ""
 body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `template-web-next`. Check the [documentation](https://markurtz.github.io/template-web-next/latest) first.
+        Ask a question about using `hello-agentic-web-next`. Check the [documentation](https://markurtz.github.io/hello-agentic-web-next/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template-web-next/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template-web-next/blob/main/.github/SECURITY.md).
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/hello-agentic-web-next/security/advisories/new) following our [Security Policy](https://github.com/markurtz/hello-agentic-web-next/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Built on Docker Hardened Images from dhi.io: run `docker login dhi.io` once with a
 # Docker account. `mise run oci:build` builds it; Renovate's pinDigests rule pins and
 # bumps base image digests (with Dependabot or none, pin @sha256:... digests by hand).
@@ -32,7 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 # Exactly one wheel: build with `mise run oci:build`, which runs python:build first.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
-    set -- /dist/template_polyglot-*.whl \
+    set -- /dist/hello_agentic_polyglot-*.whl \
     && if [ "$#" -ne 1 ] || [ ! -f "$1" ]; then \
          echo "Need exactly one wheel in dist/: run mise run oci:build" >&2; exit 1; \
        fi \
@@ -44,27 +44,27 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
     arch=$(uname -m); found=0; \
-    for w in /dist/template_polyglot_core-*-manylinux_*"$arch"*.whl /dist/template_polyglot_core-*-linux_"$arch"*.whl; do \
+    for w in /dist/hello_agentic_polyglot_core-*-manylinux_*"$arch"*.whl /dist/hello_agentic_polyglot_core-*-linux_"$arch"*.whl; do \
       if [ -f "$w" ]; then found=1; break; fi; \
     done; \
     if [ "$found" -eq 1 ]; then \
       uv pip install --python /app/.venv/bin/python --no-deps --no-index --find-links /dist \
-        template_polyglot_core; \
+        hello_agentic_polyglot_core; \
     else \
-      echo "No template-polyglot-core wheel for linux/$arch in dist/: pure Python" >&2; \
+      echo "No hello-agentic-polyglot-core wheel for linux/$arch in dist/: pure Python" >&2; \
     fi
 
 FROM dhi.io/python:3.15 AS runtime
-LABEL org.opencontainers.image.source="https://github.com/markurtz/template-polyglot" \
+LABEL org.opencontainers.image.source="https://github.com/markurtz/hello-agentic-polyglot" \
       org.opencontainers.image.description="Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site" \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY LICENSE NOTICE /usr/share/doc/template-polyglot/
+COPY LICENSE NOTICE /usr/share/doc/hello-agentic-polyglot/
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 # nonroot, by number: Kubernetes runAsNonRoot can only verify a numeric user.
 USER 65532:65532
-ENTRYPOINT ["template-polyglot"]
+ENTRYPOINT ["hello-agentic-polyglot"]
 CMD ["--help"]

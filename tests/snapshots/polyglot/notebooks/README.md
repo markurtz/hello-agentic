@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
 # Notebooks
 
-[marimo](https://marimo.io) notebooks over `template_polyglot`. Each is a plain Python file: `mise run notebooks:serve` opens them in the editor, and each one runs as a script.
+[marimo](https://marimo.io) notebooks over `hello_agentic_polyglot`. Each is a plain Python file: `mise run notebooks:serve` opens them in the editor, and each one runs as a script.
 
 | Task | What it does |
 | :-- | :-- |

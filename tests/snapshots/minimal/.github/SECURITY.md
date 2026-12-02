@@ -9,7 +9,7 @@ This is minimal-example's coordinated vulnerability disclosure policy: which ver
 
 ## Supported Versions
 
-<!-- >>> template:versions -->
+<!-- >>> hello-agentic:versions -->
 | Version | Supported |
 | :------ | :-------- |
 | Latest minor release (`X.Y.*`) | :white_check_mark: |
@@ -17,16 +17,16 @@ This is minimal-example's coordinated vulnerability disclosure policy: which ver
 | Anything older | :x: |
 
 Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. Fixes land on `main` and ship as a patch release.
-<!-- <<< template:versions -->
+<!-- <<< hello-agentic:versions -->
 
 ## Reporting a Vulnerability
 
 > [!IMPORTANT]
 > **Do not report security vulnerabilities through public GitHub issues, discussions or pull requests.** A public report puts every user at risk before a fix exists.
 
-<!-- >>> template:reporting -->
+<!-- >>> hello-agentic:reporting -->
 1. **GitHub private vulnerability reporting (preferred):** [open a private report](https://github.com/markurtz/minimal-example/security/advisories/new). The form asks for the affected version and component, and whether you know of active exploitation. The report stays private until the advisory is published.
-<!-- <<< template:reporting -->
+<!-- <<< hello-agentic:reporting -->
 
 Please include:
 
@@ -38,7 +38,7 @@ Please include:
 
 ## What Happens Next
 
-<!-- >>> template:timeline -->
+<!-- >>> hello-agentic:timeline -->
 | Step | Target |
 | :--- | :----- |
 | Acknowledge the report | within 7 days |
@@ -46,7 +46,7 @@ Please include:
 | Fix a critical or high severity issue | within 30 days of triage |
 | Fix a medium or low severity issue | within 90 days of triage, or the next release |
 | Publish the advisory | when the fix ships, or 90 days after the report, whichever is first |
-<!-- <<< template:timeline -->
+<!-- <<< hello-agentic:timeline -->
 
 1. **Advisory:** we work on the fix in a private GitHub Security Advisory and invite you to it.
 1. **CVE:** we request a CVE through GitHub, which is a CVE Numbering Authority, for any confirmed vulnerability in a released version.
@@ -107,8 +107,8 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 ## Policy Owner
 
-<!-- >>> template:owner -->
+<!-- >>> hello-agentic:owner -->
 This policy is owned by [@markurtz](https://github.com/markurtz), the lead maintainer, and reviewed every year: last reviewed in 2026, next review due in 2027. A scheduled issue opens each January as a reminder.
-<!-- <<< template:owner -->
+<!-- <<< hello-agentic:owner -->
 
 The maintainers and their access to release and secrets are listed in [MAINTAINERS.md](../MAINTAINERS.md). There is no bug bounty.

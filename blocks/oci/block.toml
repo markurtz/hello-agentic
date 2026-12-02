@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 name = "oci"
 description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"

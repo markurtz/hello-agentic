@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script --quiet
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 #MISE description="Write the generated docs pages (reference, packages, examples) before a build; never committed"
@@ -67,9 +67,9 @@ PUBLISHED_CRATES: Annotated[bool, "Whether releases publish the crates to crates
 PACKAGE_KINDS: Annotated[frozenset[str], "Block kinds that own a package folder."] = frozenset(
     {"lib", "app", "crate"}
 )
-# Built at runtime so template:strip never reads this line as a marker.
-DEMO_MARKER: Annotated[str, "template:strip's marker; marker lines describe no setting."] = ":".join(
-    ("template", "demo")
+# Built at runtime so hello-agentic:strip never reads this line as a marker.
+DEMO_MARKER: Annotated[str, "hello-agentic:strip's marker; marker lines describe no setting."] = ":".join(
+    ("hello-agentic", "demo")
 )
 PICTURE: Annotated[re.Pattern[str], "A <picture> with a dark source and a fallback image."] = re.compile(
     r"<picture>.*?srcset=\"(?P<dark>[^\"]+)\".*?<img\b(?P<img>[^>]*)>\s*</picture>", re.DOTALL
@@ -355,7 +355,7 @@ def examples_pages() -> dict[str, str]:
         examples/ folder and the nav has no Examples section.
     """
     folder = ROOT / "examples"
-    # template:strip can remove the last example, and the folder with it.
+    # hello-agentic:strip can remove the last example, and the folder with it.
     config = ROOT / "zensical.toml"
     in_nav = config.is_file() and '"examples/index.md"' in config.read_text(encoding="utf-8")
     if not folder.is_dir() and not in_nav:

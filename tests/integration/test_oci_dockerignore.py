@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """Integration tests: OCI Dockerfile, .dockerignore, compose, and env alignment."""
 
@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 import yaml
 
-from template_tools.render import EXAMPLES_DIR, render_example
+from hello_agentic.render import EXAMPLES_DIR, render_example
 
 pytestmark = pytest.mark.integration
 

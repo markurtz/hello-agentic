@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 # check=error=true
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # The API image, built from the repo root: `mise run api:build`. Docker Hardened
 # Images from dhi.io, like the root Dockerfile; Renovate's pinDigests rule pins and
 # bumps base image digests (with Dependabot or none, pin @sha256:... digests by hand).
@@ -12,7 +12,7 @@
 #          source tree.
 # runtime: no shell and no package manager, runs as the nonroot user (65532) on
 #          port 8000, with a HEALTHCHECK on /health.
-#          template-polyglot-service-api-migrate applies the migrations it carries.
+#          hello-agentic-polyglot-service-api-migrate applies the migrations it carries.
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
 FROM dhi.io/uv:0.13 AS uv
@@ -30,20 +30,20 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=apps/api/pyproject.toml,target=apps/api/pyproject.toml \
-    uv sync --frozen --package template-polyglot-service-api --no-install-workspace --no-default-groups --no-editable
+    uv sync --frozen --package hello-agentic-polyglot-service-api --no-install-workspace --no-default-groups --no-editable
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
     uv pip install --python /app/.venv/bin/python --no-deps \
-      /dist/template_polyglot_service-*.whl /dist/template_polyglot_service_api-*.whl
+      /dist/hello_agentic_polyglot_service-*.whl /dist/hello_agentic_polyglot_service_api-*.whl
 
 FROM dhi.io/python:3.15 AS runtime
-LABEL org.opencontainers.image.source="https://github.com/markurtz/template-polyglot-service" \
-      org.opencontainers.image.description="HTTP API of template-polyglot-service" \
+LABEL org.opencontainers.image.source="https://github.com/markurtz/hello-agentic-polyglot-service" \
+      org.opencontainers.image.description="HTTP API of hello-agentic-polyglot-service" \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
-COPY LICENSE NOTICE /usr/share/doc/template-polyglot-service-api/
-# The migrations, for template-polyglot-service-api-migrate (compose's migrate service).
+COPY LICENSE NOTICE /usr/share/doc/hello-agentic-polyglot-service-api/
+# The migrations, for hello-agentic-polyglot-service-api-migrate (compose's migrate service).
 COPY apps/api/alembic.ini /app/alembic.ini
 COPY apps/api/migrations /app/migrations
 ENV PATH="/app/.venv/bin:$PATH" \
@@ -57,4 +57,4 @@ EXPOSE 8000
 # Exec form: the runtime image has no shell, so the check is Python's own client.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD ["python", "-c", "import os, urllib.request; urllib.request.urlopen(f'http://127.0.0.1:{os.environ.get(\"API_PORT\", \"8000\")}/health', timeout=4)"]
-ENTRYPOINT ["template-polyglot-service-api"]
+ENTRYPOINT ["hello-agentic-polyglot-service-api"]

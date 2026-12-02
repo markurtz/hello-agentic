@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 """
 The community files: GOVERNANCE.md, MAINTAINERS.md and the data-backed regions of the policies.
 
 ``mise run repo:gen`` calls :func:`files` to rewrite each region between
-``<!-- >>> template:<name> -->`` and ``<!-- <<< template:<name> -->`` in
+``<!-- >>> hello-agentic:<name> -->`` and ``<!-- <<< hello-agentic:<name> -->`` in
 CODE_OF_CONDUCT.md, CONTRIBUTING.md, SECURITY.md, AI_POLICY.md, GOVERNANCE.md
 and MAINTAINERS.md,
 and :func:`block_owners`, :func:`admin_owners` and :func:`release_reviewers` for

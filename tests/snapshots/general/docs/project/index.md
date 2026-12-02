@@ -1,16 +1,16 @@
 ---
 title: "Project"
-description: "Releases, compliance, community governance, and agent workflows for template-apache2.0."
+description: "Releases, compliance, community governance, and agent workflows for hello-agentic-apache2.0."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 # Project
 
-template-apache2.0 is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
+hello-agentic-apache2.0 is developed in the open. Release, compliance and community pages live here; most policy files are included directly from the repository root so the site never drifts from them.
 
 ## Releases & Compliance
 

@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-python project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Text Statistics
 
@@ -28,7 +28,7 @@ mise run example text-stats
 
 ## How It Works
 
-1. `main.py`: calls `template_python.analyze` and checks the counts.
+1. `main.py`: calls `hello_agentic_python.analyze` and checks the counts.
 
 ## Next
 

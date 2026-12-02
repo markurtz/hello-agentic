@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -48,7 +48,7 @@ maintainers:
 owner: markurtz
 pages: true
 preferred_citation: {}
-project_name: template-rust
+project_name: hello-agentic-rust
 providers:
 - antigravity
 - claude
@@ -59,10 +59,10 @@ providers:
 registries:
 - crates
 - ghcr
-repo_name: template-rust
+repo_name: hello-agentic-rust
 response_days: 7
 roadmap: false
 security_contact: ''
 size: rust
-slug: template-rust
+slug: hello-agentic-rust
 year: 2026

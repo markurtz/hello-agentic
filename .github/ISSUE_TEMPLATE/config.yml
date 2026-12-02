@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Issue chooser: forms only, plus links for questions and private reports.
 blank_issues_enabled: false
 contact_links:
   - name: 🔒 Report a security vulnerability
-    url: https://github.com/markurtz/template/security/advisories/new
+    url: https://github.com/markurtz/hello-agentic/security/advisories/new
     about: Please report vulnerabilities privately, never in a public issue. See .github/SECURITY.md.
   - name: 📖 Read the documentation
-    url: https://markurtz.github.io/template
-    about: Guides and reference pages for markurtz/template.
+    url: https://markurtz.github.io/hello-agentic
+    about: Guides and reference pages for markurtz/hello-agentic.

@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Testing Guide
@@ -15,7 +15,7 @@ Each tier has its own folder and marker (A4.10).
 | :-- | :-- | :-- | :-- |
 | **Unit** | `tests/unit/` | `unit` | Extensions and tooling in isolation. No copier renders, no network |
 | **Integration** | `tests/integration/` | `integration` | Renders every example, variant and pairwise matrix case with copier and checks the rendered tree: parsing, block wiring, snapshots and `copier update` |
-| **End-to-End** | `tests/e2e/` | `e2e` | The installed `template-tools` command; CI installs the built wheel first (`PYTHON_WHEEL`) |
+| **End-to-End** | `tests/e2e/` | `e2e` | The installed `hello-agentic` command; CI installs the built wheel first (`PYTHON_WHEEL`) |
 | **Renders** | `tests/renders/` | `renders` | Renders every example and runs the render's own verbs: `setup`, `check`, builds, hooks and `copier update` (needs network for tool downloads) |
 | **Matrix** | `tests/matrix/` | `matrix` | Renders each matrix case (`MATRIX=pairwise`, `full` or `none`) and runs its own `mise run setup` and `mise run check` |
 
@@ -49,7 +49,7 @@ TEST_CADENCE=weekly mise run python:test-unit
 # Integration tests: render every example and check the trees
 mise run test-int
 
-# End-to-end tests: the installed template-tools command
+# End-to-end tests: the installed hello-agentic command
 mise run test-e2e
 
 # Render tests: each render's own verbs, one flavour at a time (they fill a small disk)
@@ -71,7 +71,7 @@ uv run pytest -m smoke
 mise run cov
 ```
 
-Coverage covers `extensions/` and `src/template_tools/` with branch coverage, and fails under 80%.
+Coverage covers `extensions/` and `src/hello_agentic/` with branch coverage, and fails under 80%.
 
 ## Adding Tests
 

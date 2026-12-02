@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Sections below come from the enabled blocks. Add repo-specific patterns at the
 # end, below the generated section; `mise run repo:gen` only rewrites that section.
 
@@ -319,5 +319,5 @@ sbom*.json
 *.spdx.json
 *.cdx.json
 
-# >>> template:repo-gen
-# <<< template:repo-gen
+# >>> hello-agentic:repo-gen
+# <<< hello-agentic:repo-gen

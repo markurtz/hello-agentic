@@ -1,17 +1,17 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
-# The binding's Python package. maturin compiles src/ into template_polyglot_rust_core._native
-# and ships it with python/template_polyglot_rust_core/. The version comes from Cargo.toml,
+# The binding's Python package. maturin compiles src/ into hello_agentic_polyglot_rust_core._native
+# and ships it with python/hello_agentic_polyglot_rust_core/. The version comes from Cargo.toml,
 # which release:stamp sets from the tag.
 [build-system]
 requires = ["maturin>=1.16,<2"]
 build-backend = "maturin"
 
 [project]
-name = "template-polyglot-rust-core"
+name = "hello-agentic-polyglot-rust-core"
 dynamic = ["version"]
-description = "Compiled core of template-polyglot-rust, used by template-polyglot-rust when installed"
+description = "Compiled core of hello-agentic-polyglot-rust, used by hello-agentic-polyglot-rust when installed"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "Apache-2.0"
@@ -28,11 +28,11 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Repository = "https://github.com/markurtz/template-polyglot-rust.git"
+Repository = "https://github.com/markurtz/hello-agentic-polyglot-rust.git"
 
 [tool.maturin]
 python-source = "python"
-module-name = "template_polyglot_rust_core._native"
+module-name = "hello_agentic_polyglot_rust_core._native"
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
 exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
 

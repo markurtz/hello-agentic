@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 #}
 {%- set next = (web_framework | default('next')) == 'next' %}
 {%- set out = 'out' %}
@@ -129,7 +129,7 @@ set -e
 {%- endif %}
 if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
 pnpm exec {{ 'next build' if next else 'astro build' }}
-# A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
+# A site with no JavaScript or CSS (for example after hello-agentic:strip) has nothing to budget.
 if [ -n "$(find {{ out }} -name '*.js' -print -quit)" ] || [ -n "$(find {{ out }} -name '*.css' -print -quit)" ]; then
   pnpm exec size-limit --ignore-missing
 else

@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # Answers for the polyglot-web showcase (local showcase; not published as a separate GitHub repo).
 # Render: mise run render polyglot-web
-project_name: template-polyglot-web
+project_name: hello-agentic-polyglot-web
 description: Web-first polyglot template with a root Next.js app, a FastAPI service with a database and typed client, a Python package, a Rust core, a Tauri desktop app, a Zensical docs site and container images
 owner: markurtz
 author_name: Mark Kurtz

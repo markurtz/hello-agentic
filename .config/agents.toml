@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "markurtz/template"
+name = "markurtz/hello-agentic"
 description = "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
-repo = "https://github.com/markurtz/template"
-docs = "https://markurtz.github.io/template"
+repo = "https://github.com/markurtz/hello-agentic"
+docs = "https://markurtz.github.io/hello-agentic"
 
 [providers]
 antigravity = true

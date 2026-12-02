@@ -5,7 +5,7 @@ description: "How Rust-backed Python extensions combine a split native core, PEP
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `python-ext` Block: PyO3, Maturin, and `abi3`
@@ -107,7 +107,7 @@ Shipping safe native binaries requires verifying every platform wheel before sig
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply the same safe PyO3/Maturin architecture inside any existing Python + Rust repository:
 
@@ -115,12 +115,12 @@ You can apply the same safe PyO3/Maturin architecture inside any existing Python
 2. **Audit unstripped before stripping across maintained targets:** Build `abi3-py<min>` (`+ abi3t-py315`) wheels on `manylinux_2_28` and `musllinux_1_2` (`x86_64`, `aarch64`), run `twine check --strict`, `check-wheel-contents`, `pydistcheck`, `abi3audit --strict`, and an isolated `pytest` check, then strip and re-pack with `maturin build --strip` before `actions/attest` and OIDC PyPI upload.
 3. **Gate stub drift early:** Commit `_native/__init__.pyi` alongside `py.typed` and run a scratch-dir diff check (`python-ext:stubs --check`) in Stage 1 CI so Python consumers never lose type coverage.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When expanding `crates/python-ext` or adding new PyO3 APIs inside a generated repository:
 
 - **Export new symbols cleanly:** Wrap pure functions or classes from the core crate in `crates/python-ext/src/lib.rs`, mark exported types `#[pyclass(frozen)]`, release the GIL with `py.detach` around pure-Rust work, and keep stub macros annotated so `mise run python-ext:stubs` regenerates `_native/__init__.pyi` before `mise run lint`.
-- **Maintain parity tests and clean stripping:** Add matching pure-Python fallbacks and cross-check tests alongside any new native function under `# >>> template:demo` if keeping sample separation, and test both `mise run python-ext:build` and `mise run python:test-e2e` before tagging a release.
+- **Maintain parity tests and clean stripping:** Add matching pure-Python fallbacks and cross-check tests alongside any new native function under `# >>> hello-agentic:demo` if keeping sample separation, and test both `mise run python-ext:build` and `mise run python:test-e2e` before tagging a release.
 
 ## See Also
 

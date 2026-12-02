@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # ==============================================================================
 # Build System
@@ -17,7 +17,7 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = "template-polyglot"
+name = "hello-agentic-polyglot"
 dynamic = ["version"]
 description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site"
 readme = "README.md"
@@ -60,17 +60,17 @@ opentelemetry = [
   "opentelemetry-instrumentation-logging>=0.66b2",
 ]
 # The compiled core (crates/python-ext); without it the package runs in pure Python.
-fast = ["template-polyglot-core"]
+fast = ["hello-agentic-polyglot-core"]
 
 [project.scripts]
-template-polyglot = "template_polyglot.__main__:main"
+hello-agentic-polyglot = "hello_agentic_polyglot.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/markurtz/template-polyglot"
-Repository = "https://github.com/markurtz/template-polyglot.git"
-Issues = "https://github.com/markurtz/template-polyglot/issues"
-Documentation = "https://markurtz.github.io/template-polyglot"
-Changelog = "https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/markurtz/hello-agentic-polyglot"
+Repository = "https://github.com/markurtz/hello-agentic-polyglot.git"
+Issues = "https://github.com/markurtz/hello-agentic-polyglot/issues"
+Documentation = "https://markurtz.github.io/hello-agentic-polyglot"
+Changelog = "https://github.com/markurtz/hello-agentic-polyglot/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
@@ -80,11 +80,11 @@ Changelog = "https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.m
 [tool.hatch.version]
 source = "gitversioned"
 
-# Writes src/template_polyglot/version.py at build time (gitignored).
+# Writes src/hello_agentic_polyglot/version.py at build time (gitignored).
 [tool.hatch.build.hooks.gitversioned]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_polyglot"]
+packages = ["src/hello_agentic_polyglot"]
 
 # Paths start with / so they match only at the package root (README.md would also match
 # examples/*/README.md). The sdist carries the tests so distributors can run them.
@@ -148,7 +148,7 @@ exclude-newer = "7 days"
 members = ["crates/python-ext", "apps/api"]
 
 [tool.uv.sources]
-template-polyglot-core = { workspace = true }
+hello-agentic-polyglot-core = { workspace = true }
 
 
 # ==============================================================================
@@ -302,7 +302,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["template_polyglot", "template_polyglot_core", "template_polyglot_api"]
+known-first-party = ["hello_agentic_polyglot", "hello_agentic_polyglot_core", "hello_agentic_polyglot_api"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -373,7 +373,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["template_polyglot", "template_polyglot_api", "template_polyglot_core"]
+source = ["hello_agentic_polyglot", "hello_agentic_polyglot_api", "hello_agentic_polyglot_core"]
 parallel = true
 
 [tool.coverage.report]

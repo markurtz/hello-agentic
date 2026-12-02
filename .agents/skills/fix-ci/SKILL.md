@@ -5,8 +5,8 @@ description: Diagnose and fix a failing CI job by reproducing it locally with th
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 -->
 
 # Fix CI

@@ -1,18 +1,18 @@
 ---
 title: "Agent Skills, Lifecycle Hooks, Guardrails and MCP"
-description: "How markurtz/template packages on-demand agent skills, runs fingerprinted lifecycle hooks across six coding tools, layers local and CI write boundaries, and keeps external MCP servers opt-in."
+description: "How markurtz/hello-agentic packages on-demand agent skills, runs fingerprinted lifecycle hooks across six coding tools, layers local and CI write boundaries, and keeps external MCP servers opt-in."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Agent Skills, Lifecycle Hooks, Guardrails and MCP
 
 A root `AGENTS.md` file tells coding agents *what* conventions a repository expects, but prose alone breaks down as soon as workflows grow complex or security matters. Stuffing multi-step playbooks into startup instructions wastes tokens on every turn, asking an agent politely not to edit workflows or leak `.env` secrets fails under prompt injection, and wiring always-on third-party servers expands both context cost and attack surface.
 
-`markurtz/template` pairs lean root instructions with three complementary layers managed from `.config/agents.toml`:
+`markurtz/hello-agentic` pairs lean root instructions with three complementary layers managed from `.config/agents.toml`:
 
 - **On-demand skills instead of bloated prompts:** Task runbooks live once under `.agents/skills/` with progressive three-level disclosure so agents read step-by-step procedures only when needed.
 - **Deterministic hooks behind stable commands:** Lifecycle scripts handle pre-write blocking, post-edit formatting, and optional stop checks across six harnesses without changing the command string tools fingerprint for trust.
@@ -99,7 +99,7 @@ Following observed open-source patterns and MCP proxy advisories such as [`GHSA-
 
 ## Trade-Offs and When to Keep It Simpler
 
-| Area | Adopted Design (`markurtz/template`) | Simpler Alternative | Rationale & Trade-Off |
+| Area | Adopted Design (`markurtz/hello-agentic`) | Simpler Alternative | Rationale & Trade-Off |
 | :--- | :--- | :--- | :--- |
 | **Skill discovery** | Canonical `.agents/skills/` + `.claude/skills` symlink (or plugin toggle) | Separate `.claude/skills/` and `.codex/skills/` copies | Zero duplicated instructions; requires one-time `agents:links` copy on Windows hosts lacking symlink privileges. |
 | **Hook invocation** | Static `mise run --quiet agents:hook <name>` dispatcher | Direct Python script paths in each provider JSON | Prevents harness trust re-prompts across template updates; assumes `[protected]` prevents edits to `.agents/hooks/` and mise configs. |
@@ -112,7 +112,7 @@ Following observed open-source patterns and MCP proxy advisories such as [`GHSA-
 
 ## Adopting and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any multi-agent project can adopt these boundaries incrementally without using Copier:
 
@@ -121,9 +121,9 @@ Any multi-agent project can adopt these boundaries incrementally without using C
 3. **Layer local denies with server-side PR gates:** Protect CI workflows, task definitions, hooks, and scanner configs both locally (pre-tool hook + harness deny rules, failing closed on config errors) and on GitHub (`CODEOWNERS` + PR file checks).
 4. **Keep MCP opt-in and lint agent files:** Prefer local CLIs inside skills, restrict any enabled MCP servers to pinned stdio packages or `${VAR}`-authenticated Streamable HTTP, and gate agent directories with `agnix`.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Inside repositories generated from `markurtz/template`:
+Inside repositories generated from `markurtz/hello-agentic`:
 
 - **Add a reusable workflow:** Create `.agents/skills/<name>/SKILL.md` with clear `name` and `description` frontmatter, reference `mise run <verb>` steps, and run `mise run agents:gen` so `AGENTS.md` indexes it automatically.
 - **Toggle hooks or Claude plugin mode:** Edit `[hooks]` (`setup_on_start`, `format_on_edit`, `guard`, `check_before_stop`) or set `[skills] claude = "plugin"` in `.config/agents.toml`, then run `mise run agents:gen`.

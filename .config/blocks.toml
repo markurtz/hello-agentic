@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Enabled blocks, resolved for this repo. Input to `mise run gen`.
-# Change blocks with `mise run template:blocks`, never by hand.
+# Change blocks with `mise run hello-agentic:blocks`, never by hand.
 
 [core]
 description = "Community and policy files, repo tooling, workflows and the derived-file tasks"

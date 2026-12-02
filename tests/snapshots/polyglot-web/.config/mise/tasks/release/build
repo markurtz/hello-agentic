@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
 #USAGE arg "<tag>" help="The tag to build, such as v1.2.0"
 set -euo pipefail
 # shellcheck source-path=SCRIPTDIR source=_lib.sh
 source "$(dirname "$0")/_lib.sh"
 
-name=template-polyglot-web
+name=hello-agentic-polyglot-web
 tag=${usage_tag:?}
 version=$(release_version "$tag")
 tag_commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" 2>/dev/null || true)
@@ -31,7 +31,7 @@ OCI_BUILD=skip API_BUILD=skip DESKTOP_BUILD=skip PYTHON_EXT_BUILD=skip CLI_BUILD
 mise run --quiet release:notices
 # The wheel's version comes from the tag (gitversioned), in PEP 440 form.
 pep440=$(printf '%s' "$version" | sed -e 's/-alpha\./a/' -e 's/-beta\./b/' -e 's/-rc\./rc/')
-if ! compgen -G "dist/template_polyglot_web-$pep440-*.whl" >/dev/null; then
+if ! compgen -G "dist/hello_agentic_polyglot_web-$pep440-*.whl" >/dev/null; then
 	echo "release:build: no wheel for version $pep440 in dist/; is $tag checked out?" >&2
 	exit 1
 fi

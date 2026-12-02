@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
 
 // Browser tests on the built site (web:build), served like GitHub Pages serves it.
 import { defineConfig, devices } from "@playwright/test";

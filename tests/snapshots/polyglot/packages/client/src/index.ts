@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 /**
- * Typed client for the template-polyglot API.
+ * Typed client for the hello-agentic-polyglot API.
  *
  * Every operation in `apps/api/openapi.json` is a function here, named after the
  * route's Python function: `health({ client })` calls `GET /health`. The code in

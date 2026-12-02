@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Unit tests for text statistics (src/template_polyglot/stats.py)."""
+"""Unit tests for text statistics (src/hello_agentic_polyglot/stats.py)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 from pydantic import ValidationError
 
-from template_polyglot.stats import Stats, analyze
+from hello_agentic_polyglot.stats import Stats, analyze
 
 pytestmark = pytest.mark.unit
 

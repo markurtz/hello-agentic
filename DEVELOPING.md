@@ -1,9 +1,9 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
-# Developing `markurtz/template`
+# Developing `markurtz/hello-agentic`
 
 This guide is for working on the generator itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
@@ -11,20 +11,20 @@ This guide is for working on the generator itself: setting up a checkout, the co
 
 Every tool this repository uses is pinned and installed by [mise](https://mise.jdx.dev), so laptops, the dev container, cloud agents and CI run the same versions through the same commands. You install only [Git](https://git-scm.com/) and mise ([installation guide](https://mise.jdx.dev/getting-started.html), then [activate it in your shell](https://mise.jdx.dev/getting-started.html#activate-mise)).
 
-<!-- >>> template:prereqs -->
+<!-- >>> hello-agentic:prereqs -->
 - **Linux:** primary CI platform (every pull request).
 - **macOS:** supported locally and tested in CI on `nightly` runs and pull requests labelled `ci:full-os` or `ci:full`.
 - **Windows:** tested in CI on `nightly` and `ci:full-os` language matrices; local shell tasks require [WSL 2](https://learn.microsoft.com/windows/wsl/) or the dev container.
 - **Bare containers:** a bare Debian or Ubuntu container also needs `apt-get install -y git curl ca-certificates` first.
-<!-- <<< template:prereqs -->
+<!-- <<< hello-agentic:prereqs -->
 
 ## Setup
 
 ### Local
 
 ```bash
-git clone https://github.com/markurtz/template.git
-cd template
+git clone https://github.com/markurtz/hello-agentic.git
+cd hello-agentic
 mise trust          # allow this repository's .config/mise/config.toml
 mise run setup      # install the pinned tools and the git hooks; never prompts
 mise run check      # the local gate: it should pass on a fresh clone
@@ -48,7 +48,7 @@ Cloud agent sandboxes run the same `mise run setup`; [AGENTS.md](AGENTS.md) has 
 
 All commands are mise tasks. Root verbs fan out to every enabled block that implements them, so `mise run lint` runs `core:lint` and every other block's lint. Run one block's task with `mise run <block>:<verb>`, and list everything with `mise tasks`. Pass file paths to limit a run, such as `mise run format README.md`.
 
-<!-- >>> template:verbs -->
+<!-- >>> hello-agentic:verbs -->
 | Command | Description | Implemented by |
 | :------ | :---------- | :------------- |
 | `mise run build` | Build artifacts and run package checks | `docs:build`, `python:build` |
@@ -75,19 +75,19 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run test-renders` | Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle) | - |
 | `mise run test-unit` | Unit tests | `python:test-unit` |
 | `mise run types` | Type checking | `python:types` |
-<!-- <<< template:verbs -->
+<!-- <<< hello-agentic:verbs -->
 
 ## Repository Layout
 
-The repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`; turn one on or off with `mise run template:blocks`.
+The repository is composed of **blocks**: each block owns a folder, its tool pins in `.config/mise/conf.d/<block>.toml`, and its tasks (`<block>:<verb>`). The enabled blocks are listed in `.config/blocks.toml`; turn one on or off with `mise run hello-agentic:blocks`.
 
-<!-- >>> template:layout -->
+<!-- >>> hello-agentic:layout -->
 | Block | Folder | What it is |
 | :---- | :----- | :--------- |
 | `core` | `.` | Community and policy files, repo tooling, workflows and the derived-file tasks |
 | `docs` | `docs` | Zensical documentation site published to GitHub Pages |
 | `python` | `.` | Python package: uv, ruff, ty, pytest, Sybil, coverage, checked wheel builds and the API reference |
-<!-- <<< template:layout -->
+<!-- <<< hello-agentic:layout -->
 
 Key locations:
 
@@ -109,7 +109,7 @@ The generator is a python-size render of its own template. On top of the files e
 | `includes/` | Shared Jinja macros: the managed-file header and the CI helpers |
 | `extensions/` | Jinja extensions for blocks, names, versions and formatting; each is self-contained because copier loads them by file path |
 | `defaults/` | The owner's `.github` defaults repository (`mise run defaults` renders it) |
-| `src/template_tools/` | The `template-tools` CLI: `render`, `snapshots`, `matrix`, `selfhost`, `adopt` (with `codemods`), `migrations` and `defaults` |
+| `src/hello_agentic/` | The `hello-agentic` CLI: `render`, `snapshots`, `matrix`, `selfhost`, `adopt` (with `codemods`), `migrations` and `defaults` |
 | `examples/<name>/` | The copier answers (`answers.yml`) for each showcase and test render, with a `cli.md` that renders it |
 | `tests/` | `unit/`, `integration/`, `e2e/`, `renders/` and `matrix/` tiers, plus committed `snapshots/` |
 | `.config/self.yml` | The answers that describe the generator itself |
@@ -118,7 +118,7 @@ The generator is a python-size render of its own template. On top of the files e
 
 ### Self-Hosting
 
-`mise run self` renders the template with `.config/self.yml` and keeps every file such a render manages equal to the render: workflows, actions, mise tasks, agent setup, tool configs and the policy files. The demo lines are stripped as `mise run template:strip` would, and a short overlay in `src/template_tools/selfhost.py` adds what only a generator needs (its Jinja sources, snapshots and renders are not this repo's code, so the checks leave them alone). Files a render owns after its first copy (this guide, the README, the changelog, `pyproject.toml`, `zensical.toml`, the docs pages, code and tests) are written once and then edited here. `mise run self --check` and the integration tier fail when a managed file drifts. So edit the template, never the copy, then run `mise run self`.
+`mise run self` renders the template with `.config/self.yml` and keeps every file such a render manages equal to the render: workflows, actions, mise tasks, agent setup, tool configs and the policy files. The demo lines are stripped as `mise run hello-agentic:strip` would, and a short overlay in `src/hello_agentic/selfhost.py` adds what only a generator needs (its Jinja sources, snapshots and renders are not this repo's code, so the checks leave them alone). Files a render owns after its first copy (this guide, the README, the changelog, `pyproject.toml`, `zensical.toml`, the docs pages, code and tests) are written once and then edited here. `mise run self --check` and the integration tier fail when a managed file drifts. So edit the template, never the copy, then run `mise run self`.
 
 The generator's own tasks, in `.config/mise/conf.d/generator.toml`:
 
@@ -131,11 +131,11 @@ The generator's own tasks, in `.config/mise/conf.d/generator.toml`:
 | `mise run test-matrix` | Render each matrix case and run its own `setup` and `check` (`MATRIX=pairwise`, `full` or `none`) |
 | `mise run matrix [pairwise\|full]` | List the render matrix cases and what each one changes |
 | `mise run defaults` | Render the owner's `.github` defaults repository into `.renders/github-defaults` |
-| `mise run template:adopt <repo> [--answers <file>] [--apply]` | Plan adopting an existing repo; `--apply` does it on a `template/adopt` branch |
+| `mise run hello-agentic:adopt <repo> [--answers <file>] [--apply]` | Plan adopting an existing repo; `--apply` does it on a `hello-agentic/adopt` branch |
 
 ## Environment
 
-<!-- >>> template:env -->
+<!-- >>> hello-agentic:env -->
 mise loads `.env` (copy `.env.example`); uncomment only the keys you want to override.
 
 | Key | What it does |
@@ -146,8 +146,8 @@ mise loads `.env` (copy `.env.example`); uncomment only the keys you want to ove
 | `SECURITY_OFFLINE` | 1 skips mise audit, osv-scanner and trivy, and runs zizmor offline. |
 | `LINKS_OFFLINE` | 1 makes the link check skip remote links. |
 | `GH_TOKEN` | GitHub token for zizmor's online audits and the gh CLI (read-only is enough). |
-| `TEMPLATE_OFFLINE` | 1 skips the registry name checks in renders (set in generator.toml). |
-<!-- <<< template:env -->
+| `HELLO_AGENTIC_OFFLINE` | 1 skips the registry name checks in renders (set in generator.toml). |
+<!-- <<< hello-agentic:env -->
 
 `.config/mise/config.toml` enables top-level `redactions` for credential-shaped keys (`*_TOKEN`, `*_SECRET`, `*_KEY`, `*_PASSWORD`, `DATABASE_URL`) so values loaded from `.env` are masked in `mise run` task output while boolean switches stay readable.
 
@@ -163,7 +163,7 @@ mise loads `.env` (copy `.env.example`); uncomment only the keys you want to ove
 | :---- | :------ | :------------- |
 | Unit | `mise run test-unit` | The extensions' filters and validators and the CLI, with no render |
 | Integration | `mise run test-int` | Every example (plus edge-case variants and the pairwise matrix cases) renders, matches its snapshot, holds no stray Jinja, passes REUSE, keeps shell tasks bash 3.2 safe, and takes a `copier update` across a template release. The generator's managed files match its own render |
-| End-to-end | `mise run test-e2e` | The installed `template-tools` command (CI tests the built wheel) and the examples, each of which renders its answers |
+| End-to-end | `mise run test-e2e` | The installed `hello-agentic` command (CI tests the built wheel) and the examples, each of which renders its answers |
 | Renders | `mise run test-renders` | Each render runs `mise run setup`, then its own `format --check`, `lint`, `security`, `check`, `gen --check`, docs build, preview and prune, release checks and git hooks |
 | Matrix | `mise run test-matrix` | Each matrix case renders, runs `mise run setup` and passes its own `check` |
 | Coverage | `mise run cov` | Coverage reports in lcov and Markdown |
@@ -180,7 +180,7 @@ The renders and matrix tiers are slow and fill a small disk, so `.github/workflo
 
 ### Render Matrix
 
-The examples cover the showcases; the matrix in `src/template_tools/matrix.py` covers the combinations between them. Its factors are the answers that change what renders: size, the polyglot stack (which language blocks and which primary), the docs and oci blocks, registries, the PyPI index, Python versions, fuzzing, Pages, Discussions, agent providers and agent review. Rules drop the combinations copier refuses, such as GHCR without the oci block. The pairwise set is a greedy search over every legal row, so it covers every legal pair, and its case names are stable. The integration tier renders the pairwise cases too, so every structural test runs over them.
+The examples cover the showcases; the matrix in `src/hello_agentic/matrix.py` covers the combinations between them. Its factors are the answers that change what renders: size, the polyglot stack (which language blocks and which primary), the docs and oci blocks, registries, the PyPI index, Python versions, fuzzing, Pages, Discussions, agent providers and agent review. Rules drop the combinations copier refuses, such as GHCR without the oci block. The pairwise set is a greedy search over every legal row, so it covers every legal pair, and its case names are stable. The integration tier renders the pairwise cases too, so every structural test runs over them.
 
 ```bash
 mise run matrix                      # list the pairwise cases
@@ -211,7 +211,7 @@ PATH="/bin:/usr/bin:$PATH" mise run test-renders -k "python and not lifecycle"
 
 The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs the same verbs as your machine, so `mise run check` passing locally means the quality stage passes. The `main` ruleset requires `ci-ok` (covering every job in `pr.yml` and `ci.yml`) and `pr | hygiene` (from `.github/workflows/pr-hygiene.yml`, so title and PR body edits turn green without restarting CI). The targets: lint feedback within 5 minutes, and `ci-ok` within 15 minutes for a typical pull request with warm caches; a job that pushes past them is worth splitting or caching. Each job runs these commands:
 
-<!-- >>> template:ci -->
+<!-- >>> hello-agentic:ci -->
 | Workflow | Job | Commands |
 | :------- | :-- | :------- |
 | `agents-verify.yml` | agent-ready \| verify | `mise run agents:verify` |
@@ -244,7 +244,7 @@ The PR pipeline (`.github/workflows/pr.yml`, with its stages in `ci.yml`) runs t
 | `weekly.yml` | weekly \| examples (network included) | `mise run test-examples` |
 | `weekly.yml` | weekly \| tests (on_weekly included) | `mise run python:test-unit`, `mise run python:test-int` |
 | `weekly.yml` | settings \| drift | `mise run repo:apply --check` |
-<!-- <<< template:ci -->
+<!-- <<< hello-agentic:ci -->
 
 The build stage runs `mise run python:build`, and the end-to-end stage tests that wheel rather than an editable install. To do the same locally:
 
@@ -256,7 +256,7 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 ## Dependency Policy
 
 - **Updates:** Renovate runs as a workflow in this repository (`dependencies.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
-- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/template releases.
+- **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/hello-agentic releases.
 - **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
 - **Emergency cooldown overrides:** Package managers enforce the 7-day release age locally as well. During an urgent advisory fix inside that window, pass a scoped override (`uv lock --exclude-newer false`).
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
@@ -271,12 +271,12 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 This repository is its own template: `mise run self` takes every template change at once, so there is no `copier update` here. The answers are recorded in `.copier-answers.yml` and `.config/self.yml`, and copier itself is pinned in `.config/mise/conf.d/core.toml`. The tasks a render uses to update stay available:
 
 ```bash
-mise run template:update            # latest release; conflicts stay as inline markers
-mise run template:blocks --add docs # turn a block on or off at the current version
+mise run hello-agentic:update            # latest release; conflicts stay as inline markers
+mise run hello-agentic:blocks --add docs # turn a block on or off at the current version
 mise run check
 ```
 
-Files that start with a "Managed by markurtz/template (its own render)" header come from the template; change the template, then run `mise run self`.
+Files that start with a "Managed by markurtz/hello-agentic (its own render)" header come from the template; change the template, then run `mise run self`.
 
 ## Releasing
 
@@ -300,6 +300,6 @@ People never edit released changelog sections, create `v*` tags outside these wo
 
 ## Package Notes
 
-<!-- >>> template:packages -->
+<!-- >>> hello-agentic:packages -->
 Everything lives at the root; there are no package folders.
-<!-- <<< template:packages -->
+<!-- <<< hello-agentic:packages -->

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
@@ -31,7 +31,7 @@ test(
     expect(results.violations).toEqual([]);
   },
 );
-// >>> template:demo
+// >>> hello-agentic:demo
 
 test(
   "the text statistics update as you type",
@@ -59,4 +59,4 @@ test(
     await expect(page.getByTestId("words")).toHaveText("4");
   },
 );
-// <<< template:demo
+// <<< hello-agentic:demo

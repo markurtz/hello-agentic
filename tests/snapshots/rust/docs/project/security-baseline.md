@@ -1,16 +1,16 @@
 ---
 title: "OSPS Baseline"
-description: "How template-rust meets OpenSSF OSPS Baseline v2026.08.28 across Levels 1, 2 and 3, control by control."
+description: "How hello-agentic-rust meets OpenSSF OSPS Baseline v2026.08.28 across Levels 1, 2 and 3, control by control."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 -->
 
 # OSPS Baseline
 
-template-rust aims for [OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28) Level 2 (applicable to code projects with at least two maintainers; rows marked `L3` go beyond Level 2). Each control below names the file or setting that meets it; [`.github/security-insights.yml`](https://github.com/markurtz/template-rust/blob/main/.github/security-insights.yml) publishes the same facts in machine-readable form. Settings in `.github/settings.toml` take effect when a maintainer runs `mise run repo:apply`.
+hello-agentic-rust aims for [OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28) Level 2 (applicable to code projects with at least two maintainers; rows marked `L3` go beyond Level 2). Each control below names the file or setting that meets it; [`.github/security-insights.yml`](https://github.com/markurtz/hello-agentic-rust/blob/main/.github/security-insights.yml) publishes the same facts in machine-readable form. Settings in `.github/settings.toml` take effect when a maintainer runs `mise run repo:apply`.
 
 ## Access Control
 
@@ -63,14 +63,14 @@ template-rust aims for [OSPS Baseline `v2026.08.28`](https://baseline.openssf.or
 | OSPS-LE-01.01 Contributors assert their right to commit | L2 | The Developer Certificate of Origin: the `pr | dco` check requires a `Signed-off-by` line from a person |
 | OSPS-LE-02.01 Open source license for the code | L1 | Apache-2.0 |
 | OSPS-LE-02.02 Open source license for released assets | L1 | Apache-2.0, carried in every package with NOTICE |
-| OSPS-LE-03.01 License in a well-known place | L1 | [LICENSE](https://github.com/markurtz/template-rust/blob/main/LICENSE), `LICENSES/` and REUSE headers on every file |
+| OSPS-LE-03.01 License in a well-known place | L1 | [LICENSE](https://github.com/markurtz/hello-agentic-rust/blob/main/LICENSE), `LICENSES/` and REUSE headers on every file |
 | OSPS-LE-03.02 License shipped with releases | L1 | Every package and the source archive include LICENSE and NOTICE |
 
 ## Quality
 
 | Control | Level | What meets it |
 | :------ | :---- | :------------ |
-| OSPS-QA-01.01 Public source at a static URL | L1 | <https://github.com/markurtz/template-rust> |
+| OSPS-QA-01.01 Public source at a static URL | L1 | <https://github.com/markurtz/hello-agentic-rust> |
 | OSPS-QA-01.02 Public change history | L1 | git history on `main`, linear and squash-merged |
 | OSPS-QA-02.01 Dependency list | L1 | The lockfiles, THIRD_PARTY_LICENSES.txt and the release SPDX SBOMs |
 | OSPS-QA-03.01 Checks pass before merge | L1 | `ci-ok` and `pr | hygiene` are required by the `main` ruleset |
@@ -93,7 +93,7 @@ template-rust aims for [OSPS Baseline `v2026.08.28`](https://baseline.openssf.or
 | :------ | :---- | :------------ |
 | OSPS-VM-01.01 Coordinated disclosure policy | L2 | [SECURITY.md](security.md): timelines and safe harbour |
 | OSPS-VM-02.01 Security contacts | L1 | `.github/SECURITY.md` and `.github/security-insights.yml` |
-| OSPS-VM-03.01 Private reporting | L2 | [GitHub private vulnerability reporting](https://github.com/markurtz/template-rust/security/advisories/new) |
+| OSPS-VM-03.01 Private reporting | L2 | [GitHub private vulnerability reporting](https://github.com/markurtz/hello-agentic-rust/security/advisories/new) |
 | OSPS-VM-04.01 Published vulnerabilities | L3 | GitHub security advisories, with a CVE for each fixed issue |
 | OSPS-VM-05.03 Automated dependency review | L3 | `pr | dependency review` on pull requests (`public` or `DEPENDENCY_REVIEW_ENABLED`), plus daily `osv-scanner` (`security.yml`) |
 | OSPS-VM-06.02 Automated static analysis (SAST) | L3 | `security.yml` runs a CodeQL matrix (`actions` and enabled languages, `build-mode: none`) on pull requests, `main`, and weekly |

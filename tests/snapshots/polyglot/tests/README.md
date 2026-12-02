@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
 # Tests
 
-The tests for `template_polyglot` are split into tiers by folder. Each tier has its own verb, and every test also carries one intent marker that sets how often CI runs it.
+The tests for `hello_agentic_polyglot` are split into tiers by folder. Each tier has its own verb, and every test also carries one intent marker that sets how often CI runs it.
 
 ## Tiers
 

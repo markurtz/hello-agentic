@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 // The built npm package in a real browser: it loads its .wasm file and its
 // exports return what the TypeScript types say.
@@ -12,7 +12,7 @@ describe("package", () => {
     await init();
     expect(wasm.version()).toMatch(/^\d+\.\d+\.\d+/);
   });
-  // >>> template:demo
+  // >>> hello-agentic:demo
 
   test("analyze counts a text like the Python package", async () => {
     await init();
@@ -33,5 +33,5 @@ describe("package", () => {
     expect(() => wasm.analyze("a", -1)).toThrow(/non-negative integer/);
     expect(() => wasm.analyze("a", 1.5)).toThrow(/non-negative integer/);
   });
-  // <<< template:demo
+  // <<< hello-agentic:demo
 });

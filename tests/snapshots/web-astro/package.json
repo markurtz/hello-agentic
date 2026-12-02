@@ -1,8 +1,8 @@
 {
-  "name": "template-web-astro",
+  "name": "hello-agentic-web-astro",
   "version": "0.0.0",
   "private": true,
-  "description": "Web app of template-web-astro, and the root of its pnpm workspace",
+  "description": "Web app of hello-agentic-web-astro, and the root of its pnpm workspace",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {

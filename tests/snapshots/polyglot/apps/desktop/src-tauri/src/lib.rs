@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
-//! Desktop app of template-polyglot: the web app's static build in a native
+//! Desktop app of hello-agentic-polyglot: the web app's static build in a native
 //! window, through the system webview (Tauri).
 
 use tauri::Manager;
 
 /// The product name in the title bar.
-pub const PRODUCT: &str = "template-polyglot";
+pub const PRODUCT: &str = "hello-agentic-polyglot";
 
 /// The main window's title: the product name and the app's version.
 #[must_use]

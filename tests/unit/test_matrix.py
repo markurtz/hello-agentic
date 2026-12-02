@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for the render matrix (src/template_tools/matrix.py)."""
+"""Unit tests for the render matrix (src/hello_agentic/matrix.py)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ import itertools
 import pytest
 
 from extensions.blocks import block_errors
-from template_tools import matrix
+from hello_agentic import matrix
 
 pytestmark = pytest.mark.unit
 
@@ -152,7 +152,7 @@ class TestCaseAnswers:
         """A general row carries no Python answers and keeps the example names."""
         row = {name: values[0] for name, values in matrix.FACTORS.items()}
         answers = matrix.case_answers(row | {"size": "general", "docs": False})
-        assert answers["project_name"] == "template-apache2.0"
+        assert answers["project_name"] == "hello-agentic-apache2.0"
         assert "python_versions" not in answers
         assert "pages" not in answers
         assert answers["blocks"] == ["oci"]

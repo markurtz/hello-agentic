@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
@@ -13,11 +13,11 @@ mod cli;
 use anyhow::{Context, Result};
 use clap::Parser;
 use cli::Cli;
-// >>> template:demo
+// >>> hello-agentic:demo
 use cli::Command;
 use std::io::{Read, Write};
 use std::path::Path;
-// <<< template:demo
+// <<< hello-agentic:demo
 use std::io::{ErrorKind, IsTerminal};
 use tracing_subscriber::EnvFilter;
 
@@ -55,14 +55,14 @@ fn try_main() -> Result<()> {
     tracing::debug!(?cli, "parsed the command line");
     if let Some(command) = cli.command {
         match command {
-            // >>> template:demo
+            // >>> hello-agentic:demo
             Command::Stats { path, top, json } => stats(&path, top, json)?,
-            // <<< template:demo
+            // <<< hello-agentic:demo
         }
     }
     Ok(())
 }
-// >>> template:demo
+// >>> hello-agentic:demo
 
 /// Print the statistics of one file, or of standard input for `-`.
 fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
@@ -101,4 +101,4 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
     }
     Ok(())
 }
-// <<< template:demo
+// <<< hello-agentic:demo

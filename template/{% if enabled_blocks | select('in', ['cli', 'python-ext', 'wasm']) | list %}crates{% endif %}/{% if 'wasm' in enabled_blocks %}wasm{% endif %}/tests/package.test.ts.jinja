@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
@@ -15,7 +15,7 @@ describe("package", () => {
     await init();
     expect(wasm.version()).toMatch(/^\d+\.\d+\.\d+/);
   });
-  // >>> template:demo
+  // >>> hello-agentic:demo
 
   test("analyze counts a text like the Python package", async () => {
     await init();
@@ -36,5 +36,5 @@ describe("package", () => {
     expect(() => wasm.analyze("a", -1)).toThrow(/non-negative integer/);
     expect(() => wasm.analyze("a", 1.5)).toThrow(/non-negative integer/);
   });
-  // <<< template:demo
+  // <<< hello-agentic:demo
 });

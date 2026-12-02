@@ -1,11 +1,11 @@
 ---
 title: "Developing"
-description: "Local environment setup, mise verbs, tests, and contributor workflow for template-polyglot-service."
+description: "Local environment setup, mise verbs, tests, and contributor workflow for hello-agentic-polyglot-service."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
 {{ include_root("DEVELOPING.md", "project/developing.md") }}

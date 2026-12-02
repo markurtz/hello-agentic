@@ -5,7 +5,7 @@ description: "Layout, primary selection, pinned toolchains, demo surfaces, relea
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Polyglot Repos
@@ -59,7 +59,7 @@ The text-stats demo runs the same counting rule everywhere, so every surface giv
 | Notebook | `notebooks/stats.py` (a chart of the top words) | run headless |
 | API | `apps/api` (`POST /stats`; `POST /analyses` stores one with db) | pytest through the ASGI app, the image's `/health` and schema; migrations on SQLite and Postgres |
 
-`mise run template:strip` removes the demo and leaves one test in each crate and app to grow from.
+`mise run hello-agentic:strip` removes the demo and leaves one test in each crate and app to grow from.
 
 ## Releases
 

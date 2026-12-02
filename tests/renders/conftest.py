@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Fixtures for end-to-end tests: a render of each example with its tools installed.
@@ -19,7 +19,7 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.render import (
+from hello_agentic.render import (
     EXAMPLES_DIR,
     bootstrap_render,
     render_env,

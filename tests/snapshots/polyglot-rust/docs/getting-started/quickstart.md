@@ -1,20 +1,20 @@
 ---
 title: "Quickstart"
-description: "Use template-polyglot-rust for the first time, in five minutes."
+description: "Use hello-agentic-polyglot-rust for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
 
 # Quickstart
 
 ## Prerequisites
 
-template-polyglot-rust [installed](installation.md), and Python 3.11 or newer.
+hello-agentic-polyglot-rust [installed](installation.md), and Python 3.11 or newer.
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## What You'll Build
 
 A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
@@ -24,7 +24,7 @@ A short script that reads a text and prints its statistics. Every code sample on
 `analyze` counts the words, characters and lines of a text and ranks its most common words:
 
 ```python
-from template_polyglot_rust import analyze
+from hello_agentic_polyglot_rust import analyze
 
 stats = analyze("one fish two fish red fish blue fish", top=2)
 assert stats.words == 8
@@ -44,9 +44,9 @@ print(stats.model_dump_json())
 The same feature is a command:
 
 ```bash
-uv run --all-packages template-polyglot-rust stats README.md --top 5
+uv run --all-packages hello-agentic-polyglot-rust stats README.md --top 5
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 <!-- Add your quickstart example here: a short walkthrough showing the main API or command in five minutes. -->
 
 ## Next Steps

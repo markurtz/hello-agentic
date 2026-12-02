@@ -1,16 +1,16 @@
 ---
 title: "Python Runtime Patterns: Logging, Config, HTTP and CLI"
-description: "How markurtz/template structures silent library logging, OpenTelemetry bridges, immutable typed settings, safe outbound HTTP with MockTransport, clig.dev CLIs, and idempotent demo stripping."
+description: "How markurtz/hello-agentic structures silent library logging, OpenTelemetry bridges, immutable typed settings, safe outbound HTTP with MockTransport, clig.dev CLIs, and idempotent demo stripping."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Python Runtime Patterns: Logging, Config, HTTP and CLI
 
-Shipping a clean wheel is only half of building a dependable Python package. Runtime bugs cluster at the boundaries between library code and the processes that run it: an imported module hijacks root logging, environment files crash across locales or collide with unrelated tools, outbound HTTP clients follow untrusted redirects into internal hosts or buffer unbounded bodies into memory, and JSON CLI pipes break when color variables leak ANSI escapes. `markurtz/template` solves these problems consistently across libraries, CLIs, and sibling HTTP services with four coordinated runtime patterns.
+Shipping a clean wheel is only half of building a dependable Python package. Runtime bugs cluster at the boundaries between library code and the processes that run it: an imported module hijacks root logging, environment files crash across locales or collide with unrelated tools, outbound HTTP clients follow untrusted redirects into internal hosts or buffer unbounded bodies into memory, and JSON CLI pipes break when color variables leak ANSI escapes. `markurtz/hello-agentic` solves these problems consistently across libraries, CLIs, and sibling HTTP services with four coordinated runtime patterns.
 
 - **Silent libraries paired with composable entrypoints:** Packages attach only `logging.NullHandler()` at import time so host applications stay in control, while CLIs and services attach `RichHandler` on `stderr` and bridge optionally to OpenTelemetry.
 - **Immutable, prefixed `pydantic-settings` models:** Both root packages and HTTP APIs parse environment variables and UTF-8 `.env` files once into frozen models that ignore unrelated workspace keys and handle comma-separated lists safely.
@@ -19,8 +19,8 @@ Shipping a clean wheel is only half of building a dependable Python package. Run
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, and Python engineers adopting or extending `markurtz/template`'s runtime design in rendered packages or standalone Python projects.
-> - **Reference Surface:** `includes/python.jinja`, `pyproject.toml`, `src/<pkg>/{__init__,__main__,settings,sources,stats}.py`, `apps/api/src/<pkg>_api/{__init__,__main__,settings}.py`, `tests/{unit,integration}/`, `src/template_tools/__main__.py`, and `.config/mise/tasks/template/strip`.
+> - **Audience:** Contributors, maintainers, and Python engineers adopting or extending `markurtz/hello-agentic`'s runtime design in rendered packages or standalone Python projects.
+> - **Reference Surface:** `includes/python.jinja`, `pyproject.toml`, `src/<pkg>/{__init__,__main__,settings,sources,stats}.py`, `apps/api/src/<pkg>_api/{__init__,__main__,settings}.py`, `tests/{unit,integration}/`, `src/hello_agentic/__main__.py`, and `.config/mise/tasks/hello-agentic/strip`.
 > - **Standards & Specifications:** [Python Logging HOWTO](https://github.com/python/cpython/blob/main/Doc/howto/logging.rst), [OpenTelemetry Python Logging Bridge](https://github.com/open-telemetry/opentelemetry-python-contrib/blob/main/instrumentation/opentelemetry-instrumentation-logging/src/opentelemetry/instrumentation/logging/handler.py), [Pydantic Settings](https://docs.pydantic.dev/latest/concepts/pydantic_settings/), [HTTPX2](https://github.com/pydantic/httpx2/blob/main/README.md), [Command Line Interface Guidelines (`clig.dev`)](https://github.com/cli-guidelines/cli-guidelines/blob/master/content/_index.md), and [`NO_COLOR`](https://no-color.org/).
 
 ## Why Runtime Boundaries Fail in Practice
@@ -34,7 +34,7 @@ Libraries, CLI tools, and web services fail at runtime for predictable reasons w
 
 ## Architecture Overview
 
-Every Python package rendered by `markurtz/template` cleanly separates **reusable library modules** from **entrypoint shells** and **verification doubles**:
+Every Python package rendered by `markurtz/hello-agentic` cleanly separates **reusable library modules** from **entrypoint shells** and **verification doubles**:
 
 ```mermaid
 flowchart LR
@@ -48,10 +48,10 @@ flowchart LR
 | Boundary | Rendered Modules | Core Runtime Rule | Enforcing Checks |
 | :--- | :--- | :--- | :--- |
 | **Library Logging** | `src/<pkg>/__init__.py`, library modules | `getLogger(__name__)` per module; sole `NullHandler()` at root | `test_package.py` sole-handler assertion |
-| **CLI & Telemetry Bridge** | `src/<pkg>/__main__.py`, `template_tools/__main__.py` | One `RichHandler(stderr)` + contrib `LoggingHandler`; `propagate=True` | `test_logging.py`, `test_cli.py`, `test_main.py` |
+| **CLI & Telemetry Bridge** | `src/<pkg>/__main__.py`, `hello_agentic/__main__.py` | One `RichHandler(stderr)` + contrib `LoggingHandler`; `propagate=True` | `test_logging.py`, `test_cli.py`, `test_main.py` |
 | **Typed Configuration** | `src/<pkg>/settings.py`, `apps/api/src/.../settings.py` | Frozen UTF-8 `BaseSettings` with prefix (`<PKG>_` / `API_`), `extra="ignore"` | `test_settings.py`, `test_app.py`, `.env.example` parity |
 | **Outbound HTTP** | `src/<pkg>/sources.py` | Unified `httpx2`; injected `Client`; `follow_redirects=False`; `1 MB` cap | `test_sources.py` (`MockTransport`), `weekly` `url-stats` |
-| **Terminal UX & Demo** | `src/<pkg>/__main__.py`, `template:strip` | `-h`, eager `--version`, `-` stdin, plain `stdout` JSON, safe crash tracebacks | `test_cli.py`, `python:build` wheel check, `test_strip_then_check` |
+| **Terminal UX & Demo** | `src/<pkg>/__main__.py`, `hello-agentic:strip` | `-h`, eager `--version`, `-` stdin, plain `stdout` JSON, safe crash tracebacks | `test_cli.py`, `python:build` wheel check, `test_strip_then_check` |
 
 ## Core Runtime Patterns
 
@@ -98,18 +98,18 @@ Library functions expose safe-by-default boundaries in `read_source()`:
 
 ### 4. `clig.dev` CLI Ergonomics, Color Isolation, and Tracebacks
 
-Built with [`typer`](https://typer.tiangolo.com/release-notes/) (`>=0.29`, vendored Click and Pydantic parameter validation) and [`rich`](https://github.com/Textualize/rich/blob/master/rich/console.py) (`>=15.0`), CLI entrypoints enforce automation-safe defaults across both rendered packages and generator tooling (`template-tools`):
+Built with [`typer`](https://typer.tiangolo.com/release-notes/) (`>=0.29`, vendored Click and Pydantic parameter validation) and [`rich`](https://github.com/Textualize/rich/blob/master/rich/console.py) (`>=15.0`), CLI entrypoints enforce automation-safe defaults across both rendered packages and generator tooling (`hello-agentic`):
 
 - **Short help and eager `--version`:** `context_settings={"help_option_names": ["-h", "--help"]}` enables `-h`, and marking `--version` with `is_eager=True` exits immediately before parsing `.env` files, initializing logging handlers, or failing on unrelated runtime configuration—keeping isolated wheel smoke checks fast during `python:build`.
 - **Stream separation immune to `FORCE_COLOR`:** Errors, warnings, and logs route to `Console(stderr=True)`, `-` reads from `sys.stdin`, and machine-readable `--json` output writes raw serialized models directly to `sys.stdout.write(...)` rather than `Console.print_json(...)`—whose `FORCE_COLOR` handling inside [`rich/console.py`](https://github.com/Textualize/rich/blob/master/rich/console.py) injects ANSI color escapes even into piped `stdout`.
 - **Secret-safe crash output:** Retaining `typer`'s default `pretty_exceptions_show_locals=False` ensures unexpected tracebacks do not leak in-scope tokens or environment secrets into CI logs.
 
-### 5. Working Demo Code with an Idempotent `template:strip` Path
+### 5. Working Demo Code with an Idempotent `hello-agentic:strip` Path
 
-Greenfield templates either ship empty placeholders (leaving lint, type, coverage, and build checks untested) or hardcode sample logic that is painful to delete cleanly. Instead, `markurtz/template` ships a small end-to-end feature (`stats` / `sources` / `url-stats` / `/stats`) tagged with explicit `# template:demo`, `>>> template:demo`, and `template:demo-file:` markers:
+Greenfield templates either ship empty placeholders (leaving lint, type, coverage, and build checks untested) or hardcode sample logic that is painful to delete cleanly. Instead, `markurtz/hello-agentic` ships a small end-to-end feature (`stats` / `sources` / `url-stats` / `/stats`) tagged with explicit `# hello-agentic:demo`, `>>> hello-agentic:demo`, and `hello-agentic:demo-file:` markers:
 
 - Every check—including unit tests, CLI integration tests, runnable `url-stats` examples, and OpenAPI schema diffs—runs real runtime code from the first commit.
-- Running `mise run template:strip` deletes demo files, demo imports (including demo-only stdlib imports), and sample config fields cleanly across `copier update`, while retaining `httpx2` as part of the standard Python runtime dependency baseline without requiring lockfile network access or protected-task edits.
+- Running `mise run hello-agentic:strip` deletes demo files, demo imports (including demo-only stdlib imports), and sample config fields cleanly across `copier update`, while retaining `httpx2` as part of the standard Python runtime dependency baseline without requiring lockfile network access or protected-task edits.
 
 ## Trade-Offs and Alternatives
 
@@ -126,7 +126,7 @@ Greenfield templates either ship empty placeholders (leaving lint, type, coverag
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply these same four boundaries to any Python library or service without using Copier:
 
@@ -134,13 +134,13 @@ You can apply these same four boundaries to any Python library or service withou
 2. **Adopt immutable prefixed settings and stream-safe CLIs:** Centralize environment variables in a frozen UTF-8 `BaseSettings` passed via `Context.obj`, route logs/errors to `stderr`, support `-` for `stdin`, add `-h` and eager `--version`, and print `--json` straight to `sys.stdout`.
 3. **Migrate to `httpx2`, bound reads, and mock with `MockTransport`:** Replace legacy `httpx` with `httpx2`, keep `follow_redirects=False` by default, stream chunks under a byte cap, and pass `MockTransport` into tests instead of global monkey-patching.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Inside a repository generated from `markurtz/template` (verified by the repository's [testing tiers](../tooling/testing-strategy-and-examples.md) and [packaging gates](python.md)):
+Inside a repository generated from `markurtz/hello-agentic` (verified by the repository's [testing tiers](../tooling/testing-strategy-and-examples.md) and [packaging gates](python.md)):
 
 - **Adding CLI commands and settings fields:** Add prefixed fields directly to `Settings` (documenting each key in `.env.example`, which `test_env_example_documents_all_fields` checks) and read `ctx.obj` inside new `@app.command()` functions; tag new unit and integration tests with `smoke`, `sanity`, or `regression`.
 - **Adding outbound HTTP clients or service settings:** Reuse `read_source(..., client=...)` or inject a shared `httpx2.Client` inside app lifespans, and add server-only fields cleanly to `ApiSettings` (`API_` prefix) inside `apps/api` while keeping database connection URLs aligned with the `db` block.
-- **Starting a clean product with `template:strip`:** Run `mise run template:strip` whenever you are ready to remove the text-stats demo modules, routes, tests, and example folders while keeping `NullHandler`, `Settings`, logging, and `httpx2` ready for domain code.
+- **Starting a clean product with `hello-agentic:strip`:** Run `mise run hello-agentic:strip` whenever you are ready to remove the text-stats demo modules, routes, tests, and example folders while keeping `NullHandler`, `Settings`, logging, and `httpx2` ready for domain code.
 
 ## See Also and References
 

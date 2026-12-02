@@ -1,11 +1,11 @@
 ---
 title: "Reference"
-description: "Settings, commands and APIs of template-web-next."
+description: "Settings, commands and APIs of hello-agentic-web-next."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 -->
 
 # Reference

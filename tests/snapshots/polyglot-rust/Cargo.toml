@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
 # ==============================================================================
 # Cargo workspace
@@ -20,7 +20,7 @@ edition = "2024"
 # Latest stable minus two; rust:compat (cargo-hack) checks the workspace builds on it.
 rust-version = "1.98"
 license = "Apache-2.0"
-repository = "https://github.com/markurtz/template-polyglot-rust"
+repository = "https://github.com/markurtz/hello-agentic-polyglot-rust"
 authors = ["Mark Kurtz"]
 
 # ==============================================================================
@@ -30,18 +30,18 @@ authors = ["Mark Kurtz"]
 # `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
-# >>> template:demo
+# >>> hello-agentic:demo
 # The shared core, for the crates that wrap it.
-template-polyglot-rust = { path = ".", version = "0.0.0" }
-# <<< template:demo
+hello-agentic-polyglot-rust = { path = ".", version = "0.0.0" }
+# <<< hello-agentic:demo
 # The command line (crates/cli).
 anyhow = "1.0.104"
 clap = { version = "4.6.9", features = ["derive"] }
 clap_complete = "4.6.12"
 clap_mangen = "0.3.4"
-# >>> template:demo
+# >>> hello-agentic:demo
 serde_json = "1.0.154"
-# <<< template:demo
+# <<< hello-agentic:demo
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # The Python binding (crates/python-ext): one abi3 wheel per platform, ready for PEP 803 abi3t.
@@ -52,18 +52,18 @@ pyo3-stub-gen = { version = "0.23.3", default-features = false }
 # wasm-bindgen CLI in .config/mise/conf.d/wasm.toml must match it (wasm:lint).
 wasm-bindgen = "=0.2.130"
 wasm-bindgen-test = "0.3.80"
-# >>> template:demo
+# >>> hello-agentic:demo
 serde = { version = "1.0.229", features = ["derive"] }
 tsify = { version = "0.5.8", default-features = false, features = ["js", "wasm-bindgen"] }
-# <<< template:demo
+# <<< hello-agentic:demo
 
 # ==============================================================================
 # The core crate
 # ==============================================================================
-# The logic every other surface wraps, published to crates.io as template-polyglot-rust.
+# The logic every other surface wraps, published to crates.io as hello-agentic-polyglot-rust.
 
 [package]
-name = "template-polyglot-rust"
+name = "hello-agentic-polyglot-rust"
 description = "Rust-first polyglot template with a root Rust crate, a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image"
 readme = "README.md"
 keywords = []
@@ -78,13 +78,13 @@ authors.workspace = true
 include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
 [lib]
-name = "template_polyglot_rust"
+name = "hello_agentic_polyglot_rust"
 
 [dependencies]
 
 # The Rust legs of examples/ (examples/manifest.toml): `mise run example <topic>`
 # runs one; docs.rs scrapes them into the API docs as usage examples.
-# >>> template:demo
+# >>> hello-agentic:demo
 [[example]]
 name = "text-stats"
 path = "examples/text-stats/rust/main.rs"
@@ -93,7 +93,7 @@ doc-scrape-examples = true
 name = "top-words"
 path = "examples/top-words/rust/main.rs"
 doc-scrape-examples = true
-# <<< template:demo
+# <<< hello-agentic:demo
 
 [package.metadata.docs.rs]
 cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]

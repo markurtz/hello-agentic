@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 """Unit tests for the CLI logging setup."""
 
@@ -11,8 +11,8 @@ import sys
 import pytest
 from rich.logging import RichHandler
 
-from template_polyglot.__main__ import configure_logging
-from template_polyglot.settings import LogLevel, Settings
+from hello_agentic_polyglot.__main__ import configure_logging
+from hello_agentic_polyglot.settings import LogLevel, Settings
 
 pytestmark = pytest.mark.unit
 
@@ -56,7 +56,7 @@ class TestConfigureLogging:
         monkeypatch.setitem(
             sys.modules, "opentelemetry.instrumentation.logging.handler", None
         )
-        with caplog.at_level(logging.WARNING, logger="template_polyglot"):
+        with caplog.at_level(logging.WARNING, logger="hello_agentic_polyglot"):
             configure_logging(LogLevel.INFO, Settings(opentelemetry=True))
         assert "[opentelemetry]" in caplog.text
         names = {type(handler).__name__ for handler in package_logger.handlers}

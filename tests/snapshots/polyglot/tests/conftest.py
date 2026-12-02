@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 """Fixtures shared by every test tier."""
 
@@ -13,7 +13,7 @@ import pytest
 from hypothesis import settings
 from typer.testing import CliRunner
 
-from template_polyglot.settings import ENV_PREFIX, Settings
+from hello_agentic_polyglot.settings import ENV_PREFIX, Settings
 
 # Hypothesis profiles: "dev" keeps local runs fast, "ci" searches harder.
 # Choose one with HYPOTHESIS_PROFILE (CI sets it to ci).
@@ -45,7 +45,7 @@ def _isolate_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def package_logger() -> Iterator[logging.Logger]:
     """The package logger, with its handlers and level restored afterwards."""
-    package = logging.getLogger("template_polyglot")
+    package = logging.getLogger("hello_agentic_polyglot")
     handlers, level = list(package.handlers), package.level
     yield package
     package.handlers[:] = handlers

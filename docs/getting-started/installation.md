@@ -5,7 +5,7 @@ description: "Install mise, uv, and copier with the extension loader to render a
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Installation
@@ -45,7 +45,7 @@ The template runs code (extensions and post-render tasks), so `copier` asks for 
 
 ```yaml
 trust:
-  - https://github.com/markurtz/template
+  - https://github.com/markurtz/hello-agentic
 ```
 
 ## Verifying

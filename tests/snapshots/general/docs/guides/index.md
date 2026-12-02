@@ -1,11 +1,11 @@
 ---
 title: "Guides"
-description: "How-to guides for template-apache2.0, one task per page."
+description: "How-to guides for hello-agentic-apache2.0, one task per page."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 # Guides

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
-"""Unit tests for reading sources (src/template_polyglot_service/sources.py)."""
+"""Unit tests for reading sources (src/hello_agentic_polyglot_service/sources.py)."""
 
 from __future__ import annotations
 
@@ -12,8 +12,8 @@ from pathlib import Path
 import httpx2
 import pytest
 
-from template_polyglot_service import sources
-from template_polyglot_service.sources import SourceError, read_source
+from hello_agentic_polyglot_service import sources
+from hello_agentic_polyglot_service.sources import SourceError, read_source
 
 pytestmark = pytest.mark.unit
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Write the command-line reference into docs/reference/cli.md (api-autonav builds the Python API pages)"
 #
 # The page is generated, never committed (.gitignore): docs:gen runs this before
@@ -9,8 +9,8 @@
 # plugin writes one page per public module while it builds.
 set -euo pipefail
 
-package=template_polyglot_service
-cli=template-polyglot-service
+package=hello_agentic_polyglot_service
+cli=hello-agentic-polyglot-service
 all_pkg='--all-packages'
 if [ ! -f zensical.toml ]; then
 	printf '%s\n' "-- python: docs skipped, the docs block is off"

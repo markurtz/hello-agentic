@@ -5,7 +5,7 @@ description: "How layered community health policies, honest accessibility commit
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Community Health Files and Organization Defaults
@@ -20,7 +20,7 @@ Most repositories treat community health files—their Code of Conduct, support 
 > **Context and Scope**
 >
 > - **Audience:** Contributors learning how community spaces work, maintainers configuring support, conduct, or sponsorship channels, and platform teams designing organization-wide `<owner>/.github` repositories and templates.
-> - **Core Surface:** `.github/CODE_OF_CONDUCT.md`, `.github/SUPPORT.md`, `.github/ACCESSIBILITY.md`, `.github/DISCUSSION_TEMPLATE/q-and-a.yml`, `.github/FUNDING.yml`, `.github/settings.toml`, optional `ROADMAP.md` and `ADOPTERS.md`, `.config/{community.toml,defaults.yml}`, `.github/workflows/maintenance.yml`, `defaults/`, and `src/template_tools/defaults.py`.
+> - **Core Surface:** `.github/CODE_OF_CONDUCT.md`, `.github/SUPPORT.md`, `.github/ACCESSIBILITY.md`, `.github/DISCUSSION_TEMPLATE/q-and-a.yml`, `.github/FUNDING.yml`, `.github/settings.toml`, optional `ROADMAP.md` and `ADOPTERS.md`, `.config/{community.toml,defaults.yml}`, `.github/workflows/maintenance.yml`, `defaults/`, and `src/hello_agentic/defaults.py`.
 > - **Standards:** [Contributor Covenant `3.0`](https://www.contributor-covenant.org/version/3/0/code_of_conduct/), [W3C WCAG `2.2` Level AA](https://www.w3.org/TR/WCAG22/), [`NO_COLOR` Standard](https://no-color.org/), [OpenSSF OSPS Baseline `v2026.08.28`](https://github.com/ossf/security-baseline/blob/main/baseline/OSPS-DO.yaml), [OpenSSF Security Insights `v2.2.0`](https://github.com/ossf/security-insights/blob/v2.2.0/spec/schema.md), and [GitHub Community Health Defaults](https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file).
 
 ## Why Community Boilerplate Breaks Over Time
@@ -34,7 +34,7 @@ Community documentation rarely fails loudly in CI; it decays silently until an e
 
 ## Layered Community Health Architecture
 
-To keep individual repositories accurate while giving an account's un-templated projects strong baseline policies, `markurtz/template` separates per-repository health files from owner-wide `<owner>/.github` defaults and drives living metadata from one control plane:
+To keep individual repositories accurate while giving an account's un-templated projects strong baseline policies, `markurtz/hello-agentic` separates per-repository health files from owner-wide `<owner>/.github` defaults and drives living metadata from one control plane:
 
 ```mermaid
 flowchart LR
@@ -43,7 +43,7 @@ flowchart LR
     gen --> repo
     repo --> site["docs/project Mirrors via include_root"]
     cron["Yearly ubuntu-slim Policy Review"] --> cfg
-    defCfg["defaults.yml Owner Config"] --> defCmd["template-tools defaults"]
+    defCfg["defaults.yml Owner Config"] --> defCmd["hello-agentic defaults"]
     defCmd --> orgRepo["Owner .github Repo Public and Private Fallback"]
 ```
 
@@ -53,7 +53,7 @@ GitHub evaluates repository files ahead of `<owner>/.github` organization defaul
 
 Repositories ship Contributor Covenant `3.0` (`2025-07-28`) verbatim inside `.github/CODE_OF_CONDUCT.md`, pairing a restorative enforcement ladder with file-level `CC-BY-SA-4.0` SPDX metadata and `LICENSES/CC-BY-SA-4.0.txt` so upstream text stays intact and `reuse lint` stays clean inside `Apache-2.0` repositories.
 
-- **Single-source reporting channel:** Wrapping the reporting sentence in `<!-- >>> template:conduct -->` / `<!-- <<< template:conduct -->` lets `.config/community.toml` (`[conduct] contact`) update `.github/CODE_OF_CONDUCT.md` deterministically on `mise run repo:gen` without duplicating text or risking drift.
+- **Single-source reporting channel:** Wrapping the reporting sentence in `<!-- >>> hello-agentic:conduct -->` / `<!-- <<< hello-agentic:conduct -->` lets `.config/community.toml` (`[conduct] contact`) update `.github/CODE_OF_CONDUCT.md` deterministically on `mise run repo:gen` without duplicating text or risking drift.
 - **Privacy-conscious fallback:** Rather than publishing a maintainer's personal address by default, `conduct_contact` recommends a shared project alias mailbox and falls back gracefully to asking reporters to contact any listed maintainer via their GitHub profile for a private channel—explicitly warning maintainers to keep at least one profile contact option visible when leaving `contact` empty.
 
 ### 2. Honest Accessibility Commitments and Low-Ceremony Triage
@@ -87,7 +87,7 @@ Opt-in maturity files and multi-repo defaults follow the same principle: **stay 
 
 | Design Choice | Adopted Approach | Rejected Alternative | Rationale and Trade-Off |
 | :--- | :--- | :--- | :--- |
-| **Code of Conduct adoption** | Full Contributor Covenant `3.0` text (`CC-BY-SA-4.0`) + `template:conduct` sync | 3-line external org URL stub (e.g. `django/.github`) | Works offline and enforces per-repo accountability cleanly; organizations running a central Conduct Committee can swap in an org stub post-copy outside the region. |
+| **Code of Conduct adoption** | Full Contributor Covenant `3.0` text (`CC-BY-SA-4.0`) + `hello-agentic:conduct` sync | 3-line external org URL stub (e.g. `django/.github`) | Works offline and enforces per-repo accountability cleanly; organizations running a central Conduct Committee can swap in an org stub post-copy outside the region. |
 | **Discussions lifecycle** | `github_discussions = false` default + always-seeded dormant `q-and-a.yml` | Always enabling Discussions or omitting form templates until enabled | Keeps small repos free of ghost boards while giving maintainers an instant form if Discussions turn on later; static `SUPPORT.md` and `question.yml` require re-running Copier or removing `question.yml` if toggled later. |
 | **Accessibility baseline** | Stack-scoped target statement + contributor rules + `web-test-e2e` (`axe`/Lighthouse) | Formal VPAT / third-party ACR per template repo | Keeps commitments honest across docs, CLI, and web blocks without false legal claims; regulated deployments adding formal WCAG audits still author a standalone VPAT externally. |
 | **Maturity & funding prompts** | Single `funding` handle + `_skip_if_exists` on `FUNDING.yml`, `ROADMAP.md`, `ADOPTERS.md` | 12-platform prompt wizard or template-managed overwrite | Keeps initial `copier copy` crisp while letting projects expand platforms in YAML with full Security Insights `v2.2.0` extraction; multi-repo organizations should maintain [`profile/README.md`](https://github.com/nodejs/.github) directly in `<owner>/.github`. |
@@ -100,7 +100,7 @@ Opt-in maturity files and multi-repo defaults follow the same principle: **stay 
 
 ## Adopting and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Teams maintaining ordinary GitHub repositories without Copier can adopt this layout directly in four steps:
 
@@ -109,9 +109,9 @@ Teams maintaining ordinary GitHub repositories without Copier can adopt this lay
 3. **Pre-seed `DISCUSSION_TEMPLATE/q-and-a.yml` before opening Discussions:** Keep Q&A inside structured issue forms on small repositories, keep `discussion` triggers out of Actions workflow policies, and seed `q-and-a.yml` so turning Discussions on later works without blank-form spam.
 4. **Publish a clean `<owner>/.github` repository:** Include `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md`, `SUPPORT.md`, `ACCESSIBILITY.md`, `.github/PULL_REQUEST_TEMPLATE.md`, `.github/VULNERABILITY_REPORT.yml`, and starter forms using built-in `bug` and `enhancement` labels (adding `profile/README.md` and `DISCUSSION_TEMPLATE/` for GitHub organizations).
 
-### Expanding Internally in `markurtz/template`
+### Expanding Internally in `markurtz/hello-agentic`
 
-Inside repositories rendered from `markurtz/template` or the template itself:
+Inside repositories rendered from `markurtz/hello-agentic` or the template itself:
 
 - **Update Conduct contacts without losing prose edits:** Set `[conduct] contact` (preferably a project alias mailbox) in `.config/community.toml` and run `mise run repo:gen`; `repo:gen --check` verifies parity.
 - **Expand funding, roadmap, adopters, or Discussions post-copy:** Edit `.github/FUNDING.yml` freely (any of the 12 GitHub platforms automatically updates `project.funding` in `.github/security-insights.yml`), curate `ROADMAP.md`, `ADOPTERS.md`, or `.github/DISCUSSION_TEMPLATE/q-and-a.yml` (all skipped by `copier update`), or flip `github_discussions: true` when ready.

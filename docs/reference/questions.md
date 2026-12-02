@@ -1,11 +1,11 @@
 ---
 title: "Questions"
-description: "Every copier prompt in markurtz/template with its type, default, condition, and validation."
+description: "Every copier prompt in markurtz/hello-agentic with its type, default, condition, and validation."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Questions

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 
 # ==============================================================================
 # Build System
@@ -17,7 +17,7 @@ build-backend = "hatchling.build"
 # ==============================================================================
 
 [project]
-name = "template-polyglot-service"
+name = "hello-agentic-polyglot-service"
 dynamic = ["version"]
 description = "Python-first service polyglot template with a root Python package, a FastAPI service with a database, marimo notebooks, a Zensical docs site and container images"
 readme = "README.md"
@@ -61,14 +61,14 @@ opentelemetry = [
 ]
 
 [project.scripts]
-template-polyglot-service = "template_polyglot_service.__main__:main"
+hello-agentic-polyglot-service = "hello_agentic_polyglot_service.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/markurtz/template-polyglot-service"
-Repository = "https://github.com/markurtz/template-polyglot-service.git"
-Issues = "https://github.com/markurtz/template-polyglot-service/issues"
-Documentation = "https://markurtz.github.io/template-polyglot-service"
-Changelog = "https://github.com/markurtz/template-polyglot-service/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/markurtz/hello-agentic-polyglot-service"
+Repository = "https://github.com/markurtz/hello-agentic-polyglot-service.git"
+Issues = "https://github.com/markurtz/hello-agentic-polyglot-service/issues"
+Documentation = "https://markurtz.github.io/hello-agentic-polyglot-service"
+Changelog = "https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/CHANGELOG.md"
 
 
 # ==============================================================================
@@ -78,11 +78,11 @@ Changelog = "https://github.com/markurtz/template-polyglot-service/blob/main/CHA
 [tool.hatch.version]
 source = "gitversioned"
 
-# Writes src/template_polyglot_service/version.py at build time (gitignored).
+# Writes src/hello_agentic_polyglot_service/version.py at build time (gitignored).
 [tool.hatch.build.hooks.gitversioned]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/template_polyglot_service"]
+packages = ["src/hello_agentic_polyglot_service"]
 
 # Paths start with / so they match only at the package root (README.md would also match
 # examples/*/README.md). The sdist carries the tests so distributors can run them.
@@ -289,7 +289,7 @@ ignore = [
 convention = "pep257"
 
 [tool.ruff.lint.isort]
-known-first-party = ["template_polyglot_service", "template_polyglot_service_api"]
+known-first-party = ["hello_agentic_polyglot_service", "hello_agentic_polyglot_service_api"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
@@ -360,7 +360,7 @@ markers = [
 
 [tool.coverage.run]
 branch = true
-source = ["template_polyglot_service", "template_polyglot_service_api"]
+source = ["hello_agentic_polyglot_service", "hello_agentic_polyglot_service_api"]
 parallel = true
 
 [tool.coverage.report]

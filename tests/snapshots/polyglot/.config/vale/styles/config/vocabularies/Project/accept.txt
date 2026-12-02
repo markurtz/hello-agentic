@@ -1,7 +1,7 @@
 
-template\-polyglot
+hello\-agentic\-polyglot
 markurtz
-template_polyglot
+hello_agentic_polyglot
 (?i)Mark
 (?i)Kurtz
 (?i)agentic

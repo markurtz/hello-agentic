@@ -1,11 +1,11 @@
 ---
 title: "Upgrade Guide"
-description: "What changes when you move to a new major version of template-polyglot-service."
+description: "What changes when you move to a new major version of hello-agentic-polyglot-service."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
 -->
 
 # Upgrade Guide

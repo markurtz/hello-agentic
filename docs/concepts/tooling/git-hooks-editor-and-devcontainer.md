@@ -5,7 +5,7 @@ description: "How delegated Git hooks, layered EditorConfig and IDE hints, expli
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Local DX: Git Hooks, Editor, Git Hygiene, and Dev Containers

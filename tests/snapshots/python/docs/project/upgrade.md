@@ -1,11 +1,11 @@
 ---
 title: "Upgrade Guide"
-description: "What changes when you move to a new major version of template-python."
+description: "What changes when you move to a new major version of hello-agentic-python."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-python project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 -->
 
 # Upgrade Guide

@@ -1,8 +1,8 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-The regions between `<!-- >>> template:NAME -->` and `<!-- <<< template:NAME -->`
+The regions between `<!-- >>> hello-agentic:NAME -->` and `<!-- <<< hello-agentic:NAME -->`
 render empty here: `mise run repo:gen` fills them from .config/community.toml
 (contacts, timelines, the review year) and .config/agents.toml.
 -#}
@@ -14,16 +14,16 @@ This is {{ project_name }}'s coordinated vulnerability disclosure policy: which 
 
 ## Supported Versions
 
-<!-- >>> template:versions -->
-<!-- <<< template:versions -->
+<!-- >>> hello-agentic:versions -->
+<!-- <<< hello-agentic:versions -->
 
 ## Reporting a Vulnerability
 
 > [!IMPORTANT]
 > **Do not report security vulnerabilities through public GitHub issues, discussions or pull requests.** A public report puts every user at risk before a fix exists.
 
-<!-- >>> template:reporting -->
-<!-- <<< template:reporting -->
+<!-- >>> hello-agentic:reporting -->
+<!-- <<< hello-agentic:reporting -->
 
 Please include:
 
@@ -35,8 +35,8 @@ Please include:
 
 ## What Happens Next
 
-<!-- >>> template:timeline -->
-<!-- <<< template:timeline -->
+<!-- >>> hello-agentic:timeline -->
+<!-- <<< hello-agentic:timeline -->
 
 1. **Advisory:** we work on the fix in a private GitHub Security Advisory and invite you to it.
 1. **CVE:** we request a CVE through GitHub, which is a CVE Numbering Authority, for any confirmed vulnerability in a released version.
@@ -106,7 +106,7 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 ## Policy Owner
 
-<!-- >>> template:owner -->
-<!-- <<< template:owner -->
+<!-- >>> hello-agentic:owner -->
+<!-- <<< hello-agentic:owner -->
 
 The maintainers and their access to release and secrets are listed in [MAINTAINERS.md](../MAINTAINERS.md). There is no bug bounty.

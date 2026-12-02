@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Agent-task form: a well-scoped task an AI coding agent can pick up.
 # A maintainer adds the agent:ready label to start a CI agent run.
 name: 🤖 Agent Task
@@ -9,7 +9,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Agent tasks follow [AI_POLICY.md](https://github.com/markurtz/template-polyglot-service/blob/main/.github/AI_POLICY.md). Keep the task small enough for one pull request.
+        Agent tasks follow [AI_POLICY.md](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/.github/AI_POLICY.md). Keep the task small enough for one pull request.
         A maintainer reviews the task and adds the `agent:ready` label to start a run; the agent opens a draft pull request.
   - type: textarea
     id: goal

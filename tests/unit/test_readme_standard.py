@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
 """
 Unit tests for the README standard module (.config/mise/tasks/repo/_readme.py).
@@ -18,7 +18,7 @@ from typing import Any
 
 import pytest
 
-from template_tools.render import ROOT_DIR, readme_module, readme_text
+from hello_agentic.render import ROOT_DIR, readme_module, readme_text
 
 pytestmark = pytest.mark.unit
 
@@ -496,8 +496,9 @@ class TestSplice:
     """Test suite for splice."""
 
     TEXT = (
-        "intro\n<!-- >>> template:badges -->\nold\n<!-- <<< template:badges -->\n"
-        "mine\n<!-- >>> template:links -->\n<!-- <<< template:links -->\n"
+        "intro\n<!-- >>> hello-agentic:badges -->\nold\n"
+        "<!-- <<< hello-agentic:badges -->\n"
+        "mine\n<!-- >>> hello-agentic:links -->\n<!-- <<< hello-agentic:links -->\n"
     )
 
     @pytest.mark.smoke
@@ -509,7 +510,10 @@ class TestSplice:
         assert "old" not in text
         assert "intro\n" in text
         assert "\nmine\n" in text
-        assert "<!-- >>> template:links -->\nrow\n<!-- <<< template:links -->" in text
+        assert (
+            "<!-- >>> hello-agentic:links -->\nrow\n<!-- <<< hello-agentic:links -->"
+            in text
+        )
         assert "unused" not in text
 
     @pytest.mark.sanity
@@ -517,41 +521,44 @@ class TestSplice:
         """A second splice changes nothing; an empty body leaves bare markers."""
         once = std.splice(self.TEXT, {"badges": "", "links": "x"})
         assert std.splice(once, {"badges": "", "links": "x"}) == once
-        assert "<!-- >>> template:badges -->\n<!-- <<< template:badges -->" in once
+        assert (
+            "<!-- >>> hello-agentic:badges -->\n<!-- <<< hello-agentic:badges -->"
+            in once
+        )
 
     @pytest.mark.regression
     @pytest.mark.parametrize(
         "bad",
         [
-            "<!-- >>> template:badges -->\norphan\n",
-            "orphan\n<!-- <<< template:badges -->\n",
-            "<!-- >>> template:badges -->\n<!-- <<< template:links -->\n",
+            "<!-- >>> hello-agentic:badges -->\norphan\n",
+            "orphan\n<!-- <<< hello-agentic:badges -->\n",
+            "<!-- >>> hello-agentic:badges -->\n<!-- <<< hello-agentic:links -->\n",
             (
-                "<!-- >>> template:badges -->\n"
-                "<!-- >>> template:links -->\n"
-                "<!-- <<< template:links -->\n"
-                "<!-- <<< template:badges -->\n"
+                "<!-- >>> hello-agentic:badges -->\n"
+                "<!-- >>> hello-agentic:links -->\n"
+                "<!-- <<< hello-agentic:links -->\n"
+                "<!-- <<< hello-agentic:badges -->\n"
             ),
             (
-                "<!-- >>> template:badges -->\n"
-                "<!-- <<< template:badges -->\n"
-                "<!-- >>> template:badges -->\n"
-                "<!-- <<< template:badges -->\n"
+                "<!-- >>> hello-agentic:badges -->\n"
+                "<!-- <<< hello-agentic:badges -->\n"
+                "<!-- >>> hello-agentic:badges -->\n"
+                "<!-- <<< hello-agentic:badges -->\n"
             ),
         ],
     )
     def test_malformed_markers_raise(self, std: ModuleType, bad: str) -> None:
         """Unclosed, mismatched, nested, or duplicate region markers fail loudly."""
-        with pytest.raises(ValueError, match="template:"):
+        with pytest.raises(ValueError, match="hello-agentic:"):
             std.splice(bad, {"badges": "x", "links": "y"}, filename="README.md")
 
     @pytest.mark.regression
     def test_fenced_and_demo_markers_allowed(self, std: ModuleType) -> None:
         """Markers in code fences, duplicate demo pairs, and omitted regions pass."""
         text = (
-            "```markdown\n<!-- >>> template:badges -->\n```\n"
-            "<!-- >>> template:demo -->\na\n<!-- <<< template:demo -->\n"
-            "<!-- >>> template:demo -->\nb\n<!-- <<< template:demo -->\n"
+            "```markdown\n<!-- >>> hello-agentic:badges -->\n```\n"
+            "<!-- >>> hello-agentic:demo -->\na\n<!-- <<< hello-agentic:demo -->\n"
+            "<!-- >>> hello-agentic:demo -->\nb\n<!-- <<< hello-agentic:demo -->\n"
         )
         assert std.splice(text, {"badges": "new"}) == text
 
@@ -595,8 +602,8 @@ class TestChecks:
     def test_budget(self, std: ModuleType) -> None:
         """Long READMEs and crowded badge rows warn."""
         assert std.budget_problems("line\n" * 301)
-        badges = "<!-- >>> template:badges -->\n" + "<img>\n" * 10
-        assert std.budget_problems(badges + "<!-- <<< template:badges -->\n")
+        badges = "<!-- >>> hello-agentic:badges -->\n" + "<img>\n" * 10
+        assert std.budget_problems(badges + "<!-- <<< hello-agentic:badges -->\n")
         assert not std.budget_problems("short\n")
 
     @pytest.mark.regression
@@ -659,7 +666,7 @@ class TestGeneratorReadme:
         headings = re.findall(r"^## (.+)$", readme, re.MULTILINE)
         assert tuple(headings) == self.ORDER
         for region in ("header", "badges", "links", "status", "docs", "citation"):
-            assert f"<!-- >>> template:{region} -->" in readme
+            assert f"<!-- >>> hello-agentic:{region} -->" in readme
         assert "Open Issues" not in readme
         assert "api.scorecard.dev" in readme
         assert "Built with copier" in readme

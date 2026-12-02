@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 # Discussion category form for Q&A (seeded so it is ready whenever GitHub Discussions are turned on).
 title: ""
 body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `markurtz/template`. Check the [documentation](https://markurtz.github.io/template/latest) first.
+        Ask a question about using `markurtz/hello-agentic`. Check the [documentation](https://markurtz.github.io/hello-agentic/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template/blob/main/.github/SECURITY.md).
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/hello-agentic/security/advisories/new) following our [Security Policy](https://github.com/markurtz/hello-agentic/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

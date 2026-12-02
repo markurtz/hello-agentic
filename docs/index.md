@@ -1,5 +1,5 @@
 ---
-title: "markurtz/template"
+title: "markurtz/hello-agentic"
 description: "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 hide:
   - navigation
@@ -8,23 +8,23 @@ hide:
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 <div class="hero" markdown>
 
-# markurtz/template
+# markurtz/hello-agentic
 
 **One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot.**
 
 [Get Started](getting-started/index.md){ .md-button .md-button--primary }
-[View on GitHub](https://github.com/markurtz/template){ .md-button }
+[View on GitHub](https://github.com/markurtz/hello-agentic){ .md-button }
 
 </div>
 
 ## Overview
 
-`markurtz/template` renders repos in which people, CI and coding agents all run the same commands. Every tool is pinned and run through a [mise](https://mise.jdx.dev/) verb, workflows are generated from the blocks you turn on, and `AGENTS.md` is generated from the same verb registry so it never drifts. Rendered repos take template updates through a weekly `copier update` PR.
+`markurtz/hello-agentic` renders repos in which people, CI and coding agents all run the same commands. Every tool is pinned and run through a [mise](https://mise.jdx.dev/) verb, workflows are generated from the blocks you turn on, and `AGENTS.md` is generated from the same verb registry so it never drifts. Rendered repos take template updates through a weekly `copier update` PR.
 
 ## What's Included
 
@@ -50,7 +50,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
     ---
 
-    How `markurtz/template` is designed and why each convention works the way it does.
+    How `markurtz/hello-agentic` is designed and why each convention works the way it does.
 
     [:octicons-arrow-right-24: Concepts](concepts/index.md)
 

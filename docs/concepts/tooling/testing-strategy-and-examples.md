@@ -1,16 +1,16 @@
 ---
 title: "Testing Architecture, Coverage, Matrix and Examples"
-description: "How markurtz/template organizes orthogonal test tiers and intent pathways across cadences, measures polyglot coverage without external SaaS, governs flaky retries, and verifies runnable examples and template renders."
+description: "How markurtz/hello-agentic organizes orthogonal test tiers and intent pathways across cadences, measures polyglot coverage without external SaaS, governs flaky retries, and verifies runnable examples and template renders."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Testing Architecture, Coverage, Matrix and Examples
 
-Every multi-language repository eventually hits the same friction: contributors hesitate to expand tests because one slow browser or container suite blocks every pull request, teams chase vanity total-coverage numbers with third-party uploaders that expose CI secrets, blanket test retries bury real nondeterminism, and code examples in documentation quietly rot. `markurtz/template` answers these pressures with one unified testing architecture that separates what a test proves from how often it runs.
+Every multi-language repository eventually hits the same friction: contributors hesitate to expand tests because one slow browser or container suite blocks every pull request, teams chase vanity total-coverage numbers with third-party uploaders that expose CI secrets, blanket test retries bury real nondeterminism, and code examples in documentation quietly rot. `markurtz/hello-agentic` answers these pressures with one unified testing architecture that separates what a test proves from how often it runs.
 
 - **Orthogonal tiers paired with progressive cadences:** Folder-based execution tiers (`unit`, `integration`, `e2e`) align with standard `mise` verbs, while intent pathways (`smoke`, `sanity`, `regression`) and monotonic cadence overrides (`on_pr`, `on_main`, `on_nightly`, `on_weekly`) keep pull-request checks fast without skipping coverage over time.
 - **Self-hosted polyglot coverage without SaaS tokens:** Pull requests post advisory changed-line `diff-cover` summaries directly into GitHub Actions job summaries, while nightly trunk builds collect full-suite coverage across Python, Rust, Web, and API client blocks and ratchet `.coverage-baseline.json` bidirectionally within a `0.5`-point tolerance.
@@ -19,8 +19,8 @@ Every multi-language repository eventually hits the same friction: contributors 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, and platform engineers onboarding onto `markurtz/template` or adopting its testing, coverage, and example patterns in their own repositories.
-> - **Core Configs and Workflows:** `pyproject.toml`, `.config/nextest.toml`, `vitest.config.ts`, `playwright.config.ts`, `blocks/*/mise.toml.jinja`, `examples/manifest.toml`, `src/template_tools/{matrix,snapshots}.py`, `.coverage-baseline.json`, and `.github/workflows/{ci,pr,main,nightly,weekly}.yml`.
+> - **Audience:** Contributors, maintainers, and platform engineers onboarding onto `markurtz/hello-agentic` or adopting its testing, coverage, and example patterns in their own repositories.
+> - **Core Configs and Workflows:** `pyproject.toml`, `.config/nextest.toml`, `vitest.config.ts`, `playwright.config.ts`, `blocks/*/mise.toml.jinja`, `examples/manifest.toml`, `src/hello_agentic/{matrix,snapshots}.py`, `.coverage-baseline.json`, and `.github/workflows/{ci,pr,main,nightly,weekly}.yml`.
 > - **External Standards:** OpenSSF OSPS Baseline `OSPS-QA-06.01`–`06.03`, Google SWE Book Chapter 11, NIST SP 800-142, and [`pytest` 9 TOML configuration](https://docs.pytest.org/en/stable/reference/customize.html).
 
 ## Why Flat Test Suites Break Down
@@ -34,7 +34,7 @@ Putting every test into one directory with a single pass/fail gate works only wh
 
 ## The Shape of the Testing System
 
-`markurtz/template` organizes verification around two independent axes—**execution tier** (folder and `mise` verb) and **intent pathway** (semantic importance plus execution cadence)—surrounded by self-hosted coverage, example transcripts, and generator self-checks.
+`markurtz/hello-agentic` organizes verification around two independent axes—**execution tier** (folder and `mise` verb) and **intent pathway** (semantic importance plus execution cadence)—surrounded by self-hosted coverage, example transcripts, and generator self-checks.
 
 ```mermaid
 flowchart LR
@@ -97,14 +97,14 @@ Exit code `5` in `pytest`, `--no-tests=pass` in `nextest`, `--passWithNoTests` i
 
 ### Polyglot Coverage Without External SaaS
 
-Full-suite branch and line coverage instrumentation slows iterative commits and creates noisy gate failures on unrelated modules. Conversely, sending reports to hosted SaaS dashboards requires repository tokens and third-party scripts in CI. `markurtz/template` keeps every byte of coverage computation inside GitHub Actions using two complementary loops:
+Full-suite branch and line coverage instrumentation slows iterative commits and creates noisy gate failures on unrelated modules. Conversely, sending reports to hosted SaaS dashboards requires repository tokens and third-party scripts in CI. `markurtz/hello-agentic` keeps every byte of coverage computation inside GitHub Actions using two complementary loops:
 
 1. **Advisory changed-line `diff-cover` on pull requests:** On the Linux pull-request leg, `python-test`, `api-test`, `python-ext-test`, `rust-test`, `web-test`, and `contract-test` capture lightweight unit coverage (`--cov` XML or `lcov` via [`cargo-llvm-cov`](https://github.com/taiki-e/cargo-llvm-cov/blob/main/README.md) and `@vitest/coverage-v8`), compare against `HEAD^1` (`fetch-depth: 2`) using [`diff-cover`](https://github.com/Bachmann1234/diff_cover/blob/main/README.rst), and append changed-line Markdown tables directly to `$GITHUB_STEP_SUMMARY`. Because PR reports are advisory, minor refactoring never stalls merges while reviewers see untested new branches immediately.
 2. **Nightly full-suite baselines (`coverage: true`):** Only `nightly.yml` triggers full cross-tier coverage jobs (`python-cov` covering the root Python package plus `api` and `python-ext`, `rust-cov`, `web-cov`, and `contract-cov` excluding generated OpenAPI clients), uploads 14-day artifacts, and runs `core:coverage-baseline --write` against committed `.coverage-baseline.json`. The baseline moves bidirectionally whenever measured total coverage shifts by at least `0.5` points—auto-merging improvements via short-lived Bots App pull requests while failing the nightly build and opening an unmerged review pull request if any block drops by more than `0.5` points.
 
 ### Deterministic Suites and Flake Hygiene
 
-Flaky retries in fast deterministic unit or integration code hide concurrency bugs until they strike production. `markurtz/template` keeps retry policy uniform across languages while isolating true browser nondeterminism:
+Flaky retries in fast deterministic unit or integration code hide concurrency bugs until they strike production. `markurtz/hello-agentic` keeps retry policy uniform across languages while isolating true browser nondeterminism:
 
 - **Zero global retries for unit and integration suites:** Both Python (`pytest` via native `[tool.pytest]` with `minversion = "9.0"`) and Rust ([`cargo-nextest`](https://nexte.st/docs/features/retries/) `[profile.ci]` with `retries = 0`) forbid blanket retries across unit and integration tests. Authors who need temporary quarantine while diagnosing an external race must mark that specific test explicitly (`@pytest.mark.flaky(reruns=2)` in Python, or a scoped `[[profile.ci.overrides]]` entry in `.config/nextest.toml`) paired with an issue link.
 - **Explicit browser E2E retry exception:** Full Chromium UI tests in `playwright.config.ts` set `retries: process.env.CI ? 1 : 0` to absorb transient CI compositor scheduling spikes while collecting Playwright traces cleanly (`trace: "retain-on-failure"`).
@@ -122,12 +122,12 @@ Documentation examples decay fastest when they live only as static prose. `examp
 
 ### How the Generator Tests Itself
 
-Because `markurtz/template` generates repositories across five primary sizes (`general`, `python`, `rust`, `web`, `polyglot`, plus the `minimal` `core`-only showcase), its own test suite mirrors the exact structure it teaches, adding template-specific verification tiers:
+Because `markurtz/hello-agentic` generates repositories across five primary sizes (`general`, `python`, `rust`, `web`, `polyglot`, plus the `minimal` `core`-only showcase), its own test suite mirrors the exact structure it teaches, adding template-specific verification tiers:
 
 - **Unit (`tests/unit/`):** Exercises block dependency resolution, snapshot normalization, constraint-aware combinatorial matrix generation, and bidirectional coverage baseline arithmetic with zero subprocess renders.
 - **Integration renders and shell portability (`tests/integration/`):** Renders all showcase examples and edge-case variants via Copier, validates TOML/YAML/JSON syntax, checks GitHub Actions supply-chain invariants, and runs static Bash `3.2` checks (`TestShellPortability`) catching Bash `4+` constructs (`mapfile`, `declare -A`, `shopt -s globstar`, unguarded empty array expansion) across inline and file tasks alongside `macos-latest` execution of the `python` render in CI.
 - **Committed normalized snapshots (`tests/snapshots/`):** Compares every showcase render against normalized snapshots committed in git so every template change shows exact downstream file diffs in pull requests.
-- **Constrained pairwise render matrix (`src/template_tools/matrix.py`):** Applies greedy 2-way covering-array construction grounded in [NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final) to shrink `100,440` valid cross-factor option combinations to `51` deterministic cases, catching block interactions (`mise run test-renders` and `test-matrix`) without combinatorial explosion.
+- **Constrained pairwise render matrix (`src/hello_agentic/matrix.py`):** Applies greedy 2-way covering-array construction grounded in [NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final) to shrink `100,440` valid cross-factor option combinations to `51` deterministic cases, catching block interactions (`mise run test-renders` and `test-matrix`) without combinatorial explosion.
 
 ## Trade-Offs and Adopting or Extending This Pattern
 
@@ -143,7 +143,7 @@ Because `markurtz/template` generates repositories across five primary sizes (`g
 >
 > Single-package libraries that ship one artifact with a sub-30-second suite rarely benefit from splitting `smoke`, `sanity`, and `regression` cadences—running the entire suite on every pull request is simpler when total CI runtime stays trivial. Similarly, repositories backed by dedicated enterprise coverage servers with existing OIDC ingestion may prefer centralized analytics dashboards over per-repository JSON baselines.
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Teams using standard GitHub Actions, Python, Rust, or TypeScript without Copier can lift the core mechanics piecemeal:
 
@@ -151,9 +151,9 @@ Teams using standard GitHub Actions, Python, Rust, or TypeScript without Copier 
 2. **Adopt a monotonic `TEST_CADENCE` environment contract:** Map `pr`, `main`, `nightly`, and `weekly` onto your test runner's native filter syntax (`-m`, `-E`, `-t`, `--grep`), treat empty selection (`exit 5`, `--no-tests=pass`, `--passWithNoTests`) as green, and introduce `on_pr`/`on_weekly` tags only for exceptions.
 3. **Add zero-SaaS `diff-cover` before considering hosted SaaS:** Use shallow depth `2` on Linux PR jobs to compute `lcov` or coverage XML for changed lines via `diff-cover --compare-branch HEAD^1 --diff-range-notation ..`, printing Markdown into `$GITHUB_STEP_SUMMARY`, and move full baseline ratcheting to a scheduled nightly workflow.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Repositories created from `markurtz/template` extend these patterns without rewriting core plumbing:
+Repositories created from `markurtz/hello-agentic` extend these patterns without rewriting core plumbing:
 
 - **Tagging new tests and promoting overrides:** Add one tier marker per module (`unit`, `integration`, `e2e`) and one intent marker per test (`smoke`, `sanity`, `regression`); add `@pytest.mark.on_pr` / `@on_pr` (or `on_main`, `on_nightly`, `on_weekly`) only when a test's execution frequency needs to differ from its tier and pathway default.
 - **Adjusting coverage scope or tolerances:** Tune excluded paths in `[tool.coverage.run]` (`pyproject.toml`) or `vitest.config.ts`, or reset `.coverage-baseline.json` intentionally with `mise run core:coverage-baseline --write --force`.

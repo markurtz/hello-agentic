@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # REUSE: licensing for files that cannot carry an SPDX comment header
@@ -10,9 +10,9 @@
 # REUSE-IgnoreStart
 
 version = 1
-SPDX-PackageName = "template-polyglot"
+SPDX-PackageName = "hello-agentic-polyglot"
 SPDX-PackageSupplier = "Mark Kurtz"
-SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/hello-agentic-polyglot"
 
 [[annotations]]
 # Lockfiles, generated files, marker files, the prose vocabulary and the desktop app icons.
@@ -41,7 +41,7 @@ path = [
   ".github/workflows/agent-*.lock.yml",
 ]
 precedence = "closest"
-SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
+SPDX-FileCopyrightText = "Copyright contributors to the hello-agentic-polyglot project"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
@@ -51,6 +51,6 @@ SPDX-License-Identifier = "Apache-2.0"
 # in parallel, after reuse has read the ignore list.
 path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/.hypothesis/**", "**/*.tsbuildinfo", "apps/web/.next/**", "apps/web/next-env.d.ts", "apps/web/.astro/**", "packages/client/src/generated/**", "packages/client/dist/**"]
 precedence = "override"
-SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot project"
+SPDX-FileCopyrightText = "Copyright contributors to the hello-agentic-polyglot project"
 SPDX-License-Identifier = "Apache-2.0"
 # REUSE-IgnoreEnd

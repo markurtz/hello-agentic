@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 # ==============================================================================
 # Cargo workspace
@@ -12,8 +12,8 @@ resolver = "3"
 members = [
   "crates/*",
   # The Rust legs of examples/ (examples/<topic>/rust), never published. Cargo
-  # fails on a pattern that matches nothing, so template:strip removes it.
-  "examples/*/rust", # template:demo
+  # fails on a pattern that matches nothing, so hello-agentic:strip removes it.
+  "examples/*/rust", # hello-agentic:demo
 ]
 
 # Shared by every crate through `field.workspace = true`.
@@ -24,7 +24,7 @@ edition = "2024"
 # Latest stable minus two; rust:compat (cargo-hack) checks the workspace builds on it.
 rust-version = "1.98"
 license = "Apache-2.0"
-repository = "https://github.com/markurtz/template-polyglot-web"
+repository = "https://github.com/markurtz/hello-agentic-polyglot-web"
 authors = ["Mark Kurtz"]
 
 # ==============================================================================
@@ -34,10 +34,10 @@ authors = ["Mark Kurtz"]
 # `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
-# >>> template:demo
+# >>> hello-agentic:demo
 # The shared core, for the Rust example crates.
-template-polyglot-web-core = { path = "crates/core", version = "0.0.0" }
-# <<< template:demo
+hello-agentic-polyglot-web-core = { path = "crates/core", version = "0.0.0" }
+# <<< hello-agentic:demo
 
 # ==============================================================================
 # Lints

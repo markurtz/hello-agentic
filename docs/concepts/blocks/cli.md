@@ -1,11 +1,11 @@
 ---
 title: "The CLI Block: Thin Binaries and Cross-Platform Releases"
-description: "How markurtz/template keeps CLI binaries thin over crates/core, enforces Unix pipe and terminal etiquette, generates host-safe completions and man pages, and ships portable XDG installers across eight targets with cargo-dist."
+description: "How markurtz/hello-agentic keeps CLI binaries thin over crates/core, enforces Unix pipe and terminal etiquette, generates host-safe completions and man pages, and ships portable XDG installers across eight targets with cargo-dist."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `cli` Block: Thin Binaries and Cross-Platform Releases
@@ -64,7 +64,7 @@ Keeping domain computation in `crates/core` and interface glue in `crates/cli` w
 
 - **Separate package vs. command identity:** When the core Rust crate sits at the repository root and holds the plain project slug on crates.io, `extensions/blocks.py` names the CLI package `<slug>-cli` while `[[bin]] name` stays `<slug>`. Users still type `<slug>` on the command line, `cargo install <slug>-cli` avoids crate-name collisions, and `tests/cli.rs` finds the binary cleanly through Cargo's compile-time [`CARGO_BIN_EXE_<name>`](https://doc.rust-lang.org/cargo/reference/environment-variables.html) variable.
 - **Shared parser definition:** Placing `Cli` and `Command` structs in `crates/cli/src/cli.rs` lets `main.rs` handle execution and logging while `examples/gen_assets.rs` builds [`clap`](https://docs.rs/clap/latest/clap/) command metadata independently. Putting [`clap_complete`](https://docs.rs/clap_complete/latest/clap_complete/) and [`clap_mangen`](https://docs.rs/clap_mangen/latest/clap_mangen/) under `[dev-dependencies]` keeps the shipped binary free of asset-generation code.
-- **Clean demo stripping:** Guarding starter subcommands such as `stats` cleanly with `template:demo` markers ensures downstream projects stripping the sample leave a compiling, `clippy::pedantic`-clean skeleton ready for real subcommands.
+- **Clean demo stripping:** Guarding starter subcommands such as `stats` cleanly with `hello-agentic:demo` markers ensures downstream projects stripping the sample leave a compiling, `clippy::pedantic`-clean skeleton ready for real subcommands.
 
 ### 2. Unix Pipeline and Terminal Etiquette
 
@@ -107,7 +107,7 @@ Packaging and continuous integration avoid slow rebuilds and version skew:
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can bring the same CLI ergonomics and release workflow to any Rust project:
 
@@ -115,7 +115,7 @@ You can bring the same CLI ergonomics and release workflow to any Rust project:
 2. **Generate completions cleanly in a host example:** Share `src/cli.rs` with an `examples/gen_assets.rs` helper backed by `[dev-dependencies]` (`clap_complete`, `clap_mangen`) so cross-compilation never attempts to run target executables.
 3. **Configure `dist-workspace.toml` for portability:** Set `[dist.min-glibc-version]` with `cargo-zigbuild` plus static `musl`, add an XDG `install-path` cascade, and assemble global installers in a dedicated post-matrix job after all platform archives upload.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding flags, subcommands, or extra distribution targets inside generated repositories:
 

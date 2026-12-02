@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-# Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+# Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 # Questions go here while GitHub Discussions is off (github_discussions = false).
 name: ❓ Question
-description: Ask how to use markurtz/template
+description: Ask how to use markurtz/hello-agentic
 labels: ["type:question"]
 body:
   - type: markdown
     attributes:
       value: |
-        Ask anything about using `markurtz/template`. The [documentation](https://markurtz.github.io/template) may already answer it.
+        Ask anything about using `markurtz/hello-agentic`. The [documentation](https://markurtz.github.io/hello-agentic) may already answer it.
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       options:
-        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/template/issues?q=label%3Atype%3Aquestion).
+        - label: I have searched the documentation and the [existing issues](https://github.com/markurtz/hello-agentic/issues?q=label%3Atype%3Aquestion).
           required: true
   - type: textarea
     id: question

@@ -5,7 +5,7 @@ description: "How local provider files, lifecycle hooks, MCP servers, and GitHub
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Coding Agents
@@ -29,7 +29,7 @@ Every render is set up for coding agents, locally and in CI. One file, `.config/
 
 Every hook is `mise run agents:hook <name>`, a stable line that providers fingerprint once; template updates change the scripts in `.agents/hooks/`. `session-start` runs `mise run setup`, `guard` refuses writes to the protected paths in every provider, `format-edited` formats each file an agent edits, and `check-before-stop` (off by default) reports failing checks without sending the agent back.
 
-Agents may run every mise task; the ones that push, publish, deploy or change GitHub (`release:*`, `repo:apply`, `repo:pr`, `docs:deploy`, `web:deploy`, `db:upgrade`, `template:*` and the like) ask first. Because tasks run anything, the Claude and Cursor settings deny edits to the mise config, `mise exec`, the protected paths and reads of `.env` files.
+Agents may run every mise task; the ones that push, publish, deploy or change GitHub (`release:*`, `repo:apply`, `repo:pr`, `docs:deploy`, `web:deploy`, `db:upgrade`, `hello-agentic:*` and the like) ask first. Because tasks run anything, the Claude and Cursor settings deny edits to the mise config, `mise exec`, the protected paths and reads of `.env` files.
 
 `[protected] paths` are the files agents never change: the guard and the deny rules block them locally, and CODEOWNERS and the `needs-human` label cover them in pull requests (workflows, actions, repo settings, hooks, provider security/hook/MCP/container configs such as `.claude/**`, `.codex/**`, `.cursor/**`, `.gemini/**`, `.github/hooks/**`, `.agents/hooks.json`, `.agents/mcp_config.json`, `.mcp.json`, and `.devcontainer/**`, scanner configs, `.gitattributes`, and policy/license files). `[protected] review` adds agent instructions and skills (`AGENTS.md`, `**/AGENTS.md`, `.agents/skills/**`, plus the generator's own `template/` sources for workflows, hooks, and mise tasks), which agents may change locally but which a maintainer reviews.
 

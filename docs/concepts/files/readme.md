@@ -5,7 +5,7 @@ description: "How to structure a README for 30-second evaluation, multi-registry
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Designing `README.md`: First Contact and Managed Regions
@@ -19,7 +19,7 @@ Most repositories treat `README.md` as static prose written once on day one and 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Engineers evaluating `markurtz/template`, platform teams building multi-language project templates, and contributors extending rendered repositories.
+> - **Audience:** Engineers evaluating `markurtz/hello-agentic`, platform teams building multi-language project templates, and contributors extending rendered repositories.
 > - **Core Pattern:** Hybrid marker-delimited `README.md` generation paired with shared per-package macros, single-source docs integration, and automated publish-safety checks.
 > - **Related Standards:** OpenSSF OSPS Baseline `v2026.08.28` (`OSPS-DO-01`, `OSPS-DO-02`), Citation File Format `1.2.0`, GitHub Flavored Markdown, and PyPI/crates.io/npm renderers.
 
@@ -51,7 +51,7 @@ flowchart LR
     cfg["Config in readme.toml and agents.toml"] --> gen["Generator repo:gen and _readme.py"]
     manifests["Manifests, CITATION.cff and ROADMAP.md"] --> gen
     gen --> validate["Validate balanced markers and render 11 regions"]
-    prose["Project prose and starter template:demo"] --> validate
+    prose["Project prose and starter hello-agentic:demo"] --> validate
     validate --> splice["Splice derived regions into README.md"]
     gen --> macros["Shared package READMEs and docs install_tabs"]
     splice --> checks["Publish, budget, rumdl and lychee gates"]
@@ -60,22 +60,22 @@ flowchart LR
 
 ### 1. Separating Derived Regions from Human Prose
 
-A newly rendered `README.md` seeds balanced comment pairs (`<!-- >>> template:<name> -->` and `<!-- <<< template:<name> -->`) around volatile sections while leaving `## Overview`, `## Why Use ...?`, and `## Comparisons` outside the markers. Running `mise run repo:gen` invokes `_readme.py` (standard library only, so it runs before tool setup) to validate markers and replace only the content between pairs:
+A newly rendered `README.md` seeds balanced comment pairs (`<!-- >>> hello-agentic:<name> -->` and `<!-- <<< hello-agentic:<name> -->`) around volatile sections while leaving `## Overview`, `## Why Use ...?`, and `## Comparisons` outside the markers. Running `mise run repo:gen` invokes `_readme.py` (standard library only, so it runs before tool setup) to validate markers and replace only the content between pairs:
 
 | Ownership Zone | Regions or Headings | Live Inputs | Behavior When Unset or Disabled |
 | :--- | :--- | :--- | :--- |
 | **Managed** | `header`, `badges`, `links`, `status` | `.config/readme.toml`, `.config/agents.toml`, workflows, `ROADMAP.md`, Discussions | Centered title or `<picture>`, compact badge rows, dynamic links |
-| **Author + Demo** | `## Overview`, `<!-- >>> template:demo -->`, `## Why Use`, `## Comparisons` | Hand-written prose + active primary runtime | `mise run template:strip` removes starter `## Example`; omitted in `minimal` |
+| **Author + Demo** | `## Overview`, `<!-- >>> hello-agentic:demo -->`, `## Why Use`, `## Comparisons` | Hand-written prose + active primary runtime | `mise run hello-agentic:strip` removes starter `## Example`; omitted in `minimal` |
 | **Managed** | `install`, `packages` | Root/crate/package/app manifests, `publish`, `primary`, `apps/desktop/` | Sorted primary-first; `packages` empty below 2 packages |
 | **Managed** | `docs`, `contributing`, `support`, `license`, `citation` | `zensical.toml` (`llmstxt`), `examples/`, `.github/*`, `LICENSE`, `CITATION.cff` | Links only files/features present in the checkout |
 
-To ensure truncated comments or accidental edits never corrupt `README.md` silently, `_validate_markers()` checks before splicing that every `template:<name>` tag outside code fences is balanced, non-nested, and unique (allowing repeated removal markers only for `demo`). Meanwhile, `src/template_tools/selfhost.py` restricts its own region-skipping rule to actual comment lines so docstrings and regex definitions naming markers remain synchronized during template self-hosting.
+To ensure truncated comments or accidental edits never corrupt `README.md` silently, `_validate_markers()` checks before splicing that every `hello-agentic:<name>` tag outside code fences is balanced, non-nested, and unique (allowing repeated removal markers only for `demo`). Meanwhile, `src/hello_agentic/selfhost.py` restricts its own region-skipping rule to actual comment lines so docstrings and regex definitions naming markers remain synchronized during template self-hosting.
 
 ### 2. First-Contact Flow, Headers, Badges, and Citations
 
 Every structural detail optimizes for fast scanning and cross-platform correctness:
 
-- **Immediate value plus runnable proof:** Non-minimal renders place a concrete `## Example` right below `## Overview` tailored to the repository's primary runtime—`python` (`uv run` CLI plus Sybil-tested snippet), `rust` (doctest linked via `include_str!` plus optional `cargo run`), or `web` (`mise run web:serve` and `web:build`). When a team replaces the starter with real documentation, `mise run template:strip` deletes the `<!-- >>> template:demo -->` block cleanly.
+- **Immediate value plus runnable proof:** Non-minimal renders place a concrete `## Example` right below `## Overview` tailored to the repository's primary runtime—`python` (`uv run` CLI plus Sybil-tested snippet), `rust` (doctest linked via `include_str!` plus optional `cargo run`), or `web` (`mise run web:serve` and `web:build`). When a team replaces the starter with real documentation, `mise run hello-agentic:strip` deletes the `<!-- >>> hello-agentic:demo -->` block cleanly.
 - **Accessible headers with light-safe logos:** Plain projects emit `<h1 align="center">`. When a light/dark logo pair (`logo_light`/`logo_dark`) is configured in `.config/readme.toml`, wrapping `<picture>` directly inside `<h1 align="center">` preserves an accessible level-one heading (satisfying Markdown rule `MD041` without duplicating title text visually), while configuration comments remind authors that PyPI falls back strictly to `logo_light`.
 - **Semantic, size-aware badges and live links:** Badges organize into three rows—*package* (PyPI, crates.io, npm, or GitHub Release), *quality* (branch-pinned `?branch=main` workflow status, OpenSSF Scorecard, Best Practices, `Agent-ready`), and *community* (extensionless Apache 2.0 and REUSE compliance)—automatically collapsing onto a single row when three or fewer badges apply, and warning past `9` badges or `300` lines. Top navigation links automatically route `Roadmap` to `{docs}/project/roadmap/` or the `ROADMAP.md` blob URL whenever `ROADMAP.md` exists rather than always pointing to `/milestones`.
 - **Single-source BibTeX parity:** Parsing [`CITATION.cff` `1.2.0`](https://github.com/citation-file-format/citation-file-format/blob/main/schema-guide.md) (both inline JSON objects and multi-line YAML) lets `citation()` emit `@software` with `version` and `doi`, or map `preferred-citation` types (`@article`, `@inproceedings`, `@book`, `@misc`) consistently with [GitHub's `ruby-cff` Citation widget](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-citation-files).
@@ -111,7 +111,7 @@ Three mechanical checks enforce publish safety and prevent template-update regre
 
 ## Applying and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 Any multi-package repository or project template can capture most of these benefits with three lightweight practices:
 
@@ -119,12 +119,12 @@ Any multi-package repository or project template can capture most of these benef
 2. **Pin workflow badges and design light-safe `<picture>` fallbacks:** Append `?branch=main` to Actions status badges and test logos with `<source>` stripped so PyPI renders legibly.
 3. **Derive citations and install blocks from manifests:** Parse `CITATION.cff` and package manifests instead of maintaining duplicated BibTeX and install snippets by hand.
 
-### Using and Expanding Inside `markurtz/template`
+### Using and Expanding Inside `markurtz/hello-agentic`
 
 Maintainers customize derived README behavior without touching template code:
 
 - **Configure inputs in `.config/readme.toml`:** Set `logo_light`/`logo_dark`, open OpenSSF Best Practices IDs, release status notes, publish targets, or custom `[[readme.extra_badges]]` rows, then run `mise run repo:gen` (`mise run gen` at repo root).
-- **Replace the starter demo:** When you are ready to write product-specific examples, run `mise run template:strip` (or edit `## Example` outside markers after stripping `template:demo`)—subsequent `repo:gen` and `copier update` runs will leave your narrative completely untouched.
+- **Replace the starter demo:** When you are ready to write product-specific examples, run `mise run hello-agentic:strip` (or edit `## Example` outside markers after stripping `hello-agentic:demo`)—subsequent `repo:gen` and `copier update` runs will leave your narrative completely untouched.
 - **Extend managed regions cleanly:** Add new region keys to `REGIONS` and `render()` in `.config/mise/tasks/repo/_readme.py` (via `template/.config/mise/tasks/repo/_readme.py.jinja`), seed empty markers in `template/README.md.jinja`, and add unit assertions in `tests/unit/test_readme_standard.py`.
 
 ## See Also and References

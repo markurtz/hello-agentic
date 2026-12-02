@@ -1,11 +1,11 @@
 ---
 title: "The contract Block: OpenAPI and Hey API SDK"
-description: "How markurtz/template bridges a Python FastAPI service and TypeScript applications through a committed OpenAPI schema, AST-generated Hey API clients, Valibot runtime validation, and compiled workspace isolation."
+description: "How markurtz/hello-agentic bridges a Python FastAPI service and TypeScript applications through a committed OpenAPI schema, AST-generated Hey API clients, Valibot runtime validation, and compiled workspace isolation."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `contract` Block: OpenAPI and Hey API SDK
@@ -122,7 +122,7 @@ Testing happens at two complementary layers wired straight into GitHub Actions' 
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply this same drift-proof contract loop in any monorepo pairing an OpenAPI backend with TypeScript apps:
 
@@ -130,7 +130,7 @@ You can apply this same drift-proof contract loop in any monorepo pairing an Ope
 2. **Isolate AST codegen behind compiled `dist/`:** Gitignore the generator output folder, run `@hey-api/openapi-ts` with the `valibot` plugin (`validator: true`), enable `"declarationMap": true` in `tsconfig.build.json`, and point workspace consumers at `dist/` so strict consumer `tsconfig` flags stay intact.
 3. **Enforce two-tier contract verification:** Test SDK error handling and validation rejections with MSW v3 (`onUnhandledFrame: "error"`), and run browser E2E tests against the live backend server in CI.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When adding endpoints or adapting the client inside a generated repository:
 
@@ -142,7 +142,7 @@ When adding endpoints or adapting the client inside a generated repository:
 Generator tests validate both template structure and live polyglot execution end to end:
 
 - **Structural & configuration checks (`tests/integration/test_render_structure.py`):** Verifies private workspace packaging, strict `catalog:` `valibot` pinning, `openapi-ts.config.ts` plugins (`valibot`, `validator: true`), `./generated/valibot.gen` export, `declarationMap: true`, `pnpm-lock.yaml` cache sources and clean `rm -rf` build steps, `REUSE.toml` and Oxc ignores, `ErrorDetail` (`503`/`404`) declarations, and `operationId` uniqueness assertions.
-- **Render-verb and drift regression checks (`tests/renders/test_render_verbs.py`):** Runs `contract:types`, `contract:test-unit`, `contract:cov`, and `contract:build` on fresh polyglot renders, mutates `apps/api/openapi.json` to prove breaking schema drift fails `contract:types`, and confirms downstream `web:build` and `template:strip` stay green.
+- **Render-verb and drift regression checks (`tests/renders/test_render_verbs.py`):** Runs `contract:types`, `contract:test-unit`, `contract:cov`, and `contract:build` on fresh polyglot renders, mutates `apps/api/openapi.json` to prove breaking schema drift fails `contract:types`, and confirms downstream `web:build` and `hello-agentic:strip` stay green.
 
 ## See Also
 

@@ -5,7 +5,7 @@ description: "Checklist for adding a new block with metadata, mise tasks, tool p
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Adding a Block
@@ -21,7 +21,7 @@ Adding a block spans its manifest, its template fragments and files, and the gen
    - `copier.yml`: add any block-specific questions, registry options or first-render lockfile `_tasks`.
    - `includes/ci.jinja`: update `_skip` for any new workflow actions, domain endpoint lists (`registry_endpoints`) for `bullfrog` egress allowlists, and `docs_setup` / `examples_setup` if docs or examples use the block.
    - `template/REUSE.toml.jinja` and `template/.config/mise/tasks/repo/gen.jinja`: add cache-ignore annotations or new `RENOVATE_MANAGERS` / `packageRules` or `dependabot` entries if the block brings a new ecosystem.
-   - `src/template_tools/matrix.py`: add the block to `STACKS` and legality `_RULES`.
+   - `src/hello_agentic/matrix.py`: add the block to `STACKS` and legality `_RULES`.
 1. Add or extend an example in `examples/`, run `mise run snapshots`, and commit the refreshed `tests/snapshots/` with the block so the review shows every rendered file.
 
 The unit and integration tests (`tests/unit/test_blocks.py`, `tests/integration/test_render_structure.py`, `tests/integration/test_github_files.py`) check that every manifest passes schema validation, every declared verb has a task, every file parses, CI triggers align with `requires` and `uses`, and the block's files appear only when it is on.

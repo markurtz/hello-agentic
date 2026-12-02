@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 //! Write `_native/__init__.pyi` into the Python package (`mise run python-ext:stubs`).
 
@@ -15,7 +15,7 @@ fn main() -> pyo3_stub_gen::Result<()> {
         .values()
         .all(pyo3_stub_gen::generate::Module::is_empty)
     {
-        let dest = info.python_root.join("template_polyglot_core/_native/__init__.pyi");
+        let dest = info.python_root.join("hello_agentic_polyglot_core/_native/__init__.pyi");
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
         }

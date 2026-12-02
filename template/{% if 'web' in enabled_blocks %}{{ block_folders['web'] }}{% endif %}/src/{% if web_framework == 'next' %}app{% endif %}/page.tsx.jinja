@@ -1,12 +1,12 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
-// >>> template:demo
+// >>> hello-agentic:demo
 import { TextStats } from "../components/TextStats";
-// <<< template:demo
+// <<< hello-agentic:demo
 import { site } from "../lib/site";
 
 /** The home page. */
@@ -15,9 +15,9 @@ export default function Home() {
     <>
       <h1>{site.name}</h1>
       <p>{site.description}</p>
-      {/* >>> template:demo */}
+      {/* >>> hello-agentic:demo */}
       <TextStats initial="The cat and the hat." />
-      {/* <<< template:demo */}
+      {/* <<< hello-agentic:demo */}
     </>
   );
 }

@@ -16,6 +16,6 @@ All notable changes to minimal-example are documented in this file. The format f
 
 #### Added
 
-- Initial repository generated from [markurtz/template](https://github.com/markurtz/template).
+- Initial repository generated from [markurtz/hello-agentic](https://github.com/markurtz/hello-agentic).
 
 [Unreleased]: https://github.com/markurtz/minimal-example/compare/main...HEAD

@@ -1,11 +1,11 @@
 ---
 title: "Architecture"
-description: "How the template-rust repository is laid out and how a change flows through it."
+description: "How the hello-agentic-rust repository is laid out and how a change flows through it."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 -->
 
 # Architecture
@@ -16,7 +16,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-rust project
 
 ```mermaid
 flowchart LR
-    root["template-rust"]
+    root["hello-agentic-rust"]
     core["core - ."]
     root --> core
     docs["docs - docs"]

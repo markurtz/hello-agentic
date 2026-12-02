@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
-//! Generates shell completions and the manual page for `template-polyglot-rust` on the build host.
+//! Generates shell completions and the manual page for `hello-agentic-polyglot-rust` on the build host.
 
 #[path = "../src/cli.rs"]
 #[allow(dead_code)]
@@ -25,11 +25,11 @@ fn main() -> Result<()> {
 
     let mut command = cli::Cli::command();
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::PowerShell] {
-        generate_to(shell, &mut command, "template-polyglot-rust", &completions_dir)
+        generate_to(shell, &mut command, "hello-agentic-polyglot-rust", &completions_dir)
             .with_context(|| format!("generating {shell} completion"))?;
     }
 
-    let man_path = man_dir.join("template-polyglot-rust.1");
+    let man_path = man_dir.join("hello-agentic-polyglot-rust.1");
     let mut man_bytes = Vec::new();
     Man::new(command)
         .render(&mut man_bytes)

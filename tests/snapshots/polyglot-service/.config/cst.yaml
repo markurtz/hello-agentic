@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # container-structure-test: checks on the built image (mise run oci:test-e2e).
 # Docs: https://github.com/GoogleContainerTools/container-structure-test
 schemaVersion: 2.0.0
@@ -8,22 +8,22 @@ schemaVersion: 2.0.0
 metadataTest:
   user: "65532:65532"
   workdir: /app
-  entrypoint: ["template-polyglot-service"]
+  entrypoint: ["hello-agentic-polyglot-service"]
 
 commandTests:
   - name: the CLI reports its version
-    command: template-polyglot-service
+    command: hello-agentic-polyglot-service
     args: ["--version"]
     exitCode: 0
-    expectedOutput: ["template-polyglot-service "]
+    expectedOutput: ["hello-agentic-polyglot-service "]
 
 fileExistenceTests:
   - name: the runtime image has no shell
     path: /bin/sh
     shouldExist: false
   - name: the license ships with the image
-    path: /usr/share/doc/template-polyglot-service/LICENSE
+    path: /usr/share/doc/hello-agentic-polyglot-service/LICENSE
     shouldExist: true
   - name: the notices ship with the image
-    path: /usr/share/doc/template-polyglot-service/NOTICE
+    path: /usr/share/doc/hello-agentic-polyglot-service/NOTICE
     shouldExist: true

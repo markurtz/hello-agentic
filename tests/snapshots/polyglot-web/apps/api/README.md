@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 -->
 
-# template-polyglot-web API
+# hello-agentic-polyglot-web API
 
-The HTTP API of template-polyglot-web: a FastAPI app over the `template_polyglot_web` package, shipped as the `ghcr.io/markurtz/template-polyglot-web-api` image.
+The HTTP API of hello-agentic-polyglot-web: a FastAPI app over the `hello_agentic_polyglot_web` package, shipped as the `ghcr.io/markurtz/hello-agentic-polyglot-web-api` image.
 
 | Task | What it does |
 | :-- | :-- |
@@ -20,7 +20,7 @@ The HTTP API of template-polyglot-web: a FastAPI app over the `template_polyglot
 | `mise run db:test-int` | Test migration roundtrip (`upgrade` / `downgrade` / `upgrade`) |
 | `mise run db:test-e2e` | Run migrations and API tests against a throwaway Postgres container |
 
-`openapi.json` is committed, and `mise run check` fails when it no longer matches the app. `API_VERSION` in `src/template_polyglot_web_api/__init__.py` is the contract's version: bump its major for a breaking change.
+`openapi.json` is committed, and `mise run check` fails when it no longer matches the app. `API_VERSION` in `src/hello_agentic_polyglot_web_api/__init__.py` is the contract's version: bump its major for a breaking change.
 
 ## Configuration
 

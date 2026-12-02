@@ -5,14 +5,14 @@ description: "How layered ingest cooldowns, locked tools and dependencies, zero-
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # End-to-End Supply-Chain Defense and SLSA
 
 Supply-chain attacks rarely breach a repository at its final `release` workflow alone. Attackers target the lowest-privilege seams across the whole software lifecycle: compromised packages minutes after publication, lifecycle install scripts, poisoned pull-request build caches, mutable GitHub Action tags, and unsigned or mutable release assets. Relying on a vulnerability scanner at merge time or checksums at release time leaves every seam between them open.
 
-`markurtz/template` closes those seams by linking **five contiguous containment boundaries** across developer workstations, pull-request CI, release automation, and downstream consumer verification:
+`markurtz/hello-agentic` closes those seams by linking **five contiguous containment boundaries** across developer workstations, pull-request CI, release automation, and downstream consumer verification:
 
 - **Ingest quarantine and source restrictions:** Seven-day dependency cooldowns operate uniformly inside both update bots and native package managers (`uv`, Cargo, `pnpm`), paired with disabled install scripts, provenance downgrade checks, and registry-only npm sourcing.
 - **Zero-SaaS CI and reproducible lockfiles:** Linux workflows isolate outbound traffic with open-source [`bullfrogsec/bullfrog`](https://github.com/bullfrogsec/bullfrog) and three-tier GitHub Actions cache isolation, while project lockfiles and checksum-locked `.config/mise/mise.lock` binaries guarantee deterministic toolchains locally and in CI.
@@ -21,7 +21,7 @@ Supply-chain attacks rarely breach a repository at its final `release` workflow 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, security reviewers, and platform teams looking to understand, adopt externally, or extend `markurtz/template`'s end-to-end supply-chain architecture.
+> - **Audience:** Contributors, maintainers, security reviewers, and platform teams looking to understand, adopt externally, or extend `markurtz/hello-agentic`'s end-to-end supply-chain architecture.
 > - **Reference Surface:** `pyproject.toml`, `.cargo/config.toml`, `.config/deny.toml`, `pnpm-workspace.yaml`, `.npmrc`, `.config/mise/mise.lock`, `includes/ci.jinja`, `.github/actions/setup/action.yml`, `.github/workflows/{ci,dependencies,release}.yml`, `.github/settings.toml`, `.github/SECURITY.md`, `DEVELOPING.md`, and `docs/guides/verifying-releases.md`.
 > - **Standards and Frameworks:** [SLSA `v1.2` Build Track](https://slsa.dev/spec/v1.2/build-track-basics), [OpenSSF OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28), [PEP 740](https://peps.python.org/pep-0740/), [SPDX `3.0.1`](https://spdx.github.io/spdx-spec/v3.0.1/), [Rust RFC 3923](https://rust-lang.github.io/rfcs/3923-cargo-min-publish-age.html), and [GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases).
 
@@ -137,13 +137,13 @@ For npm installs, consumers pair this workflow with `npm audit signatures`; full
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 1. **Quarantine package resolution first:** Configure a 7-day `minimumReleaseAge` in Renovate or Dependabot alongside matching native settings (`[tool.uv] exclude-newer`, Cargo `global-min-publish-age`, `pnpm` `minimumReleaseAge` + `strictDepBuilds: true` + `trustPolicy: no-downgrade`).
 2. **Lock down CI tokens, caches, and egress:** Set top-level `permissions: {}` on every workflow, separate PR (`cache-mode: read`) from release jobs (`cache-mode: none`), pin all actions to 40-hex SHAs, and add open-source `bullfrog` (`egress-policy: block` on release jobs, omitted on `ubuntu-slim` API gates).
 3. **Eliminate static publishing keys:** Move registries to OIDC trusted publishing gated behind an approval environment (`prevent_self_review`), enable GitHub Immutable Releases with draft-upload-publish scripts, emit `actions/attest` provenance, and document policy-pinned `gh attestation verify` flags in your release guide.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 - **Tune registry hosts and ecosystem policies:** Add custom registry egress domains to `includes/ci.jinja`, adjust Rust advisory exemptions with explicit review dates in `template/.config/{% raw %}{% if 'rust' in enabled_blocks %}deny.toml{% endif %}{% endraw %}.jinja`, and verify workflow/policy invariants with `mise run self`, `mise run check`, and `tests/integration/test_github_files.py`.
 - **Enable transitive workflow locks:** Run `mise run repo:lock-actions` in any rendered repository (or root) to commit `.github/workflows/actions.lock`; CI and Renovate pick up verification and bump constraints automatically.

@@ -1,11 +1,11 @@
 ---
 title: "Blocks, Not Forks: Declarative Composition"
-description: "Why markurtz/template composes repositories from declarative block manifests, thin Jinja shells, and derived plumbing instead of per-stack template forks."
+description: "Why markurtz/hello-agentic composes repositories from declarative block manifests, thin Jinja shells, and derived plumbing instead of per-stack template forks."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Blocks, Not Forks: Declarative Composition
@@ -19,7 +19,7 @@ Multi-stack project templates almost always fail in one of two ways: teams fork 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Engineers designing reusable project templates, platform teams standardizing polyglot repositories, and adopters evaluating or extending `markurtz/template`.
+> - **Audience:** Engineers designing reusable project templates, platform teams standardizing polyglot repositories, and adopters evaluating or extending `markurtz/hello-agentic`.
 > - **Core Pattern:** Declarative capability manifests, thin Jinja template shells, and derived repository automation backed by reversible template updates.
 > - **Key Tooling:** [Copier `v9.19.1`](https://github.com/copier-org/copier/releases/tag/v9.19.1), [`copier-template-extensions` `0.3.4`](https://github.com/copier-org/copier/releases/tag/v0.3.4), [Jinja2 `3.1.6`](https://github.com/pallets/jinja/releases/tag/3.1.6), and `mise`.
 
@@ -47,7 +47,7 @@ flowchart LR
     day2["Day-Two Add or Remove"] --> resolver
 ```
 
-In `markurtz/template`, those three layers map to declarative manifests under `blocks/`, thin Jinja shells under `template/`, and generated repository automation under `mise run gen`.
+In `markurtz/hello-agentic`, those three layers map to declarative manifests under `blocks/`, thin Jinja shells under `template/`, and generated repository automation under `mise run gen`.
 
 ### 1. Self-Describing Manifests and a Typed Dependency Graph
 
@@ -86,7 +86,7 @@ A single block name ties together both developer workflows and repository automa
 
 Modular composition only fulfills its promise if teams can change their mind after day zero without losing local customizations:
 
-- **Incremental block changes via three-way merge:** Running `mise run template:blocks --add <block>` or `--remove <block>` invokes [`copier update`](https://github.com/copier-org/copier/blob/v9.19.1/docs/updating.md) against the repository's current template tag (`--vcs-ref :current:`), merges template additions or removals cleanly with local edits via Git, and regenerates derived plumbing with strict exit-code propagation.
+- **Incremental block changes via three-way merge:** Running `mise run hello-agentic:blocks --add <block>` or `--remove <block>` invokes [`copier update`](https://github.com/copier-org/copier/blob/v9.19.1/docs/updating.md) against the repository's current template tag (`--vcs-ref :current:`), merges template additions or removals cleanly with local edits via Git, and regenerates derived plumbing with strict exit-code propagation.
 - **Transparent ownership boundaries for tool pins:** Per-block tool pin files in `template/.config/mise/conf.d/` remain explicit conditional files inside `_skip_if_exists` rather than a dynamic `{% raw %}{% yield %}{% endraw %}` loop so downstream teams see clean, predictable diffs while dependency bots own version updates after initial creation.
 
 ### 5. Executable Fallback Metadata
@@ -119,9 +119,9 @@ You can lift the core architecture into any multi-stack generator or internal pl
 - **Generate downstream plumbing from the resolved list:** Drive CI filters, ownership files, labels, and bots from one resolved build contract instead of hand-maintaining parallel capability lists.
 - **Test syntax and day-two mutations together:** Parse every rendered config format in CI and exercise adding and removing capabilities via three-way updates, not just fresh renders.
 
-### Using and Extending Blocks Inside `markurtz/template`
+### Using and Extending Blocks Inside `markurtz/hello-agentic`
 
-Downstream adopters switch stacks on existing repositories with `mise run template:blocks`, while template contributors registering a new capability follow the step-by-step checklist in [Adding a Block](../../guides/adding-a-block.md). Four continuous verification layers uphold these guarantees across changes:
+Downstream adopters switch stacks on existing repositories with `mise run hello-agentic:blocks`, while template contributors registering a new capability follow the step-by-step checklist in [Adding a Block](../../guides/adding-a-block.md). Four continuous verification layers uphold these guarantees across changes:
 
 - **Manifest and DAG validation:** Checks schema allowlists, types, `[[swap]]` and `[root]` fields, and cycle freedom at load time.
 - **Rendered syntax and task parity:** Parses every generated config and workflow file across template sizes and verifies every declared verb and tool-pin file exists when enabled.

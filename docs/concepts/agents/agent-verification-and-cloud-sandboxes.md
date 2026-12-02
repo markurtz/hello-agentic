@@ -1,18 +1,18 @@
 ---
 title: "Agent Verification and Cloud Sandboxes"
-description: "How markurtz/template proves non-interactive agent setup in bare Linux containers, lints agent configs with zero duplicate PR checks, and isolates zero-secret cloud coding sandboxes from a single block manifest."
+description: "How markurtz/hello-agentic proves non-interactive agent setup in bare Linux containers, lints agent configs with zero duplicate PR checks, and isolates zero-secret cloud coding sandboxes from a single block manifest."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Agent Verification and Cloud Sandboxes
 
 Shipping `AGENTS.md` files, skills, and hook configs makes a repository look agent-ready on paper, yet a coding agent dropped into a fresh cloud sandbox fails immediately if setup hangs on a prompt, lacks an undocumented system package, or reads corrupted configuration files. At the same time, pulling release credentials into cloud dev containers or scanning untrusted pull-request markdown with weak checks turns onboarding speed into a supply-chain liability.
 
-`markurtz/template` pairs **executable container proofs** with **static configuration linting** and **zero-secret cloud manifests** built from one declarative source:
+`markurtz/hello-agentic` pairs **executable container proofs** with **static configuration linting** and **zero-secret cloud manifests** built from one declarative source:
 
 - **Prove setup works by running it in an empty container:** Weekly automated runs follow the same bootstrap instructions humans use in a bare Ubuntu container under a strict time budget rather than inferring readiness from file presence.
 - **Run fast config and security linting once per pull request:** Every pull request validates budgets, skill metadata, invisible Unicode, pinned MCP rules, and `agnix` lint inside the required core lint gate while default-branch schedules publish Code Scanning SARIF without external SaaS telemetry.
@@ -21,7 +21,7 @@ Shipping `AGENTS.md` files, skills, and hook configs makes a repository look age
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, platform engineers, and teams looking to adopt repeatable agent verification and cloud-sandbox isolation inside `markurtz/template` or in an external repository.
+> - **Audience:** Contributors, maintainers, platform engineers, and teams looking to adopt repeatable agent verification and cloud-sandbox isolation inside `markurtz/hello-agentic` or in an external repository.
 > - **Core Surface:** `.config/mise/tasks/agents/verify`, `.config/mise/tasks/core/lint`, `.config/mise/tasks/agents/gen`, `.config/agnix.toml`, `.github/workflows/{agents-verify,copilot-setup-steps,pr}.yml`, `.cursor/environment.json`, `blocks/*/block.toml`, and `docs/project/agents/cloud.md`.
 > - **Standards:** [`agent-sh/agnix`](https://github.com/agent-sh/agnix) (`v0.61.0`), [Agent Skills Specification](https://github.com/agentskills/agentskills/blob/main/docs/specification.mdx), [OpenAI Codex Chain Limit](https://github.com/openai/codex/blob/main/codex-rs/core/src/config/mod.rs), [MCP Transports (`2025-11-25`)](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/transports.mdx), [Trojan Source](https://github.com/nickboucher/trojan-source/blob/main/README.md), and [OpenSSF `bullfrog`](https://github.com/bullfrogsec/bullfrog).
 
@@ -36,7 +36,7 @@ Heuristic readiness scorecards—such as checking whether `AGENTS.md`, tests, an
 
 ## Four-Layer Verification and Zero-Secret Sandbox Model
 
-Instead of splitting checks across ad-hoc shell scripts and SaaS dashboards, `markurtz/template` composes four layers driven by `.config/agents.toml` and block manifests (`blocks/*/block.toml`):
+Instead of splitting checks across ad-hoc shell scripts and SaaS dashboards, `markurtz/hello-agentic` composes four layers driven by `.config/agents.toml` and block manifests (`blocks/*/block.toml`):
 
 ```mermaid
 flowchart LR
@@ -85,7 +85,7 @@ Every enabled block declares its OS prerequisites (`system`) and outbound regist
 
 ## Trade-Offs and When to Keep It Simpler
 
-| Layer | Adopted Design (`markurtz/template`) | Simpler Alternative | Rationale & Trade-Off |
+| Layer | Adopted Design (`markurtz/hello-agentic`) | Simpler Alternative | Rationale & Trade-Off |
 | :--- | :--- | :--- | :--- |
 | **Readiness verification** | Timed bare-container execution (`agents:verify` in `ubuntu:26.04`) + `agnix` | Static checklist tools such as [`kodustech/agent-readiness`](https://github.com/kodustech/agent-readiness/blob/main/README.md) | Proves onboarding scripts and verbs actually work end-to-end without prompts; requires weekly container execution instead of instant offline scoring. |
 | **Config linting (`agnix`)** | `mise`-pinned `agnix` in `.config/mise/` + `core:lint` (`ci-ok`) + default-branch SARIF | Third-party [`agent-sh/agnix` GitHub Action](https://github.com/agent-sh/agnix/blob/main/action.yml) + separate PR workflow | Preserves single `mise.lock` provenance, runs identically locally and in CI, and avoids duplicate PR runs; SARIF uploads only on default-branch/weekly schedules. |
@@ -98,13 +98,13 @@ Every enabled block declares its OS prerequisites (`system`) and outbound regist
 
 ## Adopting and Extending This Pattern
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 1. **Make setup non-interactive and timed:** Put one idempotent setup command (`stdin` closed) in your contributor guide and run it weekly inside a clean container matching your CI OS image.
 2. **Gate prompt files in existing PR lint:** Run `agnix` plus a small Unicode/MCP check on `AGENTS.md`, skills, hooks, and `.mcp.json` inside your required lint job so contributors catch errors locally before pushing.
 3. **Keep dev sandboxes secret-free:** Separate coding sessions from release tokens, pass TLS fail-fast flags (`curl --proto '=https' --tlsv1.2 -fsSL`) in bootstrap one-liners, and document minimal outbound host allowlists.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 - **Add system packages or egress hosts for a stack:** Declare `system = [...]` or `hosts = [...]` inside `blocks/<block>/block.toml`, then run `mise run gen` so `agents-verify.yml`, `docs/project/agents/cloud.md`, and `gh-aw` firewalls update together.
 - **Adjust `agnix` excludes or CI agent checks:** Edit `.config/agnix.toml` (keeping rules scoped rather than silently weakening security checks) and test locally with `mise run agents:verify --files-only` and `mise run check`.

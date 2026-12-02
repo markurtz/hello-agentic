@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _src_path: .
 ack_days: 7
@@ -42,10 +42,10 @@ maintainers:
     github: markurtz
     name: Mark Kurtz
 owner: markurtz
-package_name: template_tools
+package_name: hello_agentic
 pages: true
 preferred_citation: {}
-project_name: markurtz/template
+project_name: markurtz/hello-agentic
 providers:
 - antigravity
 - claude
@@ -60,10 +60,10 @@ python_versions:
 - '3.14'
 - '3.15'
 registries: []
-repo_name: template
+repo_name: hello-agentic
 response_days: 7
 roadmap: false
 security_contact: ''
 size: python
-slug: template-tools
+slug: hello-agentic
 year: 2026

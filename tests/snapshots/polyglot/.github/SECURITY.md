@@ -1,15 +1,15 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
-# Security Policy for template-polyglot
+# Security Policy for hello-agentic-polyglot
 
-This is template-polyglot's coordinated vulnerability disclosure policy: which versions get security fixes, how to report a vulnerability privately, what happens after you report, and how to verify a release.
+This is hello-agentic-polyglot's coordinated vulnerability disclosure policy: which versions get security fixes, how to report a vulnerability privately, what happens after you report, and how to verify a release.
 
 ## Supported Versions
 
-<!-- >>> template:versions -->
+<!-- >>> hello-agentic:versions -->
 | Version | Supported |
 | :------ | :-------- |
 | Latest minor release (`X.Y.*`) | :white_check_mark: |
@@ -17,16 +17,16 @@ This is template-polyglot's coordinated vulnerability disclosure policy: which v
 | Anything older | :x: |
 
 Before 1.0, only the latest minor release gets fixes. From 1.0 on, the previous minor release also gets security fixes until the next minor release after it ships. Fixes land on `main` and ship as a patch release.
-<!-- <<< template:versions -->
+<!-- <<< hello-agentic:versions -->
 
 ## Reporting a Vulnerability
 
 > [!IMPORTANT]
 > **Do not report security vulnerabilities through public GitHub issues, discussions or pull requests.** A public report puts every user at risk before a fix exists.
 
-<!-- >>> template:reporting -->
-1. **GitHub private vulnerability reporting (preferred):** [open a private report](https://github.com/markurtz/template-polyglot/security/advisories/new). The form asks for the affected version and component, and whether you know of active exploitation. The report stays private until the advisory is published.
-<!-- <<< template:reporting -->
+<!-- >>> hello-agentic:reporting -->
+1. **GitHub private vulnerability reporting (preferred):** [open a private report](https://github.com/markurtz/hello-agentic-polyglot/security/advisories/new). The form asks for the affected version and component, and whether you know of active exploitation. The report stays private until the advisory is published.
+<!-- <<< hello-agentic:reporting -->
 
 Please include:
 
@@ -38,7 +38,7 @@ Please include:
 
 ## What Happens Next
 
-<!-- >>> template:timeline -->
+<!-- >>> hello-agentic:timeline -->
 | Step | Target |
 | :--- | :----- |
 | Acknowledge the report | within 7 days |
@@ -46,7 +46,7 @@ Please include:
 | Fix a critical or high severity issue | within 30 days of triage |
 | Fix a medium or low severity issue | within 90 days of triage, or the next release |
 | Publish the advisory | when the fix ships, or 90 days after the report, whichever is first |
-<!-- <<< template:timeline -->
+<!-- <<< hello-agentic:timeline -->
 
 1. **Advisory:** we work on the fix in a private GitHub Security Advisory and invite you to it.
 1. **CVE:** we request a CVE through GitHub, which is a CVE Numbering Authority, for any confirmed vulnerability in a released version.
@@ -59,22 +59,22 @@ Please include:
 
 **Out of scope:**
 
-- Vulnerabilities in dependencies that are not exploitable through template-polyglot. Report those upstream; we update the dependency once a fix exists.
+- Vulnerabilities in dependencies that are not exploitable through hello-agentic-polyglot. Report those upstream; we update the dependency once a fix exists.
 - The example and demo code, and the documentation site, unless the issue affects users of the released packages.
 - Issues that need an attacker to already control the machine, the repository or a maintainer's account.
 - Reports from automated scanners without a demonstrated impact.
 
 ## Safe Harbour
 
-We will not pursue legal action against anyone who, in good faith, researches and reports a vulnerability under this policy: who avoids privacy violations, data destruction and service disruption, tests only against their own installations, and gives us reasonable time to fix the issue before disclosing it. This covers template-polyglot itself; it cannot authorize testing of systems that belong to others, such as package registries or services that run template-polyglot. If in doubt, ask us first.
+We will not pursue legal action against anyone who, in good faith, researches and reports a vulnerability under this policy: who avoids privacy violations, data destruction and service disruption, tests only against their own installations, and gives us reasonable time to fix the issue before disclosing it. This covers hello-agentic-polyglot itself; it cannot authorize testing of systems that belong to others, such as package registries or services that run hello-agentic-polyglot. If in doubt, ask us first.
 
 ## Verifying Releases
 
 Every release asset has a [build provenance attestation](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) and an SBOM, and the release lists a `SHA256SUMS` file covering every asset. To check a downloaded file:
 
 ```bash
-gh attestation verify <file> --repo markurtz/template-polyglot \
-  --signer-workflow markurtz/template-polyglot/.github/workflows/release.yml \
+gh attestation verify <file> --repo markurtz/hello-agentic-polyglot \
+  --signer-workflow markurtz/hello-agentic-polyglot/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
 sha256sum --check --ignore-missing SHA256SUMS
@@ -109,8 +109,8 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 ## Policy Owner
 
-<!-- >>> template:owner -->
+<!-- >>> hello-agentic:owner -->
 This policy is owned by [@markurtz](https://github.com/markurtz), the lead maintainer, and reviewed every year: last reviewed in 2026, next review due in 2027. A scheduled issue opens each January as a reminder.
-<!-- <<< template:owner -->
+<!-- <<< hello-agentic:owner -->
 
 The maintainers and their access to release and secrets are listed in [MAINTAINERS.md](../MAINTAINERS.md). There is no bug bounty.

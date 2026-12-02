@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 
-//! `template-polyglot-rust`: the command line of template-polyglot-rust.
+//! `hello-agentic-polyglot-rust`: the command line of hello-agentic-polyglot-rust.
 //!
 //! Logs go to stderr through `tracing`; `--log-level` or `RUST_LOG` sets the level.
 
@@ -10,11 +10,11 @@ mod cli;
 use anyhow::{Context, Result};
 use clap::Parser;
 use cli::Cli;
-// >>> template:demo
+// >>> hello-agentic:demo
 use cli::Command;
 use std::io::{Read, Write};
 use std::path::Path;
-// <<< template:demo
+// <<< hello-agentic:demo
 use std::io::{ErrorKind, IsTerminal};
 use tracing_subscriber::EnvFilter;
 
@@ -52,14 +52,14 @@ fn try_main() -> Result<()> {
     tracing::debug!(?cli, "parsed the command line");
     if let Some(command) = cli.command {
         match command {
-            // >>> template:demo
+            // >>> hello-agentic:demo
             Command::Stats { path, top, json } => stats(&path, top, json)?,
-            // <<< template:demo
+            // <<< hello-agentic:demo
         }
     }
     Ok(())
 }
-// >>> template:demo
+// >>> hello-agentic:demo
 
 /// Print the statistics of one file, or of standard input for `-`.
 fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
@@ -73,7 +73,7 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?
     };
     tracing::debug!(bytes = text.len(), "read the text");
-    let stats = template_polyglot_rust::analyze(&text, top);
+    let stats = hello_agentic_polyglot_rust::analyze(&text, top);
     let mut stdout = std::io::stdout().lock();
     if json {
         let top_words: Vec<_> = stats
@@ -98,4 +98,4 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
     }
     Ok(())
 }
-// <<< template:demo
+// <<< hello-agentic:demo

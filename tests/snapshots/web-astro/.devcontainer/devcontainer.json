@@ -1,5 +1,5 @@
 {
-  "name": "template-web-astro",
+  "name": "hello-agentic-web-astro",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

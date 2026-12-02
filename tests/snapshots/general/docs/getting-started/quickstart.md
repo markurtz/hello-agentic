@@ -1,11 +1,11 @@
 ---
 title: "Quickstart"
-description: "Use template-apache2.0 for the first time, in five minutes."
+description: "Use hello-agentic-apache2.0 for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 -->
 
 # Quickstart
@@ -21,8 +21,8 @@ Get a working copy, run the standard checks and preview these docs.
 ## Get the Code
 
 ```bash
-git clone https://github.com/markurtz/template-apache2.0.git
-cd template-apache2.0
+git clone https://github.com/markurtz/hello-agentic-apache2.0.git
+cd hello-agentic-apache2.0
 mise trust && mise run setup
 ```
 

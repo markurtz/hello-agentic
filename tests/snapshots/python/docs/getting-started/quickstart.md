@@ -1,20 +1,20 @@
 ---
 title: "Quickstart"
-description: "Use template-python for the first time, in five minutes."
+description: "Use hello-agentic-python for the first time, in five minutes."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-python project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 -->
 
 # Quickstart
 
 ## Prerequisites
 
-template-python [installed](installation.md), and Python 3.11 or newer.
+hello-agentic-python [installed](installation.md), and Python 3.11 or newer.
 
-<!-- >>> template:demo -->
+<!-- >>> hello-agentic:demo -->
 ## What You'll Build
 
 A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
@@ -24,7 +24,7 @@ A short script that reads a text and prints its statistics. Every code sample on
 `analyze` counts the words, characters and lines of a text and ranks its most common words:
 
 ```python
-from template_python import analyze
+from hello_agentic_python import analyze
 
 stats = analyze("one fish two fish red fish blue fish", top=2)
 assert stats.words == 8
@@ -44,9 +44,9 @@ print(stats.model_dump_json())
 The same feature is a command:
 
 ```bash
-uv run template-python stats README.md --top 5
+uv run hello-agentic-python stats README.md --top 5
 ```
-<!-- <<< template:demo -->
+<!-- <<< hello-agentic:demo -->
 <!-- Add your quickstart example here: a short walkthrough showing the main API or command in five minutes. -->
 
 ## Next Steps

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
 # Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
 _commit: SNAPSHOT
 _src_path: SOURCE
@@ -42,7 +42,7 @@ maintainers:
 owner: markurtz
 pages: true
 preferred_citation: {}
-project_name: template-apache2.0
+project_name: hello-agentic-apache2.0
 providers:
 - antigravity
 - claude
@@ -50,10 +50,10 @@ providers:
 - copilot
 - cursor
 - gemini
-repo_name: template-apache2.0
+repo_name: hello-agentic-apache2.0
 response_days: 7
 roadmap: false
 security_contact: ''
 size: general
-slug: template-apache2-0
+slug: hello-agentic-apache2-0
 year: 2026

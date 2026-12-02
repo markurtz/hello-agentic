@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-# Answers for the python showcase, published as markurtz/template-python.
+# Answers for the python showcase, published as markurtz/hello-agentic-python.
 # Render: mise run render python
-project_name: template-python
+project_name: hello-agentic-python
 description: Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image
 owner: markurtz
 author_name: Mark Kurtz

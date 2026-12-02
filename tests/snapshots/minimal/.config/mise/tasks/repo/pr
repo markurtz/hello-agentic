@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the minimal-example project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Commit the working tree to a bot branch and open or update its PR (CI helper; needs GH_TOKEN)"
 #USAGE arg "<title>" help="PR title and commit subject, a Conventional Commit"
 #USAGE arg "<body>" help="PR body"

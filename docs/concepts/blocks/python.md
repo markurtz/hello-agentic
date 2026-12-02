@@ -1,11 +1,11 @@
 ---
 title: "The python Block: Packaging and Quality Gates"
-description: "How markurtz/template structures Python packages, virtual workspaces, uv lockfiles, Rust static analysis, strict test gates, and attested wheel releases behind one pyproject.toml."
+description: "How markurtz/hello-agentic structures Python packages, virtual workspaces, uv lockfiles, Rust static analysis, strict test gates, and attested wheel releases behind one pyproject.toml."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # The `python` Block: Packaging and Quality Gates
@@ -105,7 +105,7 @@ Verification bridges source tests, documentation examples, and final built artif
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 You can apply the same Python packaging and quality discipline in any standalone project:
 
@@ -113,7 +113,7 @@ You can apply the same Python packaging and quality discipline in any standalone
 2. **Harden dependency updates and CI installs:** Add `[tool.uv] exclude-newer = "7 days"` aligned with your update bot's cooldown, gate CI with `uv sync --locked` and local checks with `uv lock --check --offline`, and validate `pyproject.toml` with `validate-pyproject`.
 3. **Gate releases on artifact checks and OIDC:** Run `twine check --strict`, `check-wheel-contents`, `pydistcheck`, and an isolated wheel import/CLI test before publishing via PyPI OIDC Trusted Publishing (`id-token: write`).
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 When tailoring a generated repository or adding new Python capabilities inside this template:
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 
 # contract block pins: none here. Hey API, Valibot, and TypeScript are pinned in
 # the pnpm catalog (pnpm-workspace.yaml); Node and pnpm are pinned in node.toml.

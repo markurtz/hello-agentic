@@ -1,8 +1,8 @@
 {
-  "name": "template-polyglot-web",
+  "name": "hello-agentic-polyglot-web",
   "version": "0.0.0",
   "private": true,
-  "description": "Web app of template-polyglot",
+  "description": "Web app of hello-agentic-polyglot",
   "license": "Apache-2.0",
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@markurtz/template-polyglot-client": "workspace:*",
+    "@markurtz/hello-agentic-polyglot-client": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

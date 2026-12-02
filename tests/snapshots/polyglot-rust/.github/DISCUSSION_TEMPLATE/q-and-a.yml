@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 # Discussion category form for Q&A (seeded so it is ready whenever GitHub Discussions are turned on).
 title: ""
 body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `template-polyglot-rust`. Check the [documentation](https://markurtz.github.io/template-polyglot-rust/latest) first.
+        Ask a question about using `hello-agentic-polyglot-rust`. Check the [documentation](https://markurtz.github.io/hello-agentic-polyglot-rust/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template-polyglot-rust/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template-polyglot-rust/blob/main/.github/SECURITY.md).
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/hello-agentic-polyglot-rust/security/advisories/new) following our [Security Policy](https://github.com/markurtz/hello-agentic-polyglot-rust/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

@@ -1,6 +1,6 @@
 {#
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
@@ -23,9 +23,9 @@ name = "_native"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-# >>> template:demo
+# >>> hello-agentic:demo
 {{ core_crate }}.workspace = true
-# <<< template:demo
+# <<< hello-agentic:demo
 pyo3.workspace = true
 pyo3-stub-gen.workspace = true
 

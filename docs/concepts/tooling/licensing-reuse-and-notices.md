@@ -5,7 +5,7 @@ description: "Why open-source repositories separate per-file REUSE provenance, m
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Licensing, REUSE 3.3, SPDX and NOTICE
@@ -19,7 +19,7 @@ A root `LICENSE` file alone leaves three real-world compliance seams open: unann
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Contributors, maintainers, legal/security reviewers, and platform teams looking to understand, reuse externally, or extend `markurtz/template`'s licensing architecture.
+> - **Audience:** Contributors, maintainers, legal/security reviewers, and platform teams looking to understand, reuse externally, or extend `markurtz/hello-agentic`'s licensing architecture.
 > - **Reference Surface:** `LICENSE`, `LICENSES/`, `REUSE.toml`, `NOTICE`, `.config/typos.toml`, `.config/deny.toml`, `.config/about.{toml,hbs}`, `.config/cst.yaml`, `Dockerfile`, `pyproject.toml`, `Cargo.toml`, `tauri.conf.json`, and `core:lint`, `python:security`, `node:security`, `rust:security`, `release:notices`, and `repo:gen` tasks.
 > - **Standards and Guidance:** [FSFE REUSE Specification v3.3](https://reuse.software/spec-3.3/), [SPDX 3.0.1 and License List v3.29.0](https://spdx.org/licenses/), [Apache License 2.0 Section 4(d)](https://www.apache.org/licenses/LICENSE-2.0), [ASF Licensing How-To](https://infra.apache.org/licensing-howto.html), [OpenSSF OSPS Baseline v2026.08.28](https://baseline.openssf.org/versions/2026-08-28), [PEP 639](https://peps.python.org/pep-0639/), and [OCI Image Annotations](https://github.com/opencontainers/image-spec/blob/main/annotations.md).
 
@@ -68,7 +68,7 @@ SPDX-License-Identifier = "Apache-2.0"
 ```
 <!-- REUSE-IgnoreEnd -->
 
-1. **Zero year churn in source headers:** Collective, year-free attribution avoids artificial year-bump commits across hundreds of files ([REUSE FAQ](https://reuse.software/faq/)). Repositories initialized from `markurtz/template` record an initial `year` once in rendered `NOTICE` without touching source headers afterward.
+1. **Zero year churn in source headers:** Collective, year-free attribution avoids artificial year-bump commits across hundreds of files ([REUSE FAQ](https://reuse.software/faq/)). Repositories initialized from `markurtz/hello-agentic` record an initial `year` once in rendered `NOTICE` without touching source headers afterward.
 2. **`precedence = "closest"` protects mixed licenses:** Because `closest` applies `REUSE.toml` rules only when no explicit header exists, borrowed files like `CC-BY-SA-4.0` `.github/CODE_OF_CONDUCT.md` retain their own license even inside covered directory globs.
 3. **Cross-platform tool execution:** Pinning `reuse` with `charset-normalizer` avoids native `libmagic` setup friction on macOS while keeping local `mise run core:lint` checks identical to CI.
 
@@ -111,13 +111,13 @@ Compliance holds only when built distributions and continuous checks verify the 
 
 ## Adopting Externally and Extending Internally
 
-### Adopting Outside `markurtz/template`
+### Adopting Outside `markurtz/hello-agentic`
 
 1. **Establish `REUSE 3.3` locally first:** Place canonical license texts in `LICENSES/`, add two-line year-free SPDX headers to source files, add a root `REUSE.toml` with `precedence = "closest"` for headerless files, and enforce `reuse lint` in CI alongside [`typos` and core formatting](mise-and-standard-verbs.md).
 2. **Audit `NOTICE` and artifact manifests:** Strip any unbundled dependency lists out of `NOTICE`, add PEP 639 `license-files`, Cargo `include` entries, `/usr/share/doc/` container copies, and desktop `licenseFile` paths, then verify built archives unpack cleanly.
 3. **Separate release reporting from contributor `NOTICE`:** Generate `THIRD_PARTY_LICENSES.txt` and SPDX SBOMs inside tagged release workflows rather than committing dependency lists to Git history.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
 - **Adding a borrowed third-party file or font:** Drop its canonical SPDX text into `template/LICENSES/` (and root `LICENSES/`), add an explicit `SPDX-License-Identifier` header or `REUSE.toml` path rule (`closest` precedence keeps its terms isolated), and document any mandatory attribution inside `NOTICE`.
 - **Expanding allowed third-party dependency licenses:** Update `rust_accepted_licenses` once in `includes/rust.jinja` (propagating identically to `.config/deny.toml` and `.config/about.toml`, enforced by `test_deny_and_about_allowlists_match`), sync the `python:security` / `node:security` allowlists in `blocks/{python,node}/mise.toml.jinja`, and propagate via `mise run self && mise run snapshots`.

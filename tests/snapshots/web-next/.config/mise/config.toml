@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -174,11 +174,11 @@ run = "zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template-web-next/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic-web-next/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template\-web\-next/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic\-web\-next/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]
@@ -363,14 +363,14 @@ case "$platforms" in
   *) flags+=(--load) ;;
 esac
 docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
-  --tag "${OCI_IMAGE:-template-web-next:local}" .
+  --tag "${OCI_IMAGE:-hello-agentic-web-next:local}" .
 """
 
 [tasks."oci:test-e2e"]
 description = "Run container-structure-test against the built image (oci:build first)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-web-next:local}
+image=${OCI_IMAGE:-hello-agentic-web-next:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
   # CI shows the skip on the run summary, so a green run never hides it.
@@ -384,7 +384,7 @@ container-structure-test test --image "$image" --config .config/cst.yaml
 description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-web-next:local}
+image=${OCI_IMAGE:-hello-agentic-web-next:local}
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
   echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
   exit 0
@@ -648,7 +648,7 @@ set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
 if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
 pnpm exec next build
-# A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
+# A site with no JavaScript or CSS (for example after hello-agentic:strip) has nothing to budget.
 if [ -n "$(find out -name '*.js' -print -quit)" ] || [ -n "$(find out -name '*.css' -print -quit)" ]; then
   pnpm exec size-limit --ignore-missing
 else
@@ -711,7 +711,7 @@ run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source .config/mise/tasks/docs/_pages.sh
-WEB_BASE_PATH=/template-web-next/app mise run --quiet web:build
+WEB_BASE_PATH=/hello-agentic-web-next/app mise run --quiet web:build
 pages_open
 rm -rf "$PAGES_DIR/app"
 cp -R out "$PAGES_DIR/app"

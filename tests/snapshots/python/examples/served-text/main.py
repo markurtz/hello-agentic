@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 
 """Analyze a text that a Compose service (examples/compose.yaml) serves over HTTP."""
 
-from template_python import analyze
-from template_python.sources import read_source
+from hello_agentic_python import analyze
+from hello_agentic_python.sources import read_source
 
 URL = "http://127.0.0.1:8765/poem.txt"
 

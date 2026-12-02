@@ -1,8 +1,8 @@
 {
-  "name": "@markurtz/template-polyglot-client",
+  "name": "@markurtz/hello-agentic-polyglot-client",
   "version": "0.0.0",
   "private": true,
-  "description": "Typed client for the template-polyglot API, generated from its OpenAPI schema",
+  "description": "Typed client for the hello-agentic-polyglot API, generated from its OpenAPI schema",
   "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,

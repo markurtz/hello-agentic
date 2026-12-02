@@ -1,18 +1,18 @@
 ---
 title: "Versioning"
-description: "How markurtz/template numbers its releases, how long each is supported, and what it runs on."
+description: "How markurtz/hello-agentic numbers its releases, how long each is supported, and what it runs on."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Versioning
 
 ## Release Numbers
 
-markurtz/template follows [Semantic Versioning](https://semver.org): a major release (`2.0.0`) can break compatibility, a minor release (`1.3.0`) adds features, and a patch release (`1.3.1`) only fixes bugs. Before 1.0, a minor release can break compatibility. Every release is built from a tag by CI; the [changelog](changelog.md) lists what changed.
+markurtz/hello-agentic follows [Semantic Versioning](https://semver.org): a major release (`2.0.0`) can break compatibility, a minor release (`1.3.0`) adds features, and a patch release (`1.3.1`) only fixes bugs. Before 1.0, a minor release can break compatibility. Every release is built from a tag by CI; the [changelog](changelog.md) lists what changed.
 
 A deprecated feature keeps working, with a warning, for at least one minor release before a major release removes it.
 

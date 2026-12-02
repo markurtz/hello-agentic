@@ -1,22 +1,22 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-astro project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 
 # ==============================================================================
 # Site: built by `mise run docs:build`, served by `mise run docs:serve`
 # ==============================================================================
 # Options: https://zensical.org/docs/setup/basics/
 [project]
-site_name = "template-web-astro"
-site_url = "https://markurtz.github.io/template-web-astro/"
+site_name = "hello-agentic-web-astro"
+site_url = "https://markurtz.github.io/hello-agentic-web-astro/"
 site_description = "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site"
 site_author = "Mark Kurtz"
-repo_url = "https://github.com/markurtz/template-web-astro"
-repo_name = "markurtz/template-web-astro"
+repo_url = "https://github.com/markurtz/hello-agentic-web-astro"
+repo_name = "markurtz/hello-agentic-web-astro"
 edit_uri = "edit/main/docs/"
 docs_dir = "docs"
 site_dir = "site"
-copyright = "Copyright contributors to the template-web-astro project. Apache-2.0."
+copyright = "Copyright contributors to the hello-agentic-web-astro project. Apache-2.0."
 # Macro sources and docs:gen helpers are not site pages.
 exclude_docs = """
 .scripts/
@@ -82,7 +82,7 @@ alias = true
 canonical_version = "latest"
 
 [project.extra]
-social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-web-astro" }]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/hello-agentic-web-astro" }]
 
 
 # ==============================================================================

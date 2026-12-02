@@ -1,9 +1,9 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
 -->
 
-# template-polyglot desktop
+# hello-agentic-polyglot desktop
 
 The web app (`apps/web`) in a native window, built with [Tauri 2](https://tauri.app) on the system webview. `src-tauri/` is a Rust crate in its own Cargo workspace, so the rust block's jobs never build it.
 

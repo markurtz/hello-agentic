@@ -8,7 +8,7 @@
     "check": "vitest run"
   },
   "dependencies": {
-    "@markurtz/template-polyglot": "workspace:*"
+    "@markurtz/hello-agentic-polyglot": "workspace:*"
   },
   "devDependencies": {
     "@vitest/browser-playwright": "catalog:",

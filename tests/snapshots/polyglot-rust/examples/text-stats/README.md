@@ -1,8 +1,8 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-rust project
 -->
-<!-- template:demo-file: `mise run template:strip` removes this file. -->
+<!-- hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file. -->
 
 # Text Statistics
 
@@ -31,8 +31,8 @@ mise run example text-stats --surface ts
 
 ## How It Works
 
-1. `python/main.py`: calls `template_polyglot_rust.analyze` and checks the counts.
-1. `rust/main.rs`: the same with `template_polyglot_rust::analyze`.
+1. `python/main.py`: calls `hello_agentic_polyglot_rust.analyze` and checks the counts.
+1. `rust/main.rs`: the same with `hello_agentic_polyglot_rust::analyze`.
 1. `ts/main.ts`: the WebAssembly package in Node, which returns the same numbers.
 
 ## Next

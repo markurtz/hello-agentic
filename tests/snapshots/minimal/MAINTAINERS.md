@@ -9,18 +9,18 @@ The people below maintain minimal-example, and the table shows who holds access 
 
 ## Current Maintainers
 
-<!-- >>> template:maintainers -->
+<!-- >>> hello-agentic:maintainers -->
 | Name | GitHub | Role | Areas | Access to sensitive resources |
 | :--- | :----- | :--- | :---- | :---------------------------- |
 | Mark Kurtz | [@markurtz](https://github.com/markurtz) | Lead | all areas | admin, release, secrets |
 
 Access: **admin**: repository admin: settings, rulesets and environments; **release**: approves the `release` environment, which publishes packages; **secrets**: manages the environment secrets in .github/SECRETS.md.
-<!-- <<< template:maintainers -->
+<!-- <<< hello-agentic:maintainers -->
 
 ## Emeritus Maintainers
 
 We thank the following people for their past work as maintainers.
 
-<!-- >>> template:emeritus -->
+<!-- >>> hello-agentic:emeritus -->
 None yet.
-<!-- <<< template:emeritus -->
+<!-- <<< hello-agentic:emeritus -->

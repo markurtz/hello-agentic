@@ -1,13 +1,13 @@
 ---
 name: python
-description: Conventions for the Python package in src/template_tools/ and its tests. Use when you change Python code, its settings or its dependencies.
+description: Conventions for the Python package in src/hello_agentic/ and its tests. Use when you change Python code, its settings or its dependencies.
 paths: ["src/**", "tests/**", "pyproject.toml"]
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
-Managed by markurtz/template (its own render): change the template, then run `mise run self`.
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
+Managed by markurtz/hello-agentic (its own render): change the template, then run `mise run self`.
 -->
 
 # Python Package
@@ -16,7 +16,7 @@ Managed by markurtz/template (its own render): change the template, then run `mi
 
 | Path | Holds |
 | :--- | :---- |
-| `src/template_tools/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
+| `src/hello_agentic/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
 | `tests/unit/`, `tests/integration/`, `tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
 | `pyproject.toml` | Dependencies, dependency groups and every tool's settings |
 

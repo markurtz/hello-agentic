@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-rust project
 
 # ==============================================================================
 # Agents: the single source for every agent file
@@ -10,10 +10,10 @@
 # Turning a provider or hook off removes its files on the next run.
 
 [project]
-name = "template-rust"
+name = "hello-agentic-rust"
 description = "Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image"
-repo = "https://github.com/markurtz/template-rust"
-docs = "https://markurtz.github.io/template-rust"
+repo = "https://github.com/markurtz/hello-agentic-rust"
+docs = "https://markurtz.github.io/hello-agentic-rust"
 
 [providers]
 antigravity = true

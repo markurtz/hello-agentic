@@ -1,11 +1,11 @@
 ---
 title: "Changelogs, Tag Versioning, and Project Metadata"
-description: "How markurtz/template connects Conventional Commit PRs, Keep a Changelog narratives, tag-derived package versions, and single-source CITATION.cff metadata across polyglot repositories."
+description: "How markurtz/hello-agentic connects Conventional Commit PRs, Keep a Changelog narratives, tag-derived package versions, and single-source CITATION.cff metadata across polyglot repositories."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Changelogs, Tag Versioning, and Project Metadata
@@ -92,7 +92,7 @@ Human contributors maintain only [`CITATION.cff`](https://docs.github.com/en/rep
 
 ## Adopting or Extending This Pattern
 
-### Adapting Outside `markurtz/template`
+### Adapting Outside `markurtz/hello-agentic`
 
 Any GitHub repository can adopt this lifecycle incrementally without Copier:
 
@@ -100,9 +100,9 @@ Any GitHub repository can adopt this lifecycle incrementally without Copier:
 2. **Tie release tags to dated Keep a Changelog sections:** Run a pre-tag check requiring `## [X.Y.Z] - YYYY-MM-DD` with non-empty entries, and derive package versions from those tags plus a three-line checksum-stable `.git_archival.txt` (`node`, `node-date`, `describe-name` with `export-subst`).
 3. **Treat `CITATION.cff` as your single metadata source:** Keep `CITATION.cff` `1.2.0` human-edited, lint it with `yamllint`, and generate `codemeta.json` (`4.0`), `publiccode.yml` (`"0"`), BibTeX snippets, and security metadata in one idempotent drift-checked script.
 
-### Extending Internally in `markurtz/template`
+### Extending Internally in `markurtz/hello-agentic`
 
-Within repositories generated from `markurtz/template`:
+Within repositories generated from `markurtz/hello-agentic`:
 
 - **Customize scopes, preferred citations, and compatibility docs:** Extend `includes/ci.jinja` `title_scopes` when adding new blocks, set `preferred_citation` (with `type`, `title`, and non-empty `authors`) via `copier update --data ...` (or edit `preferred-citation` directly in `CITATION.cff`, never editing `.copier-answers.yml` by hand), and tailor project support windows in `docs/project/versioning.md` and `docs/project/upgrade.md`.
 - **Switch between manual and automated release PRs:** Set the repository variable `RELEASE_PR_ENABLED=true` (and opt into `agent_intake` `changelog`) once `gitversioned` supports `release-pr`, while keeping `.github/workflows/release-manual.yml` available for emergency tags.

@@ -5,7 +5,7 @@ description: "Why operational setup belongs outside CONTRIBUTING.md, how six gen
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # Designing `DEVELOPING.md`: Contributor Manual
@@ -19,7 +19,7 @@ Most repositories either cram toolchain installation, environment variables, CI 
 > [!NOTE]
 > **Context and Scope**
 >
-> - **Audience:** Maintainers, developer-experience engineers, and adopters structuring contributor documentation or extending `markurtz/template`.
+> - **Audience:** Maintainers, developer-experience engineers, and adopters structuring contributor documentation or extending `markurtz/hello-agentic`.
 > - **Core Pattern:** Two-file social/operational split paired with generated metadata regions, uniform `mise` setup ordering, and defense-in-depth `.env` controls.
 > - **Standards:** GitHub Community Health Files, OpenSSF OSPS Baseline (`v2026.08.28`, `OSPS-DO-06.01`, `OSPS-DO-07.01`), OpenSSF Security Insights `v2.2.0`, Development Containers Specification, and Twelve-Factor Factor III.
 
@@ -48,7 +48,7 @@ flowchart LR
 
 ### 1. Six Drift-Checked Marker Regions
 
-Human narrative in `DEVELOPING.md` (local setup, testing philosophy, dependency policy, release checklists, and troubleshooting) stays directly editable under project ownership. Around volatile operational tables, balanced HTML marker pairs (`<!-- >>> template:NAME -->` through `<!-- <<< template:NAME -->`) delegate maintenance to `mise run agents:gen` (`.config/mise/tasks/agents/gen`), which computes regions from the same metadata snapshot used for `AGENTS.md`:
+Human narrative in `DEVELOPING.md` (local setup, testing philosophy, dependency policy, release checklists, and troubleshooting) stays directly editable under project ownership. Around volatile operational tables, balanced HTML marker pairs (`<!-- >>> hello-agentic:NAME -->` through `<!-- <<< hello-agentic:NAME -->`) delegate maintenance to `mise run agents:gen` (`.config/mise/tasks/agents/gen`), which computes regions from the same metadata snapshot used for `AGENTS.md`:
 
 | Region | Canonical Input | What It Guarantees |
 | :--- | :--- | :--- |

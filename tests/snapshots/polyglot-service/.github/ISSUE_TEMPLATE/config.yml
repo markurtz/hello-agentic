@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-service project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Issue chooser: forms only, plus links for questions and private reports.
 blank_issues_enabled: false
 contact_links:
   - name: 🔒 Report a security vulnerability
-    url: https://github.com/markurtz/template-polyglot-service/security/advisories/new
+    url: https://github.com/markurtz/hello-agentic-polyglot-service/security/advisories/new
     about: Please report vulnerabilities privately, never in a public issue. See .github/SECURITY.md.
   - name: 📖 Read the documentation
-    url: https://markurtz.github.io/template-polyglot-service
-    about: Guides and reference pages for template-polyglot-service.
+    url: https://markurtz.github.io/hello-agentic-polyglot-service
+    about: Guides and reference pages for hello-agentic-polyglot-service.

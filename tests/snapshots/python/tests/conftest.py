@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
 
 """Fixtures shared by every test tier."""
 
@@ -12,7 +12,7 @@ from collections.abc import Iterator
 import pytest
 from typer.testing import CliRunner
 
-from template_python.settings import ENV_PREFIX, Settings
+from hello_agentic_python.settings import ENV_PREFIX, Settings
 
 _COLOR_ENV_VARS = ("NO_COLOR", "FORCE_COLOR", "CLICOLOR", "CLICOLOR_FORCE")
 
@@ -38,7 +38,7 @@ def _isolate_environment(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.fixture(autouse=True)
 def package_logger() -> Iterator[logging.Logger]:
     """The package logger, with its handlers and level restored afterwards."""
-    package = logging.getLogger("template_python")
+    package = logging.getLogger("hello_agentic_python")
     handlers, level = list(package.handlers), package.level
     yield package
     package.handlers[:] = handlers

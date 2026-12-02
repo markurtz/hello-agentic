@@ -1,26 +1,26 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 name: 🐛 Bug Report
-description: Report something that does not work as documented in template-web-next
+description: Report something that does not work as documented in hello-agentic-web-next
 labels: ["type:bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for taking the time to report a bug in `template-web-next`!
+        Thanks for taking the time to report a bug in `hello-agentic-web-next`!
         > [!IMPORTANT]
-        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/template-web-next/blob/main/.github/SECURITY.md) and do not open a public issue.
-        For general help and Q&A, please use the [Question form](https://github.com/markurtz/template-web-next/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/template-web-next/blob/main/.github/SUPPORT.md).
+        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/hello-agentic-web-next/blob/main/.github/SECURITY.md) and do not open a public issue.
+        For general help and Q&A, please use the [Question form](https://github.com/markurtz/hello-agentic-web-next/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/hello-agentic-web-next/blob/main/.github/SUPPORT.md).
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       description: Please confirm that you have checked the following before submitting your bug report.
       options:
-        - label: I have searched the [existing issues](https://github.com/markurtz/template-web-next/issues) and could not find a similar bug.
+        - label: I have searched the [existing issues](https://github.com/markurtz/hello-agentic-web-next/issues) and could not find a similar bug.
           required: true
-        - label: I have read the [documentation](https://markurtz.github.io/template-web-next).
+        - label: I have read the [documentation](https://markurtz.github.io/hello-agentic-web-next).
           required: true
   - type: textarea
     id: description
@@ -55,7 +55,7 @@ body:
       description: Please provide details about your environment.
       value: |
         - OS (e.g., Linux, macOS, Windows):
-        - `template-web-next` version or commit:
+        - `hello-agentic-web-next` version or commit:
         - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
         - Other relevant details:
     validations:

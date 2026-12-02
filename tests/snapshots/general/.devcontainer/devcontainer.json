@@ -1,5 +1,5 @@
 {
-  "name": "template-apache2-0",
+  "name": "hello-agentic-apache2-0",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

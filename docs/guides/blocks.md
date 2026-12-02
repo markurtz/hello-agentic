@@ -1,11 +1,11 @@
 ---
 title: "How Blocks Compose"
-description: "How markurtz/template blocks combine metadata, thin template shells, verbs, tool pins, and derived files."
+description: "How markurtz/hello-agentic blocks combine metadata, thin template shells, verbs, tool pins, and derived files."
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # How Blocks Compose

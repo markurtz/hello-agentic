@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+// SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-web-next project
 
 import type { Metadata } from "next";
 import type { ReactNode } from "react";

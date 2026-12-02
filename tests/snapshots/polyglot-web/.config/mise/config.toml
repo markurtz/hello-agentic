@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
 # and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
 min_version = "2026.11.0"
@@ -253,14 +253,14 @@ case "$platforms" in
   *) flags+=(--load) ;;
 esac
 docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
-  --tag "${OCI_IMAGE:-template-polyglot-web:local}" .
+  --tag "${OCI_IMAGE:-hello-agentic-polyglot-web:local}" .
 """
 
 [tasks."oci:test-e2e"]
 description = "Run container-structure-test against the built image (oci:build first)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-polyglot-web:local}
+image=${OCI_IMAGE:-hello-agentic-polyglot-web:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
   # CI shows the skip on the run summary, so a green run never hides it.
@@ -274,7 +274,7 @@ container-structure-test test --image "$image" --config .config/cst.yaml
 description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
 run = """
 set -e
-image=${OCI_IMAGE:-template-polyglot-web:local}
+image=${OCI_IMAGE:-hello-agentic-polyglot-web:local}
 if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
   echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
   exit 0
@@ -593,14 +593,14 @@ PY
 description = "Build the wheel and sdist into dist/, check them, and run the wheel's CLI in a clean environment"
 run = """
 set -eu
-rm -f dist/template_polyglot_web-*.whl dist/template_polyglot_web-*.tar.gz
-uv build --quiet --package template-polyglot-web --out-dir dist
-twine check --strict dist/template_polyglot_web-*
-check-wheel-contents dist/template_polyglot_web-*.whl
-pydistcheck dist/template_polyglot_web-*.whl
+rm -f dist/hello_agentic_polyglot_web-*.whl dist/hello_agentic_polyglot_web-*.tar.gz
+uv build --quiet --package hello-agentic-polyglot-web --out-dir dist
+twine check --strict dist/hello_agentic_polyglot_web-*
+check-wheel-contents dist/hello_agentic_polyglot_web-*.whl
+pydistcheck dist/hello_agentic_polyglot_web-*.whl
 # hatchling always ships .gitignore in the sdist, so that one check is off for it.
-pydistcheck --ignore unexpected-files dist/template_polyglot_web-*.tar.gz
-uv run --quiet --isolated --no-project --with dist/template_polyglot_web-*.whl template-polyglot-web --version
+pydistcheck --ignore unexpected-files dist/hello_agentic_polyglot_web-*.tar.gz
+uv run --quiet --isolated --no-project --with dist/hello_agentic_polyglot_web-*.whl hello-agentic-polyglot-web --version
 """
 
 # ------------------------------------------------------------------ api
@@ -612,7 +612,7 @@ usage = 'flag "--check" help="Fail if the committed schema differs instead of wr
 run = """
 set -e
 schema=apps/api/openapi.json
-fresh=$(uv run --all-packages --quiet python -m template_polyglot_web_api.openapi)
+fresh=$(uv run --all-packages --quiet python -m hello_agentic_polyglot_web_api.openapi)
 if [ -n "${usage_check:-}" ]; then
   if [ "$fresh" != "$(cat "$schema" 2>/dev/null)" ]; then
     echo "api:openapi: $schema is out of date; run mise run api:openapi" >&2
@@ -661,7 +661,7 @@ uv run --all-packages pytest apps/api/tests "$@" || rc=$?
 description = "Serve the API locally with reload on port 8000 (API_PORT), interactive docs at /docs"
 # From apps/api, like db:upgrade, so both open the same SQLite file by default.
 dir = "apps/api"
-run = "uv run --all-packages uvicorn template_polyglot_web_api:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8000}"
+run = "uv run --all-packages uvicorn hello_agentic_polyglot_web_api:app --reload --host ${API_HOST:-127.0.0.1} --port ${API_PORT:-8000}"
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
@@ -674,8 +674,8 @@ if [ "${API_BUILD:-}" = "skip" ]; then
   echo "-- api: build skipped (API_BUILD=skip)"
   exit 0
 fi
-rm -f dist/template_polyglot_web_api-*.whl
-uv build --quiet --package template-polyglot-web-api --wheel --out-dir dist
+rm -f dist/hello_agentic_polyglot_web_api-*.whl
+uv build --quiet --package hello-agentic-polyglot-web-api --wheel --out-dir dist
 if [ "${OCI_BUILD:-}" = "skip" ]; then
   echo "-- api: image build skipped (OCI_BUILD=skip)"
   exit 0
@@ -711,14 +711,14 @@ case "$platforms" in
   *) flags+=(--load) ;;
 esac
 docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
-  --file apps/api/Dockerfile --tag "${API_IMAGE:-template-polyglot-web-api:local}" .
+  --file apps/api/Dockerfile --tag "${API_IMAGE:-hello-agentic-polyglot-web-api:local}" .
 """
 
 [tasks."api:test-e2e"]
 description = "Start the built API image and check /health and the schema it serves (api:build first)"
 run = """
 set -e
-image=${API_IMAGE:-template-polyglot-web-api:local}
+image=${API_IMAGE:-hello-agentic-polyglot-web-api:local}
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "-- api: e2e skipped ($image is not built; run mise run api:build)"
   # CI shows the skip on the run summary, so a green run never hides it.
@@ -1159,7 +1159,7 @@ cargo test --workspace --doc --locked --quiet
 
 [tasks."rust:test-int"]
 description = "Integration tests (each crate's tests/) with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
-# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after hello-agentic:strip).
 run = """
 set -e
 if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
@@ -1380,7 +1380,7 @@ set -e
 # WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
 if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
 pnpm exec next build
-# A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
+# A site with no JavaScript or CSS (for example after hello-agentic:strip) has nothing to budget.
 if [ -n "$(find out -name '*.js' -print -quit)" ] || [ -n "$(find out -name '*.css' -print -quit)" ]; then
   pnpm exec size-limit --ignore-missing
 else
@@ -1448,7 +1448,7 @@ run = """
 #!/usr/bin/env bash
 set -euo pipefail
 source .config/mise/tasks/docs/_pages.sh
-WEB_BASE_PATH=/template-polyglot-web/app mise run --quiet web:build
+WEB_BASE_PATH=/hello-agentic-polyglot-web/app mise run --quiet web:build
 pages_open
 rm -rf "$PAGES_DIR/app"
 cp -R out "$PAGES_DIR/app"
@@ -1683,11 +1683,11 @@ run = "uv run --quiet zensical serve"
 [tasks."docs:links"]
 description = "Check every local link and anchor in the built site (offline, so it never flakes)"
 depends = ["docs:build"]
-# Pages serve the site under /template-polyglot-web/, so root-relative links carry that prefix.
+# Pages serve the site under /hello-agentic-polyglot-web/, so root-relative links carry that prefix.
 run = '''
 # rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
 lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
-  --exclude-path site/api --remap "^file://$PWD/site/template\-polyglot\-web/? file://$PWD/site/" 'site/**/*.html'
+  --exclude-path site/api --remap "^file://$PWD/site/hello\-agentic\-polyglot\-web/? file://$PWD/site/" 'site/**/*.html'
 '''
 
 [tasks."docs:links-external"]

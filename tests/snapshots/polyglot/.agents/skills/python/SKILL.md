@@ -1,13 +1,13 @@
 ---
 name: python
-description: Conventions for the Python package in src/template_polyglot/ and its tests. Use when you change Python code, its settings or its dependencies.
+description: Conventions for the Python package in src/hello_agentic_polyglot/ and its tests. Use when you change Python code, its settings or its dependencies.
 paths: ["src/**", "tests/**", "pyproject.toml"]
 ---
 
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot project
+Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 
 # Python Package
@@ -16,7 +16,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 | Path | Holds |
 | :--- | :---- |
-| `src/template_polyglot/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
+| `src/hello_agentic_polyglot/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
 | `tests/unit/`, `tests/integration/`, `tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
 | `pyproject.toml` | Dependencies, dependency groups and every tool's settings |
 

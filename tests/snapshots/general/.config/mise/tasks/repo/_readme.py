@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 """
 The README standard: the managed regions of README.md and the README checks.
 
 ``mise run repo:gen`` calls :func:`render` and :func:`splice` to rewrite each
-region between ``<!-- >>> template:<name> -->`` and ``<!-- <<< template:<name> -->``
+region between ``<!-- >>> hello-agentic:<name> -->`` and ``<!-- <<< hello-agentic:<name> -->``
 from the project files, and ``mise run core:readme`` calls :func:`check`. The
 sections outside the markers belong to the project and are never touched.
 
@@ -107,7 +107,9 @@ FENCE: Annotated[re.Pattern[str], "A code fence line and its info string."] = (
 REGION_MARKER: Annotated[
     re.Pattern[str],
     "A standalone managed-region open or close marker line.",
-] = re.compile(r"^\s*<!--\s*(?P<dir>>>>|<<<)\s*template:(?P<name>[a-z0-9-]+)\s*-->\s*$")
+] = re.compile(
+    r"^\s*<!--\s*(?P<dir>>>>|<<<)\s*hello-agentic:(?P<name>[a-z0-9-]+)\s*-->\s*$"
+)
 
 
 @dataclass(frozen=True)
@@ -412,7 +414,7 @@ def render(project: Project, root: Path) -> dict[str, str]:
 
 def _scan_markers(text: str, filename: str = "<text>") -> list[tuple[str, int, int]]:
     """
-    Find and validate every ``template:<name>`` region span outside code fences.
+    Find and validate every ``hello-agentic:<name>`` region span outside code fences.
 
     :param text: The Markdown file text.
     :param filename: Path shown in error messages.
@@ -446,22 +448,22 @@ def _scan_markers(text: str, filename: str = "<text>") -> list[tuple[str, int, i
         if direction == ">>>":
             if opened is not None:
                 raise ValueError(
-                    f"{filename}:{number}: nested template:{name} inside unclosed"
-                    f" template:{opened[0]} (opened at line {opened[1] + 1})"
+                    f"{filename}:{number}: nested hello-agentic:{name} inside unclosed"
+                    f" hello-agentic:{opened[0]} (opened at line {opened[1] + 1})"
                 )
             if name != "demo" and name in seen:
                 raise ValueError(
-                    f"{filename}:{number}: duplicate template:{name} marker"
+                    f"{filename}:{number}: duplicate hello-agentic:{name} marker"
                 )
             opened = (name, idx)
         elif opened is None:
             raise ValueError(
-                f"{filename}:{number}: unexpected closing marker for template:{name}"
+                f"{filename}:{number}: unexpected closing marker for hello-agentic:{name}"
             )
         elif opened[0] != name:
             raise ValueError(
-                f"{filename}:{number}: mismatched closing marker template:{name}"
-                f" for template:{opened[0]} (opened at line {opened[1] + 1})"
+                f"{filename}:{number}: mismatched closing marker hello-agentic:{name}"
+                f" for hello-agentic:{opened[0]} (opened at line {opened[1] + 1})"
             )
         else:
             seen.add(name)
@@ -469,13 +471,13 @@ def _scan_markers(text: str, filename: str = "<text>") -> list[tuple[str, int, i
             opened = None
     if opened is not None:
         raise ValueError(
-            f"{filename}:{opened[1] + 1}: unclosed template:{opened[0]} marker"
+            f"{filename}:{opened[1] + 1}: unclosed hello-agentic:{opened[0]} marker"
         )
     return spans
 
 
 def _validate_markers(text: str, filename: str = "<text>") -> None:
-    """Verify every ``template:<name>`` region marker outside code fences is balanced."""
+    """Verify every ``hello-agentic:<name>`` region marker outside code fences is balanced."""
     _scan_markers(text, filename)
 
 
@@ -1158,7 +1160,8 @@ def budget_problems(text: str) -> list[str]:
             f"README.md: {lines} lines; aim for 120-220 and keep it under {MAX_LINES}"
         )
     region = re.search(
-        r"<!-- >>> template:badges -->\n((?:.*\n)*?)<!-- <<< template:badges -->", text
+        r"<!-- >>> hello-agentic:badges -->\n((?:.*\n)*?)<!-- <<< hello-agentic:badges -->",
+        text,
     )
     count = len(re.findall(r"<img\b|!\[", region[1] if region else ""))
     if count > MAX_BADGES:

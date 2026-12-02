@@ -1,5 +1,5 @@
 {
-  "name": "template-polyglot-rust",
+  "name": "hello-agentic-polyglot-rust",
   "image": "mcr.microsoft.com/devcontainers/base:ubuntu-26.04",
   "features": {
     "ghcr.io/devcontainers-extra/features/mise:1": {},

@@ -1,21 +1,21 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-apache2.0 project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 name: 🚀 Feature Request
-description: Suggest an idea or enhancement for template-apache2.0
+description: Suggest an idea or enhancement for hello-agentic-apache2.0
 labels: ["type:feature"]
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for suggesting an improvement to `template-apache2.0`!
-        For larger changes, please read [GOVERNANCE.md](https://github.com/markurtz/template-apache2.0/blob/main/GOVERNANCE.md) first: they are discussed before code is written.
+        Thanks for suggesting an improvement to `hello-agentic-apache2.0`!
+        For larger changes, please read [GOVERNANCE.md](https://github.com/markurtz/hello-agentic-apache2.0/blob/main/GOVERNANCE.md) first: they are discussed before code is written.
   - type: checkboxes
     id: checks
     attributes:
       label: Search before asking
       options:
-        - label: I have searched the [existing issues](https://github.com/markurtz/template-apache2.0/issues) and could not find a similar request.
+        - label: I have searched the [existing issues](https://github.com/markurtz/hello-agentic-apache2.0/issues) and could not find a similar request.
           required: true
   - type: textarea
     id: problem

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-python project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-python project
+# Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 #MISE description="Check a release tag: its format, its CHANGELOG.md section, and that it is new (or, with --tagged, at HEAD)"
 #USAGE arg "<tag>" help="The tag, such as v1.2.0 or v1.2.0-rc.1"
 #USAGE flag "--tagged" help="The tag already exists and must point at HEAD, a commit on main"

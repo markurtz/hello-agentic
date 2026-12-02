@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
-# template:demo-file: `mise run template:strip` removes this file.
+# SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
+# hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 # Services the examples start first (`services` in manifest.toml). The runner
 # brings them up with `docker compose -f examples/compose.yaml up --wait` and
 # stops them afterwards.
-name: template-polyglot-web-examples
+name: hello-agentic-polyglot-web-examples
 
 # The `files` service runs the project's own image, as `mise run oci:build` tags it, serving data/.
 services:
   files:
-    image: ${OCI_IMAGE:-template-polyglot-web:local}
+    image: ${OCI_IMAGE:-hello-agentic-polyglot-web:local}
     volumes:
       - ./served-text/data:/srv:ro
     ports:

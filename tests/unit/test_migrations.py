@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 
-"""Unit tests for the migration steps (src/template_tools/migrations/)."""
+"""Unit tests for the migration steps (src/hello_agentic/migrations/)."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.migrations import steps
+from hello_agentic.migrations import steps
 
 pytestmark = pytest.mark.unit
 

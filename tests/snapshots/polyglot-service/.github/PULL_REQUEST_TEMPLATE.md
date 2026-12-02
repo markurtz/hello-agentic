@@ -1,6 +1,6 @@
 <!--
-Thanks for contributing to template-polyglot-service!
-Please review the Contributing Guidelines (https://github.com/markurtz/template-polyglot-service/blob/main/.github/CONTRIBUTING.md) before submitting your PR.
+Thanks for contributing to hello-agentic-polyglot-service!
+Please review the Contributing Guidelines (https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/.github/CONTRIBUTING.md) before submitting your PR.
 The PR title becomes the squash commit: use a Conventional Commit (optional known scope), e.g. `feat(core): add config loader`.
 -->
 
@@ -70,8 +70,8 @@ Delete this section if no agent was involved.
 > Please complete this checklist before submitting your PR. It helps maintainers process your contribution faster.
 
 - [ ] I certify that this contribution follows the [Developer Certificate of Origin](https://developercertificate.org/) and every commit is signed off (`git commit -s`).
-- [ ] I have read the [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot-service/blob/main/.github/CONTRIBUTING.md) guide and the [AI_POLICY.md](https://github.com/markurtz/template-polyglot-service/blob/main/.github/AI_POLICY.md).
-- [ ] My changes follow the style guidelines and the instructions in [AGENTS.md](https://github.com/markurtz/template-polyglot-service/blob/main/AGENTS.md).
+- [ ] I have read the [CONTRIBUTING.md](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/.github/CONTRIBUTING.md) guide and the [AI_POLICY.md](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/.github/AI_POLICY.md).
+- [ ] My changes follow the style guidelines and the instructions in [AGENTS.md](https://github.com/markurtz/hello-agentic-polyglot-service/blob/main/AGENTS.md).
 - [ ] I have performed a self-review of my own changes.
 - [ ] I have made corresponding changes to the documentation.
 - [ ] I have added tests that prove my fix is effective or that my feature works.
