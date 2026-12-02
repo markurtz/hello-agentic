@@ -18,6 +18,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: release-pr
   cancel-in-progress: false
@@ -35,7 +37,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(cache="none") }}
+{{ ci.setup(tools="uv pypi:gitversioned", cache="none") }}
 {{ ci.bots_token({'contents': 'write', 'pull-requests': 'write'}) }}
       - run: mise run release:pr
         env:

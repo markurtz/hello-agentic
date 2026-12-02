@@ -4,6 +4,8 @@
 # An allowlist: the build context holds only what the Dockerfile reads, so secrets,
 # .git and local environments never reach the builder.
 *
+!LICENSE
+!NOTICE
 !pyproject.toml
 !uv.lock
 !dist/*.whl

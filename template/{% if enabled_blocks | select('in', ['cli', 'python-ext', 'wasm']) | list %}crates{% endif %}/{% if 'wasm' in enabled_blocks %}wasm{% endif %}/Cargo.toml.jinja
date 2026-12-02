@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 
 # The WebAssembly binding: wasm-bindgen exports over the core crate, built by
-# wasm-pack (mise run wasm:build) and published to npm as {{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+# wasm-pack (mise run wasm:build) and published to npm as {{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}
 # (package.json), never to crates.io.
 [package]
 name = "{{ slug }}-wasm"
@@ -19,7 +19,7 @@ repository.workspace = true
 authors.workspace = true
 
 [lib]
-name = "{{ package_name }}_wasm"
+name = "{{ wasm_lib }}"
 # cdylib is the .wasm module; rlib lets the native tests and clippy link the crate.
 crate-type = ["cdylib", "rlib"]
 

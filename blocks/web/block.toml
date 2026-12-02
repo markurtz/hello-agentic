@@ -7,7 +7,7 @@ kind = "app"
 folder = "apps/web"
 requires = ["node"]
 # The blocks whose code this one imports or packages (the package graph in AGENTS.md).
-uses = ["wasm", "contract"]
+uses = ["contract"]
 # pnpm reads the root lockfile (pnpm-lock.yaml).
 ecosystems = []
 verbs = ["types", "test-unit", "cov", "test-e2e", "build", "docs"]

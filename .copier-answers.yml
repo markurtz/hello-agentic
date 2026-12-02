@@ -20,7 +20,8 @@ blocks:
 - python
 conduct_contact: ''
 dependency_updater: renovate
-description: The copier generator behind agentic-ready repos
+description: 'One copier generator for agentic-ready repos: general, Python, Rust,
+    web and polyglot.'
 disclosure_days: 90
 docs_analytics: false
 docs_blog: false

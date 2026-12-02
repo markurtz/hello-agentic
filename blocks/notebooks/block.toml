@@ -12,7 +12,7 @@ uses = ["python"]
 # marimo and altair are locked in uv.lock (the notebooks group).
 ecosystems = []
 verbs = ["lint", "test-int"]
-paths = ["notebooks/**"]
+paths = ["notebooks/**", "examples/**/notebook.py"]
 owners = "@{owner}"
 # marimo's per-notebook caches and exports, never committed.
 ignore = ["/notebooks/__marimo__/", "__marimo__/"]

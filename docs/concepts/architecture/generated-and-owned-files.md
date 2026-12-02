@@ -53,8 +53,8 @@ flowchart LR
 | Tier | Representative Files | Primary Writer | Update & Conflict Strategy | Drift / Integrity Guard |
 | :--- | :--- | :--- | :--- | :--- |
 | **Tier 1: Template-managed** | Workflows, actions, `.config/mise/tasks/`, linters, skills | Upstream `copier update` or `mise run self` | Git 3-way merge (`--conflict inline`) | `mise run self --check`, pinned workflows |
-| **Tier 2: Project-owned** | `CHANGELOG.md`, `ROADMAP.md`, `.config/mise/conf.d/*.toml`, source code | Project maintainers & developers | `_skip_if_exists` or `mise run template:strip` | Never overwritten once created |
-| **Tier 3: Hybrid regions** | `README.md`, `DEVELOPING.md`, policies, `GOVERNANCE.md`, `MAINTAINERS.md`, `.gitignore`, `.github/settings.toml`, `AGENTS.md`, `NOTICE` | Human prose + `mise run gen` markers | Empty/seeded markers at copy; fail-loudly splices | Balanced marker parser + `mise run gen --check` |
+| **Tier 2: Project-owned** | `CHANGELOG.md`, `NOTICE`, `ROADMAP.md`, `.config/mise/conf.d/*.toml`, source code | Project maintainers & developers | `_skip_if_exists` or `mise run template:strip` | Never overwritten once created |
+| **Tier 3: Hybrid regions** | `README.md`, `DEVELOPING.md`, policies, `GOVERNANCE.md`, `MAINTAINERS.md`, `.gitignore`, `.github/settings.toml`, `AGENTS.md` | Human prose + `mise run gen` markers | Empty/seeded markers at copy; fail-loudly splices | Balanced marker parser + `mise run gen --check` |
 | **Tier 4: Fully derived** | `.github/CODEOWNERS`, `renovate.json5` / `dependabot.yml`, `filters.yml`, `labeler.yml`, `SECRETS.md`, provider JSON, `openapi.json`, `*.pyi` | Deterministic generators & schema exporters | 100% overwritten from `.config/*.toml` and code | CI `core-derived` (`gen --check`) + block checks |
 | **Ephemeral (`gitignored`)** | `site/`, `dist/`, `.coverage`, generated client build artifacts | Build tools at test, build, or deploy time | Excluded from Git history | `REUSE.toml` `override` annotations for caches |
 
@@ -82,7 +82,7 @@ Files that diverge as soon as a repository begins shipping releases, adding code
 
 ### 3. Tier 3: Hybrid Documents and Fail-Loudly Region Splices
 
-Following Vlissides' Generation Gap principle, `markurtz/template` generates standalone derived files whenever ecosystem tooling permits. In-file protected regions are reserved strictly for single-file community and Git conventions (`README.md`, `DEVELOPING.md`, `.github/` policies including `.github/CODE_OF_CONDUCT.md`'s `conduct` contact block, `GOVERNANCE.md`, `MAINTAINERS.md`, `examples/README.md`, `.gitignore`, `.github/settings.toml`, `AGENTS.md`, and `NOTICE`) where splitting files would break forge presentation or parser discovery.
+Following Vlissides' Generation Gap principle, `markurtz/template` generates standalone derived files whenever ecosystem tooling permits. In-file protected regions are reserved strictly for single-file community and Git conventions (`README.md`, `DEVELOPING.md`, `.github/` policies including `.github/CODE_OF_CONDUCT.md`'s `conduct` contact block, `GOVERNANCE.md`, `MAINTAINERS.md`, `examples/README.md`, `.gitignore`, `.github/settings.toml`, and `AGENTS.md`) where splitting files would break forge presentation or parser discovery.
 
 All comment-capable hybrid files use uniform `template:<name>` delimiters matching their file syntax:
 
@@ -98,11 +98,10 @@ All comment-capable hybrid files use uniform `template:<name>` delimiters matchi
 # <<< template:repo-gen
 ```
 
-Three design choices keep hybrid regions predictable over a repository's lifetime:
+Two design choices keep hybrid regions predictable over a repository's lifetime:
 
 1. **Fail loudly on corrupted markers:** Silent regex fallbacks mask merge mistakes, freezing stale tables while `mise run gen --check` exits `0`. All region splicers ignore fenced code blocks and fail non-zero on unclosed, unexpected closing, mismatched, nested, or duplicate markers. Optional documentation sections in `README.md` or community policies (plus optional `# >>> template:release-reviewers` blocks in legacy `.github/settings.toml` files) can degrade cleanly or be removed intentionally by deleting an entire start/end pair, whereas `.gitignore`, mandatory `# >>> template:repo-gen` blocks in `.github/settings.toml`, and rendered `examples/README.md` require their markers to remain present.
 2. **Inverted ownership in `AGENTS.md`:** Because almost all of `AGENTS.md` derives from `mise` task metadata, `.config/agents.toml`, and `.agents/skills/`, `agents:gen` regenerates the file around explicit opt-in human blocks delimited by `<!-- agents:keep:<id> -->` / `<!-- /agents:keep:<id> -->`.
-3. **Heading split in `NOTICE`:** Because Apache 2.0 `NOTICE` files cannot carry comment markers safely, dependency attribution updates splice below a `Third-party components` heading divider while keeping top-level copyright statements intact.
 
 ### 4. Tier 4: Derived Plumbing, CI Gates, and Diff Hygiene
 

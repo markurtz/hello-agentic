@@ -66,27 +66,29 @@ def main() -> int:
             return result.returncode
         removed = replace_tree(repo, render, _tracked(repo))
     print(f"template:init: replaced the showcase files ({len(removed)} removed)")
-    steps = [["mise", "trust", "--quiet", "."], ["mise", "run", "gen"]]
+    offline = _is_offline()
+    steps = [["mise", "trust", "--quiet", "."]]
+    if not offline:
+        steps.append(["mise", "install", "--quiet"])
+    steps.append(["mise", "run", "gen"])
     # Lockfiles belong to the repo, not the template, so the fresh render (with its
     # tasks skipped) has none: write each one the render's manifests need.
-    if (repo / "pyproject.toml").is_file():
-        steps.append(["mise", "exec", "--", "uv", "lock", "--quiet"])
-    if (repo / "Cargo.toml").is_file():
-        steps.append(["mise", "exec", "--", "cargo", "generate-lockfile", "--quiet"])
-    desktop = repo / "apps/desktop/src-tauri/Cargo.toml"
-    if desktop.is_file():
-        steps.append(["mise", "exec", "--", "cargo", "generate-lockfile", "--quiet", "--manifest-path", str(desktop)])
-    if (repo / "pnpm-workspace.yaml").is_file():
-        steps.append(["mise", "exec", "--", "pnpm", "install", "--lockfile-only", "--silent"])
-    if os.environ.get("TEMPLATE_OFFLINE") != "1":
+    if not offline:
+        if (repo / "pyproject.toml").is_file():
+            steps.append(["mise", "exec", "uv", "--", "uv", "lock", "--quiet"])
+        if (repo / "Cargo.toml").is_file() and shutil.which("cargo"):
+            steps.append(["cargo", "generate-lockfile", "--quiet"])
+        desktop = repo / "apps/desktop/src-tauri/Cargo.toml"
+        if desktop.is_file() and shutil.which("cargo"):
+            steps.append(["cargo", "generate-lockfile", "--quiet", "--manifest-path", str(desktop)])
+        if (repo / "pnpm-workspace.yaml").is_file():
+            steps.append(["mise", "exec", "node", "pnpm", "--", "pnpm", "install", "--lockfile-only", "--silent"])
         steps.append(["mise", "lock", "--quiet"])
     if os.environ.get("usage_strip") == "true":
         if (repo / ".config/mise/tasks/template/strip").is_file():
             steps.append(["mise", "run", "template:strip"])
         else:
             print("template:init: this size ships no demo code; nothing to strip")
-    # NOTICE lists the lockfiles' components, so regenerate once all lockfiles exist.
-    steps.append(["mise", "run", "--quiet", "repo:gen"])
     for step in steps:
         result = subprocess.run(step, cwd=repo, check=False)
         if result.returncode != 0:
@@ -135,6 +137,8 @@ def replace_tree(repo: Path, render: Path, tracked: list[str]) -> list[str]:
         target.parent.mkdir(parents=True, exist_ok=True)
         if target.is_symlink() or target.is_file():
             target.unlink()
+        elif target.is_dir():
+            shutil.rmtree(target)
         shutil.copy2(render / relative, target, follow_symlinks=False)
     return removed
 
@@ -158,6 +162,12 @@ def _tracked(repo: Path) -> list[str]:
         ["git", "ls-files", "-z"], cwd=repo, capture_output=True, text=True, check=True
     ).stdout
     return [path for path in output.split("\0") if path]
+
+
+def _is_offline() -> bool:
+    """Return whether ``TEMPLATE_OFFLINE`` requests offline mode."""
+    val = os.environ.get("TEMPLATE_OFFLINE", "").strip().lower()
+    return bool(val) and val not in {"0", "false", "no", "off"}
 
 
 def _prune_empty(root: Path, folder: Path) -> None:

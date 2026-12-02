@@ -227,7 +227,7 @@ filters = ["!^_"]
 # Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
 # Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
+markdown_description = "Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site. Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
 Home = ["index.md"]
@@ -240,5 +240,5 @@ Examples = ["examples/*.md"]
 Optional = [
   "concepts/*/*.md",
   "concepts/text-statistics.md", # template:demo
-  "project/*.md",
+  "project/**/*.md",
 ]

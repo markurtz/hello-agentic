@@ -123,8 +123,9 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "registries": ["ghcr"],
         },
     ),
-    # A Rust-primary polyglot repo: Rust sits at root (.), crates/apps in workspaces.
-    "polyglot-rust": (
+    # A Rust-primary polyglot repo with CLI/WASM/Web/Desktop (no python block):
+    # Rust sits at root (.), crates/apps in workspaces.
+    "polyglot-rust-wasm-web": (
         "polyglot",
         {
             "primary": "rust",
@@ -141,9 +142,9 @@ VARIANTS: dict[str, tuple[str, dict[str, Any]]] = {
             "registries": ["crates", "pypi"],
         },
     ),
-    # A web-first repo: the web app sits at root (.), with Rust crates under crates/;
-    # no fuzzing or benchmarks.
-    "polyglot-web": (
+    # A web-first repo with Rust + WASM only (no api/db/desktop):
+    # the web app sits at root (.), with Rust crates under crates/; no fuzz/bench.
+    "polyglot-web-wasm": (
         "polyglot",
         {
             "primary": "web",

@@ -22,8 +22,8 @@ blocks:
 - oci
 conduct_contact: ''
 dependency_updater: renovate
-description: Python package template with uv, ruff, ty, pytest and a Zensical docs
-    site
+description: Python package template with uv, ruff, ty, pytest, a Zensical docs site
+    and a container image
 disclosure_days: 90
 docs_analytics: false
 docs_blog: false

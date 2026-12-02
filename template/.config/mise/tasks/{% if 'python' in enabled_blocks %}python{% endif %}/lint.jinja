@@ -4,7 +4,8 @@ SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
-{%- set py_dir = block_folders['python'] -%}
+{% set py_dir = block_folders['python'] -%}
+{% set all_pkg = '--all-packages ' if (py_dir != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks) else '' -%}
 {% raw %}#MISE description="Check uv.lock currency, validate pyproject.toml manifests, and lint Python files with ruff"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
 #
@@ -30,5 +31,5 @@ if [ ${#python[@]} -eq 0 ]; then
 	printf '%s\n' "-- python: lint skipped, no Python files"
 	exit 0
 fi
-core_run "ruff" uv run --quiet ruff check ${python[@]+"${python[@]}"}
+core_run "ruff" uv run {% endraw %}{{ all_pkg }}{% raw %}--quiet ruff check ${python[@]+"${python[@]}"}
 {% endraw %}

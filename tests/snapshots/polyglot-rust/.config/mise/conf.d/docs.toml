@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+
+# Docs tool pins. Written once by the template; Renovate owns them afterwards.
+[tools]
+# Prose linting for docs:prose, with the vocabulary in .config/vale/.
+vale = "3.28.1"
+# Zensical is in pyproject.toml's docs group instead, with mkdocstrings for the API
+# reference, so uv.lock pins both and Renovate bumps them.

@@ -1,7 +1,9 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the template-python project
---># Developing `template-python`
+-->
+
+# Developing `template-python`
 
 This guide is for working on template-python itself: setting up a checkout, the commands you run every day, how the repository is laid out, and how tests, docs and releases work. How to get a change accepted is in [CONTRIBUTING.md](.github/CONTRIBUTING.md); agents also read [AGENTS.md](AGENTS.md), which lists the same commands in short form.
 
@@ -82,11 +84,11 @@ Key locations:
 | End-to-end | `mise run test-e2e` | Built artifacts and runnable examples |
 | Coverage | `mise run cov` | Coverage reports in lcov and Markdown |
 
-Tests are grouped in classes, one per unit under test, and every test is tagged with one pathway, which sets how often CI runs it:
+Tests are grouped in classes, one per unit under test, and every test is tagged with one pathway, which sets how often CI runs it (`TEST_CADENCE=pr|main|nightly|weekly`):
 
-- **`smoke`**: fast, critical-path checks. Run on every pull request.
-- **`sanity`**: detailed tests of core behavior and edge cases. Run on pushes to `main`.
-- **`regression`**: deep tests and past bugs. Run nightly, weekly and before releases.
+- **`smoke`**: fast, critical-path checks. Run on every pull request (unit, integration, and end-to-end).
+- **`sanity`**: detailed tests of core behavior and expected edge cases. Unit and integration suites run on every pull request (`TEST_CADENCE=pr`); end-to-end browser tests run on `main`.
+- **`regression`**: deep tests and past bugs. Unit and integration suites run on `main`, `nightly`, and `weekly`; tests tagged `on_nightly` or `on_weekly` are deferred to those cadences.
 
 Running a suite without filters runs every pathway.
 
@@ -117,13 +119,13 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 - **Updates:** Renovate runs as a workflow in this repository (`dependencies.yml`, with the bots app token) and opens grouped pull requests every Monday from `.github/renovate.json5`: one group per package manager for minor and patch updates, a `toolchain` group for Actions, images and the mise pins in `.config/mise/conf.d/`, and one pull request per major update. A release must be 7 days old first (14 for a major), so a bad release has time to be pulled. Development dependencies and image digests merge themselves once `ci-ok` passes; Actions and runtime dependencies wait for a person. The Dependency Dashboard issue lists what is pending, and ticking a box there runs Renovate at once.
 - **Template updates** arrive the same way: Renovate's `copier` manager opens a pull request when markurtz/template releases.
 - **Security updates** are not held by the schedule or the release age: Renovate opens them as soon as GitHub or OSV publishes an advisory.
-- **Emergency cooldown overrides:** Package managers enforce the 7-day release age locally as well. During an urgent advisory fix inside that window, pass a scoped override per run (`uv lock --exclude-newer false`).
+- **Emergency cooldown overrides:** Package managers enforce the 7-day release age locally as well. During an urgent advisory fix inside that window, pass `uv lock --exclude-newer false` for uv.
 - **New dependencies** need a reason in the pull request, a license compatible with Apache-2.0 (release builds list every third-party license in `THIRD_PARTY_LICENSES.txt`), and an active upstream. Large or unusual ones start as an issue (see [GOVERNANCE.md](GOVERNANCE.md)).
 - **Vulnerabilities** in dependencies are found by `osv-scanner` on every pull request; an ignore in `.config/osv-scanner.toml` needs a reason and an expiry date.
 
 ## Git Hooks
 
-`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run --all-files`).
+`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files`).
 
 ## Updating from the Template
 
@@ -166,7 +168,7 @@ Releases start from a tag `vX.Y.Z` on `main`:
 
 Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
 
-`release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`. With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
+`release-pr.yml` automates release pull requests from Conventional Commits when the repository variable `RELEASE_PR_ENABLED` is `true` (kept `false` by default while `release-manual.yml` is the active release path). With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
 
 People never edit released changelog sections, create `v*` tags outside these workflows, or publish packages from a laptop.
 

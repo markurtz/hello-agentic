@@ -68,9 +68,7 @@ Issues labelled `good first issue` are kept for people learning the codebase. AI
 
 A maintainer who finds such a contribution replies with a link to this policy, adds the `ai:extractive` label, and closes it without a detailed review. People who keep doing it after a warning are blocked from the repository, following the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## 8. Exceptions
-
-Maintainers follow the same rules as everyone else: no exemptions. The only automated contributors are the ones this repository runs itself: Renovate and the bots app that commits for the CI agent jobs. Both open pull requests that pass `ci-ok` and wait for a maintainer.
+## 8. ExceptionsMaintainers follow the same rules as everyone else: no exemptions. The only automated contributors are the ones this repository runs itself: Renovate and the bots app that commits for the CI agent jobs. Both open pull requests that pass `ci-ok` and wait for a maintainer.
 
 ## 9. Prompt Injection Is Abuse
 

@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{%- set npm_name = (npm_scope | default('@' ~ owner)) ~ '/' ~ slug %}{%- set npm_examples = (npm_scope | default('@' ~ owner)) ~ '-examples' %}{{ {
+{%- set npm_name = (npm_scope | default('@' ~ (owner | lower))) ~ '/' ~ slug %}{%- set npm_examples = (npm_scope | default('@' ~ (owner | lower))) ~ '-examples' %}{{ {
   "name": npm_examples ~ "/text-stats",
   "private": true,
   "description": "The TypeScript leg of examples/text-stats: the WebAssembly package in Node",

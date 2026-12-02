@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
   oci-build:
     name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
-    if: {{ ci.when("oci", "python") }}
+    if: {{ ci.when("oci", "python", "python-ext") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30
@@ -20,9 +20,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0 if 'python' in enabled_blocks else none) }}
 {{ ci.ci_setup() }}
+{%- if 'python-ext' in enabled_blocks %}
+{{ ci.rust_setup(key="python-ext") }}
+{%- endif %}
 {%- if 'python' in enabled_blocks %}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
       - run: mise run python:build
+{%- endif %}
+{%- if 'python-ext' in enabled_blocks %}
+      - run: mise run python-ext:build
 {%- endif %}
       # Fork PRs and repos without the dhi environment set up have no credentials.
       - id: dhi

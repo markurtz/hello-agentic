@@ -41,16 +41,25 @@ run_gh_aw() {
 # with .config/zizmor.yml; gh-aw's own --zizmor would skip that config).
 # The tag may be annotated or lightweight; offline, the SHA the lock files already
 # pin is reused (after a gh-aw bump, --check then reports them stale).
-version=$(run_gh_aw version | sed -n 's/.*version \(v[0-9][0-9.]*\).*/\1/p')
-refs=$(git ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)
+version=$(run_gh_aw version | sed -n 's/.*version \(v[0-9][^[:space:],)]*\).*/\1/p')
+refs=""
+offline_lc=$(printf '%s' "${TEMPLATE_OFFLINE:-}" | tr '[:upper:]' '[:lower:]')
+case "$offline_lc" in
+"" | 0 | false | no | off)
+	refs=$(GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)
+	;;
+esac
 # An annotated tag lists its commit as ^{}; a lightweight one names the commit itself.
 sha=$(printf '%s\n' "$refs" | awk -v peeled="refs/tags/$version^{}" '$2 == peeled { print $1 }')
 if [ -z "$sha" ]; then
 	sha=$(printf '%s\n' "$refs" | awk -v tag="refs/tags/$version" '$2 == tag { print $1 }')
 fi
 if [ -z "$sha" ]; then
-	sha=$(cat .github/workflows/agent-*.lock.yml 2>/dev/null \
-		| sed -n 's|.*uses: github/gh-aw-actions/[a-z-]*@\([0-9a-f]\{40\}\).*|\1|p' | head -n 1 || true)
+	locks=(.github/workflows/agent-*.lock.yml)
+	if [ "${#locks[@]}" -gt 0 ]; then
+		sha=$(cat ${locks[@]+"${locks[@]}"} 2>/dev/null \
+			| sed -n 's|.*uses: github/gh-aw-actions/[a-z-]*@\([0-9a-f]\{40\}\).*|\1|p' | head -n 1 || true)
+	fi
 fi
 if [ -z "$sha" ]; then
 	echo "agents:compile: cannot resolve github/gh-aw-actions $version to a commit (offline, and no lock file pins it)" >&2

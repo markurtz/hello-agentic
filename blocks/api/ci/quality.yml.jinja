@@ -19,4 +19,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
       - run: mise run api:lint
+{{ ci.prune_uv() }}
 {{ ci.report_step("quality", "api-quality") }}

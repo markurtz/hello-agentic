@@ -39,7 +39,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 <!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template">Documentation</a> |
-  <a href="https://markurtz.github.io/template/examples/">Examples</a> |
+  <a href="https://markurtz.github.io/template/latest/examples/">Examples</a> |
   <a href="https://github.com/markurtz/template/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template/issues">Issues</a>
@@ -108,16 +108,16 @@ copier copy --trust --defaults --data project_name="My Project" https://github.c
 | polyglot | [template-polyglot](https://github.com/markurtz/template-polyglot) | `core`, `docs`, `python`, `oci`, `rust`, `cli`, `python-ext`, `wasm`, `web`, `api`, `db`, `contract`, `notebooks`, `desktop` |
 
 > [!NOTE]
-> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root, with secondary packages in workspace folders; see [Polyglot Repos](https://markurtz.github.io/template/guides/polyglot/#choosing-the-primary).
+> The polyglot size's `primary` question puts a Python package, a Rust crate or a web app at the root, with secondary packages in workspace folders; see [Polyglot Repos](https://markurtz.github.io/template/latest/guides/polyglot/#choosing-the-primary).
 
 <!-- >>> template:docs -->
 ## Documentation
 
-- [Getting started](https://markurtz.github.io/template/getting-started/): install it and run it for the first time.
-- [Guides](https://markurtz.github.io/template/guides/): how to use each part of markurtz/template.
-- [Concepts](https://markurtz.github.io/template/concepts/): how markurtz/template works and why.
-- [Reference](https://markurtz.github.io/template/reference/): every module, command and option.
-- [Examples](https://markurtz.github.io/template/examples/): runnable examples, tested in CI.
+- [Getting started](https://markurtz.github.io/template/latest/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template/latest/guides/): how to use each part of markurtz/template.
+- [Concepts](https://markurtz.github.io/template/latest/concepts/): how markurtz/template works and why.
+- [Reference](https://markurtz.github.io/template/latest/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template/latest/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->
@@ -158,6 +158,8 @@ If you use markurtz/template in your research, please cite it (GitHub's "Cite th
 @software{markurtz_template,
   author = {Kurtz, Mark},
   title = {markurtz/template: agentic-ready repo templates},
+  version = {0.6.1},
+  year = {2026},
   url = {https://github.com/markurtz/template}
 }
 ```

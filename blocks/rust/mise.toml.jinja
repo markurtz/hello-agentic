@@ -25,17 +25,30 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
 '''
 run = """
-set -e
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 # Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
 if [ "$#" -gt 0 ]; then
   rust=0
   for file in "$@"; do
+    while [ "${file#./}" != "$file" ]; do
+      file=${file#./}
+      while [ "${file#/}" != "$file" ]; do
+        file=${file#/}
+      done
+    done
     case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
   done
   [ "$rust" = 1 ] || exit 0
 fi
-cargo fmt --all ${usage_check:+-- --check}
+if [ "${usage_check:-false}" = "true" ]; then
+  cargo fmt --all -- --check
+else
+  cargo fmt --all
+fi
 """
 
 [tasks."rust:lint"]
@@ -100,7 +113,7 @@ rm -f coverage/rust-diff.json coverage/rust-diff.md
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
 if [ -n "${COVERAGE_BASE:-}" ]; then
-  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
     --format json:coverage/rust-diff.json,markdown:coverage/rust-diff.md --quiet
 fi
 # The total line coverage as {"total": <percent>}, for the PR report comment.
@@ -178,7 +191,7 @@ for manifest in Cargo.toml crates/*/Cargo.toml; do
   if grep -qE '^publish *= *false' "$manifest"; then continue; fi
   listed=$(cargo package --list --allow-dirty --locked --manifest-path "$manifest")
   for file in README.md LICENSE NOTICE; do
-    if ! printf '%s\n' "$listed" | grep -qx "$file"; then
+    if ! printf '%s\\n' "$listed" | grep -qx "$file"; then
       echo "rust:build: $manifest does not package $file" >&2
       exit 1
     fi

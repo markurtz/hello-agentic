@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# template:demo-file: `mise run template:strip` removes this file.
+
+"""Analyze a text that a Compose service (examples/compose.yaml) serves over HTTP."""
+
+from template_polyglot_web import analyze
+from template_polyglot_web.sources import read_source
+
+URL = "http://127.0.0.1:8765/poem.txt"
+
+
+def main() -> None:
+    """Fetch the poem from the files service and check its counts."""
+    stats = analyze(read_source(URL), top=1)
+    print(f"served: {stats.words} words")
+    assert (stats.words, stats.lines) == (9, 4), stats
+
+
+if __name__ == "__main__":
+    main()

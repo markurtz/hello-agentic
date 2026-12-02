@@ -23,7 +23,10 @@ import sys
 
 root = pathlib.Path(sys.argv[1])
 meta = '<meta name="robots" content="noindex, nofollow">'
-has_noindex = re.compile(r'<meta\b[^>]*name=["\']robots["\'][^>]*noindex', re.I)
+has_noindex = re.compile(
+    r'<meta\b(?=[^>]*\bname=["\']robots["\'])(?=[^>]*\bcontent=["\'][^"\']*\bnoindex\b)[^>]*>',
+    re.I,
+)
 head_end = re.compile(r"</head>", re.I)
 for path in root.rglob("*.html"):
     if path.is_symlink() or not path.is_file():

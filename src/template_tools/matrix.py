@@ -56,7 +56,17 @@ FACTORS: Annotated[
     "size": ("python", "general", "rust", "web", "polyglot"),
     "docs": (True, False),
     "oci": (True, False),
-    "stack": ("none", "crates", "wasm-astro", "all", "rust-first", "web-first"),
+    "stack": (
+        "none",
+        "crates",
+        "wasm-astro",
+        "all",
+        "rust-first",
+        "rust-first-py",
+        "web-first",
+        "web-first-py",
+    ),
+    "web_framework": ("next", "astro"),
     "registries": ("none", "pypi", "ghcr", "both", "every"),
     "pypi_repository": ("pypi", "testpypi"),
     "python_versions": ("all", "newest", "edges"),
@@ -65,18 +75,19 @@ FACTORS: Annotated[
     "github_discussions": (False, True),
     "providers": ("all", "claude", "copilot-gemini", "antigravity-codex"),
     "agent_review": ("on-request", "always", "never"),
+    "dependency_updater": ("renovate", "dependabot", "none"),
 }
 STACKS: Annotated[
-    dict[str, tuple[list[str], str | None]],
+    dict[str, tuple[tuple[str, ...], str | None]],
     "The polyglot blocks and the web_framework answer for each value of the "
     "stack factor. The Python root is always on in the polyglot size.",
 ] = {
-    "none": ([], None),
-    "crates": (["rust", "cli", "python-ext"], None),
-    "wasm-astro": (["rust", "wasm", "web"], "astro"),
+    "none": ((), None),
+    "crates": (("rust", "cli", "python-ext"), None),
+    "wasm-astro": (("rust", "wasm", "web"), "astro"),
     # Every block; the api needs the oci block for its image.
     "all": (
-        [
+        (
             "rust",
             "cli",
             "python-ext",
@@ -87,40 +98,47 @@ STACKS: Annotated[
             "contract",
             "notebooks",
             "desktop",
-        ],
+        ),
         "next",
     ),
-    # Rooted on the core crate or on the web app (PRIMARIES); no Python.
-    "rust-first": (["rust", "cli", "wasm", "web", "desktop"], "next"),
-    "web-first": (["web", "rust", "wasm"], "astro"),
+    # Rooted on the core crate or on the web app (PRIMARIES).
+    "rust-first": (("rust", "cli", "wasm", "web", "desktop"), "next"),
+    "rust-first-py": (("rust", "python", "cli", "python-ext"), None),
+    "web-first": (("web", "rust", "wasm"), "astro"),
+    "web-first-py": (("web", "python", "api", "db", "contract"), "next"),
 }
 PRIMARIES: Annotated[
     dict[str, str],
     "The primary answer of the stacks that are not rooted on the Python package.",
-] = {"rust-first": "rust", "web-first": "web"}
+] = {
+    "rust-first": "rust",
+    "rust-first-py": "rust",
+    "web-first": "web",
+    "web-first-py": "web",
+}
 REGISTRY_SETS: Annotated[
-    dict[str, list[str]],
+    dict[str, tuple[str, ...]],
     "The registries answer for each value of the registries factor.",
 ] = {
-    "none": [],
-    "pypi": ["pypi"],
-    "ghcr": ["ghcr"],
-    "both": ["pypi", "ghcr"],
+    "none": (),
+    "pypi": ("pypi",),
+    "ghcr": ("ghcr",),
+    "both": ("pypi", "ghcr"),
     # Every registry the row's blocks can publish to (registries_for).
-    "every": ["pypi", "crates", "npm", "ghcr"],
+    "every": ("pypi", "crates", "npm", "ghcr"),
 }
 PROVIDER_SETS: Annotated[
-    dict[str, tuple[list[str], str]],
+    dict[str, tuple[tuple[str, ...], str]],
     "The providers answer and the agent_engine that goes with it, for each "
     "value of the providers factor.",
 ] = {
     "all": (
-        ["antigravity", "claude", "codex", "copilot", "cursor", "gemini"],
+        ("antigravity", "claude", "codex", "copilot", "cursor", "gemini"),
         "claude",
     ),
-    "claude": (["claude"], "claude"),
-    "copilot-gemini": (["copilot", "gemini"], "copilot"),
-    "antigravity-codex": (["antigravity", "codex"], "codex"),
+    "claude": (("claude",), "claude"),
+    "copilot-gemini": (("copilot", "gemini"), "copilot"),
+    "antigravity-codex": (("antigravity", "codex"), "codex"),
 }
 
 
@@ -160,7 +178,7 @@ def registries_for(row: Mapping[str, Any]) -> list[str]:
     if row["registries"] == "every":
         blocks = _blocks_of(row)
         return [registry for registry in registries if _NEEDS[registry] in blocks]
-    return registries
+    return list(registries)
 
 
 _RULES: Annotated[
@@ -172,6 +190,7 @@ _RULES: Annotated[
         (row["stack"] == "none" or row["size"] == "polyglot")
         and (row["oci"] or "api" not in STACKS[row["stack"]][0])
     ),
+    "web_framework": lambda row: row["web_framework"] == "next" or row["size"] == "web",
     "registries": lambda row: (
         all(_NEEDS[registry] in _blocks_of(row) for registry in registries_for(row))
         and (row["registries"] != "every" or bool({"rust", "wasm"} & _blocks_of(row)))
@@ -263,9 +282,9 @@ def _blocks_for_case(
     """Compute the enabled blocks and optional web framework for one matrix row."""
     stack, framework = STACKS[factors["stack"]]
     if factors["size"] == "rust":
-        extra: tuple[str, ...] = ("rust",)
+        extra: Sequence[str] = ("rust",)
     elif factors["size"] == "web":
-        extra, framework = ("web",), "next"
+        extra, framework = ("web",), factors["web_framework"]
     else:
         extra = stack
     blocks = [
@@ -318,9 +337,10 @@ def case_answers(factors: Mapping[str, Any]) -> dict[str, Any]:
         "blocks": blocks,
         "registries": registries_for(factors),
         "github_discussions": factors["github_discussions"],
-        "providers": providers,
+        "providers": list(providers),
         "agent_engine": engine,
         "agent_review": factors["agent_review"],
+        "dependency_updater": factors["dependency_updater"],
     }
     if "pypi" in answers["registries"]:
         answers["pypi_repository"] = factors["pypi_repository"]

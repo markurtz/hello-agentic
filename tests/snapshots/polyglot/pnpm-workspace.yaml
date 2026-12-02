@@ -9,8 +9,9 @@ packages:
   - apps/web
   - packages/client
   - apps/desktop
-  # The TypeScript and browser legs of examples/, never published.
+  # The TypeScript leg of examples/, never published.
   - examples/*/ts
+  # The browser leg of examples/, never published.
   - examples/*/web
 
 catalog:

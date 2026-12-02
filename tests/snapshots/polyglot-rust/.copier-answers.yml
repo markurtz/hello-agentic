@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+- changelog
+- docs_sync
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+benchmarks: false
+bestpractices_id: ''
+blocks:
+- docs
+- python
+- oci
+- rust
+- cli
+- python-ext
+- wasm
+conduct_contact: ''
+crates_dry_run: true
+dependency_updater: renovate
+description: Rust-first polyglot template with a root Rust crate, a CLI, a Python
+    package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container
+    image
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+fuzzing: false
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+node_lts:
+- '26'
+- '24'
+npm_dry_run: true
+npm_scope: '@markurtz'
+owner: markurtz
+package_name: template_polyglot_rust
+pages: true
+preferred_citation: {}
+primary: rust
+project_name: template-polyglot-rust
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+pypi_repository: testpypi
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries:
+- pypi
+- crates
+- npm
+- ghcr
+repo_name: template-polyglot-rust
+response_days: 7
+roadmap: false
+security_contact: ''
+size: polyglot
+slug: template-polyglot-rust
+year: 2026

@@ -2,17 +2,17 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Render the owner's ``.github`` defaults repository (R11).
+Render the owner's ``.github`` defaults repository.
 
 GitHub shows the community files of an account's ``.github`` repository in every
 repository (public or private) that has no copy of its own. ``defaults/`` holds
 them as Jinja templates: a generic contributing guide, security policy,
-support guide, accessibility statement, PR template, private vulnerability report
-form, the same Contributor Covenant the template ships, issue forms, the sponsor
-button, and (when ``is_org`` is true) the organization profile README and Q&A
-discussion form. The answers come from ``.config/defaults.yml``. Template repos
-keep their own, more specific copies; these only cover the owner's other
-repositories.
+support guide, accessibility statement, PR template, ``REUSE.toml``, private
+vulnerability report form, the same Contributor Covenant the template ships,
+issue forms, the sponsor button, and (when ``is_org`` is true) the organization
+profile README and Q&A discussion form. The answers come from
+``.config/defaults.yml``. Template repos keep their own, more specific copies;
+these only cover the owner's other repositories.
 
 The render is a plain directory, ready to be committed as ``<owner>/.github``;
 nothing is pushed.
@@ -29,7 +29,7 @@ Example:
 from __future__ import annotations
 
 import shutil
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Annotated, Any
 
 import yaml
@@ -92,8 +92,12 @@ def render_defaults(
         name = env.from_string(relative.removesuffix(SUFFIX)).render(context)
         if not name or name.startswith("/") or name.endswith("/") or "//" in name:
             continue
-        text = env.get_template(f"defaults/{relative}").render(context)
+        if "\\" in name or ".." in PurePosixPath(name).parts:
+            raise ValueError(f"unsafe defaults output path: {name!r}")
         output = target / name
+        if not output.resolve().is_relative_to(target.resolve()):
+            raise ValueError(f"unsafe defaults output path: {name!r}")
+        text = env.get_template(f"defaults/{relative}").render(context)
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(text.lstrip("\n"), encoding="utf-8", newline="\n")
     for license_file in ("LICENSE", "LICENSES"):

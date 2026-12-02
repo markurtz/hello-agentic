@@ -31,11 +31,11 @@ front-matter-title = ""
 "README.md" = ["MD033"]
 # GitHub issue and PR templates start with front matter or a comment, not a heading.
 ".github/**/*.md" = ["MD041"]
+{%- if 'docs' in enabled_blocks %}
 # Docs pages that include a root file get their H1 from that file.
 "docs/project/*.md" = ["MD041"]
-{%- if 'docs' in enabled_blocks %}
-# The home page hero and grid cards use div layout blocks.
-"docs/index.md" = ["MD033"]
+# The home page hero and grid cards use div layout blocks, and its H1 lives inside the hero div.
+"docs/index.md" = ["MD033", "MD041"]
 # Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
 # the strict docs build and docs:links check every docs link instead.
 "docs/**/*.md" = ["MD057"]

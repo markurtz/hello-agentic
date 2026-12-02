@@ -20,10 +20,13 @@ repos:
         args: [--assume-in-merge]
       - id: check-symlinks
       - id: end-of-file-fixer
+        exclude: ^(LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: ^(LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: ^(LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
 
   - repo: local
     hooks:

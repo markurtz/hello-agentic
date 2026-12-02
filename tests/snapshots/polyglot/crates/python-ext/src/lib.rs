@@ -9,6 +9,7 @@
 use pyo3::prelude::*;
 use pyo3_stub_gen::define_stub_info_gatherer;
 // >>> template:demo
+use pyo3::pybacked::PyBackedStr;
 use pyo3_stub_gen::derive::{gen_stub_pyclass, gen_stub_pyfunction};
 
 /// Counts for one text; `top_words` is most common first, ties alphabetical.
@@ -40,8 +41,8 @@ impl Stats {
 #[gen_stub_pyfunction(module = "template_polyglot_core._native")]
 #[pyfunction]
 #[pyo3(signature = (text, top = 10))]
-#[allow(clippy::needless_pass_by_value)] // PyO3 hands over an owned String.
-fn analyze(py: Python<'_>, text: String, top: usize) -> Stats {
+#[allow(clippy::needless_pass_by_value, reason = "PyO3 hands over an owned PyBackedStr")]
+fn analyze(py: Python<'_>, text: PyBackedStr, top: usize) -> Stats {
     // The work needs no Python objects, so other threads run meanwhile.
     let stats = py.detach(|| template_polyglot_core::analyze(&text, top));
     Stats {

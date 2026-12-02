@@ -26,6 +26,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: security-{{ ci.gh("github.event.pull_request.number || github.ref") }}
   cancel-in-progress: {{ ci.gh("github.event_name == 'pull_request'") }}
@@ -88,21 +90,44 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      security-events: write
     steps:
 {{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup() }}
+{{ ci.setup(cache="none") }}
       - name: Run full-history and advisory security scans
         shell: bash
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
         run: |
-          mise run core:security
+          rc=0
+          mise run core:security --sarif-dir .reports/sarif || rc=$?
           {
             echo "## Daily Security Scans"
             echo "| Event | Ref | Scanners |"
             echo "| :--- | :--- | :--- |"
             echo "| \`$GITHUB_EVENT_NAME\` | \`$GITHUB_REF\` | \`gitleaks\`, \`mise audit\`, \`osv-scanner\`, \`trivy\`, \`zizmor\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: Upload osv-scanner SARIF
+        if: always() && hashFiles('.reports/sarif/osv-scanner.sarif') != ''
+        uses: {{ ci.uses.codeql_upload }}
+        with:
+          sarif_file: .reports/sarif/osv-scanner.sarif
+          category: osv-scanner
+      - name: Upload trivy SARIF
+        if: always() && hashFiles('.reports/sarif/trivy.sarif') != ''
+        uses: {{ ci.uses.codeql_upload }}
+        with:
+          sarif_file: .reports/sarif/trivy.sarif
+          category: trivy
+      - name: Upload zizmor SARIF
+        if: always() && hashFiles('.reports/sarif/zizmor.sarif') != ''
+        uses: {{ ci.uses.codeql_upload }}
+        with:
+          sarif_file: .reports/sarif/zizmor.sarif
+          category: zizmor
 
-{{ ci.failure_notice(["codeql", "scorecard", "scans"]) }}
+{{ ci.failure_notice(["codeql", "scorecard"], key="weekly", job_id="ci-failure-weekly", if_extra="github.event_name != 'schedule' || github.event.schedule == '31 5 * * 1'", close_if="!contains(needs.*.result, 'skipped')") }}
+
+{{ ci.failure_notice(["scans"], key="scans", job_id="ci-failure-scans", if_extra="github.event_name != 'branch_protection_rule' && (github.event_name != 'schedule' || github.event.schedule == '41 5 * * *')") }}

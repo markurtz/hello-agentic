@@ -33,10 +33,31 @@ pub struct Stats {
 ///
 /// # Errors
 ///
-/// Fails only if the result cannot be turned into a JavaScript object.
+/// Fails if `top` is not a finite non-negative integer within `u32::MAX`, or
+/// if the result cannot be turned into a JavaScript object.
 #[wasm_bindgen]
-pub fn analyze(text: &str, top: Option<usize>) -> Result<Ts<Stats>, JsError> {
-    let stats = template_polyglot_core::analyze(text, top.unwrap_or(10));
+pub fn analyze(text: &str, top: Option<f64>) -> Result<Ts<Stats>, JsError> {
+    let top = match top {
+        None => 10,
+        Some(value) => {
+            if !value.is_finite()
+                || value < 0.0
+                || value.fract() != 0.0
+                || value > f64::from(u32::MAX)
+            {
+                return Err(JsError::new("top must be a non-negative integer"));
+            }
+            #[allow(
+                clippy::cast_possible_truncation,
+                clippy::cast_sign_loss,
+                reason = "validated finite, non-negative, integral, and <= u32::MAX"
+            )]
+            {
+                value as usize
+            }
+        }
+    };
+    let stats = template_polyglot_core::analyze(text, top);
     Ok(Stats {
         words: stats.words,
         chars: stats.chars,

@@ -13,6 +13,14 @@ inputs:
   status:
     description: The run's outcome, failure, success or skipped (skipped changes nothing)
     required: true
+  key:
+    description: Optional scope key so multi-schedule workflows track separate issues
+    required: false
+    default: ""
+  allow-close:
+    description: Whether a non-failure status may close an existing open issue ("false" keeps it open)
+    required: false
+    default: "true"
 
 runs:
   using: composite
@@ -21,6 +29,8 @@ runs:
       uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
       env:
         RUN_STATUS: ${{ inputs.status }}
+        ISSUE_KEY: ${{ inputs.key }}
+        ALLOW_CLOSE: ${{ inputs.allow-close }}
       with:
         github-token: ${{ inputs.token }}
         script: |-
@@ -35,7 +45,8 @@ runs:
             return;
           }
           const { owner, repo } = context.repo;
-          const title = `ci-failure: ${context.workflow}`;
+          const key = (process.env.ISSUE_KEY || "").trim();
+          const title = key ? `ci-failure: ${context.workflow} (${key})` : `ci-failure: ${context.workflow}`;
           const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
           const open = await github.paginate(github.rest.issues.listForRepo, {
             owner, repo, state: "open", labels: "ci-failure", per_page: 100,
@@ -43,6 +54,15 @@ runs:
           const issue = open.find((item) => item.title === title && !item.pull_request);
           if (process.env.RUN_STATUS !== "failure") {
             if (issue) {
+              if (process.env.ALLOW_CLOSE === "false") {
+                core.notice(`Skipping auto-close for #${issue.number}: one or more jobs in this run were skipped.`);
+                writeSummary([
+                  "### CI Failure Notice",
+                  "",
+                  `Skipped closing [#${issue.number}](${issue.html_url}) because one or more jobs in this run were skipped.`,
+                ]);
+                return;
+              }
               if (context.eventName === "push") {
                 const { data: repoInfo } = await github.rest.repos.get({ owner, repo });
                 const { data: branch } = await github.rest.repos.getBranch({

@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% import 'includes/links.jinja' as links with context -%}
 <!--
-Thanks for contributing to {{ project_name }}!
+Thanks for contributing to {{ project_name | replace('--', '—') }}!
 Please review the Contributing Guidelines ({{ links.blob }}/.github/CONTRIBUTING.md) before submitting your PR.
 The PR title becomes the squash commit: use a Conventional Commit (optional known scope), e.g. `feat(core): add config loader`.
 -->
@@ -43,8 +43,6 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 ## Related Issues
 
 <!-- Use `Fixes #123` or `Closes #123` to close the issue on merge. -->
-
-- Fixes #
 
 ## Screenshots / Visuals (if applicable)
 

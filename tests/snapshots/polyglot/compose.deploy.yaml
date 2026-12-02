@@ -2,22 +2,25 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Production-like: always pull the published image, never build.
-# The API is a service, so it comes back up after a crash or a reboot.
+# Set IMAGE_TAG to an immutable release tag or @sha256: digest; Renovate pinDigests pins base images.
+# The API and database come back up after a crash or a reboot, with API docs disabled.
 name: template-polyglot
 
 services:
   api:
+    environment:
+      API_DOCS_ENABLED: "false"
+      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
     restart: unless-stopped
     pull_policy: always
-    environment:
-      DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
   app:
     restart: "no"
     pull_policy: always
   db:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}
+    restart: unless-stopped
   migrate:
-    pull_policy: always
     environment:
       DATABASE_URL: postgresql+psycopg://template_polyglot:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot
+    pull_policy: always

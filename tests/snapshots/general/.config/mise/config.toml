@@ -30,11 +30,16 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=tasks/core/_lib.sh
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+check_flag=()
+if [ "${usage_check:-false}" = "true" ]; then check_flag=(--check); fi
 # `--` ends the flags, so a file name never reads as one.
-mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet core:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
 """
 
 [tasks."lint"]
@@ -96,11 +101,20 @@ run = "mise run --quiet format --check ::: lint ::: types"
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
+#!/usr/bin/env bash
 set -e
-mise run --quiet examples:gen ${usage_check:+--check}
-mise run --quiet agents:gen ${usage_check:+--check}
-mise run --quiet agents:compile ${usage_check:+--check}
-mise run --quiet repo:gen ${usage_check:+--check}
+if [ "${usage_check:-false}" = "true" ]; then
+  rc=0
+  mise run --quiet examples:gen --check || rc=1
+  mise run --quiet agents:gen --check || rc=1
+  mise run --quiet agents:compile --check || rc=1
+  mise run --quiet repo:gen --check || rc=1
+  exit "$rc"
+fi
+mise run --quiet examples:gen
+mise run --quiet agents:gen
+mise run --quiet agents:compile
+mise run --quiet repo:gen
 """
 
 # ------------------------------------------------------------------ core
@@ -126,9 +140,9 @@ run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit -
 description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
 run = """
 if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
-  prek run --all-files "$@"
+  prek run -c .pre-commit-config.yaml --all-files "$@"
 else
-  prek run "$@"
+  prek run -c .pre-commit-config.yaml "$@"
 fi
 """
 
@@ -209,9 +223,11 @@ flag "--default <alias>" help="Version or alias the site root redirects to, such
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_aliases:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __aliases "${usage_aliases:-}"
+set -- ${__aliases[@]+"${__aliases[@]}"}
 requirements=""
 cleanup() {
   if [ -n "$requirements" ]; then rm -f "$requirements"; fi
@@ -231,7 +247,14 @@ if git remote get-url origin >/dev/null 2>&1; then
   fi
 fi
 mise run --quiet docs:gen
-zensical_version=$(zensical --version | awk '{print $NF}')
+zensical_version=$(zensical --version 2>/dev/null | grep -Eo '[0-9]+\\.[0-9]+\\.[0-9]+[0-9A-Za-z._+-]*' | head -n 1 || true)
+if [ -z "$zensical_version" ] && [ -f .config/mise/conf.d/docs.toml ]; then
+  zensical_version=$(sed -n 's/^[[:space:]]*"pypi:zensical"[[:space:]]*=[[:space:]]*"\\([^"]*\\)".*/\\1/p' .config/mise/conf.d/docs.toml | head -n 1)
+fi
+if [ -z "$zensical_version" ]; then
+  echo "docs:deploy: could not determine zensical version" >&2
+  exit 1
+fi
 uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \\
   --update-aliases "${usage_version}" "$@"
 # The site root redirects to the default version. Without one it is a 404, so the

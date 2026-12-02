@@ -19,4 +19,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # alembic check: the models and the migrations must agree.
       - run: mise run db:lint
+{{ ci.prune_uv() }}
 {{ ci.report_step("quality", "db-quality") }}

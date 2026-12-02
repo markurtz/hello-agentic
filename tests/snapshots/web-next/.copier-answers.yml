@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+- changelog
+- docs_sync
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+bestpractices_id: ''
+blocks:
+- docs
+- web
+- oci
+conduct_contact: ''
+dependency_updater: renovate
+description: Next.js static web app template with strict TypeScript, Vitest, Playwright,
+    Lighthouse CI, a Zensical docs site and a container image
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+node_lts:
+- '26'
+- '24'
+npm_scope: '@markurtz'
+owner: markurtz
+pages: true
+preferred_citation: {}
+project_name: template-web-next
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+registries:
+- ghcr
+repo_name: template-web-next
+response_days: 7
+roadmap: false
+security_contact: ''
+size: web
+slug: template-web-next
+web_framework: next
+year: 2026

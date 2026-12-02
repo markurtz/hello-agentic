@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Architecture"
-description: "How the {{ project_name }} repository is laid out and how a change flows through it."
+description: {{ ("How the " ~ project_name ~ " repository is laid out and how a change flows through it.") | json_doc }}
 ---
 
 {{ spdx_html() }}

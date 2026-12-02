@@ -1,0 +1,158 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# After each merge to main: the full stage set once, then the /dev/ docs.
+# A failure opens or updates the ci-failure issue; the next green run closes it.
+name: main
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: main-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    name: ci
+    uses: $/.github/workflows/ci.yml
+    permissions:
+      contents: read
+      pull-requests: read
+    with:
+      full: true
+      cadence: main
+
+  docs-dev:
+    name: deploy dev | docs
+    needs: [ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A publishing job: no shared caches in or out, and egress on the allowlist.
+    cache-mode: none
+    environment:
+      name: pages
+      url: https://markurtz.github.io/template-web-astro/dev/
+    permissions:
+      contents: write
+    concurrency:
+      group: gh-pages
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+            pypi.org
+            files.pythonhosted.org
+            registry.npmjs.org
+            nodejs.org
+            fonts.googleapis.com
+            fonts.gstatic.com
+            unpkg.com
+            cdn.jsdelivr.net
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
+        with:
+          cache: none
+
+      - run: mise run node:setup
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
+      - name: Deploy /dev/ to gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # mike pushes gh-pages; the token reaches git only in this step.
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run docs:deploy dev --push
+      - name: Deploy the web app to /app/ on gh-pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mise run web:deploy --push
+      - name: Summarize /dev/ deployment
+        env:
+          DEV_URL: https://markurtz.github.io/template-web-astro/dev/
+        run: |
+          {
+            echo "### GitHub Pages dev deployment"
+            echo ""
+            echo "- **Docs:** $DEV_URL"
+            echo "- **Web app:** https://markurtz.github.io/template-web-astro/app/"
+          } >>"$GITHUB_STEP_SUMMARY"
+
+  ci-failure:
+    name: ci-failure
+    if: always() && github.event_name != 'pull_request'
+    needs: ["ci", "docs-dev"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

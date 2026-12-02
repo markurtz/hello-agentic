@@ -69,7 +69,7 @@ template-polyglot = "template_polyglot.__main__:main"
 Homepage = "https://github.com/markurtz/template-polyglot"
 Repository = "https://github.com/markurtz/template-polyglot.git"
 Issues = "https://github.com/markurtz/template-polyglot/issues"
-Documentation = "https://markurtz.github.io/template-polyglot/"
+Documentation = "https://markurtz.github.io/template-polyglot"
 Changelog = "https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md"
 
 

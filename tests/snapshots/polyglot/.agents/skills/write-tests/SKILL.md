@@ -25,9 +25,9 @@ Each block keeps its tests where its community expects them; `.config/blocks.tom
 
 Tag every test with one intent pathway:
 
-- `smoke`: critical-path sanity on essential flows (must always work on every PR).
-- `sanity`: core behavior, contracts, and expected edge cases (full PR functional coverage; all unit/integration run on `main`, and smoke+sanity browser tests run on `main`).
-- `regression`: exhaustive edge cases, bug-fix guards, and deep permutations (full run on `nightly`, plus `on_weekly` on `weekly`).
+- `smoke`: critical-path sanity on essential flows (must always work on every PR: unit, integration, and end-to-end).
+- `sanity`: core behavior, contracts, and expected edge cases (unit and integration run on every PR; smoke+sanity end-to-end tests run on `main`).
+- `regression`: exhaustive edge cases, bug-fix guards, and deep permutations (non-deferred unit and integration run on `main`, full run on `nightly`, plus `on_weekly` on `weekly`).
 
 ## Cadence and override markers
 

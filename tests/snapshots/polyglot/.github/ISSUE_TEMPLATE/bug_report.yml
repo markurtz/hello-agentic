@@ -11,8 +11,7 @@ body:
         Thanks for taking the time to report a bug in `template-polyglot`!
         > [!IMPORTANT]
         > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/template-polyglot/blob/main/.github/SECURITY.md) and do not open a public issue.
-
-        For general help and Q&A, please use [GitHub Issues](https://github.com/markurtz/template-polyglot/issues) instead.
+        For general help and Q&A, please use the [Question form](https://github.com/markurtz/template-polyglot/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SUPPORT.md).
   - type: checkboxes
     id: checks
     attributes:
@@ -57,7 +56,7 @@ body:
       value: |
         - OS (e.g., Linux, macOS, Windows):
         - `template-polyglot` version or commit:
-        - Runtime and tool versions (`mise ls --current`):
+        - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
         - Other relevant details:
     validations:
       required: true

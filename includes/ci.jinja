@@ -44,8 +44,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {#- W11: the non-GitHub actions the enabled blocks use, as allowlist patterns
     (any SHA of the repository; tags are never trusted). -#}
 {%- set _skip = ([] if 'python-ext' in enabled_blocks else ["maturin"])
-  + ([] if 'rust' in enabled_blocks else ["rust_cache", "crates_auth"])
-  + ([] if 'python' in enabled_blocks else ["pypi_publish"])
+  + ([] if 'rust' in enabled_blocks else ["rust_cache"])
+  + ([] if ('rust' in enabled_blocks and 'crates' in (registries | default([])) and not (crates_dry_run | default(false))) else ["crates_auth"])
+  + ([] if ('python' in enabled_blocks and 'pypi' in (registries | default([]))) else ["pypi_publish"])
   + ([] if (dependency_updater | default('renovate')) == 'renovate' else ["renovate"])
   + ([] if enabled_blocks | select('in', ['oci', 'api']) | list else ["docker_login", "docker_qemu", "docker_buildx", "docker_meta", "docker_build"]) -%}
 {%- set _owners = [] -%}
@@ -115,12 +116,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set pypi_endpoints = pipx_endpoints + (["upload.pypi.org", "test.pypi.org"] if 'python' in enabled_blocks else []) -%}
 {%- set maturin_endpoints = ["quay.io", "cdn01.quay.io", "cdn02.quay.io", "cdn03.quay.io"] if 'python-ext' in enabled_blocks else [] -%}
 {%- set rust_endpoints = ["static.rust-lang.org", "index.crates.io", "static.crates.io", "crates.io"] if 'rust' in enabled_blocks else [] -%}
-{%- set npm_endpoints = ["registry.npmjs.org", "nodejs.org"] if 'node' in enabled_blocks else [] -%}
+{%- set npm_endpoints = ["registry.npmjs.org", "nodejs.org"] if enabled_blocks | select('in', ['node', 'oci']) | list else [] -%}
 {%- set oci_endpoints = ["dhi.io", "registry-1.docker.io", "auth.docker.io", "production.cloudflare.docker.com"] if enabled_blocks | select('in', ['oci', 'api', 'db']) | list else [] -%}
 {%- set desktop_endpoints = ["azure.archive.ubuntu.com", "archive.ubuntu.com", "security.ubuntu.com", "ports.ubuntu.com", "esm.ubuntu.com", "packages.microsoft.com", "ppa.launchpadcontent.net"] if 'desktop' in enabled_blocks else [] -%}
 {%- set cli_endpoints = ["ziglang.org"] if 'cli' in enabled_blocks else [] -%}
 {%- set docs_endpoints = block('docs').hosts if 'docs' in enabled_blocks else [] -%}
-{%- set setup_endpoints = pipx_endpoints + npm_endpoints -%}
+{%- set setup_endpoints = pipx_endpoints + npm_endpoints + cli_endpoints -%}
 {%- set registry_endpoints = pypi_endpoints + maturin_endpoints + rust_endpoints + npm_endpoints + oci_endpoints + desktop_endpoints + cli_endpoints + docs_endpoints + sigstore_endpoints -%}
 {#- Dependency automation also reads the dev container's base image from mcr.microsoft.com. -#}
 {%- set dependency_endpoints = registry_endpoints + ["docs.renovatebot.com", "api.osv.dev", "github-releases.renovatebot.com", "mcr.microsoft.com"] -%}
@@ -169,7 +170,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- for g in needs | default([]) %}{% if g.startswith('stage-') %}{% set ns.has_gate = true %}{% endif %}{% endfor -%}
 {%- for name in names %}{% set ns.parts = ns.parts + ["needs.changes.outputs." ~ name ~ " == 'true'"] %}{% endfor -%}
 {%- set base_expr = "(" ~ (ns.parts | join(" || ")) ~ ")" -%}
-{%- if extra %}{% set base_expr = extra ~ " && " ~ base_expr %}{% endif -%}
+{%- if extra %}{% set base_expr = "(" ~ extra ~ ") && " ~ base_expr %}{% endif -%}
 {%- if ns.has_gate -%}
 ${{ '{{' }} {{ guard_expr() }} && {{ base_expr }} {{ '}}' }}
 {%- else -%}
@@ -261,6 +262,9 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {%- endif %}
 {%- if cache %}
       - uses: {{ uses.rust_cache }}
+{%- if cache is sameas true %}
+        if: inputs.cache != 'none'
+{%- endif %}
         with:
 {%- if key %}
           key: {{ key }}
@@ -268,7 +272,13 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {%- if workspaces %}
           workspaces: {{ workspaces }}
 {%- endif %}
+{%- if cache == "write" %}
           save-if: ${{ '{{' }} github.ref == 'refs/heads/main' {{ '}}' }}
+{%- elif cache == "read" %}
+          save-if: false
+{%- else %}
+          save-if: ${{ '{{' }} github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' {{ '}}' }}
+{%- endif %}
 {%- endif %}
 {%- endmacro -%}
 {#- The system webview and tray libraries Tauri links on Linux (the desktop block). -#}
@@ -283,42 +293,69 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {%- endmacro -%}
 {#- A cache that every run restores and only main saves, so a PR can never
     write what main later reads. -#}
-{%- macro main_cache(name, path, key, restore) -%}
+{%- macro main_cache(name, path, key, restore, cache=true) -%}
+{%- if cache %}
 {{ '' }}      - name: Restore the {{ name }}
+{%- if cache == "write" %}
         if: github.ref != 'refs/heads/main'
+{%- elif cache is sameas true %}
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
+{%- endif %}
         uses: {{ uses.cache_restore }}
         with:
           path: {{ path }}
           key: {{ key }}
           restore-keys: {{ restore }}
+{%- if cache != "read" %}
       - name: Restore and save the {{ name }}
+{%- if cache == "write" %}
         if: github.ref == 'refs/heads/main'
+{%- else %}
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
+{%- endif %}
         uses: {{ uses.cache }}
         with:
           path: {{ path }}
           key: {{ key }}
           restore-keys: {{ restore }}
+{%- endif %}
+{%- endif %}
 {%- endmacro -%}
 {#- The pnpm store, keyed on pnpm-lock.yaml: only main saves it. -#}
-{%- macro pnpm_cache() -%}
+{%- macro pnpm_cache(cache=true) -%}
+{%- if cache %}
 {{ '' }}      - name: Find the pnpm store
         id: pnpm-store
+{%- if cache is sameas true %}
+        if: inputs.cache != 'none'
+{%- endif %}
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
+{%- if cache == "write" %}
         if: github.ref != 'refs/heads/main'
+{%- elif cache is sameas true %}
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
+{%- endif %}
         uses: {{ uses.cache_restore }}
         with:
           path: ${{ '{{' }} steps.pnpm-store.outputs.path {{ '}}' }}
           key: pnpm-${{ '{{' }} runner.os {{ '}}' }}-${{ '{{' }} hashFiles('pnpm-lock.yaml') {{ '}}' }}
           restore-keys: pnpm-${{ '{{' }} runner.os {{ '}}' }}-
+{%- if cache != "read" %}
       - name: Restore and save the pnpm store
+{%- if cache == "write" %}
         if: github.ref == 'refs/heads/main'
+{%- else %}
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
+{%- endif %}
         uses: {{ uses.cache }}
         with:
           path: ${{ '{{' }} steps.pnpm-store.outputs.path {{ '}}' }}
           key: pnpm-${{ '{{' }} runner.os {{ '}}' }}-${{ '{{' }} hashFiles('pnpm-lock.yaml') {{ '}}' }}
           restore-keys: pnpm-${{ '{{' }} runner.os {{ '}}' }}-
+{%- endif %}
+{%- endif %}
 {%- endmacro -%}
 {#- What `mise run docs` needs before docs:build, docs:deploy or docs:links:
     web:docs runs TypeDoc over the app's node_modules, and uv builds the binding
@@ -332,20 +369,20 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {% endif -%}
 {%- if 'web' in enabled_blocks %}
 {%- if cache %}
-{{ pnpm_cache() }}
+{{ pnpm_cache(cache=cache) }}
 {%- endif %}
 {{ '' }}      - run: mise run node:setup
 {%- endif %}
 {%- if cache %}
 {#- The privacy plugin's downloaded fonts and scripts, and the social cards. #}
-{{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("runner.os") ~ "-" ~ gh("hashFiles('zensical.toml', 'docs/**/*.md')"), "zensical-" ~ gh("runner.os") ~ "-") }}
+{{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("runner.os") ~ "-" ~ gh("hashFiles('zensical.toml', 'docs/**/*.md')"), "zensical-" ~ gh("runner.os") ~ "-", cache=cache) }}
 {%- endif %}
 {%- endmacro -%}
 {#- python:setup, plus the Rust toolchain when uv builds the binding (python-ext).
     rust=false when the job already installed the toolchain. -#}
-{%- macro python_setup(rust=true) -%}
+{%- macro python_setup(rust=true, cache=true) -%}
 {%- if 'python-ext' in enabled_blocks and rust %}
-{{- rust_setup(key="python-ext") }}
+{{- rust_setup(key="python-ext", cache=cache) }}
 {% endif -%}
 {{ '' }}      - run: mise run python:setup
 {%- endmacro -%}
@@ -367,27 +404,33 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
     GITHUB_TOKEN, so it needs no environment and works on tags and before the
     bots app exists. `skip_if` is an expression that is true when the run did
     nothing (nightly's freshness gate); such a run leaves the issue alone. -#}
-{%- macro failure_notice(needs, skip_if=none) -%}
-{{ '' }}  ci-failure:
-    name: ci-failure
-    if: always() && github.event_name != 'pull_request'
+{%- macro failure_notice(needs, skip_if=none, key=none, job_id="ci-failure", job_name=none, if_extra=none, close_if=none) -%}
+{{ '' }}  {{ job_id }}:
+    name: {{ job_name or ("ci-failure | " ~ key if key else "ci-failure") }}
+    if: always() && github.event_name != 'pull_request'{% if if_extra %} && ({{ if_extra }}){% endif %}
     needs: {{ needs | tojson }}
     runs-on: {{ runner.linux }}
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
-      group: ci-failure-${{ '{{' }} github.workflow {{ '}}' }}
+      group: ci-failure-${{ '{{' }} github.workflow {{ '}}' }}{% if key %}-{{ key }}{% endif %}
       cancel-in-progress: false
     permissions:
       contents: read
       actions: read
       issues: write
     steps:
-{{ harden() }}
+{{ harden(block=true, disable_sudo=true) }}
 {{ checkout() }}
       - uses: $/.github/actions/ci-failure
         with:
           token: ${{ '{{' }} github.token {{ '}}' }}
+{%- if key %}
+          key: {{ key }}
+{%- endif %}
+{%- if close_if %}
+          allow-close: {{ gh(close_if) }}
+{%- endif %}
 {%- if skip_if %}
           status: ${{ '{{' }} (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || ({{ skip_if }} && 'skipped' || 'success') {{ '}}' }}
 {%- else %}
@@ -400,7 +443,7 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
     `tags` are docker/metadata-action tag rules, one per line. -#}
 {#- Build and push an image with attestations. api=true pushes the API image
     (apps/api/Dockerfile), whose wheels the job builds itself. -#}
-{%- macro image_publish(artifact, tags, api=false) -%}
+{%- macro image_publish(artifact, tags, api=false, wheels=true) -%}
 {%- set image = "ghcr.io/" ~ (owner | lower) ~ "/" ~ (repo_name | lower) ~ ("-api" if api else "") %}
 {%- if api %}
 {{ checkout(fetch_depth=0) }}
@@ -409,6 +452,7 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
       - run: mise run api:build
         env:
           OCI_BUILD: skip
+          PYTHON_EXT_BUILD: skip
 {%- else %}
 {{ checkout() }}
 {%- if 'python' in enabled_blocks %}
@@ -418,7 +462,7 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
           path: dist/
 {%- endif %}
 {%- endif %}
-{%- if 'python-ext' in enabled_blocks %}
+{%- if 'python-ext' in enabled_blocks and wheels %}
       # Every platform's compiled core: each image platform installs its own.
       - uses: {{ uses.download_artifact }}
         with:
@@ -481,16 +525,16 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {%- endmacro -%}
 {#- Everything test-examples needs: the Python wheel the build stage made (when
     `wheel`), the Rust toolchain and the pnpm packages, for the enabled blocks. -#}
-{%- macro examples_setup(wheel=true) -%}
+{%- macro examples_setup(wheel=true, cache=true) -%}
 {%- if 'rust' in enabled_blocks %}
-{{- rust_setup(key="examples") }}
+{{- rust_setup(key="examples", cache=cache) }}
 {% endif -%}
 {%- if 'node' in enabled_blocks %}
-{{- pnpm_cache() }}
+{{- pnpm_cache(cache=cache) }}
       - run: mise run node:setup
 {% endif -%}
 {%- if 'python' in enabled_blocks %}
-{{- python_setup(rust=false) }}
+{{- python_setup(rust=false, cache=cache) }}
 {%- if wheel %}
       - uses: {{ uses.download_artifact }}
         with:

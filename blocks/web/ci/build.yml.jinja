@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set web_out = (web ~ '/' ~ 'out') | relpath %}
   web-build:
     name: build | web
-    if: {{ ci.when("web", "wasm", "contract", "api") }}
+    if: {{ ci.when("web", "contract", "api") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 20
@@ -17,14 +17,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.ci_setup() }}
-{%- if 'wasm' in enabled_blocks %}
-{{ ci.rust_setup(key="wasm") }}
-{%- endif %}
 {{ ci.pnpm_cache() }}
-{%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
-      # Playwright also runs the API (uv) for the save and reload test.
-{{ ci.python_setup(rust='wasm' not in enabled_blocks) }}
-{%- endif %}
       - run: mise run node:setup
       # The static site within its size budget (Stage 4 runs Playwright/axe on web-out).
       - run: mise run web:build

@@ -22,7 +22,7 @@ exclude_all_private = true
 exclude = [
   "^https://github\\.com/markurtz/template([/#?]|$)",
   "^https://github\\.com/markurtz/template-(apache2\\.0|python|polyglot)([/#?]|$)",
-  "^https://markurtz\\.github\\.io/template",
+  "^https://markurtz\\.github\\.io/template([/#?]|$)",
   # Pages that need a login.
   "^https://github\\.com/[^/]+/[^/]+/(edit|new)/",
   # Badges for services that know the repo only after it is published.

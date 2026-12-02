@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set web_out = (web ~ '/' ~ 'out') | relpath %}
   web-test-e2e:
     name: test-e2e | web
-    if: {{ ci.when("web", "wasm", "contract", "api") }}
+    if: {{ ci.when("web", "contract", "api") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 20
@@ -32,7 +32,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - name: Install Playwright browsers and system libraries
         shell: bash
         run: |
-          if [ "${TEST_CADENCE:-pr}" = "pr" ]; then
+          if [ "${TEST_CADENCE:-}" = "pr" ]; then
             pnpm --dir {{ web }} exec playwright install --with-deps chromium
           else
             pnpm --dir {{ web }} exec playwright install --with-deps chromium firefox webkit
@@ -41,6 +41,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run web:test-e2e
         env:
           WEB_E2E_SKIP_BUILD: "1"
+{%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
+{{ ci.prune_uv() }}
+{%- endif %}
       - name: Score the built site with Lighthouse CI
         run: pnpm --dir {{ web }} exec lhci autorun --collect.staticDistDir=./out
       - name: Summarize Lighthouse scores

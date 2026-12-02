@@ -42,8 +42,11 @@ mise run --quiet api:openapi --check
 description = "Tests of the API through its ASGI app (apps/api/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -66,7 +69,7 @@ run = "uv run --all-packages uvicorn {{ api_pkg }}:app --reload --host ${API_HOS
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
-depends = ["python:build"]
+depends = ["python:build"{% if 'python-ext' in enabled_blocks %}, "python-ext:build"{% endif %}]
 run = """
 #!/usr/bin/env bash
 set -e
@@ -126,8 +129,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
   if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
   exit 0
 fi
-container=$(docker run --detach --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true --publish 127.0.0.1::8000 "$image")
-trap 'docker stop "$container" >/dev/null' EXIT
+container=$(docker run --detach --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cap-drop ALL --security-opt no-new-privileges:true --publish 127.0.0.1::8000 "$image")
+trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
 port=$(docker port "$container" 8000/tcp | head -n 1 | sed 's/.*://')
 for _ in $(seq 1 30); do
   if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then break; fi

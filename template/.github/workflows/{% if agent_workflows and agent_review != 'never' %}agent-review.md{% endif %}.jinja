@@ -34,7 +34,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
+    needs: []
     runs-on: {{ ci.runner.slim }}
+    timeout-minutes: 5
     permissions:
       pull-requests: read
     outputs:
@@ -51,7 +53,10 @@ jobs:
             echo "same_repo=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          head_repo=$(gh api "repos/${REPO}/pulls/${PR_NUM}" --jq '.head.repo.full_name' 2>/dev/null || true)
+          if ! head_repo=$(gh api "repos/${REPO}/pulls/${PR_NUM}" --jq '.head.repo.full_name'); then
+            echo "same_repo=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           if [ "$head_repo" = "$REPO" ]; then
             echo "same_repo=true" >> "$GITHUB_OUTPUT"
           else
@@ -62,8 +67,7 @@ jobs:
     if: {{ ci.gh("needs.check.outputs.same_repo == 'true'") }}
 {{ agents.common(write=false, setup=true) }}
 safe-outputs:
-  # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
+{{ agents.threat_detection() }}
   create-pull-request-review-comment:
     max: 20
   submit-pull-request-review:

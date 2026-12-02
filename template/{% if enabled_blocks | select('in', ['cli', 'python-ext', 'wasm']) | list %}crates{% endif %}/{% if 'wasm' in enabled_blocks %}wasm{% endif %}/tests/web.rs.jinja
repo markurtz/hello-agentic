@@ -12,17 +12,25 @@ use wasm_bindgen_test::wasm_bindgen_test;
 
 #[wasm_bindgen_test]
 fn reports_the_crate_version() {
-    assert_eq!({{ package_name }}_wasm::version(), env!("CARGO_PKG_VERSION"));
+    assert_eq!({{ wasm_lib }}::version(), env!("CARGO_PKG_VERSION"));
 }
 // >>> template:demo
 
 #[wasm_bindgen_test]
 fn analyze_returns_a_stats_object() {
-    let stats = {{ package_name }}_wasm::analyze("the cat and the hat", Some(1))
+    let stats = {{ wasm_lib }}::analyze("the cat and the hat", Some(1.0))
         .unwrap()
         .to_rust()
         .unwrap();
     assert_eq!(stats.words, 5);
     assert_eq!(stats.top_words, vec![("the".to_string(), 2)]);
+}
+
+#[wasm_bindgen_test]
+fn analyze_rejects_invalid_top() {
+    assert!({{ wasm_lib }}::analyze("a", Some(-1.0)).is_err());
+    assert!({{ wasm_lib }}::analyze("a", Some(1.5)).is_err());
+    assert!({{ wasm_lib }}::analyze("a", Some(f64::NAN)).is_err());
+    assert!({{ wasm_lib }}::analyze("a", Some(f64::from(u32::MAX) + 1.0)).is_err());
 }
 // <<< template:demo

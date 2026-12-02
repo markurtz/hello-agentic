@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Changelog"
-description: "Release history and notable changes for {{ project_name }}."
+description: {{ ("Release history and notable changes for " ~ project_name ~ ".") | json_doc }}
 ---
 
 {{ spdx_html() }}

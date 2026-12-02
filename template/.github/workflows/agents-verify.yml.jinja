@@ -85,7 +85,12 @@ jobs:
 {{ ci.checkout() }}
 {{ ci.setup(tools="github:agent-sh/agnix") }}
       - name: Lint the agent files
-        run: agnix --config .config/agnix.toml --format sarif . > agnix.sarif
+        shell: bash
+        run: |
+          rc=0
+          agnix --config .config/agnix.toml --format sarif . > agnix.sarif || rc=$?
+          if [ ! -s agnix.sarif ]; then rm -f agnix.sarif; fi
+          exit "$rc"
       # Code scanning takes results from the default branch; pull requests already
       # enforce agnix inside core:lint / ci-ok.
       - if: always() && hashFiles('agnix.sarif') != ''

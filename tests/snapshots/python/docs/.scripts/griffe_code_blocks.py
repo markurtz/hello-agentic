@@ -22,11 +22,14 @@ from typing import Annotated, Any
 
 from griffe import Extension, Object
 
-__all__ = ["CODE_BLOCK", "CodeBlocks", "fence_code_blocks"]
+__all__ = ["CODE_BLOCK", "DIRECTIVE_OPTION", "CodeBlocks", "fence_code_blocks"]
 
 CODE_BLOCK: Annotated[re.Pattern[str], "A code-block directive line."] = re.compile(
     r"^(?P<indent>\s*)\.\. code-block::\s*(?P<lang>[\w+-]*)\s*$"
 )
+DIRECTIVE_OPTION: Annotated[
+    re.Pattern[str], "A Sphinx code-block directive option line."
+] = re.compile(r"^\s*:[A-Za-z0-9_-]+:(?:\s|$)")
 
 
 class CodeBlocks(Extension):
@@ -69,6 +72,8 @@ def fence_code_blocks(text: str) -> str:
         while index < len(lines) and _in_body(lines[index], depth):
             body.append(lines[index])
             index += 1
+        while body and (not body[0].strip() or DIRECTIVE_OPTION.match(body[0])):
+            body.pop(0)
         while body and not body[-1].strip():
             body.pop()
         code = textwrap.dedent("\n".join(body)).strip("\n")

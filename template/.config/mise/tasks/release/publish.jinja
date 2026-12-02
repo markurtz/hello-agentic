@@ -16,23 +16,25 @@ if ! compgen -G "dist/*" >/dev/null; then
 	echo "release:publish: dist/ is empty; run release:build $tag first" >&2
 	exit 1
 fi
-notes=$(mktemp)
-trap 'rm -f "$notes" "$notes.err"' EXIT
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+notes="$scratch/notes.md"
+err="$scratch/gh.err"
 release_notes "$version" >"$notes"
 prerelease=()
 case "$version" in *-*) prerelease=(--prerelease) ;; esac
 
 # Immutable releases cannot change once published, so a rerun only finishes a draft.
 # Only "release not found" means missing: any other gh error stops the run.
-if ! state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>"$notes.err"); then
-	if grep -qi "release not found" "$notes.err"; then
+if ! state=$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>"$err"); then
+	if grep -qi "release not found" "$err"; then
 		state=missing
 	else
-		cat "$notes.err" >&2
+		cat "$err" >&2
 		exit 1
 	fi
 fi
-rm -f "$notes.err"
+rm -f "$err"
 # Publishing cannot be undone: refuse empty notes or a dist/ without checksums.
 if [ ! -s "$notes" ]; then
 	echo "release: the notes for $version are empty (CHANGELOG.md)" >&2
@@ -47,8 +49,15 @@ case "$state" in
 		printf '%s\n' "-- release: $tag is already published"
 		exit 0
 		;;
+	true)
+		gh release edit "$tag" --title "$tag" --notes-file "$notes"
+		;;
 	missing)
 		gh release create "$tag" --draft --verify-tag --title "$tag" --notes-file "$notes" ${prerelease[@]+"${prerelease[@]}"}
+		;;
+	*)
+		echo "release:publish: unexpected draft state '$state' for $tag" >&2
+		exit 1
 		;;
 esac
 gh release upload "$tag" dist/* --clobber

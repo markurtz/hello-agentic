@@ -79,6 +79,11 @@ format_on_edit = true
 guard = true
 check_before_stop = false
 
+# Tasks that always require confirmation before an agent runs them (exact task
+# name or "prefix:" namespace), in addition to the built-in unsafe task list.
+[permissions]
+ask_tasks = []
+
 # Paths agents never write without a person: CODEOWNERS, the protected-paths PR
 # check (it labels such PRs needs-human) and the local permission configs read
 # this list. The CI agent jobs' safe outputs add gh-aw's own protected set
@@ -107,6 +112,7 @@ paths = [
   "**/mise-tasks/**",
   "**/.mise-tasks/**",
   "**/.tool-versions",
+  "**/.cargo/**",
   # The scanners: an agent must not quiet the checks that review its own change.
   ".config/gitleaks.toml",
   ".config/osv-scanner.toml",
@@ -118,7 +124,10 @@ paths = [
   ".gitattributes",
   ".config/jactionlint.yaml",
   ".config/hadolint.yaml",
+  ".config/dclint.yaml",
+  ".config/cst.yaml",
   ".config/deny.toml",
+  ".config/about.toml",
   ".npmrc",
   ".github/SECRETS.md",
   ".github/SECURITY.md",
@@ -142,6 +151,7 @@ paths = [
   ".agents/mcp_config.json",
   ".mcp.json",
   ".devcontainer/**",
+  ".vscode/**",
 ]
 # Agent instructions and skills: agents may update these (agents:gen rewrites
 # AGENTS.md), and any pull request touching them still requires owner review

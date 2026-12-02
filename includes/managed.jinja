@@ -20,13 +20,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- macro spdx_html() -%}
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+SPDX-FileCopyrightText: Copyright contributors to the {{ project_name | replace('--', '—') }} project
 -->
 {%- endmacro -%}
 {%- macro managed_html() -%}
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the {{ project_name }} project
+SPDX-FileCopyrightText: Copyright contributors to the {{ project_name | replace('--', '—') }} project
 Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 -->
 {%- endmacro -%}

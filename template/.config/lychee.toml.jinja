@@ -23,7 +23,7 @@ exclude_all_private = true
 # change is merged. rumdl checks relative links (MD057) instead.
 exclude = [
   "^https://github\\.com/{{ owner }}/{{ repo_name | replace(".", "\\\\.") }}([/#?]|$)",
-  "^https://{{ owner }}\\.github\\.io/{{ repo_name | replace(".", "\\\\.") }}",
+  "^https://{{ owner | lower }}\\.github\\.io/{{ repo_name | replace(".", "\\\\.") }}([/#?]|$)",
   # Pages that need a login.
   "^https://github\\.com/[^/]+/[^/]+/(edit|new)/",
   # Badges for services that know the repo only after it is published.
@@ -31,6 +31,9 @@ exclude = [
 {%- if 'pypi' in registries | default([]) %}
   # The package page and its badge 404 until the first release reaches PyPI.
   "^https://(test\\.)?pypi\\.org/project/{{ slug | replace(".", "\\\\.") }}([/#?]|$)",
+{%- if 'python-ext' in enabled_blocks %}
+  "^https://(test\\.)?pypi\\.org/project/{{ (slug ~ '-core') | replace(".", "\\\\.") }}([/#?]|$)",
+{%- endif %}
   "^https://img\\.shields\\.io/pypi/",
 {%- endif %}
 {%- if 'docs' in enabled_blocks %}
@@ -39,8 +42,20 @@ exclude = [
   "/docs/reference/(api|cli|configuration|rust)\\.md",
 {%- endif %}
 {%- if 'rust' in enabled_blocks and 'crates' in registries | default([]) %}
-  # docs.rs builds a crate's docs only after its first release reaches crates.io.
-  "^https://docs\\.rs/",
+  # crates.io and docs.rs pages and badges 404 until the first release reaches crates.io.
+  "^https://crates\\.io/crates/{{ core_crate | replace(".", "\\\\.") }}([/#?]|$)",
+  "^https://docs\\.rs/{{ core_crate | replace(".", "\\\\.") }}([/#?]|$)",
+{%- if 'cli' in enabled_blocks %}
+  "^https://crates\\.io/crates/{{ cli_crate | replace(".", "\\\\.") }}([/#?]|$)",
+  "^https://docs\\.rs/{{ cli_crate | replace(".", "\\\\.") }}([/#?]|$)",
+{%- endif %}
+  "^https://img\\.shields\\.io/(crates|docsrs)/",
+{%- endif %}
+{%- if 'wasm' in enabled_blocks and 'npm' in registries | default([]) %}
+{%- set npm_pkg = (npm_scope | default('@' ~ (owner | lower))) ~ '/' ~ slug %}
+  # The npm package page and its badge 404 until the first release reaches npm.
+  "^https://(www\\.)?npmjs\\.com/package/{{ npm_pkg | replace(".", "\\\\.") }}([/#?]|$)",
+  "^https://img\\.shields\\.io/npm/",
 {%- endif %}
 ]
 # site/ is checked on purpose by docs:links; Markdown runs pass explicit files.

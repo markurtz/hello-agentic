@@ -24,6 +24,6 @@ The latest minor release gets every fix. From 1.0 on, the previous minor release
 
 | Runtime | Versions | Tested in CI |
 | :------ | :------- | :----------- |
-| Python | 3.11, 3.12, 3.13, 3.14, 3.15 | Every version, on every pull request |
+| Python | 3.11, 3.12, 3.13, 3.14, 3.15 | Oldest and newest final versions on pull requests; every version nightly and on release |
 
 Dropping a version from this table is a minor release, announced in the changelog.

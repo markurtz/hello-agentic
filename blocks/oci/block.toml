@@ -10,9 +10,9 @@ requires = ["core"]
 uses = ["python"]
 ecosystems = ["docker", "docker-compose"]
 verbs = ["lint", "format", "security", "build", "test-e2e"]
-# Docker Hardened Images and the image registry.
-hosts = ["dhi.io", "ghcr.io"]
-paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]
+# Docker Hardened Images, the image registry, and Node/npm for dclint.
+hosts = ["dhi.io", "ghcr.io", "nodejs.org", "registry.npmjs.org"]
+paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml", "examples/compose.yaml"]
 owners = "@{owner}"
 ignore = []
 

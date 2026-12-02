@@ -9,7 +9,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
  *
  * @packageDocumentation
  */
-import { type Client, createApiClient } from "{{ npm_scope | default('@' ~ owner) }}/{{ slug }}-client";
+import { type Client, createApiClient } from "{{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}-client";
 
 /** The API's origin from `WEB_API_URL` at build time, or `""` when the site has no API. */
 export const apiUrl: string = process.env.WEB_API_URL ?? "";

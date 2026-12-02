@@ -11,8 +11,36 @@ The web app of [template-polyglot](https://github.com/markurtz/template-polyglot
 mise run web:serve      # dev server with live reload
 mise run web:types      # next typegen, then tsc
 mise run web:test-unit  # Vitest and Testing Library in jsdom (MSW blocks real requests)
+mise run web:cov        # unit tests with V8 coverage (COVERAGE_BASE adds diff coverage)
 mise run web:build      # the static site in out/, within its size-limit budget
 mise run web:test-e2e   # Playwright with axe on the built site
+mise run web:docs       # TypeDoc API reference for src/lib/
+mise run web:deploy     # build for GitHub Pages and stage under gh-pages/app/
 ```
 
 The size budget is the `size-limit` entry in `package.json`. In CI, `web-test-e2e` runs Lighthouse CI against the built static site (`lighthouserc.json`).
+
+## Configuration
+
+- `WEB_BASE_PATH` — URL subpath the static site is served from (`web:deploy` sets `/template-polyglot/app`; desktop builds clear this to `""`).
+- `WEB_E2E_SKIP_BUILD` — Set to `1` so `web:test-e2e` reuses an existing `out/` build.
+- `WEB_API_URL` — API origin baked into the static bundle at build time (unset: offline / no API calls).
+- `WEB_E2E_API_PORT` — Port for the throwaway API server started during `web:test-e2e` (default `8100`).
+
+## Security Headers
+
+Rendered HTML sets `<meta name="referrer" content="strict-origin-when-cross-origin" />`. Static hosts such as GitHub Pages do not emit HTTP `Content-Security-Policy` headers by default; when serving behind a reverse proxy or CDN, configure `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, and `X-Frame-Options: DENY` at the HTTP layer.
+
+## WebAssembly (`@markurtz/template-polyglot`)
+
+The universal Rust/WASM package is not wired into the web app by default. Import it from `@markurtz/template-polyglot` in either environment:
+
+- **Browser / client components**:
+  ```ts
+  import init, { analyze } from "@markurtz/template-polyglot";
+  await init();
+  ```
+- **Server / Node scripts and tests** (resolved automatically via the `"node"` export condition):
+  ```ts
+  import { analyze } from "@markurtz/template-polyglot";
+  ```

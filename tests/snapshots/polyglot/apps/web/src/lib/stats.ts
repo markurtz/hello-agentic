@@ -42,6 +42,9 @@ const LINE_BREAK = /\r\n|[\n\r\v\f\x1c\x1d\x1e\x85\u2028\u2029]/g;
  * ```
  */
 export function analyze(text: string, top = 10): Stats {
+  if (!Number.isInteger(top) || top < 0) {
+    throw new RangeError(`top must be zero or more, got ${top}`);
+  }
   const words = (text.match(WORD) ?? []).map((word) => word.toLowerCase());
   const counts = new Map<string, number>();
   for (const word of words) {

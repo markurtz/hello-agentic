@@ -33,8 +33,7 @@ paths, which feed labels, CODEOWNERS and .github/SECRETS.md). Writes:
   ``.github/AI_POLICY.md``, ``GOVERNANCE.md`` and ``MAINTAINERS.md``, from
   ``.config/community.toml``; see ``_community.py``.
   The same maintainers own the block paths in CODEOWNERS.
-- ``NOTICE`` (its third-party section, from the lockfiles),
-  ``.github/security-insights.yml``, ``codemeta.json`` and ``publiccode.yml``;
+- ``.github/security-insights.yml``, ``codemeta.json`` and ``publiccode.yml``;
   see ``_metadata.py``.
 
 With ``--check`` (``usage_check=true`` from mise) nothing is written; every
@@ -671,17 +670,6 @@ def secrets(name: str, blocks: dict[str, Any], agents: dict[str, Any]) -> str:
         if providers.get(provider) and provider in engines and ci_agents_installed():
             how = f"{how}. Use a key for this repository only, with a monthly spend limit set at the provider"
             rows.append((secret, "secret", "agents", f"CI agent jobs on the {provider} engine", how, False))
-    if ci_agents_installed():
-        rows.append(
-            (
-                "BOTS_APP_PRIVATE_KEY",
-                "secret",
-                "agents",
-                "CI agent jobs that open draft PRs or push changelog updates (optional: triggers pr.yml automatically; falls back to GITHUB_TOKEN when unset)",
-                "Copy the same GitHub App PEM private key used in the bots environment",
-                True,
-            )
-        )
     lines = [
         "<!--",
         LICENSE_TAG,
@@ -802,7 +790,9 @@ def release_reviewers_section(community: _community.Community) -> list[str]:
     :returns: TOML assignment lines for ``settings.toml``.
     """
     reviewers = _community.release_reviewers(community)
-    prevent = community.governance == "council" or len(reviewers) > 1
+    prevent = len(reviewers) > 1 or (
+        community.governance == "council" and any("/" in r for r in reviewers)
+    )
     return [
         f"reviewers = {json.dumps(reviewers)}",
         f"prevent_self_review = {'true' if prevent else 'false'}",

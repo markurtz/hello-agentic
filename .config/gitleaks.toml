@@ -12,5 +12,5 @@ title = "markurtz/template gitleaks config"
 useDefault = true
 
 [[allowlists]]
-description = "Example values and lockfiles"
-paths = ['''\.env\.example$''', '''(^|/)uv\.lock$''', '''(^|/)Cargo\.lock$''', '''(^|/)pnpm-lock\.yaml$''']
+description = "Lockfiles"
+paths = ['''(^|/)uv\.lock$''', '''(^|/)Cargo\.lock$''', '''(^|/)pnpm-lock\.yaml$''']

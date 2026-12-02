@@ -1,0 +1,8 @@
+{
+  "$schema": "https://typedoc.org/schema.json",
+  "entryPoints": ["src/lib/*.ts"],
+  "out": "docs/api/ts",
+  "readme": "none",
+  "excludePrivate": true,
+  "githubPages": false
+}

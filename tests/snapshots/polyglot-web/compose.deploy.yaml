@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Production-like: always pull the published image, never build.
+# Set IMAGE_TAG to an immutable release tag or @sha256: digest; Renovate pinDigests pins base images.
+# The API and database come back up after a crash or a reboot, with API docs disabled.
+name: template-polyglot-web
+
+services:
+  api:
+    environment:
+      API_DOCS_ENABLED: "false"
+      DATABASE_URL: postgresql+psycopg://template_polyglot_web:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot_web
+    restart: unless-stopped
+    pull_policy: always
+  app:
+    restart: "no"
+    pull_policy: always
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}
+    restart: unless-stopped
+  migrate:
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot_web:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/template_polyglot_web
+    pull_policy: always

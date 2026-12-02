@@ -7,6 +7,7 @@ The compiled core of template-polyglot.
 The functions here run in Rust. ``template_polyglot`` uses them when this
 package is installed, and its pure-Python code otherwise. Install it with the
 package's ``fast`` extra: ``pip install "template-polyglot[fast]"``.
+# >>> template:demo
 
 Example:
     .. code-block:: python
@@ -15,6 +16,7 @@ Example:
 
         stats = template_polyglot_core.analyze("the cat and the hat")
         assert stats.top_words[0] == ("the", 2)
+# <<< template:demo
 """
 
 from __future__ import annotations

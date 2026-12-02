@@ -42,6 +42,7 @@ from typing import Annotated
 
 ROOT = Path(__file__).resolve().parents[4]
 DOCS = ROOT / "docs"
+sys.dont_write_bytecode = True
 sys.path.insert(0, str(DOCS / ".scripts"))
 from macros import COMMENT_PATTERN, REPO_BLOB, rewrite_links  # noqa: E402
 
@@ -191,8 +192,13 @@ def rust_page() -> str:
 
     :returns: The page text.
     """
+    root_cargo = ROOT / "Cargo.toml"
+    root_data = tomllib.loads(root_cargo.read_text(encoding="utf-8")) if root_cargo.is_file() else {}
+    ws_description = root_data.get("workspace", {}).get("package", {}).get("description", "-")
+    if not isinstance(ws_description, str):
+        ws_description = "-"
     rows = ["| Crate | What it is | API docs |", "| :---- | :--------- | :------- |"]
-    for manifest in [ROOT / "Cargo.toml", *sorted(ROOT.glob("crates/*/Cargo.toml"))]:
+    for manifest in [root_cargo, *sorted(ROOT.glob("crates/*/Cargo.toml"))]:
         data = tomllib.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
         package = data.get("package")
         if not package:
@@ -206,7 +212,7 @@ def rust_page() -> str:
             links.append(f"[docs.rs](https://docs.rs/{name})")
         description = package.get("description", "-")
         if isinstance(description, dict):
-            description = "-"
+            description = ws_description if description.get("workspace") else "-"
         rows.append(f"| `{name}` | {description} | {', '.join(links) or '-'} |")
     body = ["The API docs of every crate in the workspace, built by `mise run rust:docs`.", "", *rows]
     return page("Rust API", "The rustdoc API reference of every crate.", body)
@@ -343,10 +349,11 @@ def examples_pages() -> dict[str, str]:
     cards: list[str] = []
     for topic, entry in manifest.get("example", {}).items():
         info = defaults | entry
-        readme = folder / topic / "README.md"
+        ex_path = str(info.get("path") or f"examples/{topic}").strip("/")
+        readme = ROOT / ex_path / "README.md"
         if not readme.is_file():
             continue
-        text = adapt_readme(readme.read_text(encoding="utf-8"), f"examples/{topic}", f"examples/{topic}.md")
+        text = adapt_readme(readme.read_text(encoding="utf-8"), ex_path, f"examples/{topic}.md")
         title = info.get("title") or _title(text, topic)
         summary = info.get("summary") or _summary(_without_h1(text))
         body = _without_h1(text)
@@ -357,7 +364,12 @@ def examples_pages() -> dict[str, str]:
                 "",
                 *body,
             ]
-        body += ["", *_code_tabs(topic, info.get("surfaces", [])), "", f"[The example on GitHub]({tree}/examples/{topic})"]
+        body += [
+            "",
+            *_code_tabs(topic, info.get("surfaces", []), example_path=ex_path),
+            "",
+            f"[The example on GitHub]({tree}/{ex_path})",
+        ]
         pages[f"examples/{topic}.md"] = page(title, summary, body)
         cards += [
             f"-   **[{title}]({topic}.md)**",
@@ -395,23 +407,26 @@ SURFACE_FILES: Annotated[
 }
 
 
-def _code_tabs(topic: str, surfaces: list[str]) -> list[str]:
+def _code_tabs(topic: str, surfaces: list[str], *, example_path: str | None = None) -> list[str]:
     """
     Show an example's code, one content tab per surface; a CLI transcript goes in as it is.
 
     :param topic: The example's folder name.
     :param surfaces: Its surfaces, from the manifest.
+    :param example_path: Optional repo-relative path to the example folder.
     :returns: Markdown lines.
     """
+    ex_path = (example_path or f"examples/{topic}").strip("/")
+    ex_root = ROOT / ex_path
     lines = ["## Code", ""]
     for surface in surfaces:
         if surface == "cli":
-            transcript = ROOT / "examples" / topic / "cli.md"
+            transcript = ex_root / "cli.md"
             if transcript.is_file():
-                lines += ['=== "Command line"', "", *_indent(_without_h1(adapt_readme(transcript.read_text(encoding="utf-8"), f"examples/{topic}", f"examples/{topic}.md"))), ""]
+                lines += ['=== "Command line"', "", *_indent(_without_h1(adapt_readme(transcript.read_text(encoding="utf-8"), ex_path, f"examples/{topic}.md"))), ""]
             continue
         title, names, language = SURFACE_FILES.get(surface, (surface, [], ""))
-        path = next((ROOT / "examples" / topic / name for name in names if (ROOT / "examples" / topic / name).is_file()), None)
+        path = next((ex_root / name for name in names if (ex_root / name).is_file()), None)
         if path is None:
             continue
         code = [line for line in path.read_text(encoding="utf-8").splitlines() if DEMO_MARKER not in line]

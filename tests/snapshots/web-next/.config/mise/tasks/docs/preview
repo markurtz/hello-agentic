@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Publish the built site as a PR preview at /pr-<number>/ on gh-pages (--push publishes it)"
+#USAGE arg "<number>" help="Pull request number"
+#USAGE flag "--site <dir>" help="Built site to publish (default: build site/ first)"
+#USAGE flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_pages.sh
+source "$(dirname "$0")/_pages.sh"
+
+number=${usage_number:?}
+site=${usage_site:-}
+case "$number" in '' | *[!0-9]*)
+	echo "docs:preview: not a PR number: $number" >&2
+	exit 2
+	;;
+esac
+if [ -z "$site" ]; then
+	mise run docs:build
+	site=site
+elif [ ! -d "$site" ]; then
+	echo "docs:preview: no built site at $site" >&2
+	exit 1
+fi
+site=$(cd "$site" && pwd)
+
+pages_open
+preview="${PAGES_DIR:?}/pr-$number"
+rm -rf "$preview"
+cp -R "$site" "$preview"
+pages_noindex "$preview"
+pages_close "docs: preview for #$number" "${usage_push:-false}"

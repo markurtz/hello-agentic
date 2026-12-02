@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Python and Node version matrices derived from the answers (A4.5, A2.4).
+Python and Node version matrices derived from the answers.
 
 ``pyproject.toml``, mise pins and CI matrices all read versions through these
 helpers, so one answer (``python_versions`` or ``node_lts``) drives every file.
@@ -20,6 +20,7 @@ Example:
 from __future__ import annotations
 
 import datetime as dt
+import re
 from typing import Annotated, Any
 
 from jinja2.ext import Extension
@@ -38,6 +39,34 @@ __all__ = [
     "python_min",
     "sort_versions",
 ]
+
+_PRE_LABELS: Annotated[
+    dict[str, int],
+    "PEP 440 pre-release tag rank: alpha < beta < rc.",
+] = {
+    "a": 0,
+    "alpha": 0,
+    "b": 1,
+    "beta": 1,
+    "c": 2,
+    "pre": 2,
+    "preview": 2,
+    "rc": 2,
+}
+_PEP440_RE: Annotated[
+    re.Pattern[str],
+    "PEP 440 version parser for release, pre-release, post and dev segments.",
+] = re.compile(
+    r"""
+    \A\s*v?
+    (?P<release>[0-9]+(?:\.[0-9]+)*)
+    (?P<pre>[-_.]?(?P<pre_l>alpha|beta|preview|pre|rc|a|b|c)[-_.]?(?P<pre_n>[0-9]+)?)?
+    (?P<post>(?:-(?P<post_n1>[0-9]+))|(?:[-_.]?(?:post|rev|r)[-_.]?(?P<post_n2>[0-9]+)?))?
+    (?P<dev>[-_.]?dev[-_.]?(?P<dev_n>[0-9]+)?)?
+    \s*\Z
+    """,
+    re.IGNORECASE | re.VERBOSE,
+)
 
 PYTHON_VERSIONS: Annotated[
     tuple[str, ...],
@@ -151,11 +180,39 @@ def current_year() -> int:
     return dt.datetime.now(tz=dt.UTC).year
 
 
-def _version_key(version: str) -> tuple[int, ...]:
+def _version_key(
+    version: str,
+) -> tuple[tuple[int, ...], tuple[int, int], tuple[int, int], tuple[int, int]]:
     """
-    Turn a dotted version into a tuple that sorts numerically.
+    Turn a PEP 440 version into a tuple that sorts in release order.
 
-    :param version: A version such as ``"3.11"``.
-    :returns: The numeric parts, such as ``(3, 11)``.
+    :param version: A version such as ``"3.11"`` or ``"3.15rc1"``.
+    :returns: ``(release, pre, post, dev)`` ordering
+        ``.devN < a < b < rc < final < .postN``.
+    :raises ValueError: If ``version`` is not a recognizable PEP 440 version.
     """
-    return tuple(int(part) for part in str(version).split("."))
+    match = _PEP440_RE.fullmatch(str(version))
+    if match is None:
+        raise ValueError(f"invalid version: {version!r}")
+    parts = [int(part) for part in match.group("release").split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    release = tuple(parts)
+    has_pre = match.group("pre") is not None
+    has_post = match.group("post") is not None
+    has_dev = match.group("dev") is not None
+    if has_pre:
+        pre_tag = _PRE_LABELS[match.group("pre_l").lower()]
+        pre_num = int(match.group("pre_n") or 0)
+        pre = (pre_tag, pre_num)
+    elif has_dev and not has_post:
+        pre = (-1, 0)
+    else:
+        pre = (3, 0)
+    if has_post:
+        post_raw = match.group("post_n1") or match.group("post_n2") or "0"
+        post = (1, int(post_raw))
+    else:
+        post = (0, 0)
+    dev = (0, int(match.group("dev_n") or 0)) if has_dev else (1, 0)
+    return (release, pre, post, dev)

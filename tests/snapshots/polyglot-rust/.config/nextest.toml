@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# cargo-nextest reads this file from .config/ at the workspace root.
+# Docs: https://nexte.st/docs/configuration/
+
+[profile.default]
+fail-fast = true
+
+# CI runs with NEXTEST_PROFILE=ci: zero blanket retries on unit and integration
+# tests so timing flakes are fixed instead of hidden. Use scoped
+# [[profile.ci.overrides]] only for known noisy integration targets; JUnit XML
+# lands in target/nextest/ci/junit.xml so the job summary surfaces every retry.
+[profile.ci]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "60s", terminate-after = 2 }
+
+[profile.ci.junit]
+path = "junit.xml"
+
+# Example scoped retry for an explicitly quarantined integration test:
+# [[profile.ci.overrides]]
+# filter = "test(my_flaky_integration_test)"
+# retries = 2

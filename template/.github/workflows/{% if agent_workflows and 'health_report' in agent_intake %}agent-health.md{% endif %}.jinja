@@ -18,9 +18,7 @@ concurrency:
   job-discriminator: "{{ ci.gh('github.run_id') }}"
 {{ agents.common(write=false, actions=true) }}
 safe-outputs:
-  # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection:
-    continue-on-error: false
+{{ agents.threat_detection() }}
   create-issue:
     max: 1
     title-prefix: "Health report: "

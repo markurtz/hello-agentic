@@ -49,7 +49,7 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 | `mise run test-examples` | Run every example (end-to-end tier and weekly); --network adds the ones that need it |
 | `mise run test-int` | Integration tests |
 | `mise run test-matrix` | Render each matrix case and run its setup and check (MATRIX=pairwise, full or none) |
-| `mise run test-renders` | Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle) |
+| `mise run test-renders` | Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle) |
 | `mise run test-unit` | Unit tests |
 | `mise run types` | Type checking |
 
@@ -60,7 +60,7 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 - Never pick up `good first issue` items; those are reserved for people learning the codebase (.github/AI_POLICY.md).
 - Never skip, disable or weaken a check, test or hook to get green.
 - Never commit secrets; `.env` is gitignored and `mise run security` scans for leaks.
-- Ask before running tasks that push, publish, deploy or change GitHub settings: `release:`, `repo:apply`, `repo:pr`, `docs:deploy`, `docs:preview`, `docs:prune`, `web:deploy`, `db:upgrade`, `template:`.
+- Ask before running tasks that push, publish, deploy or change GitHub settings: `release:`, `repo:apply`, `repo:lock-actions`, `repo:pr`, `docs:deploy`, `docs:preview`, `docs:prune`, `web:deploy`, `db:upgrade`, `template:`.
 - Protected paths (workflows, actions, repo settings, hooks, scanner configs, community/policy and license files) need a maintainer; do not change them unless the task says so explicitly. See `[protected] paths` in `.config/agents.toml`; hooks and CI enforce the full list.
 - Changes to agent instructions and provider configs (`[protected] review` in `.config/agents.toml`) go to a maintainer's review. Most are generated: edit `.config/agents.toml` or the sources and run `mise run agents:gen`.
 
@@ -88,7 +88,13 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 - `examples/general/` (current; cli): Community and policy files, the full .github/, mise verbs and a Zensical docs site, with no language code.
 - `examples/minimal/` (current; cli): The core block alone, so nothing in core leans on another block.
 - `examples/python/` (current; cli): A root package built with hatchling and gitversioned, uv groups, ruff, ty, pytest tiers, Sybil, coverage and the docs site.
+- `examples/rust/` (current; cli): A single-package root Rust crate with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image.
+- `examples/web-next/` (current; cli): A single-package Next.js static-export app with strict TypeScript, Vitest, Playwright, Lighthouse CI, a Zensical docs site and a container image.
+- `examples/web-astro/` (current; cli): A single-package Astro static web app with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site.
 - `examples/polyglot/` (current; cli): The python showcase plus Rust crates, a Python binding, WebAssembly, a Next.js app, a FastAPI service, notebooks and a desktop app.
+- `examples/polyglot-rust/` (current; cli): A root Rust crate with a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image.
+- `examples/polyglot-web/` (current; cli): A root Next.js app with a FastAPI service, Postgres migrations, typed client, Python package, Rust core, Tauri desktop app, Zensical docs and container images.
+- `examples/polyglot-service/` (current; cli): A root Python package paired with a FastAPI service, Postgres migrations, marimo notebooks, a Zensical docs site and container images.
 
 ## Docs
 
@@ -124,9 +130,9 @@ This repo is `markurtz/template`, the copier source that renders every repo of t
 - `blocks/<block>/`: `block.toml` metadata plus fragments that shared files include. Templates never hard-code a block folder; use `block_folders`.
 - `includes/`: shared Jinja macros, such as the managed-file header. `extensions/`: Jinja extensions, each self-contained because copier loads them by file path.
 - `src/template_tools/`: generator tooling and the `template-tools` CLI. `examples/<name>/answers.yml`: the answers for each showcase and test render.
-- `tests/`: `unit/`, `integration/` (renders every example), `e2e/` (runs each render's own verbs), `matrix/` and committed `snapshots/`.
+- `tests/`: `unit/`, `integration/` (renders every example), `e2e/` (tests the installed package), `renders/` (runs each render's own verbs), `matrix/` and committed `snapshots/`.
 - Generator tasks (`.config/mise/conf.d/generator.toml`): `self`, `render <example>`, `snapshots [examples]`, `matrix`, `test-matrix`, `defaults`, `template:adopt <repo>`.
 - Run `mise run test-int` after any change under `template/`, `blocks/`, `includes/` or `extensions/`. A change to rendered output updates `tests/snapshots/` with `mise run snapshots`, in the same commit.
 - Rendered shell tasks must run on bash 3.2 (macOS `/bin/bash`): no `mapfile`, and expand arrays that may be empty as `${arr[@]+"${arr[@]}"}`.
-- The full e2e tier fills a small disk; run it per flavour (`-k minimal`, `general`, `python`, `polyglot`).
+- The full `test-renders` tier fills a small disk; run it per flavour (`-k minimal`, `general`, `python`, `polyglot`).
 <!-- /agents:keep:notes -->

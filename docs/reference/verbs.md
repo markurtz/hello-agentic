@@ -10,9 +10,13 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Verbs
 
+## Block Verbs
+
 Every rendered repo has these root verbs. Each one runs `<block>:<verb>` in the enabled blocks that implement it.
 
 {{ verb_reference() }}
+
+## Composite Verbs
 
 | Verb | Does |
 | :-- | :-- |

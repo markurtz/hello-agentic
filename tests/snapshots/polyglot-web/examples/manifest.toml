@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+
+# The examples, one [example.<topic>] table per folder under examples/: the single
+# source of truth for the index (examples/README.md), the docs pages, AGENTS.md
+# and the runner (`mise run example <topic>`, `mise run test-examples`).
+# `mise run gen` checks every folder has an entry and every entry a folder.
+
+[defaults]
+status = "current" # current | legacy | deprecated (agents never copy from legacy or deprecated)
+level = "beginner" # beginner | intermediate | advanced
+timeout = 60       # seconds per surface
+services = []      # services in examples/compose.yaml, started first
+env = []           # keys from .env.example the example needs (unset: skipped)
+network = false    # true: runs weekly only, never in the end-to-end tier
+# Valid surfaces: python | rust | ts | web | cli | notebook
+surfaces = ["python"]
+# >>> template:demo
+
+[example.text-stats]
+title = "Text statistics"
+summary = "Count the words, characters and lines of a text and rank its most common words."
+surfaces = ["python", "rust"]
+blocks = ["python", "rust"]
+tags = ["analyze"]
+timeout = 300
+
+[example.top-words]
+title = "Top words of a file"
+summary = "Read a file and list its most common words, ties in alphabetical order."
+level = "intermediate"
+surfaces = ["python", "rust"]
+blocks = ["python", "rust"]
+tags = ["analyze", "files"]
+timeout = 300
+
+[example.compare-texts]
+title = "Compare two texts"
+summary = "Find the words two texts share and save their statistics as JSON."
+level = "advanced"
+blocks = ["python"]
+tags = ["analyze", "json"]
+
+[example.cli-stats]
+title = "Statistics from the command line"
+summary = "The `stats` command on a sample file, as a transcript the runner checks."
+surfaces = ["cli"]
+blocks = ["python"]
+tags = ["cli"]
+
+[example.url-stats]
+title = "Statistics of a web page"
+summary = "Fetch a page over HTTPS and count its words."
+network = true
+blocks = ["python"]
+tags = ["analyze", "network"]
+
+[example.served-text]
+title = "Read from a running service"
+summary = "Start a file server from the project's image with Compose and analyze the text it serves."
+level = "intermediate"
+services = ["files"]
+blocks = ["python", "oci"]
+tags = ["services", "network"]
+timeout = 120
+# <<< template:demo

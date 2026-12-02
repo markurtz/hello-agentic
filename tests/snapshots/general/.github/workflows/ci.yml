@@ -84,7 +84,7 @@ jobs:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
-      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
       - name: Record quality summary (core-quality)
         if: always()
         shell: bash
@@ -273,15 +273,16 @@ jobs:
         with:
           cache: ${{ inputs.cache }}
 
+
       - name: Restore the docs build cache
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
           restore-keys: zensical-${{ runner.os }}-
       - name: Restore and save the docs build cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache

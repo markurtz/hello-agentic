@@ -16,6 +16,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 jobs:
   report:
     name: pr | report

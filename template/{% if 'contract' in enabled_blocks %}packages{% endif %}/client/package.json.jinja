@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {%- set types = "./dist/index.d.ts" -%}
 {%- set manifest = {
-  "name": (npm_scope | default('@' ~ owner)) ~ "/" ~ slug ~ "-client",
+  "name": (npm_scope | default('@' ~ (owner | lower))) ~ "/" ~ slug ~ "-client",
   "version": "0.0.0",
   "private": true,
   "description": "Typed client for the " ~ project_name ~ " API, generated from its OpenAPI schema",

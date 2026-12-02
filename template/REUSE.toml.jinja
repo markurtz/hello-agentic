@@ -40,7 +40,7 @@ path = [
   ".config/vale/styles/config/vocabularies/**",
 {%- endif %}
 {%- if 'desktop' in enabled_blocks %}
-  "apps/desktop/src-tauri/icons/**",
+  "{{ block_folders['desktop'] }}/src-tauri/icons/**",
 {%- endif %}
 {%- if agent_workflows %}
   # gh-aw writes the compiled workflows and reads the sources' front matter as is.
@@ -51,7 +51,7 @@ path = [
 precedence = "closest"
 SPDX-FileCopyrightText = {{ ("Copyright contributors to the " ~ project_name ~ " project") | toml_value }}
 SPDX-License-Identifier = "Apache-2.0"
-{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo", ((block_folders['web'] ~ "/.next/**") | relpath), ((block_folders['web'] ~ "/next-env.d.ts") | relpath), ((block_folders['web'] ~ "/.astro/**") | relpath)] if 'web' in enabled_blocks else []) + (["packages/client/src/generated/**", "packages/client/dist/**"] if 'contract' in enabled_blocks else []) %}
+{%- set caches = (["**/__pycache__/**", "**/.pytest_cache/**"] if 'python' in enabled_blocks else []) + (["**/.hypothesis/**"] if 'python' in enabled_blocks and fuzzing | default(false) else []) + (["**/*.tsbuildinfo", ((block_folders['web'] ~ "/.next/**") | relpath), ((block_folders['web'] ~ "/next-env.d.ts") | relpath), ((block_folders['web'] ~ "/.astro/**") | relpath)] if 'web' in enabled_blocks else []) + ([block_folders['contract'] ~ "/src/generated/**", block_folders['contract'] ~ "/dist/**"] if 'contract' in enabled_blocks else []) %}
 {%- if caches %}
 
 [[annotations]]

@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set issues = repo ~ "/issues" -%}
 {%- set discussions = repo ~ "/discussions" -%}
 {%- set advisories = repo ~ "/security/advisories/new" -%}
-{%- if 'docs' in enabled_blocks and pages -%}{%- set docs = "https://" ~ owner ~ ".github.io/" ~ repo_name -%}
+{%- if 'docs' in enabled_blocks and pages -%}{%- set docs = "https://" ~ (owner | lower) ~ ".github.io/" ~ repo_name -%}
 {%- elif 'docs' in enabled_blocks -%}{%- set docs = repo ~ "/tree/main/docs" -%}
 {%- else -%}{%- set docs = repo ~ "#readme" -%}{%- endif -%}
 {#- The released docs: Pages serve each version under its own folder (mike). -#}

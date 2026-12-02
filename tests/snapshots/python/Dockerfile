@@ -4,7 +4,8 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 # Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
 # Built on Docker Hardened Images from dhi.io: run `docker login dhi.io` once with a
-# Docker account. `mise run oci:build` builds it, and Renovate bumps the base tags.
+# Docker account. `mise run oci:build` builds it; Renovate's pinDigests rule pins and
+# bumps base image digests (with Dependabot or none, pin @sha256:... digests by hand).
 #
 # build:   the -dev image (shell, root). uv installs the locked runtime dependencies,
 #          then the wheel `mise run python:build` checked, never the source tree.
@@ -35,7 +36,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 FROM dhi.io/python:3.15 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/markurtz/template-python" \
-      org.opencontainers.image.description="Python package template with uv, ruff, ty, pytest and a Zensical docs site" \
+      org.opencontainers.image.description="Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image" \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv

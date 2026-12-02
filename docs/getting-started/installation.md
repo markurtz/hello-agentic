@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Installation
 
-Install mise first: it installs uv, and uv installs copier with the extension loader. Working in a rendered repo needs only mise.
+Install `mise` first: run `mise trust` inside any cloned template or rendered repository before running `mise run setup` (which installs `uv` and every pinned project tool). Working in a rendered repo needs only `mise`.
 
 ## Prerequisites
 
@@ -25,9 +25,11 @@ Install mise first: it installs uv, and uv installs copier with the extension lo
 curl https://mise.run | sh
 ```
 
-See the [mise docs](https://mise.jdx.dev/getting-started.html) for shell activation and other installers. Every other tool (uv, prek, rumdl, tombi, oxfmt, gitleaks and so on) is pinned per repo and installed by `mise run setup`.
+See the [mise docs](https://mise.jdx.dev/getting-started.html) for shell activation and other installers. Every other tool (`uv`, `prek`, `rumdl`, `tombi`, `oxfmt`, `gitleaks`, and so on) is pinned per repo in `.config/mise/conf.d/*.toml` and installed by `mise trust && mise run setup`.
 
 ## copier
+
+Install `uv` globally with `mise` and install `copier` with `copier-template-extensions` via `uv tool install`:
 
 ```bash
 mise use --global uv
@@ -39,7 +41,7 @@ uv tool install copier --with copier-template-extensions
 
 ## Trusting the template
 
-The template runs code (extensions and post-render tasks), so copier asks for trust. Pass `--trust` on each command, or trust the template once in copier's settings file:
+The template runs code (extensions and post-render tasks), so `copier` asks for trust. Pass `--trust` on each command, or trust the template once in Copier's settings file (`~/.config/copier/settings.yml`, or `$COPIER_SETTINGS_PATH`):
 
 ```yaml
 trust:

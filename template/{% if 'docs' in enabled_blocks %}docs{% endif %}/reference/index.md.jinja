@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Reference"
-description: "Settings, commands and APIs of {{ project_name }}."
+description: {{ ("Settings, commands and APIs of " ~ project_name ~ ".") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -25,8 +25,13 @@ Reference pages are generated from the code and the configuration by `mise run d
 {%- if 'rust' in enabled_blocks %}
 - [Rust API](rust.md): the rustdoc of every crate.
 {%- endif %}
+{%- set package_blocks = [] %}
+{%- for b in enabled_blocks %}{% if block(b).kind in ['lib', 'app', 'crate'] and block_folders[b] not in ['.', ''] %}{% set _ = package_blocks.append(b) %}{% endif %}{% endfor %}
 {%- if 'web' in enabled_blocks %}
 - [TypeScript API](ts.md): the web app's library modules, from TypeDoc.
+{%- endif %}
+{%- if package_blocks %}
+- [Packages](packages/index.md): every workspace package folder and its README.
 {%- endif %}
 {%- if docs_errors_page | default(false) %}
 - [Errors](errors.md): every error message and what to do about it.

@@ -21,16 +21,26 @@ version=$(release_version "$tag")
 # it sits in the table; path dependencies name the same version inline, so path
 # and published builds agree.
 awk -v version="$version" '
-	/^\[/ { section = $0 }
-	(section == "[workspace.package]" || section == "[package]") && /^version[ \t]*=/ {
-		print "version = \"" version "\""; next
+	/^[ \t]*\[/ {
+		section = $0
+		sub(/^[ \t]+/, "", section)
+		sub(/[ \t]*(#.*)?$/, "", section)
 	}
-	/^[^ ]+ = \{ path = "[^"]*", version = "/ { sub(/version = "[^"]*"/, "version = \"" version "\"") }
+	(section == "[workspace.package]" || section == "[package]") && /^[ \t]*version[ \t]*=[ \t]*"/ {
+		sub(/=[ \t]*"[^"]*"/, "= \"" version "\"")
+		stamped = 1
+		print
+		next
+	}
+	/^[^ \t#][^=]*=[ \t]*\{/ && $0 ~ /path[ \t]*=[ \t]*"[^"]*"/ && $0 ~ /version[ \t]*=[ \t]*"[^"]*"/ {
+		sub(/version[ \t]*=[ \t]*"[^"]*"/, "version = \"" version "\"")
+	}
 	{ print }
+	END { if (!stamped) exit 1 }
 ' Cargo.toml >Cargo.toml.stamp
 mv Cargo.toml.stamp Cargo.toml
 # Refresh only the workspace's own entries in Cargo.lock.
-cargo update --workspace --quiet
+cargo update --offline --workspace --quiet
 printf '%s\n' "-- release: Cargo workspace at $version"
 {%- endraw %}
 {%- if 'desktop' in enabled_blocks %}
@@ -38,13 +48,23 @@ printf '%s\n' "-- release: Cargo workspace at $version"
 # installers after this version.
 desktop=apps/desktop/src-tauri
 awk -v version="$version" '
-	/^\[/ { section = $0 }
-	section == "[package]" && /^version[ \t]*=/ { print "version = \"" version "\""; next }
+	/^[ \t]*\[/ {
+		section = $0
+		sub(/^[ \t]+/, "", section)
+		sub(/[ \t]*(#.*)?$/, "", section)
+	}
+	section == "[package]" && /^[ \t]*version[ \t]*=[ \t]*"/ {
+		sub(/=[ \t]*"[^"]*"/, "= \"" version "\"")
+		stamped = 1
+		print
+		next
+	}
 	{ print }
+	END { if (!stamped) exit 1 }
 ' "$desktop/Cargo.toml" >"$desktop/Cargo.toml.stamp"
 mv "$desktop/Cargo.toml.stamp" "$desktop/Cargo.toml"
 if [ -f "$desktop/Cargo.lock" ]; then
-	cargo update --manifest-path "$desktop/Cargo.toml" --workspace --quiet
+	cargo update --offline --manifest-path "$desktop/Cargo.toml" --workspace --quiet
 fi
 printf '%s\n' "-- release: $desktop at $version"
 {%- endif %}
@@ -53,8 +73,12 @@ printf '%s\n' "-- release: $desktop at $version"
 # awk, not node: the release jobs that stamp (wheels, cli, crates) install no Node.
 # The top-level "version" key is the first one indented by two spaces.
 awk -v version="$version" '
-	!done && /^  "version": / { sub(/"version": "[^"]*"/, "\"version\": \"" version "\""); done = 1 }
+	!done && /^[ \t]+"version"[ \t]*:[ \t]*"[^"]*"/ {
+		sub(/"version"[ \t]*:[ \t]*"[^"]*"/, "\"version\": \"" version "\"")
+		done = 1
+	}
 	{ print }
+	END { if (!done) exit 1 }
 ' crates/wasm/package.json >crates/wasm/package.json.stamp
 mv crates/wasm/package.json.stamp crates/wasm/package.json
 printf '%s\n' "-- release: crates/wasm/package.json at $version"

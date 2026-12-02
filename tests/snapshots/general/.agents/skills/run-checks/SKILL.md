@@ -32,7 +32,7 @@ While iterating, `mise run check:fast` runs format checks and per-file linters o
 | `-- core: json` | oxfmt | `mise run format`; if a generated file changed, update its generator (`mise run gen`) |
 | `-- core: shell` | shfmt, ShellCheck | `mise run format`; ShellCheck codes (SC2086, ...) link to their wiki page |
 | `-- core: spelling` | typos | Fix the word, or add a real project word to `.config/typos.toml` under `[default.extend-words]` |
-| `-- core: workflows` | jactionlint, zizmor | Fix the workflow; never disable a zizmor rule without a comment saying why |
+| `-- core: workflows` | jactionlint (`core:lint`), zizmor (`core:security`) | Fix the workflow; never disable a zizmor rule without a comment saying why |
 | `-- core: licensing` | reuse | Add the two-line SPDX header to the new file, or an entry in `REUSE.toml` for formats without comments |
 | `gen --check` | agents:gen, repo:gen | Run `mise run gen` and commit the result; never edit generated files by hand |
 

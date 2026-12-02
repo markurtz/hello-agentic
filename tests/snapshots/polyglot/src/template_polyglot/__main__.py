@@ -2,7 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 """
-Command-line interface: ``template-polyglot`` or ``python -m template_polyglot``.
+Command-line interface.
+
+Run ``template-polyglot`` or
+``python -m template_polyglot``.
 
 A typer app whose root options configure logging: the package logs through the
 standard library, and the CLI routes those records to
@@ -51,7 +54,7 @@ logger = logging.getLogger(__name__)
 
 def _version_callback(value: bool) -> None:
     if value:
-        console.print(f"template-polyglot {__version__}")
+        typer.echo(f"template-polyglot {__version__}")
         raise typer.Exit
 
 

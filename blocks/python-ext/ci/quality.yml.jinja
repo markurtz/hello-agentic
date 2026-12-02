@@ -18,4 +18,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # The committed .pyi stubs must match the Rust code.
       - run: mise run python-ext:lint
+{{ ci.prune_uv() }}
 {{ ci.report_step("quality", "python-ext-quality") }}

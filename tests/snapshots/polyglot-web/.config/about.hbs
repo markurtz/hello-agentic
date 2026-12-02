@@ -1,0 +1,15 @@
+{{!-- SPDX-License-Identifier: Apache-2.0 --}}
+{{!-- SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project --}}
+{{!-- cargo-about template for THIRD_PARTY_LICENSES.txt (release:notices). --}}
+{{#each licenses}}
+### {{{name}}}
+
+Used by:
+{{#each used_by}}
+- {{{crate.name}}} {{{crate.version}}}
+{{/each}}
+
+```text
+{{{text}}}
+```
+{{/each}}

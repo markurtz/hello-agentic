@@ -14,7 +14,7 @@ import react from "@astrojs/react";
 import { defineConfig } from "astro/config";
 
 export default defineConfig({
-  base: process.env.WEB_BASE_PATH ?? "/",
+  base: process.env.WEB_BASE_PATH || "/",
   output: "static",
   outDir: "out",
   trailingSlash: "always",

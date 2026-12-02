@@ -110,7 +110,13 @@ nav = [
     "examples/general.md",
     "examples/minimal.md",
     "examples/python.md",
+    "examples/rust.md",
+    "examples/web-next.md",
+    "examples/web-astro.md",
     "examples/polyglot.md",
+    "examples/polyglot-rust.md",
+    "examples/polyglot-web.md",
+    "examples/polyglot-service.md",
   ] },
   { "Reference" = [
     "reference/index.md",
@@ -283,4 +289,4 @@ Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md"]
 Examples = ["examples/*.md"]
 # Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md essays and project/* under Optional.
-Optional = ["concepts/*/*.md", "project/*.md"]
+Optional = ["concepts/*/*.md", "project/**/*.md"]

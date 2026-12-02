@@ -6,10 +6,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `template-polyglot`. Check the [documentation](https://markurtz.github.io/template-polyglot) first.
+        Ask a question about using `template-polyglot`. Check the [documentation](https://markurtz.github.io/template-polyglot/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately from the Security tab instead.
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template-polyglot/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template-polyglot/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

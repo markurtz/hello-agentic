@@ -4,20 +4,22 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import managed with context %}{{ managed('#') }}
 # Production-like: always pull the published image, never build.
+# Set IMAGE_TAG to an immutable release tag or @sha256: digest; Renovate pinDigests pins base images.
 {%- if 'api' in enabled_blocks %}
-# The API is a service, so it comes back up after a crash or a reboot.
+# The API{% if 'db' in enabled_blocks %} and database{% endif %} come back up after a crash or a reboot, with API docs disabled.
 {%- endif %}
 name: {{ slug }}
 
 services:
 {%- if 'api' in enabled_blocks %}
   api:
-    restart: unless-stopped
-    pull_policy: always
-{%- if 'db' in enabled_blocks %}
     environment:
+      API_DOCS_ENABLED: "false"
+{%- if 'db' in enabled_blocks %}
       DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/{{ package_name }}
 {%- endif %}
+    restart: unless-stopped
+    pull_policy: always
 {%- endif %}
   app:
     restart: "no"
@@ -26,8 +28,9 @@ services:
   db:
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}
+    restart: unless-stopped
   migrate:
-    pull_policy: always
     environment:
       DATABASE_URL: postgresql+psycopg://{{ package_name }}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD before deploying}@db:5432/{{ package_name }}
+    pull_policy: always
 {%- endif %}

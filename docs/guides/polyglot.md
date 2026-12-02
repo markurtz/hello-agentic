@@ -35,7 +35,7 @@ In `polyglot`, `primary` chooses which language leads at the repo root (`.`), co
 | A polyglot repo leading with the web app, alongside crates or services | `size = "polyglot"`, `primary = "web"` | `.` (`src/`, `tests/`, `e2e/`), `crates/*`, `apps/api`, `packages/python` | every block |
 | A single-package Rust or web repo with no sibling packages | `size = "rust"` or `size = "web"` | `.` | `docs`, self, `oci` |
 
-`mise run gen` draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `DEVELOPING.md` (`docs/project/developing.md#repository-layout`).
+`mise run gen` (`agents:gen`) draws the package graph from each block's `uses` list in `block.toml`, and writes it into `AGENTS.md` and `DEVELOPING.md` (`docs/project/developing.md#repository-layout`).
 
 ## Toolchains
 
@@ -63,8 +63,8 @@ The text-stats demo runs the same counting rule everywhere, so every surface giv
 
 ## Releases
 
-One tag releases every package at the tag's version. `release:stamp` writes the version into `Cargo.toml` and the wasm `package.json` before the build, until gitversioned stamps them itself. The release workflow then publishes to each registry the answers name: PyPI (the root package and the binding wheels), crates.io (a dry run while `crates_dry_run` is on), npm (a dry run while `npm_dry_run` is on, with provenance) and GHCR. The CLI's archives and installers come from dist and are attached to the GitHub release.
+One tag releases every package at the tag's version. `release:stamp` writes the version into `Cargo.toml` and the wasm `package.json` before the build, until gitversioned stamps them itself. The release workflow then publishes to each registry the answers name: PyPI (the root package and the binding wheels), crates.io (a dry run while `crates_dry_run` is on), npm (a dry run while `npm_dry_run` is on; OIDC `--provenance` is passed only on live publishes) and GHCR. The CLI's archives and installers come from dist and are attached to the GitHub release.
 
 ## Render matrix
 
-The matrix's `stack` factor adds the polyglot blocks to pairwise and full coverage: `crates` (`rust`, `cli`, `python-ext`), `wasm-astro` (`rust`, `wasm` and an Astro app), `all` (every block with Next.js), `rust-first` (a Rust root with `cli`, `wasm`, `web` and `desktop`) and `web-first` (an Astro root with `rust` and `wasm`). The `every` registries value publishes to every registry the row's blocks can reach. Single-block polyglot renders, such as `rust` alone or Astro without `docs`, are integration variants in `tests/integration/conftest.py`.
+The matrix's `stack` factor adds the polyglot blocks to pairwise and full coverage: `crates` (`rust`, `cli`, `python-ext`), `wasm-astro` (`rust`, `wasm` and an Astro app), `all` (every block with Next.js), `rust-first` (a Rust root with `cli`, `wasm`, `web` and `desktop`), `rust-first-py` (a Rust root with `python` and `python-ext`), `web-first` (an Astro root with `rust` and `wasm`), and `web-first-py` (a Next.js root with `python`, `api`, `db` and `contract`), alongside single-package `size = "rust"` and `size = "web"` renders. The `every` registries value publishes to every registry the row's blocks can reach. Single-block polyglot renders, such as `rust` alone or Astro without `docs`, are integration variants in `tests/integration/conftest.py`.

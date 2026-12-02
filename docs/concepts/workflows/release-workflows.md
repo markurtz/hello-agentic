@@ -22,7 +22,7 @@ Shipping packages, container images, CLI binaries, and desktop installers sits a
 > **Context and Scope**
 >
 > - **Audience:** Contributors, release engineers, and platform adopters looking to understand, customize, or reuse `markurtz/template`'s release model in their own repositories.
-> - **Core Artifacts:** `.github/workflows/{release,release-manual,release-pr}.yml`, `template/.github/workflows/{% if agent_workflows and 'changelog' in agent_intake %}agent-changelog.md{% endif %}.jinja`, `.config/mise/tasks/release/{_lib.sh,verify,build,publish,notices,pr}` (plus conditional `stamp`), `includes/ci.jinja`, `.github/settings.toml`, and `docs/guides/verifying-releases.md`.
+> - **Core Artifacts:** `.github/workflows/{release,release-manual,release-pr}.yml`, `template/.github/workflows/{% raw %}{% if agent_workflows and 'changelog' in agent_intake %}agent-changelog.md{% endif %}{% endraw %}.jinja`, `.config/mise/tasks/release/{_lib.sh,verify,build,publish,notices,pr}` (plus conditional `stamp`), `includes/ci.jinja`, `.github/settings.toml`, and `docs/guides/verifying-releases.md`.
 > - **Standards & Specifications:** [SLSA `v1.2` Build Track](https://slsa.dev/spec/v1.2/build-track-basics), [OpenSSF OSPS Baseline `v2026.08.28`](https://baseline.openssf.org/versions/2026-08-28), [GitHub Immutable Releases](https://docs.github.com/en/code-security/concepts/supply-chain-security/immutable-releases), [PEP 740](https://peps.python.org/pep-0740/), [SPDX `3.0.1`](https://spdx.github.io/spdx-spec/v3.0.1/), and [OpenSSF Scorecard](https://raw.githubusercontent.com/ossf/scorecard/main/docs/checks.md).
 
 ## Why Release Pipelines Need Hard Trust Boundaries
@@ -148,7 +148,7 @@ Repositories using standard GitHub Actions can adopt these safeguards incrementa
 
 Within repositories generated from `markurtz/template`:
 
-- **Configure registries, dry runs, and governance:** Edit `.copier-answers.yml` (or `.github/settings.toml` for `maintainers` / `environments.release`), add any custom release egress hosts to the matching slice in `includes/ci.jinja`, and apply settings with `mise run repo:apply`.
+- **Configure registries, dry runs, and governance:** Update template answers via `mise run template:update` or `copier update --data ...` (never edit `.copier-answers.yml` by hand), edit `[[maintainers]]` in `.config/community.toml` and run `mise run repo:gen` to sync `[environments.release]` `reviewers` and `prevent_self_review` in `.github/settings.toml` (editing other custom settings in `.github/settings.toml` directly), add any custom release egress hosts to the matching slice in `includes/ci.jinja`, and apply settings with `mise run repo:apply`.
 - **Add desktop code signing or enable automated release PRs:** Gate Apple/Windows signing secret steps inside the `desktop` job of `template/.github/workflows/release.yml.jinja`, and set `RELEASE_PR_ENABLED=true` once `gitversioned` supports `release-pr` (keeping `release-manual.yml` ready for emergency tags).
 
 ## See Also and References

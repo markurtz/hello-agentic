@@ -4,10 +4,11 @@
 """
 Apply every database migration (alembic upgrade head).
 
-``template-polyglot-api-migrate`` runs it where the API image has no shell: compose's
-one-shot ``migrate`` service runs it before the API starts. It reads
-``alembic.ini`` from ALEMBIC_CONFIG, or the working directory (``apps/api`` in
-the repo, ``/app`` in the image), and the database from DATABASE_URL.
+The ``template-polyglot-api-migrate`` entry point runs where the API image has
+no shell: compose's one-shot ``migrate`` service runs it before the API starts.
+It reads ``alembic.ini`` from ALEMBIC_CONFIG, or the working directory
+(``apps/api`` in the repo, ``/app`` in the image), and the database from
+DATABASE_URL.
 """
 
 from __future__ import annotations

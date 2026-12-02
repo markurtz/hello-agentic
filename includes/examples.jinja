@@ -10,8 +10,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set rust_root = rs and block_folders.get('rust') == '.' -%}
 {%- set ts = 'wasm' in enabled_blocks -%}
 {%- set web = ts and 'web' in enabled_blocks -%}
-{%- set npm_name = (npm_scope | default('@' ~ owner)) ~ '/' ~ slug -%}
-{%- set npm_examples = (npm_scope | default('@' ~ owner)) ~ '-examples' -%}
+{%- set npm_name = (npm_scope | default('@' ~ (owner | lower))) ~ '/' ~ slug -%}
+{%- set npm_examples = (npm_scope | default('@' ~ (owner | lower))) ~ '-examples' -%}
 {%- set surfaces = example_surfaces -%}
 {#- A Rust leg is a crate in the root workspace (examples/<topic>/rust), or in a
     Rust-first repo an [[example]] of the root package (examples/<topic>/main.rs,

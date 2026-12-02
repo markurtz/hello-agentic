@@ -2,9 +2,11 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # The examples, one [example.<topic>] table per folder under examples/: the single
-# source of truth for the index (examples/README.md), the docs pages, AGENTS.md
-# and the runner (`mise run example <topic>`, `mise run test-examples`).
-# `mise run gen` checks every folder has an entry and every entry a folder.
+# source of truth for the docs pages, AGENTS.md and the runner (`mise run example
+# <topic>`, `mise run test-examples`). In the generator repo (where copier.yml
+# exists), examples/README.md keeps a hand-maintained 5-column showcase index
+# verified against this manifest by integration tests, while `mise run gen`
+# validates every folder, README, surface and entry point.
 
 [defaults]
 status = "current" # current | legacy | deprecated (agents never copy from legacy or deprecated)
@@ -16,27 +18,63 @@ network = false # true: runs weekly only, never in the end-to-end tier
 surfaces = ["cli"] # python | rust | ts | web | cli | notebook
 
 # Each example is one set of copier answers (answers.yml). Its cli.md renders
-# it from the working tree, the same render the tests check and snapshot.
+# it from the working tree with --skip-tasks (matching network = false), the
+# same render the tests check and snapshot.
 
 [example.general]
 title = "General showcase"
 summary = "Community and policy files, the full .github/, mise verbs and a Zensical docs site, with no language code."
-tags = ["showcase"]
+tags = ["showcase", "published"]
 
 [example.minimal]
 title = "Smallest render"
 summary = "The core block alone, so nothing in core leans on another block."
-tags = ["guard"]
+tags = ["guard", "local-showcase"]
 
 [example.python]
 title = "Python showcase"
 summary = "A root package built with hatchling and gitversioned, uv groups, ruff, ty, pytest tiers, Sybil, coverage and the docs site."
 level = "intermediate"
-tags = ["showcase"]
+tags = ["showcase", "published"]
+
+[example.rust]
+title = "Rust showcase"
+summary = "A single-package root Rust crate with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image."
+level = "intermediate"
+tags = ["showcase", "local-showcase"]
+
+[example.web-next]
+title = "Web (Next.js) showcase"
+summary = "A single-package Next.js static-export app with strict TypeScript, Vitest, Playwright, Lighthouse CI, a Zensical docs site and a container image."
+level = "intermediate"
+tags = ["showcase", "local-showcase"]
+
+[example.web-astro]
+title = "Web (Astro) showcase"
+summary = "A single-package Astro static web app with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site."
+level = "intermediate"
+tags = ["showcase", "local-showcase"]
 
 [example.polyglot]
 title = "Polyglot showcase"
 summary = "The python showcase plus Rust crates, a Python binding, WebAssembly, a Next.js app, a FastAPI service, notebooks and a desktop app."
 level = "advanced"
-timeout = 600
-tags = ["showcase"]
+tags = ["showcase", "published"]
+
+[example.polyglot-rust]
+title = "Rust-first polyglot showcase"
+summary = "A root Rust crate with a CLI, a Python package and PyO3 binding, a WebAssembly package, a Zensical docs site and a container image."
+level = "advanced"
+tags = ["showcase", "local-showcase"]
+
+[example.polyglot-web]
+title = "Web-first polyglot showcase"
+summary = "A root Next.js app with a FastAPI service, Postgres migrations, typed client, Python package, Rust core, Tauri desktop app, Zensical docs and container images."
+level = "advanced"
+tags = ["showcase", "local-showcase"]
+
+[example.polyglot-service]
+title = "Python-first service polyglot showcase"
+summary = "A root Python package paired with a FastAPI service, Postgres migrations, marimo notebooks, a Zensical docs site and container images."
+level = "intermediate"
+tags = ["showcase", "local-showcase"]

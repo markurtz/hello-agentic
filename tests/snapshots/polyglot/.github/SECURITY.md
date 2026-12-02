@@ -91,7 +91,7 @@ Every change runs the same scans locally (`mise run security`) and in CI:
 - **Configuration:** [Trivy](https://trivy.dev/) for Dockerfiles, Kubernetes, Terraform and Helm, `dclint` and `docker compose config` for Compose files, and [zizmor](https://docs.zizmor.sh/) for GitHub Actions workflows.
 - **Supply chain:** actions pinned to full commit SHAs, `permissions: {}` at the top of every workflow, self-repository references (`$/`) compatible with workflow lockfiles (`.github/workflows/actions.lock`), [`bullfrogsec/bullfrog`](https://github.com/bullfrogsec/bullfrog) (open-source, zero-SaaS egress firewall reporting to `$GITHUB_STEP_SUMMARY`) on every Linux VM workflow job (egress-blocked with `enable-sudo: false` on non-Docker privileged jobs; lightweight `ubuntu-slim` gate jobs and `container:` jobs omit it, and `gh-aw`'s own firewall guards agent jobs), and release artifacts with SBOMs and build provenance attestations.
 - **Build integrity:** releases meet [SLSA `v1.2` Build Level 2](https://slsa.dev/spec/v1.2/build-track-basics): they are built only on GitHub-hosted runners from a protected `v*` tag on `main`, and every artifact carries a signed provenance attestation. Level 3 requires an isolated reusable builder (the reference `slsa-github-generator` is unmaintained), so releases intentionally pair Build Level 2 with immutable release tags, zero-cache runners, and short-lived OIDC identities.
-- **Maintainer accounts:** every maintainer signs in to GitHub (which crates.io authenticates through via GitHub OAuth) and to PyPI and npm with a passkey or a hardware security key. Nobody uses classic personal access tokens, and no personal token is ever stored in GitHub Actions: workflows use the workflow token, the bots app's short-lived tokens and trusted publishing.
+- **Maintainer accounts:** every maintainer signs in to GitHub (which crates.io authenticates via GitHub OAuth) and to PyPI and npm with a passkey or a hardware security key. Nobody uses classic personal access tokens, and no personal token is ever stored in GitHub Actions: workflows use the workflow token, the bots app's short-lived tokens and trusted publishing.
 
 ## Threat Model
 
@@ -99,13 +99,13 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 | Threat | What answers it |
 | :----- | :-------------- |
-| A malicious pull request runs code in CI to steal secrets or publish a release | Fork pull request workflows get no secrets and read-only tokens; same-repo pull requests reach only the read-only `dhi` image pull credential; publishing secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
+| A malicious pull request runs code in CI to steal secrets or publish a release | Fork pull request workflows get no secrets and read-only tokens; same-repo pull requests reach only the read-only `dhi` image pull credential; CI agent jobs receive only the engine API key in `agents` and `GITHUB_TOKEN` (no `BOTS_APP_PRIVATE_KEY` or `workflows:write` token); publishing secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
 | A compromised or typo-squatted dependency | Lockfiles for every ecosystem, OSV-Scanner on each change, a reviewed pull request for each update, and the dependency policy in `DEVELOPING.md` |
 | A compromised action or build tool | Actions pinned to full commit SHAs, tools pinned in mise, and builds that run only from tags on `main` |
 | A forged or altered release asset | Releases built in CI only, with build provenance attestations, SBOMs and `SHA256SUMS` |
 | A leaked credential in the history | gitleaks as a git hook, on every pull request and daily over the full history (`security.yml`), plus push protection; publishing uses trusted publishing with no stored token |
 | A compromised maintainer account | Two-factor authentication on every maintainer account, rulesets on `main` and `v*` tags, and the access list in `MAINTAINERS.md`, reviewed every year |
-| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, and agent workflows get read-only tokens with every write going through reviewed safe outputs (`.github/AI_POLICY.md`) |
+| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, agent workflows run with read-only tokens and `GITHUB_TOKEN` with fail-closed `threat-detection` before reviewed safe outputs apply (`.github/AI_POLICY.md`), and pre-fetched CI failure logs are byte-capped, sanitized of control characters, and framed as untrusted data |
 
 ## Policy Owner
 

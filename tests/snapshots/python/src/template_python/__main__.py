@@ -2,7 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
 """
-Command-line interface: ``template-python`` or ``python -m template_python``.
+Command-line interface.
+
+Run ``template-python`` or
+``python -m template_python``.
 
 A typer app whose root options configure logging: the package logs through the
 standard library, and the CLI routes those records to
@@ -36,7 +39,10 @@ __all__ = ["app", "configure_logging", "main"]
 
 app: Annotated[typer.Typer, "The CLI application."] = typer.Typer(
     name="template-python",
-    help="Python package template with uv, ruff, ty, pytest and a Zensical docs site",
+    help=(
+        "Python package template with uv, ruff, ty, pytest, a Zensical docs site "
+        "and a container image"
+    ),
     no_args_is_help=True,
     add_completion=False,
     context_settings={"help_option_names": ["-h", "--help"]},
@@ -48,7 +54,7 @@ logger = logging.getLogger(__name__)
 
 def _version_callback(value: bool) -> None:
     if value:
-        console.print(f"template-python {__version__}")
+        typer.echo(f"template-python {__version__}")
         raise typer.Exit
 
 

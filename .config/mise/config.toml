@@ -30,12 +30,17 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=tasks/core/_lib.sh
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+check_flag=()
+if [ "${usage_check:-false}" = "true" ]; then check_flag=(--check); fi
 # `--` ends the flags, so a file name never reads as one.
-mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet python:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet core:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet python:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
 """
 
 [tasks."lint"]
@@ -97,11 +102,20 @@ run = "mise run --quiet format --check ::: lint ::: types"
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
+#!/usr/bin/env bash
 set -e
-mise run --quiet examples:gen ${usage_check:+--check}
-mise run --quiet agents:gen ${usage_check:+--check}
-mise run --quiet agents:compile ${usage_check:+--check}
-mise run --quiet repo:gen ${usage_check:+--check}
+if [ "${usage_check:-false}" = "true" ]; then
+  rc=0
+  mise run --quiet examples:gen --check || rc=1
+  mise run --quiet agents:gen --check || rc=1
+  mise run --quiet agents:compile --check || rc=1
+  mise run --quiet repo:gen --check || rc=1
+  exit "$rc"
+fi
+mise run --quiet examples:gen
+mise run --quiet agents:gen
+mise run --quiet agents:compile
+mise run --quiet repo:gen
 """
 
 # ------------------------------------------------------------------ core
@@ -127,9 +141,9 @@ run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit -
 description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
 run = """
 if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
-  prek run --all-files "$@"
+  prek run -c .pre-commit-config.yaml --all-files "$@"
 else
-  prek run "$@"
+  prek run -c .pre-commit-config.yaml "$@"
 fi
 """
 
@@ -212,9 +226,11 @@ flag "--default <alias>" help="Version or alias the site root redirects to, such
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_aliases:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __aliases "${usage_aliases:-}"
+set -- ${__aliases[@]+"${__aliases[@]}"}
 requirements=""
 cleanup() {
   if [ -n "$requirements" ]; then rm -f "$requirements"; fi
@@ -235,8 +251,14 @@ if git remote get-url origin >/dev/null 2>&1; then
 fi
 mise run --quiet docs:gen
 # mike builds the site itself, so it gets the docs group exactly as locked.
+# --no-hashes: MIKE_SOURCE is a git+https URL with no hashes, and uvx
+# --with-requirements turns on --require-hashes if any line has --hash=.
 requirements=$(mktemp)
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+if [ ! -s "$requirements" ]; then
+  echo "docs:deploy: failed to export docs requirements" >&2
+  exit 1
+fi
 uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \\
   --update-aliases "${usage_version}" "$@"
 # The site root redirects to the default version. Without one it is a 404, so the
@@ -266,8 +288,11 @@ run = "uv run --quiet ty check"
 description = "Unit tests (tests/unit); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -284,8 +309,11 @@ uv run pytest tests/unit "$@" || rc=$?
 description = "Integration tests (tests/integration); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -302,9 +330,11 @@ uv run pytest tests/integration "$@" || rc=$?
 description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(smoke and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "((smoke or not regression) and not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -343,12 +373,12 @@ run = """
 set -e
 mkdir -p coverage
 rm -f coverage/python-diff.json coverage/python-diff.md
-uv run pytest tests/unit tests/integration --cov --cov-report=term \
-  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+uv run pytest tests/unit tests/integration --cov --cov-report=term \\
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \\
   --cov-report=markdown:coverage/python.md
 if [ -n "${COVERAGE_BASE:-}" ]; then
   # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
-  uv run diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  uv run diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
     --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
 fi
 # Plain numbers for the PR report, which trusts nothing else from a PR run.
@@ -363,7 +393,7 @@ PY
 """
 
 [tasks."python:security"]
-description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist"
+description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist (SECURITY_LICENSE_STRICT=1 fails)"
 run = """
 #!/usr/bin/env bash
 set -eu
@@ -419,27 +449,104 @@ ALLOWED = {
 def canon(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
-def allowed(expr: str) -> bool:
-    for part in (p.strip() for p in expr.split(";") if p.strip()):
-        # Split top-level OR branches; require at least one branch whose AND terms are all allowed.
-        branches = re.split(r"\\s+OR\\s+", part)
-        ok = False
-        for br in branches:
-            raw_terms = [t.strip(" \t") for t in re.split(r"\\s+AND\\s+", br) if t.strip(" \t")]
-            terms = []
-            for t in raw_terms:
-                if t.lower() in ALLOWED:
-                    terms.append(t)
-                    continue
-                while t.startswith("(") and t.endswith(")"):
-                    t = t[1:-1].strip()
-                terms.append(t)
-            if terms and all(t.lower() in ALLOWED for t in terms):
-                ok = True
-                break
-        if not ok:
+def _allowed_spdx(s: str) -> bool:
+    n = len(s)
+    pos = 0
+
+    def skip_ws() -> None:
+        nonlocal pos
+        while pos < n and s[pos].isspace():
+            pos += 1
+
+    def match_op(op: str) -> bool:
+        nonlocal pos
+        m = re.match(rf"{op}(?=\\s|\\(|\\)|$)", s[pos:])
+        if not m:
             return False
-    return bool(expr.strip())
+        pos += m.end()
+        return True
+
+    def parse_or() -> bool | None:
+        nonlocal pos
+        val = parse_and()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("OR"):
+                pos = saved
+                break
+            rhs = parse_and()
+            if rhs is None:
+                return None
+            val = val or rhs
+        return val
+
+    def parse_and() -> bool | None:
+        nonlocal pos
+        val = parse_primary()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("AND"):
+                pos = saved
+                break
+            rhs = parse_primary()
+            if rhs is None:
+                return None
+            val = val and rhs
+        return val
+
+    def parse_primary() -> bool | None:
+        nonlocal pos
+        skip_ws()
+        if pos >= n:
+            return None
+        if s[pos] == "(":
+            pos += 1
+            val = parse_or()
+            if val is None:
+                return None
+            skip_ws()
+            if pos >= n or s[pos] != ")":
+                return None
+            pos += 1
+            return val
+        if match_op("OR") or match_op("AND"):
+            return None
+        start = pos
+        depth = 0
+        while pos < n:
+            ch = s[pos]
+            if ch == "(":
+                depth += 1
+                pos += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+                pos += 1
+            elif depth == 0 and re.match(r"\\s+(?:OR|AND)(?=\\s|\\(|\\)|$)", s[pos:]):
+                break
+            else:
+                pos += 1
+        if depth != 0:
+            return None
+        atom = s[start:pos].strip().lower()
+        return atom in ALLOWED if atom else None
+
+    res = parse_or()
+    skip_ws()
+    return res is True and pos == n
+
+def allowed(expr: str) -> bool:
+    parts = [p.strip() for p in expr.split(";") if p.strip()]
+    if not parts:
+        return False
+    return all(_allowed_spdx(part) for part in parts)
 
 runtime = set()
 for line in pathlib.Path(os.environ["REQ_FILE"]).read_text(encoding="utf-8").splitlines():
@@ -458,6 +565,9 @@ for p in warnings:
     if os.environ.get("CI") == "true":
         sys.stdout.write(f"::warning::{msg}\\n")
 print(f"-- python: checked {len(pkgs)} runtime packages ({len(warnings)} license warnings)")
+if warnings and os.environ.get("SECURITY_LICENSE_STRICT") == "1":
+    sys.stderr.write("python:security: failing because SECURITY_LICENSE_STRICT=1\\n")
+    sys.exit(1)
 PY
 """
 
@@ -470,7 +580,7 @@ uv build --quiet --out-dir dist
 twine check --strict dist/template_tools-*
 check-wheel-contents dist/template_tools-*.whl
 pydistcheck dist/template_tools-*.whl
-# hatchling always ships .gitignore in the sdist, so that one check is off for it.
+# [tool.pydistcheck] in pyproject.toml configures the sdist ignores.
 pydistcheck dist/template_tools-*.tar.gz
 uv run --quiet --isolated --no-project --with dist/template_tools-*.whl template-tools --version
 """

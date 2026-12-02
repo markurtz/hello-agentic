@@ -42,6 +42,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import tomllib
 import types
@@ -212,7 +213,7 @@ class Move:
     """
     One scripted change to the repo's layout.
 
-    :param action: ``move``, ``remove`` or ``replace``.
+    :param action: ``move``, ``remove``, ``replace`` or ``review``.
     :param path: The path in the repo, relative to its root.
     :param target: Where it moves, or the template file that replaces it.
     :param reason: Why, for the plan and the PR checklist.
@@ -253,6 +254,19 @@ class AdoptionPlan:
     workflows: list[str] = field(default_factory=list)
     publishers: list[str] = field(default_factory=list)
     render: Path | None = None
+    _scratch_root: Path | None = field(default=None, repr=False, compare=False)
+
+    def cleanup(self) -> None:
+        """Remove the temporary scratch directory if owned by this plan."""
+        if self._scratch_root is not None:
+            shutil.rmtree(self._scratch_root, ignore_errors=True)
+            self._scratch_root = None
+
+    def __enter__(self) -> AdoptionPlan:
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        self.cleanup()
 
     def answers_yaml(self) -> str:
         """Return the inferred answers as YAML, each commented with its source."""
@@ -365,26 +379,33 @@ class _Answers:
 
 def _infer_identity(repo: Path, found: _Answers) -> None:
     """Names, authors, owner and year, from pyproject, the remote and LICENSE."""
-    project, origin = _pyproject(repo).get("project", {}), "pyproject.toml"
-    if not project.get("name"):
-        project, origin = _cargo_package(repo), "Cargo.toml"
-    if not project.get("name"):
-        project, origin = _package_json(repo), "package.json"
+    candidates = [
+        (_pyproject(repo).get("project", {}), "pyproject.toml"),
+        (_cargo_package(repo), "Cargo.toml"),
+        (_package_json(repo), "package.json"),
+    ]
+    project, origin = next(
+        ((data, label) for data, label in candidates if data.get("name")),
+        next(((data, label) for data, label in candidates if data), ({}, "")),
+    )
     if project.get("name"):
         found.put("project_name", project["name"], f"{origin} name")
     else:
         found.put("project_name", repo.name, "folder name")
     if project.get("description"):
         found.put("description", project["description"], f"{origin} description")
-    author = (project.get("authors") or [{}])[0]
+    raw_authors = project.get("authors")
+    author = raw_authors[0] if isinstance(raw_authors, list) and raw_authors else {}
     if isinstance(author, str):
-        # Cargo writes authors as "Name <email>".
-        match = re.fullmatch(r"\s*(.*?)\s*(?:<([^>]+)>)?\s*", author)
+        # Cargo and npm write person strings as "Name <email> (url)".
+        match = re.fullmatch(r"\s*(.*?)\s*(?:<([^>]+)>)?\s*(?:\(([^)]+)\))?\s*", author)
         author = {"name": match[1], "email": match[2]} if match else {}
-    if author.get("name"):
+    elif not isinstance(author, dict):
+        author = {}
+    if isinstance(author.get("name"), str) and author["name"]:
         found.put("author_name", author["name"], f"{origin} authors")
         found.put("license_holder", author["name"], f"{origin} authors")
-    if author.get("email"):
+    if isinstance(author.get("email"), str) and author["email"]:
         found.put("author_email", author["email"], f"{origin} authors")
     if remote := _github_remote(repo):
         found.put("owner", remote[0], "git remote origin")
@@ -419,6 +440,8 @@ def _package_json(repo: Path) -> dict[str, Any]:
             for key in ("name", "email")
             if isinstance(author.get(key), str)
         }
+    elif not isinstance(author, str):
+        author = None
     if author:
         found["authors"] = [author]
     return found
@@ -462,17 +485,27 @@ def _pick_size(repo: Path, stack: dict[str, str], *, python: bool) -> tuple[str,
 
 def _infer_shape(repo: Path, found: _Answers) -> None:
     """Size, package, blocks and Python options, from the files present."""
-    python = (repo / "pyproject.toml").is_file() or (
-        repo / "packages/python/pyproject.toml"
-    ).is_file()
+    root_python = (repo / "pyproject.toml").is_file()
+    pkg_python = (repo / "packages/python/pyproject.toml").is_file()
+    python = root_python or pkg_python
     stack = _polyglot_blocks(repo)
     size, why = _pick_size(repo, stack, python=python)
     found.put("size", size, why)
-    primary = _primary(repo, stack, python=python)
+    primary = _primary(repo, stack, python=root_python)
     if size == "polyglot":
         found.put("primary", primary, "the primary language")
-    if python and (package := _package(repo)):
-        prefix = "src/" if (repo / "src").is_dir() else ""
+    if python and (package := _package(repo, root_python=root_python)):
+        base = "src/" if root_python else "packages/python/"
+        if root_python:
+            prefix = (
+                "src/" if (repo / "src" / package / "__init__.py").is_file() else ""
+            )
+        else:
+            prefix = (
+                "packages/python/src/"
+                if (repo / "packages/python/src" / package / "__init__.py").is_file()
+                else base
+            )
         found.put("package_name", package, f"{prefix}{package}/__init__.py")
     containers = CONTAINER_FILES
     blocks = [
@@ -510,7 +543,10 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         found.put("fuzzing", True, "proptest or cargo-fuzz in a Cargo.toml")
     if not python:
         return
-    project = _pyproject(repo).get("project", {})
+    pyproject_path = repo / (
+        "pyproject.toml" if root_python else "packages/python/pyproject.toml"
+    )
+    project = _read_toml(pyproject_path).get("project", {})
     floor = _python_floor(project.get("requires-python", ""))
     versions = [v for v in PYTHON_VERSIONS if floor is None or _vtuple(v) >= floor]
     found.put(
@@ -518,8 +554,12 @@ def _infer_shape(repo: Path, found: _Answers) -> None:
         versions or list(PYTHON_VERSIONS),
         "requires-python, raised to supported versions",
     )
-    if "hypothesis" in (repo / "pyproject.toml").read_text(encoding="utf-8"):
-        found.put("fuzzing", True, "hypothesis in pyproject.toml")
+    if "hypothesis" in pyproject_path.read_text(encoding="utf-8", errors="replace"):
+        found.put(
+            "fuzzing",
+            True,
+            f"hypothesis in {pyproject_path.relative_to(repo).as_posix()}",
+        )
 
 
 def _polyglot_blocks(repo: Path) -> dict[str, str]:
@@ -595,8 +635,12 @@ def _app_blocks(repo: Path) -> dict[str, str]:
 
 
 def _pyproject_text(repo: Path) -> str:
-    """Join the root and apps/*/ pyproject.toml files (empty when there are none)."""
-    paths = [repo / "pyproject.toml", *sorted(repo.glob("apps/*/pyproject.toml"))]
+    """Join root, packages/python and apps/*/ pyproject.toml files."""
+    paths = [
+        repo / "pyproject.toml",
+        repo / "packages/python/pyproject.toml",
+        *sorted(repo.glob("apps/*/pyproject.toml")),
+    ]
     return "\n".join(
         path.read_text(encoding="utf-8", errors="replace")
         for path in paths
@@ -725,6 +769,21 @@ def plan_moves(repo: Path, blocks: list[str] | None = None) -> list[Move]:
     return moves
 
 
+def _resolve_vcs_ref(source: str | Path, vcs_ref: str | None) -> str | None:
+    if vcs_ref is not None:
+        return vcs_ref
+    if (Path(str(source)) / ".git").exists():
+        return _latest_tag(source) or "HEAD"
+    return None
+
+
+def _prepare_render_dir(render: Path) -> None:
+    if render.is_symlink() or (render.exists() and not render.is_dir()):
+        render.unlink()
+    elif render.exists():
+        shutil.rmtree(render)
+
+
 def plan_adoption(
     repo: Path,
     *,
@@ -751,35 +810,63 @@ def plan_adoption(
     for key in answers or {}:
         sources[key] = "--answers file"
     merged = {**inferred, **(answers or {})}
-    render = (scratch or Path(tempfile.mkdtemp(prefix="adopt-"))) / repo.name
-    if render.exists():
-        shutil.rmtree(render)
-    ref = vcs_ref or _latest_tag(source) or "HEAD"
-    run_copy(
-        str(source),
-        render,
-        data=merged,
-        vcs_ref=ref,
-        defaults=True,
-        unsafe=True,
-        quiet=True,
-        skip_tasks=True,
-    )
-    _strip_demo(render)
-    _canonical_source(render)
-    plan = AdoptionPlan(repo=repo, answers=merged, sources=sources, render=render)
-    blocks = yaml.safe_load(
-        (render / ".copier-answers.yml").read_text(encoding="utf-8")
-    ).get("blocks")
-    plan.moves = plan_moves(repo, blocks if isinstance(blocks, list) else None)
-    _sort_rendered(plan)
-    _scan_loguru(plan)
-    rendered = {path.name for path in (render / ".github/workflows").glob("*.y*ml")}
-    for workflow in sorted((repo / ".github/workflows").glob("*.y*ml")):
-        if workflow.name not in rendered:
-            plan.workflows.append(workflow.relative_to(repo).as_posix())
-        plan.publishers += _publishers(workflow, repo)
+    if scratch is None:
+        owned_scratch: Path | None = Path(tempfile.mkdtemp(prefix="adopt-"))
+        scratch_base = owned_scratch
+    else:
+        owned_scratch = None
+        scratch_base = scratch
+    render = scratch_base / repo.name
+    try:
+        _prepare_render_dir(render)
+        run_copy(
+            str(source),
+            render,
+            data=merged,
+            vcs_ref=_resolve_vcs_ref(source, vcs_ref),
+            defaults=True,
+            unsafe=True,
+            quiet=True,
+            skip_tasks=True,
+        )
+        _strip_demo(render)
+        _canonical_source(render)
+        plan = AdoptionPlan(
+            repo=repo,
+            answers=merged,
+            sources=sources,
+            render=render,
+            _scratch_root=owned_scratch,
+        )
+        blocks = yaml.safe_load(
+            (render / ".copier-answers.yml").read_text(encoding="utf-8")
+        ).get("blocks")
+        plan.moves = plan_moves(repo, blocks if isinstance(blocks, list) else None)
+        _sort_rendered(plan)
+        _scan_loguru(plan)
+        rendered = {path.name for path in (render / ".github/workflows").glob("*.y*ml")}
+        for workflow in sorted((repo / ".github/workflows").glob("*.y*ml")):
+            if workflow.name not in rendered:
+                plan.workflows.append(workflow.relative_to(repo).as_posix())
+            plan.publishers += _publishers(workflow, repo)
+    except BaseException:
+        if owned_scratch is not None:
+            shutil.rmtree(owned_scratch, ignore_errors=True)
+        raise
     return plan
+
+
+def _same_entry(current: Path, rendered: Path) -> bool:
+    """Compare a repo entry and a rendered entry without reading across symlinks."""
+    if current.is_symlink() or rendered.is_symlink():
+        return (
+            current.is_symlink()
+            and rendered.is_symlink()
+            and current.readlink() == rendered.readlink()
+        )
+    if not (current.is_file() and rendered.is_file()):
+        return False
+    return current.read_bytes() == rendered.read_bytes()
 
 
 def _sort_rendered(plan: AdoptionPlan) -> None:
@@ -790,13 +877,13 @@ def _sort_rendered(plan: AdoptionPlan) -> None:
         for move in plan.moves
         if move.action == "move" and move.target
     }
-    removed = {move.path for move in plan.moves if move.action != "move"}
+    removed = {move.path for move in plan.moves if move.action in {"remove", "replace"}}
     for path in _files(render):
         relative = path.relative_to(render).as_posix()
         current = _after_moves(plan.repo, relative, renamed, removed)
         if relative in ALWAYS_WRITE or current is None:
             plan.new.append(relative)
-        elif current.read_bytes() == path.read_bytes():
+        elif _same_entry(current, path):
             plan.same.append(relative)
         else:
             plan.conflicts.append(relative)
@@ -807,6 +894,8 @@ def _scan_loguru(plan: AdoptionPlan) -> None:
     # Paths that go away or wait for a person's review are skipped.
     removed = [move.path for move in plan.moves if move.action in {"remove", "review"}]
     for module in _files(plan.repo):
+        if module.is_symlink() or not module.is_file():
+            continue
         relative = module.relative_to(plan.repo).as_posix()
         if module.suffix != ".py" or any(
             relative == path or relative.startswith(f"{path}/") for path in removed
@@ -820,19 +909,13 @@ def _scan_loguru(plan: AdoptionPlan) -> None:
             plan.manual[relative] = findings
 
 
-def _find_loguru_uses(text: str) -> list[str]:
-    """Return human-readable ``line N: ...`` entries for ``loguru`` uses in source."""
-    try:
-        tree = ast.parse(text)
-    except SyntaxError:
-        msg = "line 1: could not parse Python syntax (contains 'loguru'; inspect)"
-        return [msg]
-
-    findings: list[str] = []
-    logger_names: set[str] = {"logger"}
+def _collect_loguru_imports(
+    nodes: list[ast.AST],
+) -> tuple[set[str], set[str], list[str]]:
+    logger_names: set[str] = set()
     module_names: set[str] = set()
-
-    for node in ast.walk(tree):
+    findings: list[str] = []
+    for node in nodes:
         if isinstance(node, ast.Import):
             for alias in node.names:
                 if alias.name == "loguru":
@@ -840,7 +923,11 @@ def _find_loguru_uses(text: str) -> list[str]:
                     findings.append(
                         f"line {node.lineno}: import loguru (port to stdlib logging)"
                     )
-        elif isinstance(node, ast.ImportFrom) and node.module == "loguru":
+        elif (
+            isinstance(node, ast.ImportFrom)
+            and node.module == "loguru"
+            and node.level == 0
+        ):
             imported = ", ".join(alias.name for alias in node.names)
             for alias in node.names:
                 if alias.name == "logger":
@@ -849,25 +936,74 @@ def _find_loguru_uses(text: str) -> list[str]:
                 f"line {node.lineno}: from loguru import {imported}"
                 " (port to stdlib logging)"
             )
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
-            target = node.func.value
-            if isinstance(target, ast.Name) and target.id in logger_names:
-                findings.append(
-                    f"line {node.lineno}: {target.id}.{node.func.attr}() call"
-                    " (port to stdlib logging)"
-                )
-            elif (
-                isinstance(target, ast.Attribute)
-                and target.attr == "logger"
-                and isinstance(target.value, ast.Name)
-                and target.value.id in module_names
-            ):
-                findings.append(
-                    f"line {node.lineno}: {target.value.id}.logger.{node.func.attr}()"
-                    " call (port to stdlib logging)"
-                )
+    return logger_names, module_names, findings
+
+
+def _find_loguru_uses(text: str) -> list[str]:
+    """Return human-readable ``line N: ...`` entries for ``loguru`` uses in source."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        msg = "line 1: could not parse Python syntax (contains 'loguru'; inspect)"
+        return [msg]
+
+    nodes = list(ast.walk(tree))
+    logger_names, module_names, findings = _collect_loguru_imports(nodes)
+    if not logger_names and not module_names:
+        return []
+
+    for node in nodes:
+        if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)):
+            continue
+        target = node.func.value
+        if isinstance(target, ast.Name) and target.id in logger_names:
+            findings.append(
+                f"line {node.lineno}: {target.id}.{node.func.attr}() call"
+                " (port to stdlib logging)"
+            )
+        elif (
+            isinstance(target, ast.Attribute)
+            and target.attr == "logger"
+            and isinstance(target.value, ast.Name)
+            and target.value.id in module_names
+        ):
+            findings.append(
+                f"line {node.lineno}: {target.value.id}.logger.{node.func.attr}()"
+                " call (port to stdlib logging)"
+            )
 
     return sorted(findings, key=_line)
+
+
+def _apply_move(repo: Path, move: Move) -> list[str]:
+    path = repo / move.path
+    if move.path == "tests/python" or not (path.exists() or path.is_symlink()):
+        return []
+    if move.action == "move" and move.target:
+        dest = repo / move.target
+        if dest.exists() or dest.is_symlink():
+            return [f"kept {move.path}: {move.target} already exists"]
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(path), str(dest))
+        return [f"moved {move.path} to {move.target}"]
+    if move.action in {"remove", "replace"}:  # "review" stays for a person
+        if path.is_symlink() or not path.is_dir():
+            path.unlink()
+        else:
+            shutil.rmtree(path)
+        return [f"removed {move.path} ({move.reason})"]
+    return []
+
+
+def _copy_rendered(rendered: Path, target: Path) -> None:
+    if target.is_symlink():
+        target.unlink()
+    elif target.is_dir():
+        shutil.rmtree(target)
+    if rendered.is_symlink():
+        target.symlink_to(rendered.readlink())
+    else:
+        shutil.copy2(rendered, target, follow_symlinks=False)
 
 
 def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> list[str]:
@@ -889,30 +1025,21 @@ def apply_adoption(plan: AdoptionPlan, *, branch: str = "template/adopt") -> lis
     log = [f"created branch {branch}"]
     log += steps.move_tests_python(repo)
     for move in plan.moves:
-        path = repo / move.path
-        if move.path == "tests/python" or not path.exists():
-            continue
-        if move.action == "move" and move.target and not (repo / move.target).exists():
-            (repo / move.target).parent.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(path), str(repo / move.target))
-            log.append(f"moved {move.path} to {move.target}")
-        elif move.action in {"remove", "replace"}:  # "review" stays for a person
-            shutil.rmtree(path) if path.is_dir() else path.unlink()
-            log.append(f"removed {move.path} ({move.reason})")
+        log += _apply_move(repo, move)
     for relative in [*plan.new, *plan.conflicts]:
         rendered = plan.render / relative
         target = repo / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         if (
             relative in plan.conflicts
-            and target.exists()
+            and (target.exists() or target.is_symlink())
             and relative not in ALWAYS_WRITE
         ):
             rejected = target.with_name(target.name + ".rej")
             rejected.write_text(_diff(target, rendered, relative), encoding="utf-8")
             log.append(f"kept {relative}; the template's version is in {relative}.rej")
         else:
-            shutil.copy2(rendered, target, follow_symlinks=False)
+            _copy_rendered(rendered, target)
             log.append(f"wrote {relative}")
     return log
 
@@ -954,7 +1081,12 @@ def _strip_demo(render: Path) -> None:
         return
     loader = importlib.machinery.SourceFileLoader("template_strip", str(script))
     module = types.ModuleType(loader.name)
-    loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     for path in _files(render):
         try:
             text = path.read_text(encoding="utf-8")
@@ -1000,22 +1132,28 @@ def _after_moves(
     return path if path.is_file() else None
 
 
+def _diff_lines(path: Path) -> list[str]:
+    if path.is_symlink():
+        return [f"symlink -> {path.readlink()}\n"]
+    if path.is_file():
+        return path.read_text(encoding="utf-8", errors="replace").splitlines(
+            keepends=True
+        )
+    return []
+
+
 def _diff(current: Path, rendered: Path, relative: str) -> str:
-    before = current.read_text(encoding="utf-8", errors="replace").splitlines(
-        keepends=True
-    )
-    after = rendered.read_text(encoding="utf-8", errors="replace").splitlines(
-        keepends=True
-    )
     return "".join(
         difflib.unified_diff(
-            before, after, f"a/{relative} (repo)", f"b/{relative} (template)"
+            _diff_lines(current),
+            _diff_lines(rendered),
+            f"a/{relative} (repo)",
+            f"b/{relative} (template)",
         )
     )
 
 
-def _pyproject(repo: Path) -> dict[str, Any]:
-    path = repo / "pyproject.toml"
+def _read_toml(path: Path) -> dict[str, Any]:
     if not path.is_file():
         return {}
     try:
@@ -1024,14 +1162,14 @@ def _pyproject(repo: Path) -> dict[str, Any]:
         return {}
 
 
+def _pyproject(repo: Path) -> dict[str, Any]:
+    return _read_toml(repo / "pyproject.toml")
+
+
 def _cargo_package(repo: Path) -> dict[str, Any]:
     """Read the root crate's [package], over the workspace's [workspace.package]."""
-    path = repo / "Cargo.toml"
-    if not path.is_file():
-        return {}
-    try:
-        cargo = tomllib.loads(path.read_text(encoding="utf-8"))
-    except tomllib.TOMLDecodeError:
+    cargo = _read_toml(repo / "Cargo.toml")
+    if not cargo:
         return {}
     # `key.workspace = true` entries defer to [workspace.package].
     own = {
@@ -1039,10 +1177,7 @@ def _cargo_package(repo: Path) -> dict[str, Any]:
         for key, value in cargo.get("package", {}).items()
         if not isinstance(value, dict)
     }
-    package = {**cargo.get("workspace", {}).get("package", {}), **own}
-    if "name" not in package:
-        package["name"] = repo.name
-    return package
+    return {**cargo.get("workspace", {}).get("package", {}), **own}
 
 
 def _github_remote(repo: Path) -> tuple[str, str] | None:
@@ -1066,8 +1201,13 @@ def _copyright_year(repo: Path) -> int | None:
     return min(years) if years else None
 
 
-def _package(repo: Path) -> str | None:
-    for base in (repo / "src", repo):
+def _package(repo: Path, *, root_python: bool = True) -> str | None:
+    bases = (
+        (repo / "src", repo)
+        if root_python
+        else (repo / "packages/python/src", repo / "packages/python")
+    )
+    for base in bases:
         packages = sorted(
             path.parent.name
             for path in base.glob("*/__init__.py")
@@ -1096,17 +1236,28 @@ def _workflow_text(repo: Path) -> str:
         *sorted((repo / ".github/actions").glob("**/action.y*ml")),
     ]
     return "\n".join(
-        path.read_text(encoding="utf-8", errors="replace") for path in paths
+        path.read_text(encoding="utf-8", errors="replace")
+        for path in paths
+        if not path.is_symlink() and path.is_file()
     )
 
 
 def _publishers(workflow: Path, repo: Path) -> list[str]:
+    if workflow.is_symlink() or not workflow.is_file():
+        return []
     try:
-        data = yaml.safe_load(workflow.read_text(encoding="utf-8")) or {}
-    except yaml.YAMLError:
+        data = yaml.safe_load(workflow.read_text(encoding="utf-8", errors="replace"))
+    except (OSError, yaml.YAMLError):
+        return []
+    if not isinstance(data, dict):
+        return []
+    jobs = data.get("jobs")
+    if not isinstance(jobs, dict):
         return []
     found = []
-    for name, job in (data.get("jobs") or {}).items():
+    for name, job in jobs.items():
+        if not isinstance(job, dict):
+            continue
         text = yaml.safe_dump(job)
         if "pypa/gh-action-pypi-publish" not in text:
             continue

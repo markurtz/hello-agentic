@@ -26,9 +26,7 @@ concurrency:
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
-  # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
-{{ agents.safe_outputs_app() }}
+{{ agents.threat_detection() }}
   create-pull-request:
     max: 1
     draft: true

@@ -29,6 +29,7 @@ from typing import Annotated, Any
 
 __all__ = [
     "FENCE_PATTERN",
+    "INLINE_CODE_PATTERN",
     "REPO_BLOB",
     "ROOT_DIR",
     "SITE_PAGES",
@@ -47,7 +48,6 @@ SITE_PAGES: Annotated[
     "Repository files that have a page on the site, mapped to that page (relative to docs/).",
 ] = {
     ".github/ACCESSIBILITY.md": "project/accessibility.md",
-    "ADOPTERS.md": "project/adopters.md",
     ".github/AI_POLICY.md": "project/ai-policy.md",
     "CHANGELOG.md": "project/changelog.md",
     ".github/CODE_OF_CONDUCT.md": "project/code-of-conduct.md",
@@ -55,7 +55,6 @@ SITE_PAGES: Annotated[
     "DEVELOPING.md": "project/developing.md",
     "GOVERNANCE.md": "project/governance.md",
     "MAINTAINERS.md": "project/maintainers.md",
-    "ROADMAP.md": "project/roadmap.md",
     ".github/SECURITY.md": "project/security.md",
     ".github/SUPPORT.md": "project/support.md",
 }
@@ -78,6 +77,10 @@ FENCE_PATTERN: Annotated[
     re.Pattern[str],
     "A fenced code block, whose text include_root leaves alone.",
 ] = re.compile(r"^(`{3,}|~{3,}).*?^\1[ \t]*$", re.DOTALL | re.MULTILINE)
+INLINE_CODE_PATTERN: Annotated[
+    re.Pattern[str],
+    "An inline code span, whose text rewrite_links leaves alone.",
+] = re.compile(r"(`+)[^\n]*?\1")
 
 
 def define_env(env: Any) -> None:
@@ -119,17 +122,23 @@ def install_tabs() -> str:
         channels = readme._channels(readme.load(ROOT_DIR), ROOT_DIR)  # noqa: SLF001
     finally:
         sys.path.pop(0)
+    repo_dir = REPO_BLOB.rsplit("/blob/", 1)[0].rsplit("/", 1)[-1]
     source = [
         "Clone the repository and let mise install the pinned tools:",
         "",
         "```bash",
         f"git clone {REPO_BLOB.rsplit('/blob/', 1)[0]}.git",
+        f"cd {repo_dir}",
         "mise trust && mise run setup",
         "```",
     ]
     sections: list[str] = []
+    seen_titles: set[str] = set()
     for registry, label, commands in [*channels, ("source", "", [])]:
         title = TAB_NAMES.get(registry, "From source")
+        if title in seen_titles and registry == "crates":
+            title = "crates.io (CLI)"
+        seen_titles.add(title)
         body = (
             source
             if registry == "source"
@@ -148,9 +157,10 @@ def rewrite_links(text: str, folder: str, page: str) -> str:
     """
     Point the relative links of a repository file at the right place on the site.
 
-    A link to a file that has a site page (``SITE_PAGES``, or a page under
-    ``docs/``) points at that page; any other relative link points at the file
-    on GitHub. Fenced code blocks are left alone.
+    A link to a file that has a site page (``SITE_PAGES``, an existing file
+    under ``docs/``, or an example README) points at that page; any other
+    relative link points at the file on GitHub. Fenced code blocks and inline
+    code spans are left alone.
 
     :param text: The file's Markdown.
     :param folder: The file's folder, relative to the repository root.
@@ -165,14 +175,43 @@ def rewrite_links(text: str, folder: str, page: str) -> str:
         path = posixpath.normpath(posixpath.join(folder, target))
         if path in SITE_PAGES:
             return f"{opening}{up}{SITE_PAGES[path]}{anchor}{closing}"
-        if path.startswith("docs/") and path.endswith(".md"):
+        if path.startswith("docs/") and (
+            path.endswith(".md") or (ROOT_DIR / path).is_file()
+        ):
             return f"{opening}{up}{path.removeprefix('docs/')}{anchor}{closing}"
+        if (
+            path in {"examples", "examples/README.md"}
+            and (ROOT_DIR / "examples/README.md").is_file()
+        ):
+            return f"{opening}{up}examples/index.md{anchor}{closing}"
+        if path.startswith("examples/"):
+            sub = path.removeprefix("examples/")
+            topic = (
+                sub.removesuffix("/README.md") if sub.endswith("/README.md") else sub
+            )
+            if (
+                "/" not in topic
+                and (ROOT_DIR / "examples" / topic / "README.md").is_file()
+            ):
+                return f"{opening}{up}examples/{topic}.md{anchor}{closing}"
         return f"{opening}{REPO_BLOB}/{path}{anchor}{closing}"
+
+    def _rewrite_inline(chunk: str) -> str:
+        pieces: list[str] = []
+        pos = 0
+        for code in INLINE_CODE_PATTERN.finditer(chunk):
+            pieces += [
+                LINK_PATTERN.sub(rewrite, chunk[pos : code.start()]),
+                code.group(),
+            ]
+            pos = code.end()
+        pieces.append(LINK_PATTERN.sub(rewrite, chunk[pos:]))
+        return "".join(pieces)
 
     parts: list[str] = []
     end = 0
     for fence in FENCE_PATTERN.finditer(text):
-        parts += [LINK_PATTERN.sub(rewrite, text[end : fence.start()]), fence.group()]
+        parts += [_rewrite_inline(text[end : fence.start()]), fence.group()]
         end = fence.end()
-    parts.append(LINK_PATTERN.sub(rewrite, text[end:]))
+    parts.append(_rewrite_inline(text[end:]))
     return "".join(parts)

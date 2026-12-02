@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+
+# Rust block pins. Written once by the template; Renovate owns them
+# afterwards. rustup installs the toolchain rust-toolchain.toml pins (a stable release, with
+# rustfmt, clippy and llvm-tools-preview); these are the cargo subcommands.
+[tools]
+cargo-nextest = "0.9.152"
+cargo-deny = "0.22.0"
+"github:taiki-e/cargo-llvm-cov" = "0.9.2"
+"github:taiki-e/cargo-hack" = "0.6.46"
+"github:bnjbvr/cargo-machete" = "0.10.1"
+"github:obi1kenobi/cargo-semver-checks" = "0.51.0"
+# Lists the Rust dependencies' licenses for the release notices (release:notices).
+"github:EmbarkStudios/cargo-about" = "0.9.3"
+# Runs the fuzz targets (rust:fuzz, weekly). Its releases ship Linux binaries only.
+"github:rust-fuzz/cargo-fuzz" = { version = "0.13.2", os = ["linux"] }

@@ -61,13 +61,77 @@ def read_source(
     :param follow_redirects: Follow HTTP redirects (default ``False``).
     :param max_bytes: Maximum decoded response body size in bytes.
     :returns: The source's text.
+    :raises ValueError: If ``max_bytes`` is negative.
     :raises SourceError: If reading fails, text is not UTF-8, or ``max_bytes`` is
         exceeded.
     """
+    if max_bytes < 0:
+        raise ValueError(f"max_bytes must be zero or more, got {max_bytes}")
     if source == "-":
-        return sys.stdin.read()
+        return _read_stdin(max_bytes)
     if source.startswith(("http://", "https://")):
-        logger.info("fetching %s", source)
+        return _read_url(
+            source,
+            client=client,
+            timeout=timeout,
+            follow_redirects=follow_redirects,
+            max_bytes=max_bytes,
+        )
+    return _read_file(source, max_bytes)
+
+
+def _read_stdin(max_bytes: int) -> str:
+    """Read standard input up to ``max_bytes`` UTF-8 bytes."""
+    total = 0
+    parts: list[str] = []
+    chunk_size = min(65_536, max_bytes + 1)
+    try:
+        while chunk := sys.stdin.read(chunk_size):
+            total += len(chunk.encode("utf-8"))
+            if total > max_bytes:
+                raise SourceError(
+                    f"could not read stdin: input exceeds {max_bytes} bytes"
+                )
+            parts.append(chunk)
+    except (OSError, UnicodeDecodeError) as error:
+        raise SourceError(f"could not read stdin: {error}") from error
+    return "".join(parts)
+
+
+def _read_file(source: str, max_bytes: int) -> str:
+    """Read a local UTF-8 file up to ``max_bytes`` bytes."""
+    path = Path(source)
+    try:
+        if path.stat().st_size > max_bytes:
+            raise SourceError(
+                f"could not read {source}: file exceeds {max_bytes} bytes"
+            )
+        chunks = bytearray()
+        with path.open("rb") as stream:
+            while chunk := stream.read(65_536):
+                if len(chunks) + len(chunk) > max_bytes:
+                    raise SourceError(
+                        f"could not read {source}: file exceeds {max_bytes} bytes"
+                    )
+                chunks.extend(chunk)
+        return bytes(chunks).decode("utf-8")
+    except OSError as error:
+        raise SourceError(f"could not read {source}: {error.strerror}") from error
+    except UnicodeDecodeError as error:
+        raise SourceError(f"could not read {source}: not UTF-8 text") from error
+
+
+def _read_url(
+    source: str,
+    *,
+    client: httpx2.Client | None,
+    timeout: float,
+    follow_redirects: bool,
+    max_bytes: int,
+) -> str:
+    """Fetch an http(s) URL up to ``max_bytes`` bytes."""
+    logger.info("fetching %s", source)
+    try:
         if client is not None:
             with client.stream(
                 "GET", source, timeout=timeout, follow_redirects=follow_redirects
@@ -80,13 +144,8 @@ def read_source(
             ) as response,
         ):
             return _read_response(response, source, max_bytes)
-    path = Path(source)
-    try:
-        return path.read_text(encoding="utf-8")
-    except OSError as error:
-        raise SourceError(f"could not read {source}: {error.strerror}") from error
-    except UnicodeDecodeError as error:
-        raise SourceError(f"could not read {source}: not UTF-8 text") from error
+    except (httpx2.HTTPError, httpx2.InvalidURL) as error:
+        raise SourceError(f"could not fetch {source}: {error}") from error
 
 
 def _read_response(response: httpx2.Response, source: str, max_bytes: int) -> str:
@@ -95,12 +154,12 @@ def _read_response(response: httpx2.Response, source: str, max_bytes: int) -> st
     exceeded = False
     try:
         response.raise_for_status()
-        encoding = response.encoding or "utf-8"
+        encoding = response.charset_encoding or response.encoding or "utf-8"
         for chunk in response.iter_bytes():
-            chunks.extend(chunk)
-            if len(chunks) > max_bytes:
+            if len(chunks) + len(chunk) > max_bytes:
                 exceeded = True
                 break
+            chunks.extend(chunk)
     except httpx2.HTTPError as error:
         raise SourceError(f"could not fetch {source}: {error}") from error
     if exceeded:
@@ -109,5 +168,5 @@ def _read_response(response: httpx2.Response, source: str, max_bytes: int) -> st
         )
     try:
         return bytes(chunks).decode(encoding)
-    except UnicodeDecodeError as error:
+    except (UnicodeDecodeError, LookupError) as error:
         raise SourceError(f"could not fetch {source}: not valid text") from error

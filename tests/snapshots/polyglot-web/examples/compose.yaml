@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# template:demo-file: `mise run template:strip` removes this file.
+# Services the examples start first (`services` in manifest.toml). The runner
+# brings them up with `docker compose -f examples/compose.yaml up --wait` and
+# stops them afterwards.
+name: template-polyglot-web-examples
+
+# The `files` service runs the project's own image, as `mise run oci:build` tags it, serving data/.
+services:
+  files:
+    image: ${OCI_IMAGE:-template-polyglot-web:local}
+    volumes:
+      - ./served-text/data:/srv:ro
+    ports:
+      - '127.0.0.1:8765:8000'
+    entrypoint:
+      - python
+      - -m
+      - http.server
+      - '8000'
+      - --directory
+      - /srv
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/poem.txt')
+      interval: 2s
+      timeout: 2s
+      retries: 15
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    read_only: true
+    security_opt:
+      - no-new-privileges:true

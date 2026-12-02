@@ -17,6 +17,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 jobs:
   deploy:
     name: preview | docs
@@ -65,6 +67,7 @@ jobs:
             files.pythonhosted.org
             registry.npmjs.org
             nodejs.org
+            ziglang.org
             fonts.googleapis.com
             fonts.gstatic.com
             unpkg.com
@@ -93,6 +96,7 @@ jobs:
           && (steps.meta.outputs.author-is-bot != 'true' || steps.meta.outputs.has-preview-label == 'true')
         uses: $/.github/actions/setup
         with:
+          tools: uv
           cache: none
       - if: >-
           steps.meta.outputs.has-site == 'true'

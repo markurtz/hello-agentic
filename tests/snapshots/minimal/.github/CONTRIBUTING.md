@@ -67,7 +67,7 @@ mise run check
 1. Run `mise run check` before you push. The git hooks run the fast subset on each commit.
 1. Do not edit `CHANGELOG.md`: release notes are built from pull request titles and maintained at release time.
 
-Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) (with an optional known scope, encouraged for block changes, such as `feat(core): add config loader` or `fix(docs): correct install command`). The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a Migrations note in the pull request description.
+Pull requests are squash merged, so the **pull request title** becomes the commit on `main`, the changelog entry and the input to the next version number. It must be a [Conventional Commit](https://www.conventionalcommits.org/) (with an optional known scope, encouraged for block changes, such as `feat(core): add config loader` or `fix(docs): correct install command`). The type picks the changelog section: `feat` is Added, `fix` is Fixed, `deprecate` is Deprecated, and a `!` after the scope (`feat(core)!: drop Python 3.10`) marks a breaking change, which also needs a `## Migration` note in the pull request description.
 
 <!-- >>> template:scopes -->
 Known scopes: `core`, `deps`, `ci`, `docs`, `release`.
@@ -83,7 +83,7 @@ Every commit carries a `Signed-off-by:` line certifying the [Developer Certifica
 git commit -s -m "feat(core): add config loader"
 ```
 
-To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits carry an `Assisted-by: <Tool>:<model-id>` trailer instead (see [AI_POLICY.md](AI_POLICY.md)).
+To add a missing sign-off, run `git rebase --signoff main` and force-push your branch. Only a person signs off: an AI agent never adds `Signed-off-by:`, and AI-assisted commits still carry a human `Signed-off-by:` alongside an `Assisted-by: <Tool>:<model-id>` trailer (see [AI_POLICY.md](AI_POLICY.md)).
 
 ## The Pull Request Lifecycle
 

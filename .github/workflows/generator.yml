@@ -12,7 +12,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
   schedule:
     - cron: "37 5 * * 0"
   workflow_dispatch:
@@ -26,9 +26,39 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  labels:
+    name: generator | labels
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    outputs:
+      full: ${{ steps.labels.outputs.full }}
+    steps:
+      # Live labels from the API: a re-run replays the original event, whose label
+      # list is frozen at the time of the push.
+      - name: Read the PR's ci:full label
+        id: labels
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |-
+          if [ "$EVENT" != pull_request ]; then
+            echo "full=true" >>"$GITHUB_OUTPUT"
+            exit 0
+          fi
+          labels=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/labels" --paginate --jq '.[].name')
+          if grep -qx 'ci:full' <<<"$labels"; then
+            echo "full=true" >>"$GITHUB_OUTPUT"
+          else
+            echo "full=false" >>"$GITHUB_OUTPUT"
+          fi
+
   renders:
     name: generator | renders (${{ matrix.flavour }}, ${{ matrix.os }})
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    needs: [labels]
+    if: github.event_name != 'pull_request' || needs.labels.outputs.full == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     permissions:
@@ -36,7 +66,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        flavour: [minimal, general, python, polyglot, lifecycle]
+        flavour: [minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service, lifecycle]
         os: [ubuntu-latest]
         include:
           # macOS runs the rendered tasks on its /bin/bash 3.2.
@@ -58,15 +88,12 @@ jobs:
         run: |
           if [ "$RUNNER_OS" = "macOS" ]; then export PATH="/bin:/usr/bin:$PATH"; fi
           bash --version | head -n 1
-          if [ "$FLAVOUR" = "lifecycle" ]; then
-            mise run test-renders -k lifecycle
-          else
-            mise run test-renders -k "$FLAVOUR and not lifecycle"
-          fi
+          mise run test-renders -- --flavour "$FLAVOUR"
 
   matrix:
     name: generator | matrix
-    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
+    needs: [labels]
+    if: github.event_name != 'pull_request' || needs.labels.outputs.full == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:

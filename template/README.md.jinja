@@ -9,6 +9,7 @@ update never merges generated text.
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}{{ spdx_html() }}
 {%- set minimal = enabled_blocks | reject('equalto', 'core') | list | length == 0 %}
 {%- set effective_primary = primary if size == 'polyglot' else (size if size in ['python', 'rust', 'web'] else 'python') %}
+{%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' %}
 
 <!-- >>> template:header -->
 <!-- <<< template:header -->
@@ -26,7 +27,7 @@ update never merges generated text.
 
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
-`{{ project_name }}`: {{ description }}.
+`{{ project_name }}`: {{ desc_sentence }}
 {%- if effective_primary == 'python' and 'python' in enabled_blocks %}
 
 <!-- >>> template:demo -->

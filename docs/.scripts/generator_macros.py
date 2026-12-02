@@ -14,6 +14,7 @@ and the verb reference reads the root verb registry. Nothing here writes files.
 from __future__ import annotations
 
 import importlib.util
+import json
 import sys
 from pathlib import Path
 from types import ModuleType
@@ -48,12 +49,14 @@ def define_env(env: Any) -> None:
 
 def question_reference() -> str:
     """
-    Render every copier question as Markdown tables grouped like ``copier.yml``.
+    Render every copier question as a Markdown table matching ``copier.yml``.
 
     :returns: Markdown with one row per question: name, type and choices,
-        default, shown when, help. Defaults and conditions written in Jinja
-        read as "computed", since they depend on other answers.
+        default, shown when, and help. Dynamic choices and Jinja expressions
+        are expanded or formatted directly from the generator's extensions.
     """
+    blocks = _blocks()
+    versions = _versions()
     config = yaml.safe_load((ROOT_DIR / "copier.yml").read_text(encoding="utf-8"))
     rows = [
         "| Question | Type | Default | Shown when | Help |",
@@ -68,12 +71,23 @@ def question_reference() -> str:
             choices = list(choices.values())
         if isinstance(choices, list) and choices:
             kind += ": " + ", ".join(_code(_choice(item)) for item in choices)
+        elif isinstance(choices, str):
+            if name == "blocks":
+                per_size = "; ".join(
+                    f"`{size}`: " + ", ".join(_code(b) for b in items)
+                    for size, items in blocks.SIZE_CHOICES.items()
+                )
+                kind += f"; by `size`: {per_size}"
+            elif name == "python_versions":
+                kind += ": " + ", ".join(_code(v) for v in versions.PYTHON_VERSIONS)
+            elif name == "node_lts":
+                kind += ": " + ", ".join(_code(v) for v in versions.NODE_LTS)
         when = spec.get("when", "always")
-        when_text = "never (derived)" if when is False else _jinja(when)
+        when_text = "never (derived)" if when is False else _jinja(when, name=name)
         help_text = " ".join(str(spec.get("help", "")).split()).replace("|", "\\|")
         rows.append(
-            f"| `{name}` | {kind} | {_jinja(spec.get('default', ''))} | {when_text} | "
-            f"{help_text} |"
+            f"| `{name}` | {kind} | {_jinja(spec.get('default', ''), name=name)} "
+            f"| {when_text} | {help_text} |"
         )
     return "\n".join(rows)
 
@@ -83,7 +97,7 @@ def block_catalog() -> str:
     Render the block catalog from every block.toml.
 
     :returns: Markdown with one section per block: description, folder,
-        requirements and verbs.
+        requirements, verbs, owning paths, and package ecosystems.
     """
     blocks = _blocks()
     sections: list[str] = []
@@ -91,6 +105,10 @@ def block_catalog() -> str:
         verbs = ", ".join(f"`{name}:{verb}`" for verb in info["verbs"]) or "none"
         requires = ", ".join(f"`{item}`" for item in info["requires"]) or "nothing"
         ecosystems = ", ".join(info["ecosystems"]) or "none"
+        paths = ", ".join(f"`{p}`" for p in info["paths"]) or "none"
+        root_paths = ", ".join(f"`{p}`" for p in info["root"].get("paths", ()))
+        if root_paths:
+            paths += f" (root: {root_paths})"
         folder = f"`{blocks.block_folder(name)}`"
         if info["root"]:
             folder += " (`.` when single-package)"
@@ -111,6 +129,7 @@ def block_catalog() -> str:
             rows.append("| Internal | yes (enabled automatically by dependents) |")
         rows += [
             f"| Verbs | {verbs} |",
+            f"| Paths | {paths} |",
             f"| Package ecosystems | {ecosystems} |",
         ]
         sections.append("\n".join(rows))
@@ -158,20 +177,54 @@ def _blocks() -> Any:
     return blocks
 
 
+def _versions() -> Any:
+    """Import the generator's versions extension, which lives at the repo root."""
+    if str(ROOT_DIR) not in sys.path:
+        sys.path.insert(0, str(ROOT_DIR))
+    from extensions import versions  # noqa: PLC0415 - needs the root on sys.path
+
+    return versions
+
+
 def _choice(item: Any) -> Any:
     return item.get("value", item) if isinstance(item, dict) else item
 
 
-def _jinja(value: Any) -> str:
+def _jinja(value: Any, *, name: str | None = None) -> str:
     """
-    Format a default or condition, naming Jinja expressions instead of showing them.
+    Format a default or condition, resolving dynamic constants and unwrapping Jinja.
 
     :param value: An answer default or ``when`` condition from copier.yml.
-    :returns: ``computed`` for Jinja, else the value as inline code.
+    :param name: Optional question name for structured defaults such as ``maintainers``.
+    :returns: A readable Markdown value without raw Jinja delimiters.
     """
-    if isinstance(value, str) and ("{{" in value or "{%" in value):
-        return "computed"
-    return _code(value)
+    if not (isinstance(value, str) and ("{{" in value or "{%" in value)):
+        return _code(value)
+    if name == "maintainers":
+        result = (
+            '`[{"name": author_name, "github": maintainer, '
+            '"areas": ["all"], "access": ["admin", "release", "secrets"]}]`'
+        )
+    elif "PYTHON_VERSIONS" in value:
+        result = _code(json.dumps(list(_versions().PYTHON_VERSIONS)))
+    elif "NODE_LTS" in value:
+        result = _code(json.dumps(list(_versions().NODE_LTS)))
+    elif "DEFAULT_AGENT_INTAKE" in value:
+        result = _code(json.dumps(list(_blocks().DEFAULT_AGENT_INTAKE)))
+    elif "size_defaults" in value:
+        result = "`size_defaults(size, primary)` (per size)"
+    else:
+        stripped = " ".join(value.split())
+        if (
+            stripped.startswith("{{")
+            and stripped.endswith("}}")
+            and stripped.count("{{") == 1
+        ):
+            result = _code(stripped[2:-2].strip())
+        else:
+            # Mixed literal + Jinja expressions such as `@{{ owner | lower }}`
+            result = _code(stripped.replace("{{", "<").replace("}}", ">"))
+    return result
 
 
 def _code(value: Any) -> str:

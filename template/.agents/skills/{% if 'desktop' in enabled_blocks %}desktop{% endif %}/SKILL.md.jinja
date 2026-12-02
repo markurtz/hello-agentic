@@ -2,10 +2,12 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed_html with context %}---
+{% from 'includes/managed.jinja' import managed_html with context %}
+{%- set desk_dir = block_folders['desktop'] -%}
+---
 name: desktop
-description: Conventions for the Tauri desktop app in apps/desktop/. Use when you change the desktop shell, its config or its capabilities.
-paths: ["apps/desktop/**"]
+description: Conventions for the Tauri desktop app in {{ desk_dir }}/. Use when you change the desktop shell, its config or its capabilities.
+paths: [{{ (desk_dir ~ "/**") | tojson }}]
 ---
 
 {{ managed_html() }}
@@ -16,9 +18,9 @@ paths: ["apps/desktop/**"]
 
 | Path | Holds |
 | :--- | :---- |
-| `apps/desktop/src-tauri/` | The Rust crate, a Cargo workspace of its own with its own `Cargo.lock` |
-| `apps/desktop/src-tauri/tauri.conf.json` | Window, bundle and build settings; the window loads the web app's static build |
-| `apps/desktop/src-tauri/capabilities/` | What the web view may call; grant the least that works |
+| `{{ desk_dir }}/src-tauri/` | The Rust crate, a Cargo workspace of its own with its own `Cargo.lock` |
+| `{{ desk_dir }}/src-tauri/tauri.conf.json` | Window, bundle and build settings; the window loads the web app's static build |
+| `{{ desk_dir }}/src-tauri/capabilities/` | What the web view may call; grant the least that works |
 
 ## Rules
 

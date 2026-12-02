@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Block metadata for templates: enabled blocks, folders and verb owners (A4.3).
+Block metadata for templates: enabled blocks, folders and verb owners.
 
 Every block declares itself once in ``blocks/<block>/block.toml``. This module
 reads those files, validates them, orders blocks by their ``requires`` edges and
@@ -18,9 +18,9 @@ two extensions:
 Example:
     .. code-block:: jinja
 
-        {% for name in enabled_blocks %}
+        {% raw %}{% for name in enabled_blocks %}
         {% include 'blocks/' ~ name ~ '/mise.toml.jinja' ignore missing %}
-        {% endfor %}
+        {% endfor %}{% endraw %}
 """
 
 from __future__ import annotations
@@ -42,6 +42,7 @@ __all__ = [
     "BLOCKS_DIR",
     "CI_AGENT_CHANNELS",
     "CI_AGENT_PROVIDERS",
+    "DEFAULT_AGENT_INTAKE",
     "IMPLEMENTED_PRIMARIES",
     "IMPLEMENTED_SIZES",
     "KINDS",
@@ -92,7 +93,7 @@ IMPLEMENTED_PRIMARIES: Annotated[
 ] = ("python", "rust", "web")
 SIZE_CHOICES: Annotated[
     dict[str, tuple[str, ...]],
-    "Blocks each size offers in the blocks question (A3.10), implemented ones only.",
+    "Blocks each size offers in the blocks question, implemented ones only.",
 ] = {
     "general": ("docs", "oci"),
     "python": ("docs", "python", "oci", "notebooks"),
@@ -128,7 +129,7 @@ SIZE_REQUIRED: Annotated[
 }
 SIZE_DEFAULTS: Annotated[
     dict[str, tuple[str, ...]],
-    "Blocks each size turns on by default (A3.10).",
+    "Blocks each size turns on by default.",
 ] = {
     "general": ("docs",),
     "python": ("docs", "python", "oci"),
@@ -171,9 +172,13 @@ CI_AGENT_CHANNELS: Annotated[
     "triage",
     "health_report",
 )
+DEFAULT_AGENT_INTAKE: Annotated[
+    tuple[str, ...],
+    "Work intake channels enabled by default in copier.yml.",
+] = ("local", "form", "label", "ci_failure", "changelog", "docs_sync")
 ROOT_VERBS: Annotated[
     dict[str, str],
-    "Standard verbs that fan out from the root to every enabled block (A1.2).",
+    "Standard verbs that fan out from the root to every enabled block.",
 ] = {
     "setup": "Install tools, dependencies and git hooks. Never prompts",
     "format": "Rewrite files (--check only reports)",
@@ -243,7 +248,8 @@ class BlocksExtension(Extension):
     ``block_errors(selected, size, primary)``, ``size_error(size)``,
     ``primary_error(primary)``, ``editor_config(selected)``,
     ``size_choices(size, primary)``, ``size_defaults(size, primary)``,
-    ``root_verbs`` and
+    ``root_verbs``, ``CI_AGENT_CHANNELS``, ``CI_AGENT_PROVIDERS``,
+    ``DEFAULT_AGENT_INTAKE``, ``has_agent_workflows`` and
     ``agent_workflows`` (whether CI agent workflows ship).
     Filters: ``enabled_blocks``, ``relpath(start)`` (a path relative to a block
     folder, such as the docs folder from ``apps/web``) and ``verb_blocks(verb)``.
@@ -252,11 +258,15 @@ class BlocksExtension(Extension):
     def __init__(self, environment: Any) -> None:
         super().__init__(environment)
         environment.globals.update(
+            CI_AGENT_CHANNELS=list(CI_AGENT_CHANNELS),
+            CI_AGENT_PROVIDERS=list(CI_AGENT_PROVIDERS),
+            DEFAULT_AGENT_INTAKE=list(DEFAULT_AGENT_INTAKE),
             agent_workflows=AGENT_WORKFLOWS,
             all_blocks=lambda: sorted(load_blocks()),
             block=block_info,
             block_errors=block_errors,
             editor_config=editor_config,
+            has_agent_workflows=has_agent_workflows,
             root_verbs=ROOT_VERBS,
             size_choices=size_choices,
             size_error=size_error,
@@ -308,6 +318,7 @@ class BlocksContext(ContextHook):
         context["core_crate"] = slug if rooted else f"{slug}-core"
         context["core_lib"] = package if rooted else f"{package}_core"
         context["cli_crate"] = f"{slug}-cli" if rooted else slug
+        context["wasm_lib"] = f"{slug.replace('-', '_')}_wasm"
         context["example_surfaces"] = example_surfaces(enabled)
 
 
@@ -330,11 +341,7 @@ def has_agent_workflows(
     chosen_providers = set(CI_AGENT_PROVIDERS if providers is None else providers)
     if not (chosen_providers & set(CI_AGENT_PROVIDERS)):
         return False
-    chosen_intake = set(
-        ("local", "form", "label", "ci_failure", "changelog")
-        if agent_intake is None
-        else agent_intake
-    )
+    chosen_intake = set(DEFAULT_AGENT_INTAKE if agent_intake is None else agent_intake)
     review = "never" if agent_review is None else str(agent_review)
     return review != "never" or bool(chosen_intake & set(CI_AGENT_CHANNELS))
 
@@ -511,7 +518,7 @@ def editor_config(
     selected: list[str] | None, block_folders: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
     """
-    Merge the ``[editor]`` tables of the enabled blocks (A1.13).
+    Merge the ``[editor]`` tables of the enabled blocks.
 
     Extensions keep their first-seen order without duplicates. Settings merge
     one level deep, so two blocks can both add keys to ``"[python]"`` or

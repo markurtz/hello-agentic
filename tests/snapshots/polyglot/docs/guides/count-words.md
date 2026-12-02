@@ -42,7 +42,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 ## Troubleshooting
 
-- **`top must be zero or more`:** `--top` and `top=` take zero or a positive number.
+- **`top must be zero or more, got N` / `Invalid value for '--top'`:** `analyze(..., top=...)` raises `ValueError: top must be zero or more, got N` for negative values, while `stats --top` rejects negative integers with `Invalid value for '--top': Input should be greater than or equal to 0`. Both take zero or a positive number.
 - **A URL fails:** the command reads `http` and `https` URLs only, and follows the proxy settings of your environment.
 
 ## Related

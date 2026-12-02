@@ -7,9 +7,14 @@ set -euo pipefail
 
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
-# Every section below writes to the file; fd 3 keeps the terminal for the last line.
-exec 3>&1 >"$out"
-printf '%s\n' 'Third-party licenses for template-apache2.0'
-echo
-echo "The licenses of the dependencies the released packages install at run time."
-printf '%s\n' "-- release: wrote $out" >&3
+scratch=$(mktemp -d)
+tmp_out=$(mktemp "$out.XXXXXX")
+trap 'rm -rf "$scratch" "$tmp_out"' EXIT
+
+{
+	printf '%s\n' 'Third-party licenses for template-apache2.0'
+	echo
+	echo "The licenses of the dependencies the released packages install at run time."
+} >"$tmp_out"
+mv -f "$tmp_out" "$out"
+printf '%s\n' "-- release: wrote $out"

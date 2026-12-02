@@ -12,6 +12,8 @@ must land every change on a new branch and leave a repo copier can update.
 
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -113,7 +115,7 @@ def _git(repo: Path, *args: str) -> str:
         check=True,
         capture_output=True,
         text=True,
-        env={**GIT_IDENTITY, "PATH": "/usr/bin:/bin:/usr/local/bin"},
+        env={**os.environ, **GIT_IDENTITY},
     ).stdout
 
 
@@ -283,6 +285,35 @@ class TestInferPolyglot:
         answers, _ = infer_answers(repo)
         assert "notebooks" in answers["blocks"]
 
+    @pytest.mark.regression
+    def test_packages_python_polyglot_does_not_force_python_primary(
+        self, tmp_path: Path
+    ) -> None:
+        """A Rust-first repo with packages/python/pyproject.toml keeps primary=rust."""
+        repo = tmp_path / "poly"
+        (repo / "src").mkdir(parents=True)
+        (repo / "packages/python/src/poly_py").mkdir(parents=True)
+        (repo / "Cargo.toml").write_text(
+            '[package]\nname = "poly"\nversion = "0.1.0"\n',
+            encoding="utf-8",
+        )
+        (repo / "src/lib.rs").write_text("//! poly.\n", encoding="utf-8")
+        (repo / "packages/python/pyproject.toml").write_text(
+            '[project]\nname = "poly-py"\nrequires-python = ">=3.11"\n'
+            '[project.optional-dependencies]\ndev = ["hypothesis"]\n',
+            encoding="utf-8",
+        )
+        (repo / "packages/python/src/poly_py/__init__.py").write_text(
+            '"""poly."""\n', encoding="utf-8"
+        )
+        answers, sources = infer_answers(repo)
+        assert answers["size"] == "polyglot"
+        assert answers["primary"] == "rust"
+        assert "python" in answers["blocks"]
+        assert answers["package_name"] == "poly_py"
+        assert sources["package_name"] == "packages/python/src/poly_py/__init__.py"
+        assert answers["fuzzing"] is True
+
 
 class TestAdoptRustRoot:
     """A Rust-first repo adopts as a polyglot repo rooted on its crate."""
@@ -442,3 +473,44 @@ class TestApplyAdoption:
         with pytest.raises(RuntimeError, match="commit or stash"):
             apply_adoption(plan)
         assert _git(legacy, "branch", "--show-current").strip() == "main"
+
+    @pytest.mark.regression
+    def test_symlinks_and_existing_move_target(
+        self, legacy: Path, tmp_path: Path
+    ) -> None:
+        """Dir symlinks unlink, file symlinks stay safe, and existing moves log."""
+        shutil.rmtree(legacy / "docs/stylesheets")
+        real_css = tmp_path / "outside-dir"
+        real_css.mkdir()
+        (real_css / "keep.txt").write_text("do not delete", encoding="utf-8")
+        (legacy / "docs/stylesheets").symlink_to(real_css)
+
+        (legacy / "DEVELOPING.md").write_text("existing guide\n", encoding="utf-8")
+        (legacy / "docs/DEVELOPING.md").write_text("old guide\n", encoding="utf-8")
+
+        outside_file = tmp_path / "outside.md"
+        outside_file.write_text("keep outside\n", encoding="utf-8")
+        (legacy / "GOVERNANCE.md").symlink_to(outside_file)
+        broken_target = tmp_path / "should_not_exist.md"
+        (legacy / "MAINTAINERS.md").symlink_to(broken_target)
+
+        _git(legacy, "add", "--all")
+        _git(legacy, "commit", "-q", "-m", "symlinks and move conflict")
+
+        plan = plan_adoption(legacy, vcs_ref="HEAD", scratch=tmp_path / "scratch")
+        log = apply_adoption(plan)
+
+        assert not (legacy / "docs/stylesheets").is_symlink()
+        assert (real_css / "keep.txt").is_file()
+        assert any(
+            line == "kept docs/DEVELOPING.md: DEVELOPING.md already exists"
+            for line in log
+        )
+        assert (legacy / "docs/DEVELOPING.md").read_text(
+            encoding="utf-8"
+        ) == "old guide\n"
+        assert (legacy / "GOVERNANCE.md.rej").is_file()
+        assert outside_file.read_text(encoding="utf-8") == "keep outside\n"
+        assert not (legacy / "MAINTAINERS.md").is_symlink()
+        assert (legacy / "MAINTAINERS.md").is_file()
+        assert not broken_target.exists()

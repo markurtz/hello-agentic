@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+- changelog
+- docs_sync
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+benchmarks: false
+bestpractices_id: ''
+blocks:
+- docs
+- python
+- oci
+- rust
+- web
+- api
+- db
+- contract
+- desktop
+conduct_contact: ''
+crates_dry_run: true
+db_engine: postgres
+dependency_updater: renovate
+description: Web-first polyglot template with a root Next.js app, a FastAPI service
+    with a database and typed client, a Python package, a Rust core, a Tauri desktop
+    app, a Zensical docs site and container images
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+fuzzing: false
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+node_lts:
+- '26'
+- '24'
+npm_scope: '@markurtz'
+owner: markurtz
+package_name: template_polyglot_web
+pages: true
+preferred_citation: {}
+primary: web
+project_name: template-polyglot-web
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+pypi_repository: testpypi
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries:
+- pypi
+- crates
+- ghcr
+repo_name: template-polyglot-web
+response_days: 7
+roadmap: false
+security_contact: ''
+size: polyglot
+slug: template-polyglot-web
+web_framework: next
+year: 2026

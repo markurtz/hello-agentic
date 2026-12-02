@@ -186,15 +186,15 @@ jobs:
           )"
           echo "- Opened \`$title\`" >> "$GITHUB_STEP_SUMMARY"
 
-  ci-failure:
-    name: ci-failure
-    if: always() && github.event_name != 'pull_request'
-    needs: ["cleanup-daily", "stale", "policy-review"]
+  ci-failure-daily:
+    name: ci-failure | daily
+    if: always() && github.event_name != 'pull_request' && ((github.event_name != 'schedule' || github.event.schedule == '13 5 * * *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'cleanup' || inputs.job == 'stale'))
+    needs: ["cleanup-daily", "stale"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
-      group: ci-failure-${{ github.workflow }}
+      group: ci-failure-${{ github.workflow }}-daily
       cancel-in-progress: false
     permissions:
       contents: read
@@ -204,11 +204,74 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
-          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (github.event_name == 'workflow_dispatch' && inputs.job == 'cleanup' && 'skipped' || 'success') }}
+          key: daily
+          allow-close: ${{ !contains(needs.*.result, 'skipped') }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+
+  ci-failure-yearly:
+    name: ci-failure | yearly
+    if: always() && github.event_name != 'pull_request' && ((github.event_name != 'schedule' || github.event.schedule == '19 9 2 1 *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'policy-review' || inputs.job == 'pages-reset'))
+    needs: ["policy-review"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}-yearly
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          key: yearly
+          allow-close: ${{ !contains(needs.*.result, 'skipped') }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

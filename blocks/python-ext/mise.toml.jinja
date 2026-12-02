@@ -17,7 +17,7 @@ uv venv --quiet --allow-existing
 if [ -z "${usage_check:-}" ]; then
   cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
   # ruff format owns the layout, so a fresh stub matches the committed one.
-  uv run --quiet ruff format --quiet "$stubs"
+  uv run --all-packages --quiet ruff format --quiet "$stubs"
   exit 0
 fi
 # --check generates into a scratch folder and never writes the committed stub,
@@ -26,13 +26,12 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p {{ slug }}-python-ext --bin stub_gen
 fresh="$scratch/{{ package_name }}_core/_native/__init__.pyi"
-# pyo3-stub-gen writes nothing for an empty module, and then leaves the
-# committed stub alone too, so there is nothing to compare.
 if [ ! -f "$fresh" ]; then
-  exit 0
+  echo "python-ext:stubs: stub_gen did not write $fresh" >&2
+  exit 1
 fi
 # --stdin-filename gives the fresh stub the committed one's ruff settings.
-uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
+uv run --all-packages --quiet ruff format --quiet --stdin-filename "$stubs" - \\
   <"$fresh" >"$scratch/formatted.pyi"
 if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
@@ -48,8 +47,11 @@ run = "mise run --quiet python-ext:stubs --check"
 description = "Tests of the compiled binding (crates/python-ext/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -58,7 +60,7 @@ case "${TEST_CADENCE:-}" in
   *) echo "python-ext:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
 esac
 rc=0
-uv run pytest crates/python-ext/tests "$@" || rc=$?
+uv run --all-packages pytest crates/python-ext/tests "$@" || rc=$?
 [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 """
 
@@ -80,20 +82,20 @@ twine check --strict "$dir"/{{ dist_name }}-*
 check-wheel-contents "$@"
 pydistcheck "$@"
 for sdist in "$dir"/{{ dist_name }}-*.tar.gz; do
-  [ -f "$sdist" ] && pydistcheck "$sdist"
+  if [ -f "$sdist" ]; then pydistcheck "$sdist"; fi
 done
 # Audit before stripping: abi3audit warns that stripped binaries hide inlined symbols.
 abi3audit --strict --summary "$@"
 if [ -z "${usage_skip_runtime:-}" ]; then
   rc=0
-  uv run --quiet --isolated --no-project --with "$1" --with pytest \
+  uv run --quiet --isolated --no-project --with "$1" --with pytest \\
     pytest -c crates/python-ext/pyproject.toml --noconftest crates/python-ext/tests || rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 fi
 """
 
 [tasks."python-ext:build"]
-description = "Build and audit the unstripped abi3 wheel and sdist into dist/, then ship stripped wheels"
+description = "Build and audit the unstripped abi3 wheel and sdist into dist/, then ship stripped wheels (PYTHON_EXT_BUILD=skip skips)"
 run = """
 set -eu
 if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then

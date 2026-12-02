@@ -2,10 +2,10 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Unit tests for the README standard module (template/.mise/tasks/repo/_readme.py).
+Unit tests for the README standard module (.config/mise/tasks/repo/_readme.py).
 
-The module is loaded from the committed general snapshot, which the snapshot
-tests keep equal to the template, so these tests run without rendering.
+The module is loaded from the repository root, which ``mise run self`` keeps
+equal to the template, so these tests run without rendering.
 """
 
 from __future__ import annotations
@@ -22,13 +22,11 @@ from template_tools.render import ROOT_DIR, readme_module, readme_text
 
 pytestmark = pytest.mark.unit
 
-SNAPSHOT = ROOT_DIR / "tests/snapshots/general"
-
 
 @pytest.fixture(scope="module")
 def std() -> ModuleType:
     """The README standard module."""
-    module = readme_module(SNAPSHOT)
+    module = readme_module(ROOT_DIR)
     assert module is not None
     return module
 
@@ -174,7 +172,7 @@ class TestLinks:
         """Examples link to the docs page when there is a docs site."""
         files = _project(std).files | {"examples", "zensical.toml"}
         html = std.links(_project(std, files=files))
-        assert "https://acme.github.io/demo/examples/" in html
+        assert "https://acme.github.io/demo/latest/examples/" in html
 
     @pytest.mark.regression
     def test_roadmap_link_routing(self, std: ModuleType) -> None:
@@ -184,7 +182,25 @@ class TestLinks:
         blob = _project(std, files=base.files | {"ROADMAP.md"})
         assert "https://github.com/acme/demo/blob/main/ROADMAP.md" in std.links(blob)
         site = _project(std, files=base.files | {"ROADMAP.md", "zensical.toml"})
-        assert "https://acme.github.io/demo/project/roadmap/" in std.links(site)
+        assert "https://acme.github.io/demo/latest/project/roadmap/" in std.links(site)
+
+    @pytest.mark.regression
+    def test_non_versioned_docs_urls_omit_latest(self, std: ModuleType) -> None:
+        """When pages=false, GitHub tree docs URLs do not get a /latest/ prefix."""
+        files = _project(std).files | {"zensical.toml", "examples", "ROADMAP.md"}
+        project = _project(
+            std,
+            docs="https://github.com/acme/demo/tree/main/docs",
+            files=files,
+        )
+        links_html = std.links(project)
+        assert "https://github.com/acme/demo/tree/main/docs/examples/" in links_html
+        assert (
+            "https://github.com/acme/demo/tree/main/docs/project/roadmap/" in links_html
+        )
+        docs_md = std.docs(project)
+        assert "https://github.com/acme/demo/tree/main/docs/concepts/" in docs_md
+        assert "/latest/concepts/" not in docs_md
 
 
 class TestRegions:
@@ -263,13 +279,138 @@ class TestRegions:
         """Documentation links Concepts and points to site llms.txt."""
         files = _project(std).files | {"zensical.toml", "llms.txt"}
         text = std.docs(_project(std, files=files))
-        assert "- [Concepts](https://acme.github.io/demo/concepts/):" in text
+        assert "- [Concepts](https://acme.github.io/demo/latest/concepts/):" in text
         assert "use-with-ai" not in text
         assert (
             "- [llms.txt](https://acme.github.io/demo/latest/llms.txt): "
             "the docs index for AI agents (every page also has a Markdown copy)."
         ) in text
         assert "llms-full.txt" not in text
+
+    @pytest.mark.regression
+    def test_docs_already_latest_and_non_versioned_llms(self, std: ModuleType) -> None:
+        """Docs URLs already ending in /latest and pages=false omit extra /latest."""
+        files = _project(std).files | {"zensical.toml", "mike", "examples", "llms.txt"}
+        already_latest = std.docs(
+            _project(std, docs="https://docs.example.com/latest/", files=files)
+        )
+        assert "/latest/latest/" not in already_latest
+        assert (
+            "- [Concepts](https://docs.example.com/latest/concepts/):" in already_latest
+        )
+        assert (
+            "- [Examples](https://docs.example.com/latest/examples/):" in already_latest
+        )
+        assert (
+            "- [llms.txt](https://docs.example.com/latest/llms.txt):" in already_latest
+        )
+        non_versioned_files = _project(std).files | {"zensical.toml", "llms.txt"}
+        non_versioned = std.docs(
+            _project(
+                std,
+                docs="https://github.com/acme/demo/tree/main/docs",
+                files=non_versioned_files,
+            )
+        )
+        assert "/latest/" not in non_versioned
+        assert (
+            "- [llms.txt](https://github.com/acme/demo/tree/main/docs/llms.txt):"
+            in non_versioned
+        )
+
+    @pytest.mark.regression
+    def test_ghcr_api_image_in_install_and_packages(
+        self, std: ModuleType, tmp_path: Path
+    ) -> None:
+        """apps/api/Dockerfile with ghcr adds -api install and package links."""
+        api_pkg = std.Package("demo-api", "apps/api", "", "python")
+        root_pkg = std.Package("demo", ".", "pypi", "python")
+        project = _project(
+            std,
+            publish=("ghcr",),
+            packages=(root_pkg, api_pkg),
+            files=_project(std).files | {"apps/api/Dockerfile"},
+        )
+        install_md = std.install(project, tmp_path)
+        assert "docker run --rm -p 8000:8000 ghcr.io/acme/demo-api:latest" in install_md
+        table = std.packages_table(project)
+        assert "[GHCR](https://github.com/acme/demo/pkgs/container/demo-api)" in table
+
+    @pytest.mark.regression
+    def test_cff_unquote_and_nested_fields(self, std: ModuleType) -> None:
+        """_unquote decodes JSON/YAML escapes; _cff ignores nested lists/mappings."""
+        assert std._unquote(r'"A & \"B\" \u0026 \u0027C\u0027"') == "A & \"B\" & 'C'"
+        assert std._unquote("'It''s fine'") == "It's fine"
+        cff = "\n".join(
+            (
+                'title: "Demo"',
+                "authors:",
+                '  - family-names: "Kurtz"',
+                '    given-names: "Mark"',
+                "    affiliations:",
+                '      - "Example Institute"',
+                "preferred-citation:",
+                '  type: "conference-paper"',
+                '  title: "Paper & \\"Title\\""',
+                "  keywords:",
+                '    - "python"',
+                "  identifiers:",
+                '    - type: "doi"',
+                '      value: "10.1000/xyz"',
+                "  conference:",
+                '    name: "Conf"',
+                '    url: "https://conf.example.com"',
+                "  authors:",
+                '    - family-names: "Lovelace"',
+                '      given-names: "Ada"',
+                "      affiliations:",
+                '        - "Oxford"',
+                '  doi: "10.1000/paper"',
+            )
+        )
+        parsed = std._cff(cff)
+        assert parsed["authors"] == ["Kurtz, Mark"]
+        pref = parsed["preferred-citation"]
+        assert pref["type"] == "conference-paper"
+        assert pref["title"] == 'Paper & "Title"'
+        assert pref["authors"] == ["Lovelace, Ada"]
+        assert pref["doi"] == "10.1000/paper"
+        assert "url" not in pref
+        assert "- type" not in pref
+
+    @pytest.mark.regression
+    def test_cff_same_indent_sequences(self, std: ModuleType) -> None:
+        """_cff ignores same-indent affiliations and parses compact pref authors."""
+        cff = "\n".join(
+            (
+                'title: "Edge Test"',
+                "authors:",
+                '  - name: "Org Author"',
+                "    affiliations:",
+                '    - address: "123 Main"',
+                '      name: "Sub Affiliation Name"',
+                '    - name: "Second Affiliation"',
+                '  - name: "Second Author"',
+                "preferred-citation:",
+                '  type: "article"',
+                '  title: "Compact Sequences"',
+                "  authors:",
+                '  - family-names: "Hopper"',
+                '    given-names: "Grace"',
+                "    affiliations:",
+                '    - address: "123 Main"',
+                '      name: "Navy"',
+                '  - family-names: "Lovelace"',
+                '    given-names: "Ada"',
+                '  doi: "10.1000/paper"',
+            )
+        )
+        parsed = std._cff(cff)
+        assert parsed["authors"] == ["Org Author", "Second Author"]
+        pref = parsed["preferred-citation"]
+        assert pref["authors"] == ["Hopper, Grace", "Lovelace, Ada"]
+        assert pref["doi"] == "10.1000/paper"
+        assert "- family-names" not in pref
 
     @pytest.mark.sanity
     def test_contributing_links_existing_files(self, std: ModuleType) -> None:

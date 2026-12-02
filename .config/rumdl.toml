@@ -31,9 +31,7 @@ front-matter-title = ""
 ".github/**/*.md" = ["MD041"]
 # Docs pages that include a root file get their H1 from that file.
 "docs/project/*.md" = ["MD041"]
-# The home page hero and grid cards use div layout blocks.
-# Generator only: the home page opens with the hero block, whose first
-# element is the H1.
+# The home page hero and grid cards use div layout blocks, and its H1 lives inside the hero div.
 "docs/index.md" = ["MD033", "MD041"]
 # Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
 # the strict docs build and docs:links check every docs link instead.

@@ -10,7 +10,7 @@ project_name: markurtz/template
 slug: template-tools
 repo_name: template
 package_name: template_tools
-description: The copier generator behind agentic-ready repos
+description: "One copier generator for agentic-ready repos: general, Python, Rust, web and polyglot."
 owner: markurtz
 author_name: Mark Kurtz
 year: 2026

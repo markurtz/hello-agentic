@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+
+# The pnpm workspace: every npm package in the repo, one lockfile (pnpm-lock.yaml)
+# and one catalog of versions. Packages depend on `catalog:` instead of a version,
+# so a version changes here only; Renovate bumps the catalog (npm manager).
+packages:
+  - crates/wasm
+  # The TypeScript leg of examples/, never published.
+  - examples/*/ts
+  # The browser leg of examples/, never published.
+  - examples/*/web
+
+catalog:
+  # Tests: Vitest (browser mode in Playwright's Chromium for the wasm package).
+  vitest: 5.1.0
+  playwright: 1.65.1
+  "@vitest/browser-playwright": 5.1.0
+  publint: 0.3.25
+  # TypeScript 6, the last JavaScript-API line, which TypeDoc, astro check, and wasm type checks need.
+  typescript: 6.0.3
+
+# Supply chain and catalog hygiene: reject dependencies from non-catalog adds,
+# auto-prune unused catalog/exclude entries, wait 7 days before installing new
+# releases (matching dependency automation cooldowns), verify provenance
+# non-downgrade, block exotic sub-dependencies, and block unlisted install scripts.
+catalogMode: strict
+catalogPrune: true
+minimumReleaseAge: 10080
+minimumReleaseAgeExcludePrune: true
+strictDepBuilds: true
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 10080
+trustPolicyExcludePrune: true

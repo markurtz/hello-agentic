@@ -52,21 +52,24 @@ class ApiSettings(BaseSettings):
         int,
         Field(
             ge=1,
-            description="Maximum request body size in bytes enforced by ASGI (API_MAX_BODY_SIZE).",
+            description=(
+                "Maximum request body size in bytes enforced by ASGI "
+                "(API_MAX_BODY_SIZE)."
+            ),
         ),
     ] = 2 * 1024 * 1024
     docs_enabled: Annotated[
         bool,
-        Field(
-            description="Serve /docs, /redoc, and /openapi.json (API_DOCS_ENABLED)."
-        ),
+        Field(description="Serve /docs, /redoc, and /openapi.json (API_DOCS_ENABLED)."),
     ] = True
     workers: Annotated[
         int,
         Field(
             ge=1,
             validation_alias=AliasChoices("API_WORKERS", "WEB_CONCURRENCY"),
-            description="Number of Uvicorn worker processes (API_WORKERS or WEB_CONCURRENCY).",
+            description=(
+                "Number of Uvicorn worker processes (API_WORKERS or WEB_CONCURRENCY)."
+            ),
         ),
     ] = 1
 
@@ -77,7 +80,11 @@ class ApiSettings(BaseSettings):
         if value is None or value == "":
             return ()
         if isinstance(value, str):
-            return tuple(item.strip() for item in value.split(",") if item.strip())
-        if isinstance(value, (list, tuple)):
-            return tuple(str(item).strip() for item in value if str(item).strip())
-        raise TypeError("cors_origins must be a comma-separated string or sequence")
+            origins = tuple(item.strip() for item in value.split(",") if item.strip())
+        elif isinstance(value, (list, tuple)):
+            origins = tuple(str(item).strip() for item in value if str(item).strip())
+        else:
+            raise TypeError("cors_origins must be a comma-separated string or sequence")
+        if any(origin.lower() == "null" for origin in origins):
+            raise ValueError("cors_origins must not include 'null'")
+        return origins

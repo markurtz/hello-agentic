@@ -6,8 +6,6 @@
 default_install_hook_types: [pre-commit]
 default_stages: [pre-commit]
 fail_fast: false
-# Generator only: Jinja sources and snapshots keep their bytes.
-exclude: ^(template|blocks|includes|defaults|tests/snapshots)/
 
 repos:
   # File hygiene. prek runs most of these natively via Rust fast path (clones once for fallback).
@@ -21,11 +19,15 @@ repos:
       - id: check-merge-conflict
         args: [--assume-in-merge]
       - id: check-symlinks
+      # Generator only: Jinja sources and snapshots keep their bytes.
       - id: end-of-file-fixer
+        exclude: ^(template/|blocks/|includes/|defaults/|tests/snapshots/|LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
       - id: mixed-line-ending
         args: [--fix=lf]
+        exclude: ^(template/|blocks/|includes/|defaults/|tests/snapshots/|LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
+        exclude: ^(template/|blocks/|includes/|defaults/|tests/snapshots/|LICENSES/|.*(?:^|/)(?:[^/]+\.lock|pnpm-lock\.yaml)$)
 
   - repo: local
     hooks:
@@ -35,6 +37,8 @@ repos:
         entry: mise run --quiet format
         language: system
         require_serial: true
+        # Generator only: Jinja sources and snapshots keep their bytes.
+        exclude: ^(template|blocks|includes|defaults|tests/snapshots)/
       # Format check and per-file lint on changed files, plus full-project types (check:fast).
       - id: check-fast
         name: mise run check:fast
@@ -48,3 +52,4 @@ repos:
         entry: mise exec -- gitleaks git --pre-commit --staged --redact --no-banner --config .config/gitleaks.toml
         language: system
         pass_filenames: false
+        always_run: true

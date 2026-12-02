@@ -12,6 +12,8 @@ uses = ["rust"]
 # cargo and pnpm both read the root lockfiles (Cargo.lock, pnpm-lock.yaml).
 ecosystems = []
 verbs = ["lint", "test-unit", "test-int", "build"]
+# Playwright's browser downloads.
+hosts = ["cdn.playwright.dev", "playwright.download.prss.microsoft.com"]
 paths = ["crates/wasm/**"]
 owners = "@{owner}"
 # wasm-pack's output. LICENSE and NOTICE are repo:gen's copies (npm pack reads them).

@@ -21,7 +21,7 @@ uv run marimo edit examples/explore-stats/notebook.py   # interactively
 
 ## How It Works
 
-1. `notebook.py`: a PEP 723 header names its dependencies, so `uv run notebook.py` also works outside the repo; the cells read the text, analyze it and check the counts.
+1. `notebook.py`: a PEP 723 header names `marimo` (install `template-polyglot` from TestPyPI when running outside the repo); the cells read the text, analyze it and check the counts.
 
 ## Next
 

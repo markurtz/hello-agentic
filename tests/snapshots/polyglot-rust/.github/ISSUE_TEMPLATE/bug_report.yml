@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+name: 🐛 Bug Report
+description: Report something that does not work as documented in template-polyglot-rust
+labels: ["type:bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug in `template-polyglot-rust`!
+        > [!IMPORTANT]
+        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/markurtz/template-polyglot-rust/blob/main/.github/SECURITY.md) and do not open a public issue.
+        For general help and Q&A, please use the [Question form](https://github.com/markurtz/template-polyglot-rust/issues/new?template=question.yml) or see [SUPPORT.md](https://github.com/markurtz/template-polyglot-rust/blob/main/.github/SUPPORT.md).
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Search before asking
+      description: Please confirm that you have checked the following before submitting your bug report.
+      options:
+        - label: I have searched the [existing issues](https://github.com/markurtz/template-polyglot-rust/issues) and could not find a similar bug.
+          required: true
+        - label: I have read the [documentation](https://markurtz.github.io/template-polyglot-rust).
+          required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Bug Description
+      description: A clear and concise description of what the bug is.
+      placeholder: Tell us what happened...
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Provide a minimal, reproducible example or the exact steps to reproduce the behavior.
+      placeholder: |
+        1. Run '...'
+        2. With configuration '...'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: A clear and concise description of what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Please provide details about your environment.
+      value: |
+        - OS (e.g., Linux, macOS, Windows):
+        - `template-polyglot-rust` version or commit:
+        - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
+        - Other relevant details:
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant Logs
+      description: If applicable, paste command output and logs. They are rendered as a code block.
+      render: shell
+    validations:
+      required: false
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or Visuals
+      description: If applicable, drag and drop screenshots or other visual evidence to help explain the problem.
+    validations:
+      required: false

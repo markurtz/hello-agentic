@@ -274,11 +274,7 @@ def commands(example: Example, surface: str, root: Path = ROOT) -> list[list[str
         "uv",
         "run",
         "--quiet",
-        *(
-            ["--all-packages"]
-            if (root / "packages/python/pyproject.toml").is_file()
-            else []
-        ),
+        *(["--all-packages"] if _is_uv_workspace(root) else []),
         *(["--no-sync"] if os.environ.get("PYTHON_WHEEL") else []),
     ]
     if surface == "python":
@@ -405,7 +401,13 @@ def run(example: Example, surface: str, *, network: bool) -> Outcome:
             return outcome
     try:
         env = os.environ | {"PYTHONUNBUFFERED": "1"}
-        _install_wheel(env)
+        if env.get("PYTHON_WHEEL"):
+            env["UV_NO_SYNC"] = "1"
+        try:
+            _install_wheel(env)
+        except (FileNotFoundError, RuntimeError, subprocess.SubprocessError) as error:
+            outcome.status, outcome.note = "failed", str(error)
+            return outcome
         if surface == "cli":
             entry = entry_point(example, surface)
             errors = (
@@ -453,13 +455,19 @@ def main(argv: list[str], *, all_examples: bool) -> int:
     :param all_examples: True for ``test-examples`` (every example), False for one topic.
     :returns: The exit code.
     """
+    network = os.environ.get("usage_network", "false") == "true" or "--network" in argv
+    surface = os.environ.get("usage_surface") or _option(argv, "--surface")
+    if surface and surface not in SURFACES:
+        print(
+            f"examples: unknown surface {surface!r}; choose one of: {', '.join(SURFACES)}",
+            file=sys.stderr,
+        )
+        return 1
     examples = load()
     found = problems(examples)
     if found:
         print("\n".join(f"examples: {line}" for line in found), file=sys.stderr)
         return 1
-    network = os.environ.get("usage_network", "false") == "true" or "--network" in argv
-    surface = os.environ.get("usage_surface") or _option(argv, "--surface")
     if all_examples:
         chosen = examples
     else:
@@ -516,28 +524,58 @@ def _transcript_steps(text: str) -> list[tuple[int, str, list[str]]]:
     return steps
 
 
+def _is_uv_workspace(root: Path) -> bool:
+    """Return True when ``root`` uses a uv workspace."""
+    if (root / "packages/python/pyproject.toml").is_file():
+        return True
+    pyproject = root / "pyproject.toml"
+    if not pyproject.is_file():
+        return False
+    try:
+        data = tomllib.loads(pyproject.read_text(encoding="utf-8"))
+    except tomllib.TOMLDecodeError:
+        return False
+    return "workspace" in data.get("tool", {}).get("uv", {})
+
+
 def _matches(expected: list[str], actual: list[str]) -> bool:
     """Compare output lines, with ``...`` matching any run of lines."""
-    if not expected:
-        return not actual
-    if expected[0] == ELLIPSIS:
-        return any(
-            _matches(expected[1:], actual[index:]) for index in range(len(actual) + 1)
-        )
-    return (
-        bool(actual) and expected[0] == actual[0] and _matches(expected[1:], actual[1:])
-    )
+    ei = ai = 0
+    star_ei = -1
+    star_ai = 0
+    while ai < len(actual):
+        if ei < len(expected) and expected[ei] == ELLIPSIS:
+            star_ei = ei
+            star_ai = ai
+            ei += 1
+        elif ei < len(expected) and expected[ei] == actual[ai]:
+            ei += 1
+            ai += 1
+        elif star_ei != -1:
+            ei = star_ei + 1
+            star_ai += 1
+            ai = star_ai
+        else:
+            return False
+    while ei < len(expected) and expected[ei] == ELLIPSIS:
+        ei += 1
+    return ei == len(expected)
 
 
 def _install_wheel(env: dict[str, str]) -> None:
     """With PYTHON_WHEEL set, run the examples against the built wheel, as python:test-e2e does."""
     wheel = env.get("PYTHON_WHEEL")
-    if wheel and Path(wheel).is_file() and shutil.which("uv"):
-        subprocess.run(
-            ["uv", "pip", "install", "--quiet", "--reinstall", "--no-deps", wheel],
-            cwd=ROOT,
-            check=True,
-        )
+    if not wheel:
+        return
+    if not Path(wheel).is_file():
+        raise FileNotFoundError(f"PYTHON_WHEEL does not exist: {wheel}")
+    if not shutil.which("uv"):
+        raise RuntimeError("PYTHON_WHEEL is set, but uv is not installed")
+    subprocess.run(
+        ["uv", "pip", "install", "--quiet", "--reinstall", "--no-deps", wheel],
+        cwd=ROOT,
+        check=True,
+    )
 
 
 def _services_up(example: Example) -> tuple[str, str]:
@@ -554,11 +592,21 @@ def _services_up(example: Example) -> tuple[str, str]:
     ):
         return "skip", "needs Docker for its services"
     images = subprocess.run(
-        ["docker", "compose", "-f", str(compose), "config", "--images"],
+        [
+            "docker",
+            "compose",
+            "-f",
+            str(compose),
+            "config",
+            "--images",
+            *example.services,
+        ],
         capture_output=True,
         text=True,
         check=False,
     )
+    if images.returncode != 0:
+        return "fail", f"docker compose config failed: {images.stderr.strip()[-300:]}"
     for image in images.stdout.split():
         if (
             subprocess.run(

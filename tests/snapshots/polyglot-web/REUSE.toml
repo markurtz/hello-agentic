@@ -1,0 +1,56 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+
+# ==============================================================================
+# REUSE: licensing for files that cannot carry an SPDX comment header
+# ==============================================================================
+# Spec: https://reuse.software/spec-3.3/. Checked by `mise run lint` (reuse lint).
+# Every other file carries its own two-line SPDX header.
+# REUSE-IgnoreStart
+
+version = 1
+SPDX-PackageName = "template-polyglot-web"
+SPDX-PackageSupplier = "Mark Kurtz"
+SPDX-PackageDownloadLocation = "https://github.com/markurtz/template-polyglot-web"
+
+[[annotations]]
+# Lockfiles, generated files, marker files, the prose vocabulary and the desktop app icons.
+path = [
+  "**/NOTICE",
+  "**/*.lock",
+  # mise lock's per-tool dependency locks for the PyPI and npm tools.
+  ".config/mise/locks/**",
+  "**/py.typed",
+  "**/*.pyi",
+  ".python-version",
+  ".git_archival.txt",
+  ".git-blame-ignore-revs",
+  "**/*.json",
+  "**/*.jsonc",
+  "pnpm-lock.yaml",
+  # Example inputs: a header would change the words the examples count.
+  "examples/**/*.txt",
+  # GitHub copies the PR template verbatim into new PR bodies and squash commits.
+  ".github/PULL_REQUEST_TEMPLATE.md",
+  # Vale reads every line of a vocabulary as a term, so it has no room for a header.
+  ".config/vale/styles/config/vocabularies/**",
+  "apps/desktop/src-tauri/icons/**",
+  # gh-aw writes the compiled workflows and reads the sources' front matter as is.
+  ".github/workflows/agent-*.md",
+  ".github/workflows/agent-*.lock.yml",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot-web project"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+# Tool caches and generated output (bytecode, test and type-check caches, Next.js
+# route types, the generated API client). All are gitignored, but on a fresh
+# checkout the tests and type checks write them while `mise run check` runs reuse
+# in parallel, after reuse has read the ignore list.
+path = ["**/__pycache__/**", "**/.pytest_cache/**", "**/*.tsbuildinfo", ".next/**", "next-env.d.ts", ".astro/**", "packages/client/src/generated/**", "packages/client/dist/**"]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright contributors to the template-polyglot-web project"
+SPDX-License-Identifier = "Apache-2.0"
+# REUSE-IgnoreEnd

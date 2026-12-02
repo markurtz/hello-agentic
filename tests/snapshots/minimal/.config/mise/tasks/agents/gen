@@ -101,6 +101,7 @@ UNSAFE_TASKS: Annotated[
 ] = (
     "release:",
     "repo:apply",
+    "repo:lock-actions",
     "repo:pr",
     "docs:deploy",
     "docs:preview",
@@ -177,7 +178,34 @@ MISE_CONFIG: Annotated[
 ENV_FILES: Annotated[
     tuple[str, ...],
     "Local secret files agents never read.",
-] = ("./.env", "./.env.local", "./.env.*.local", "**/.env", "**/.env.local", "**/.env.*.local")
+] = (
+    "./.env",
+    "./.env.local",
+    "./.env.*.local",
+    "./.env.development",
+    "./.env.dev",
+    "./.env.production",
+    "./.env.prod",
+    "./.env.staging",
+    "./.env.test",
+    "./.env.preview",
+    "./.env.secret",
+    "./.env.secrets",
+    "./.env.private",
+    "**/.env",
+    "**/.env.local",
+    "**/.env.*.local",
+    "**/.env.development",
+    "**/.env.dev",
+    "**/.env.production",
+    "**/.env.prod",
+    "**/.env.staging",
+    "**/.env.test",
+    "**/.env.preview",
+    "**/.env.secret",
+    "**/.env.secrets",
+    "**/.env.private",
+)
 READ_ONLY_GH: Annotated[
     tuple[str, ...],
     "gh subcommands Claude may run without asking: they only read.",
@@ -238,7 +266,7 @@ KEEP_MARKER: Annotated[
     "A standalone agents:keep open or close marker line.",
 ] = re.compile(r"^\s*<!--\s*(?P<close>/)?agents:keep:(?P<id>[a-z0-9-]+)\s*-->\s*$")
 FENCE: Annotated[re.Pattern[str], "A code fence line and its info string."] = re.compile(
-    r"^\s*(```+|~~~+)\s*([\w+-]*)"
+    r"^\s*(```+|~~~+)[ \t]*(.*)$"
 )
 
 
@@ -300,18 +328,26 @@ def main() -> int:
     return 0
 
 
-def _validate_keep_markers(text: str, filename: str = "AGENTS.md") -> None:
-    """Verify every ``agents:keep:<id>`` marker outside code fences is balanced."""
+def _scan_keep_markers(text: str, filename: str = "AGENTS.md") -> dict[str, str]:
+    """Validate ``agents:keep:<id>`` markers outside code fences and return kept bodies."""
     fence = ""
-    opened: tuple[str, int] | None = None
+    opened: tuple[str, int, int] | None = None
     seen: set[str] = set()
-    for number, line in enumerate(text.splitlines(), start=1):
+    kept: dict[str, str] = {}
+    lines = text.splitlines()
+    for index, line in enumerate(lines):
+        number = index + 1
         fenced = FENCE.match(line)
         if fence:
-            if fenced and fenced[1].startswith(fence[:3]) and not fenced[2]:
+            if (
+                fenced
+                and fenced[1][0] == fence[0]
+                and len(fenced[1]) >= len(fence)
+                and not fenced[2].strip()
+            ):
                 fence = ""
             continue
-        if fenced:
+        if fenced and not (fenced[1][0] == "`" and "`" in fenced[2]):
             fence = fenced[1]
             continue
         marker = KEEP_MARKER.match(line)
@@ -325,7 +361,7 @@ def _validate_keep_markers(text: str, filename: str = "AGENTS.md") -> None:
                 )
             if ident in seen:
                 raise ValueError(f"{filename}:{number}: duplicate agents:keep:{ident} marker")
-            opened = (ident, number)
+            opened = (ident, number, index + 1)
         elif opened is None:
             raise ValueError(f"{filename}:{number}: unexpected closing marker for agents:keep:{ident}")
         elif opened[0] != ident:
@@ -333,10 +369,17 @@ def _validate_keep_markers(text: str, filename: str = "AGENTS.md") -> None:
                 f"{filename}:{number}: mismatched closing marker agents:keep:{ident} for agents:keep:{opened[0]} (opened at line {opened[1]})"
             )
         else:
+            kept[ident] = "\n".join(lines[opened[2] : index])
             seen.add(ident)
             opened = None
     if opened is not None:
         raise ValueError(f"{filename}:{opened[1]}: unclosed agents:keep:{opened[0]} marker")
+    return kept
+
+
+def _validate_keep_markers(text: str, filename: str = "AGENTS.md") -> None:
+    """Verify every ``agents:keep:<id>`` marker outside code fences is balanced."""
+    _scan_keep_markers(text, filename)
 
 
 def load_sources() -> Sources:
@@ -350,8 +393,7 @@ def load_sources() -> Sources:
     keep = dict(KEEP_DEFAULTS)
     if agents_md.is_file():
         agents_text = agents_md.read_text(encoding="utf-8")
-        _validate_keep_markers(agents_text, "AGENTS.md")
-        keep.update({m["id"]: m["body"] for m in KEEP_PATTERN.finditer(agents_text)})
+        keep.update(_scan_keep_markers(agents_text, "AGENTS.md"))
     return Sources(
         agents=_toml(ROOT / ".config/agents.toml"),
         blocks=_toml(ROOT / ".config/blocks.toml"),
@@ -387,8 +429,14 @@ def build(src: Sources) -> dict[str, str | Link]:
     # One mcpServers object: Claude and VS Code (Copilot) read .mcp.json at the root.
     if servers and providers & {"claude", "copilot"}:
         files[".mcp.json"] = _json({"mcpServers": servers})
+    permissions = src.agents.get("permissions", {})
+    if not isinstance(permissions, dict):
+        raise ValueError(".config/agents.toml: [permissions] must be a table")
+    ask_tasks = permissions.get("ask_tasks", [])
+    if not isinstance(ask_tasks, list) or not all(isinstance(t, str) for t in ask_tasks):
+        raise ValueError(".config/agents.toml: [permissions] ask_tasks must be a list of strings")
     if "claude" in providers:
-        settings = claude_settings(hooks, protected, src.tasks)
+        settings = claude_settings(hooks, protected, src.tasks, ask_tasks=ask_tasks)
         if plugin:
             files.update(claude_plugin(src))
             settings |= claude_plugin_settings(src)
@@ -814,7 +862,13 @@ def package_agents_md(src: Sources, block: str, info: dict[str, Any]) -> str:
 
 
 
-def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[dict[str, Any]]) -> dict[str, Any]:
+def claude_settings(
+    hooks: dict[str, Any],
+    protected: list[str],
+    tasks: list[dict[str, Any]],
+    *,
+    ask_tasks: list[str] | tuple[str, ...] = (),
+) -> dict[str, Any]:
     """
     Build .claude/settings.json: what runs without asking, what asks, what is denied, and the hooks.
 
@@ -828,17 +882,26 @@ def claude_settings(hooks: dict[str, Any], protected: list[str], tasks: list[dic
     :param hooks: The ``[hooks]`` table.
     :param protected: Protected path globs.
     :param tasks: The visible tasks, for the allow and ask lists.
+    :param ask_tasks: Extra task names or ``prefix:`` namespaces that must ask.
     :returns: The settings object.
     """
+    def _requires_ask(name: str) -> bool:
+        if name.startswith(UNSAFE_TASKS):
+            return True
+        return any(
+            name.startswith(rule) if rule.endswith(":") else name == rule
+            for rule in ask_tasks
+        )
+
     # A trailing " *" also matches the bare command; each part of a compound command must match.
-    safe = sorted({task["name"] for task in tasks if not task["name"].startswith(UNSAFE_TASKS)})
+    safe = sorted({task["name"] for task in tasks if not _requires_ask(task["name"])})
     allow = [f"Bash(mise run {name} *)" for name in safe]
     allow += [f"Bash(mise run --quiet {name} *)" for name in safe]
     allow += ["Bash(mise tasks *)"]
     allow += [f"Bash(git {command} *)" for command in ("status", "diff", "log", "show")]
     allow += [f"Bash(gh {command} *)" for command in READ_ONLY_GH]
-    # Tasks that push, publish, deploy or change GitHub ask first, whatever the allow list says.
-    names = sorted({task["name"] for task in tasks if task["name"].startswith(UNSAFE_TASKS)})
+    # Tasks that push, publish, deploy, change GitHub, or match ask_tasks ask first.
+    names = sorted({task["name"] for task in tasks if _requires_ask(task["name"])})
     ask = [f"Bash(mise run {name} *)" for name in names]
     ask += [f"Bash(mise run --quiet {name} *)" for name in names]
     deny = ["Bash(mise exec *)", "Bash(mise x *)"]
@@ -1565,11 +1628,28 @@ def _front_matter(text: str) -> dict[str, str]:
             joiner = " " if value[0] == ">" else "\n"
             value = joiner.join(part for part in block if part) if value[0] == ">" else joiner.join(block).strip()
         elif len(value) >= 2 and value[0] == value[-1] == '"':
-            value = json.loads(value)
+            value = _unquote_yaml_double(value)
         elif len(value) >= 2 and value[0] == value[-1] == "'":
             value = value[1:-1].replace("''", "'")
         fields[key] = value
     return fields
+
+
+def _unquote_yaml_double(value: str) -> str:
+    try:
+        return str(json.loads(value))
+    except json.JSONDecodeError:
+        escapes = {
+            "n": "\n",
+            "r": "\r",
+            "t": "\t",
+            "\"": "\"",
+            "'": "'",
+            "\\": "\\",
+            "/": "/",
+            " ": " ",
+        }
+        return re.sub(r"\\(.)", lambda m: escapes.get(m.group(1), m.group(1)), value[1:-1])
 
 
 def _exists(path: Path) -> bool:
@@ -1610,7 +1690,8 @@ def _write(path: Path, content: str | Link) -> None:
         except OSError as error:
             raise SystemExit(
                 f"agents:gen: cannot create the link {path} -> {content.target} ({error}). On Windows, turn on "
-                "Developer Mode and run `git config core.symlinks true`, then rerun."
+                'Developer Mode and run `git config core.symlinks true`, then rerun '
+                '(or set `[skills] claude = "plugin"` in `.config/agents.toml` to skip symlinks).'
             ) from error
     else:
         # LF on every OS, as .gitattributes asks.

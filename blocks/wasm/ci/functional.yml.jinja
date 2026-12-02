@@ -24,7 +24,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.ci_setup(tools="node github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen") }}
-{{ ci.rust_setup(key="wasm") }}
+{{ ci.rust_setup(key="wasm", pyo3=false) }}
       - run: mise run wasm:test-unit
 {{ ci.report_step("functional", "wasm-test", "node-" ~ ci.gh("matrix.node")) }}
 
@@ -42,7 +42,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.ci_setup(tools="node pnpm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen") }}
-{{ ci.rust_setup(key="wasm") }}
+{{ ci.rust_setup(key="wasm", pyo3=false) }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
       - name: Install Playwright's Chromium and its system libraries

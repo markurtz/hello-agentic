@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set web_prefix = '' if web == '.' else web ~ '/' %}
   web-test:
     name: test-unit | web
-    if: {{ ci.when("web", "wasm", "contract", "api") }}
+    if: {{ ci.when("web", "contract", "api") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15
@@ -65,7 +65,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
   web-cov:
     name: coverage | web
-    if: {{ ci.when("web", "wasm", "contract", "api", extra="inputs.coverage") }}
+    if: {{ ci.when("web", "contract", "api", extra="inputs.coverage") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.runner.linux }}
     timeout-minutes: 15

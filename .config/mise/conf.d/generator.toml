@@ -19,20 +19,30 @@ description = "Keep the generator's managed files equal to its own render (--che
 usage = 'flag "--check" help="Fail on drift instead of writing"'
 run = """
 set -e
-uv run template-tools self ${usage_check:+--check}
-# The derived files follow the managed ones, as after `copier update`.
-if [ -z "${usage_check:-}" ]; then mise run --quiet gen; fi
+if [ "${usage_check:-false}" = "true" ]; then
+  uv run template-tools self --check
+else
+  uv run template-tools self
+  # The derived files follow the managed ones, as after `copier update`.
+  mise run --quiet gen
+fi
 """
 
 [tasks.snapshots]
 description = "Refresh tests/snapshots/ from the examples after changing rendered output"
 usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
-run = "uv run template-tools snapshots ${usage_examples:-}"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/core/_lib.sh
+core_split_words __examples "${usage_examples:-}"
+uv run template-tools snapshots ${__examples[@]+"${__examples[@]}"}
+"""
 
 [tasks.render]
 description = "Render an example into .renders/<example> from the working tree"
 usage = 'arg "<example>" default="general" help="Example under examples/"'
-run = "uv run template-tools render ${usage_example}"
+run = 'uv run template-tools render "${usage_example}"'
 
 [tasks.defaults]
 description = "Render the owner's .github defaults repository from defaults/ into .renders/github-defaults"
@@ -41,18 +51,30 @@ run = "uv run template-tools defaults"
 [tasks.matrix]
 description = "List the render matrix cases (pairwise or full) and what each changes"
 usage = 'arg "<kind>" default="pairwise" help="pairwise or full"'
-run = "uv run template-tools matrix ${usage_kind}"
+run = 'uv run template-tools matrix "${usage_kind}"'
 
 [tasks.test-renders]
-description = "Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle)"
-usage = 'arg "[args]..." help="Extra pytest arguments, such as -k python" var=#true'
+description = "Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle)"
+usage = 'arg "[args]..." help="Extra pytest arguments, such as -- --flavour python" var=#true'
 # loadgroup keeps each example on one worker, so its render is set up once.
-run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/renders --dist loadgroup "$@"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+uv run pytest tests/renders --dist loadgroup ${__args[@]+"${__args[@]}"}
+"""
 
 [tasks.test-matrix]
 description = "Render each matrix case and run its setup and check (MATRIX=pairwise, full or none)"
 usage = 'arg "[args]..." help="Extra pytest arguments" var=#true'
-run = 'eval "set -- ${usage_args:-}"; uv run pytest tests/matrix "$@"'
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+uv run pytest tests/matrix ${__args[@]+"${__args[@]}"}
+"""
 
 [tasks."template:adopt"]
 description = "Plan adopting an existing repo (draft answers and PR checklist); --apply does it on a branch"

@@ -60,7 +60,7 @@ sha_pinning_required = true
 [actions.selected]
 github_owned_allowed = true
 verified_allowed = true
-patterns_allowed = ["amannn/action-semantic-pull-request@*", "bullfrogsec/bullfrog@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "pypa/gh-action-pypi-publish@*", "re-actors/alls-green@*", "renovatebot/github-action@*"]
+patterns_allowed = ["amannn/action-semantic-pull-request@*", "bullfrogsec/bullfrog@*", "dorny/paths-filter@*", "jdx/mise-action@*", "ossf/scorecard-action@*", "re-actors/alls-green@*", "renovatebot/github-action@*"]
 
 # Only the events the workflows use may start a run; manual runs are for
 # admins, and discussion and pull_request_target events never run (GitHub also
@@ -100,8 +100,8 @@ app_slug = ""
 # reviewers pause deployments for approval; branches and tags limit what may deploy.
 [environments.release]
 # Derived from maintainers with `release` access (fallback: lead maintainer; an
-# organization login alone cannot approve). Self-review is blocked in council
-# repos or whenever 2+ release reviewers exist.
+# organization login alone cannot approve). Self-review is blocked when 2+
+# release reviewers exist or a council repo names an org/team reviewer.
 # >>> template:release-reviewers
 reviewers = ["markurtz"]
 prevent_self_review = false

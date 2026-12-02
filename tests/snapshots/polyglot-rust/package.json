@@ -1,0 +1,10 @@
+{
+  "name": "template-polyglot-rust-workspace",
+  "private": true,
+  "description": "pnpm workspace root of template-polyglot-rust; the packages are listed in pnpm-workspace.yaml",
+  "license": "Apache-2.0",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  }
+}

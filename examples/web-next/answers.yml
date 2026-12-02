@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers for the web-next showcase (local showcase; not published as a separate GitHub repo).
+# Render: mise run render web-next
+project_name: template-web-next
+description: Next.js static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI, a Zensical docs site and a container image
+owner: markurtz
+author_name: Mark Kurtz
+year: 2026
+license_holder: Mark Kurtz
+size: web
+blocks: [docs, web, oci]
+web_framework: next
+pages: true
+github_discussions: false
+registries: [ghcr]

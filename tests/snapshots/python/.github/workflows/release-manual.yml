@@ -16,6 +16,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: release-manual
   cancel-in-progress: false
@@ -23,6 +25,7 @@ concurrency:
 jobs:
   tag:
     name: release | tag
+    # environments.bots and release:verify --tagged only accept main; release/* maintenance branches are not tagged here.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -53,12 +56,15 @@ jobs:
             mise-versions.jdx.dev
             pypi.org
             files.pythonhosted.org
+            registry.npmjs.org
+            nodejs.org
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: $/.github/actions/setup
         with:
+          tools: uv
           cache: none
       - name: Check the version and its changelog section
         env:

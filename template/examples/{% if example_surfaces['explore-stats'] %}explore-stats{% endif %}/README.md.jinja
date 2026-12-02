@@ -17,12 +17,16 @@ A marimo notebook that analyzes a text cell by cell; its last cell checks the re
 
 ```bash
 mise run example explore-stats                # as a script, the way CI runs it
-uv run marimo edit examples/explore-stats/notebook.py   # interactively
+uv run{{ ' --all-packages' if block_folders['python'] != '.' else '' }} marimo edit examples/explore-stats/notebook.py   # interactively
 ```
 
 ## How It Works
 
+{% if 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' -%}
 1. `notebook.py`: a PEP 723 header names its dependencies, so `uv run notebook.py` also works outside the repo; the cells read the text, analyze it and check the counts.
+{%- else -%}
+1. `notebook.py`: a PEP 723 header names `marimo` (install `{{ slug }}` from {{ 'TestPyPI' if pypi_repository | default('pypi') == 'testpypi' else 'a local wheel' }} when running outside the repo); the cells read the text, analyze it and check the counts.
+{%- endif %}
 
 ## Next
 

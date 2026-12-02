@@ -51,7 +51,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           else
             mise run rust:test-unit
           fi
-          if [ -f target/nextest/ci/junit.xml ]; then
+          mkdir -p target/nextest/ci
+          if [ -f target/llvm-cov-target/nextest/ci/junit.xml ]; then
+            cp target/llvm-cov-target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          elif [ -f target/nextest/ci/junit.xml ]; then
             cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
           fi
       - name: Check unit-test coverage of changed lines
@@ -91,7 +94,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
       # Full history resolves the latest v* tag baseline for rust:semver.
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.ci_setup(tools="github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks") }}
+{{ ci.ci_setup(tools="uv github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks") }}
 {{ ci.rust_setup(key="msrv") }}
       - run: mise run rust:compat
       - run: mise run rust:semver

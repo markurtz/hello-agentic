@@ -12,16 +12,15 @@ app = marimo.App(width="medium")
 
 @app.cell
 def _():
-    import json
     import os
-    import urllib.request
 
     import altair as alt
+    import httpx2
     import marimo as mo
 
     from template_polyglot.stats import analyze
 
-    return alt, analyze, json, mo, os, urllib
+    return alt, analyze, httpx2, mo, os
 
 
 @app.cell
@@ -36,18 +35,18 @@ def _(mo):
 
 
 @app.cell
-def _(analyze, json, os, text, urllib):
+def _(analyze, httpx2, os, text):
     # With API_URL (such as http://127.0.0.1:8000, from mise run api:serve) the
     # counts come from the API's POST /stats; otherwise from the package itself.
     api = os.environ.get("API_URL", "")
     if api:
-        request = urllib.request.Request(
-            f"{api}/stats",
-            data=json.dumps({"text": text.value, "top": 10}).encode(),
-            headers={"content-type": "application/json"},
+        response = httpx2.post(
+            f"{api.rstrip('/')}/stats",
+            json={"text": text.value, "top": 10},
+            timeout=10.0,
         )
-        with urllib.request.urlopen(request, timeout=10) as response:
-            top_words = [tuple(pair) for pair in json.load(response)["top_words"]]
+        response.raise_for_status()
+        top_words = [tuple(pair) for pair in response.json()["top_words"]]
         source = f"the API at {api}"
     else:
         top_words = list(analyze(text.value, 10).top_words)

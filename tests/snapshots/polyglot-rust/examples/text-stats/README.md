@@ -1,0 +1,40 @@
+<!--
+SPDX-License-Identifier: Apache-2.0
+SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+-->
+<!-- template:demo-file: `mise run template:strip` removes this file. -->
+
+# Text Statistics
+
+Count the words, characters and lines of a text and rank its most common words, the same way from every surface.
+
+| Level | Surfaces | Services | Env |
+| :---- | :------- | :------- | :-- |
+| beginner | python, rust, ts | - | - |
+
+## Run
+
+```bash
+mise run example text-stats
+mise run example text-stats --surface python
+mise run example text-stats --surface rust
+mise run example text-stats --surface ts
+```
+
+## Expected Output
+
+```text
+7 words, 29 characters, 2 lines
+  3  the
+  1  and
+```
+
+## How It Works
+
+1. `python/main.py`: calls `template_polyglot_rust.analyze` and checks the counts.
+1. `rust/main.rs`: the same with `template_polyglot_rust::analyze`.
+1. `ts/main.ts`: the WebAssembly package in Node, which returns the same numbers.
+
+## Next
+
+- [Top words of a file](../top-words/)

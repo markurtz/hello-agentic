@@ -11,6 +11,8 @@ uses = ["rust"]
 # cargo reads the root Cargo.lock.
 ecosystems = []
 verbs = ["test-e2e", "build"]
+# Zig downloads for cargo-zigbuild cross-linking.
+hosts = ["ziglang.org"]
 paths = ["crates/cli/**", "dist-workspace.toml", ".config/mise/tasks/cli/**"]
 owners = "@{owner}"
 ignore = []

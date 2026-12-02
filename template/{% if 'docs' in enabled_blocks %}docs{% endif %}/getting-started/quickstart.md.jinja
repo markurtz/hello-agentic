@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Quickstart"
-description: "Use {{ project_name }} for the first time, in five minutes."
+description: {{ ("Use " ~ project_name ~ " for the first time, in five minutes.") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -12,15 +12,15 @@ description: "Use {{ project_name }} for the first time, in five minutes."
 # Quickstart
 {%- if 'python' in enabled_blocks %}
 
+## Prerequisites
+
+{{ project_name }} [installed](installation.md), and Python {{ python_versions | default(PYTHON_VERSIONS, true) | python_min }} or newer.
+
+<!-- >>> template:demo -->
 ## What You'll Build
 
 A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
 
-## Prerequisites
-
-{{ project_name }} [installed](installation.md), and Python {{ (python_versions | default(['3.12']))[0] }} or newer.
-
-<!-- >>> template:demo -->
 ## Analyze a Text
 
 `analyze` counts the words, characters and lines of a text and ranks its most common words:
@@ -46,9 +46,64 @@ print(stats.model_dump_json())
 The same feature is a command:
 
 ```bash
-uv run {{ slug }} stats README.md --top 5
+uv run{{ ' --all-packages' if block_folders['python'] != '.' else '' }} {{ slug }} stats README.md --top 5
 ```
 <!-- <<< template:demo -->
+<!-- Add your quickstart example here: a short walkthrough showing the main API or command in five minutes. -->
+{%- elif 'rust' in enabled_blocks %}
+
+## Prerequisites
+
+{{ project_name }} [installed](installation.md), and Rust {{ RUST_MSRV }} or newer (`rust-toolchain.toml` pins {{ RUST_STABLE }}).
+
+<!-- >>> template:demo -->
+## What You'll Build
+
+Count the words, characters and lines of a text with `{{ core_lib }}::analyze`.
+
+## Analyze a Text
+
+```rust
+let stats = {{ core_lib }}::analyze("one fish two fish red fish blue fish", 2);
+assert_eq!(stats.words, 8);
+assert_eq!(stats.top_words, [("fish".into(), 4), ("blue".into(), 1)]);
+```
+{%- if 'cli' in enabled_blocks %}
+
+## Use the Command Line
+
+Run the `{{ slug }}` CLI on a file:
+
+```bash
+cargo run --quiet --locked -p {{ cli_crate }} -- stats README.md --top 5
+```
+{%- endif %}
+<!-- <<< template:demo -->
+<!-- Add your quickstart example here: a short walkthrough showing the main crate API{% if 'cli' in enabled_blocks %} or command{% endif %} in five minutes. -->
+{%- elif 'web' in enabled_blocks %}
+
+## What You'll Do
+
+Get a working copy, start the {{ 'Next.js' if (web_framework | default('next')) == 'next' else 'Astro' }} dev server, and run the checks.
+
+## Prerequisites
+
+[Git](https://git-scm.com/), [mise](https://mise.jdx.dev/getting-started.html) activated in your shell, and Node.js {{ (node_lts | default(NODE_LTS) | sort_versions | last) }} LTS (installed by `mise run setup`).
+
+## Get the Code
+
+```bash
+git clone {{ links.repo }}.git
+cd {{ repo_name }}
+mise trust && mise run setup
+```
+
+## Run the Web App
+
+```bash
+mise run web:serve  # start the local dev server
+mise run check      # format check, lint, types, unit tests, derived files
+```
 {%- else %}
 
 ## What You'll Do

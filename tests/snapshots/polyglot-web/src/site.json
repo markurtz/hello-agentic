@@ -1,0 +1,4 @@
+{
+  "name": "template-polyglot-web",
+  "description": "Web-first polyglot template with a root Next.js app, a FastAPI service with a database and typed client, a Python package, a Rust core, a Tauri desktop app, a Zensical docs site and container images"
+}

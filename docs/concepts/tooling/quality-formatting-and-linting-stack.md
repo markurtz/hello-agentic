@@ -51,7 +51,7 @@ Separating **rewriting** (`format`) from **enforcement** (`lint` and `docs:prose
 
 | Layer & Surface | Formatter (`format`) | Linter (`lint` / `docs:prose`) | Design Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Markdown** | [`rumdl`](https://github.com/rvben/rumdl/releases/tag/v0.3.6) `fmt` | `rumdl check` (`gfm` flavor) | Formats prose/lists cleanly; validates 90 structural/GFM rules and flags unsafe HTML (`<script>`, `<iframe>`, `<form>`). |
+| **Markdown** | [`rumdl`](https://github.com/rvben/rumdl/releases/tag/v0.3.5) `fmt` | `rumdl check` (`gfm` flavor) | Formats prose/lists cleanly; validates 90 structural/GFM rules and flags unsafe HTML (`<script>`, `<iframe>`, `<form>`). |
 | **YAML** | [`yamlfmt`](https://github.com/google/yamlfmt/releases/tag/v0.21.0) | [`yamllint`](https://github.com/adrienverge/yamllint/releases/tag/v1.38.0) (`--strict`) | Enforces 2-space indentation, 1-space inline comments, `on:` key compatibility, and forbids unquoted octal literals. |
 | **TOML** | [`tombi`](https://github.com/tombi-toml/tombi/releases/tag/v1.11.3) `format` | `tombi lint --offline` | Auto-discovers `.config/tombi.toml`, checks conservative `v1.0.0` portability, and preserves intentional table order. |
 | **JSON, JSONC, JSON5** | [`oxfmt`](https://github.com/oxc-project/oxc/releases) | `gen --check` & syntax checks | Shares one `printWidth: 100` contract across static configs and runtime Python/Jinja generators with zero Node.js required. |

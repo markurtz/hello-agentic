@@ -36,7 +36,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 <!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template-polyglot">Documentation</a> |
-  <a href="https://markurtz.github.io/template-polyglot/examples/">Examples</a> |
+  <a href="https://markurtz.github.io/template-polyglot/latest/examples/">Examples</a> |
   <a href="https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template-polyglot/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template-polyglot/issues">Issues</a>
@@ -108,10 +108,11 @@ From TestPyPI (this showcase publishes there, not to PyPI):
 pip install --index-url https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ template-polyglot
 ```
 
-The container image, from GitHub Container Registry:
+The container images, from GitHub Container Registry:
 
 ```bash
 docker run --rm ghcr.io/markurtz/template-polyglot:latest --help
+docker run --rm -p 8000:8000 ghcr.io/markurtz/template-polyglot-api:latest
 ```
 
 The desktop app: download the installer for your platform from the [latest release](https://github.com/markurtz/template-polyglot/releases/latest).
@@ -127,7 +128,7 @@ The desktop app: download the installer for your platform from the [latest relea
 | [`template-polyglot-core`](https://github.com/markurtz/template-polyglot/blob/main/crates/core/README.md) | `crates/core/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
 | [`template-polyglot-core`](https://github.com/markurtz/template-polyglot/blob/main/crates/python-ext/README.md) | `crates/python-ext/` | [TestPyPI](https://test.pypi.org/project/template-polyglot-core/) | [Docs](https://markurtz.github.io/template-polyglot) |
 | [`@markurtz/template-polyglot`](https://github.com/markurtz/template-polyglot/blob/main/crates/wasm/README.md) | `crates/wasm/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
-| [`template-polyglot-api`](https://github.com/markurtz/template-polyglot/blob/main/apps/api/README.md) | `apps/api/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
+| [`template-polyglot-api`](https://github.com/markurtz/template-polyglot/blob/main/apps/api/README.md) | `apps/api/` | [GHCR](https://github.com/markurtz/template-polyglot/pkgs/container/template-polyglot-api) | [Docs](https://markurtz.github.io/template-polyglot) |
 | [`template-polyglot-desktop`](https://github.com/markurtz/template-polyglot/blob/main/apps/desktop/README.md) | `apps/desktop/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
 | [`template-polyglot-web`](https://github.com/markurtz/template-polyglot/blob/main/apps/web/README.md) | `apps/web/` | app, not published | [Docs](https://markurtz.github.io/template-polyglot) |
 | [`@markurtz/template-polyglot-client`](https://github.com/markurtz/template-polyglot/blob/main/packages/client/README.md) | `packages/client/` | not published | [Docs](https://markurtz.github.io/template-polyglot) |
@@ -136,11 +137,11 @@ The desktop app: download the installer for your platform from the [latest relea
 <!-- >>> template:docs -->
 ## Documentation
 
-- [Getting started](https://markurtz.github.io/template-polyglot/getting-started/): install it and run it for the first time.
-- [Guides](https://markurtz.github.io/template-polyglot/guides/): how to use each part of template-polyglot.
-- [Concepts](https://markurtz.github.io/template-polyglot/concepts/): how template-polyglot works and why.
-- [Reference](https://markurtz.github.io/template-polyglot/reference/): every module, command and option.
-- [Examples](https://markurtz.github.io/template-polyglot/examples/): runnable examples, tested in CI.
+- [Getting started](https://markurtz.github.io/template-polyglot/latest/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template-polyglot/latest/guides/): how to use each part of template-polyglot.
+- [Concepts](https://markurtz.github.io/template-polyglot/latest/concepts/): how template-polyglot works and why.
+- [Reference](https://markurtz.github.io/template-polyglot/latest/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template-polyglot/latest/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template-polyglot/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+
+# Python block pins. Written once by the template; Renovate
+# owns them afterwards. uv (a core pin) installs the interpreter in .python-version;
+# ruff, ty and pytest are uv dependency groups in pyproject.toml, bumped by Renovate.
+[tools]
+# packaging lets validate-pyproject check dependency strings and the license expression.
+"pypi:validate-pyproject" = { version = "0.27", with = ["packaging"] }
+"pypi:twine" = "7.0.0"
+"pypi:check-wheel-contents" = "0.6.3"
+"pypi:pydistcheck" = "0.11.3"
+# Lists the runtime dependencies' licenses for the release notices (release:notices).
+"pypi:pip-licenses" = "5.5.5"

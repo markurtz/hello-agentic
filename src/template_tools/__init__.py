@@ -4,11 +4,13 @@
 """
 Tooling for the markurtz/template copier generator.
 
-The package backs the generator's own mise verbs: rendering the examples from
-the working tree, and (in later phases) adopting existing repos, building the
-render matrix and syncing the showcase repos. The Jinja extensions that copier
-loads at render time live in the top-level ``extensions`` package instead,
-because copier imports them by file path.
+The package backs the generator's own mise verbs: rendering examples from
+the working tree, adopting existing repos, building the render matrix,
+rendering org ``.github`` defaults, self-hosting the generator's managed
+files, running template migrations and maintaining the committed showcase
+snapshots. The Jinja extensions that copier loads at render time live in the
+top-level ``extensions`` package instead, because copier imports them by
+file path.
 """
 
 from __future__ import annotations

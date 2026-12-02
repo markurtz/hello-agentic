@@ -1,0 +1,4 @@
+{
+  "name": "template-web-next",
+  "description": "Next.js static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI, a Zensical docs site and a container image"
+}

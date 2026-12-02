@@ -5,6 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 <!--
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
+{{ generated }}
 -->
 
 # Contributing to {{ owner }} Projects
@@ -20,13 +21,13 @@ Thank you for helping! This is the default guide for every {{ owner }} repositor
 ## Make the Change
 
 1. Fork the repository and create a branch from `main`.
-1. Follow the setup in the repository's README or DEVELOPING.md. Most repositories use [mise](https://mise.jdx.dev): `mise run setup`, then `mise run check` before you push.
+1. Follow the setup and checks in the repository's README or DEVELOPING.md; repositories using [mise](https://mise.jdx.dev) run `mise run setup`, then `mise run check` before you push.
 1. Add or update tests with every behavior change, and keep the change focused on one thing.
 1. Open a pull request with a [Conventional Commits](https://www.conventionalcommits.org/) title, such as `fix: handle empty input`.
 
 ## Sign Off Your Commits
 
-Every commit needs a `Signed-off-by:` line that certifies the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change or have the right to submit it under the project's license. Add it with `git commit --signoff`. Commits written with an AI tool add an `Assisted-by:` trailer as well, and the person submitting the change signs off.
+Where required by the repository, every commit needs a `Signed-off-by:` line that certifies the [Developer Certificate of Origin](https://developercertificate.org/): you wrote the change or have the right to submit it under the project's license. Add it with `git commit --signoff`. Commits written with an AI tool add an `Assisted-by:` trailer as well, and the person submitting the change signs off.
 
 ## Review
 
@@ -34,4 +35,4 @@ A maintainer responds to new issues and pull requests within {{ response_days }}
 
 ## License
 
-Contributions are licensed under the repository's license, Apache-2.0 unless the repository says otherwise.
+Contributions are licensed under the repository's license (see its `LICENSE` file).

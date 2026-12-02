@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
-# Answers for the python showcase, published as markurtz/template-python (A0.2).
+# Answers for the python showcase, published as markurtz/template-python.
 # Render: mise run render python
 project_name: template-python
-description: Python package template with uv, ruff, ty, pytest and a Zensical docs site
+description: Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image
 owner: markurtz
 author_name: Mark Kurtz
 year: 2026
@@ -13,6 +13,6 @@ size: python
 blocks: [docs, python, oci]
 pages: true
 github_discussions: false
-# Showcases publish to TestPyPI so the real PyPI name stays free (A2.8).
+# Showcases publish to TestPyPI so the real PyPI name stays free.
 registries: [pypi, ghcr]
 pypi_repository: testpypi

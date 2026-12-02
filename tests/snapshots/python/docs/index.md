@@ -1,6 +1,6 @@
 ---
 title: "template-python"
-description: "Python package template with uv, ruff, ty, pytest and a Zensical docs site."
+description: "Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image."
 hide:
   - navigation
   - toc
@@ -16,7 +16,9 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 ![template-python](assets/logo-light.svg#only-light){ width="320" }
 ![template-python](assets/logo-dark.svg#only-dark){ width="320" }
 
-**Python package template with uv, ruff, ty, pytest and a Zensical docs site.**
+# template-python
+
+**Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub](https://github.com/markurtz/template-python){ .md-button }

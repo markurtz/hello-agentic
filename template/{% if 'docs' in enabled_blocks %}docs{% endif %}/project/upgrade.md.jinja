@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Upgrade Guide"
-description: "What changes when you move to a new major version of {{ project_name }}."
+description: {{ ("What changes when you move to a new major version of " ~ project_name ~ ".") | json_doc }}
 ---
 
 {{ spdx_html() }}

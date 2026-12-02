@@ -10,6 +10,7 @@ The compiled core of {{ project_name }}.
 The functions here run in Rust. ``{{ package_name }}`` uses them when this
 package is installed, and its pure-Python code otherwise. Install it with the
 package's ``fast`` extra: ``pip install "{{ slug }}[fast]"``.
+# >>> template:demo
 
 Example:
     .. code-block:: python
@@ -18,6 +19,7 @@ Example:
 
         stats = {{ package_name }}_core.analyze("the cat and the hat")
         assert stats.top_words[0] == ("the", 2)
+# <<< template:demo
 """
 
 from __future__ import annotations

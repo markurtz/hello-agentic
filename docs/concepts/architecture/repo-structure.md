@@ -46,14 +46,14 @@ flowchart LR
     root --> code["Primary src or tests + workspace pkgs"]
 ```
 
-As project scope expands from core scaffolding to single-language packages (`python`, `rust`, `web`) and full `polyglot` stacks, tooling density scales inside `.config/` while the root remains bounded (`24`–`46` entries in reference renders):
+As project scope expands from core scaffolding to single-language packages (`python`, `rust`, `web`) and full `polyglot` stacks, tooling density scales inside `.config/` while the root remains bounded (`24`–`47` entries in normalized snapshot renders, and `24`–`53` non-provider entries—`30`–`57` including provider dotdirs—after post-generation lockfiles and `repo:gen`):
 
 | Snapshot Size | Total Root Entries | Root Directories / Files | Entries in `.config/` | Entries in `.github/` | Primary Code Root & Workspaces |
 | :--- | :---: | :---: | :---: | :---: | :--- |
-| **`minimal`** | `24` | `7` / `17` | `17` | `12` | None (`core` only) |
-| **`general`** | `26` | `8` / `18` | `19` | `12` | None (`core` + `docs`) |
-| **`python`** | `36` | `10` / `26` | `22` | `12` | `.` (`src/`, `tests/`) |
-| **`polyglot`** | `46` | `15` / `31` | `28` | `12` | `.` (`primary`) + `packages/`, `crates/`, `apps/` |
+| **`minimal`** | `24` | `7` / `17` | `18` | `13` | None (`core` only) |
+| **`general`** | `26` | `8` / `18` | `20` | `13` | None (`core` + `docs`) |
+| **`python`** | `36` | `10` / `26` | `23` | `13` | `.` (`src/`, `tests/`) |
+| **`polyglot`** | `47` | `15` / `32` | `28` | `13` | `.` (`primary`) + `packages/`, `crates/`, `apps/` |
 
 ```text
 .

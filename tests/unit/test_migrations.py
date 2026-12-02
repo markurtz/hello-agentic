@@ -94,6 +94,30 @@ class TestRaisePin:
         assert steps.raise_pins(tmp_path)
         assert steps.raise_pins(tmp_path) == []
 
+    @pytest.mark.regression
+    def test_ignores_other_sections_when_tools_exists(self, tmp_path: Path) -> None:
+        """raise_pin scopes to [tools] when section headers are present."""
+        path = _pins(
+            tmp_path,
+            "core",
+            '[env]\nuv = "0.1.0"\n[settings]\nuv = "0.2.0"\n[tools]\nprek = "0.5.11"\n',
+        )
+        assert steps.raise_pin(tmp_path, "core", "uv", "0.13.10") == []
+        assert 'uv = "0.1.0"' in path.read_text(encoding="utf-8")
+        assert 'uv = "0.2.0"' in path.read_text(encoding="utf-8")
+
+    @pytest.mark.regression
+    def test_crlf_preserved(self, tmp_path: Path) -> None:
+        """CRLF line endings are preserved when raising a pin."""
+        path = tmp_path / ".config/mise/conf.d/core.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b'[tools]\r\nuv = "0.11.33"\r\n')
+        changes = steps.raise_pin(tmp_path, "core", "uv", "0.13.10")
+        assert changes == [
+            "raised uv in .config/mise/conf.d/core.toml from 0.11.33 to 0.13.10"
+        ]
+        assert path.read_bytes() == b'[tools]\r\nuv = "0.13.10"\r\n'
+
 
 class TestMoveTestsPython:
     """Test suite for move_tests_python."""
@@ -209,6 +233,22 @@ class TestMigrateTaploToTombi:
         _pins(tmp_path, "core", 'tombi = "1.11.3"\n')
         assert steps.migrate_taplo_to_tombi(tmp_path) == []
 
+    @pytest.mark.regression
+    def test_quoted_inline_table_and_crlf(self, tmp_path: Path) -> None:
+        """Quoted taplo keys, inline tables and CRLF migrate cleanly."""
+        path = tmp_path / ".config/mise/conf.d/core.toml"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(
+            b'[tools]\r\n"taplo" = { version = "0.10.0", os = ["linux"] } # old\r\n'
+        )
+        changes = steps.migrate_taplo_to_tombi(tmp_path)
+        assert changes == [
+            "replaced taplo pin with tombi in .config/mise/conf.d/core.toml"
+        ]
+        assert path.read_bytes() == (
+            b'[tools]\r\ntombi = { version = "1.11.3", os = ["linux"] } # old\r\n'
+        )
+
 
 class TestMigrateV07Tools:
     """Test suite for migrate_v07_tools."""
@@ -238,6 +278,153 @@ class TestMigrateV07Tools:
         assert steps.migrate_v07_tools(tmp_path) == []
 
     @pytest.mark.regression
+    def test_crlf_comments_and_missing_tools_header(self, tmp_path: Path) -> None:
+        """CRLF and [tools] comments insert oxfmt; missing [tools] reports nothing."""
+        core = tmp_path / ".config/mise/conf.d/core.toml"
+        core.parent.mkdir(parents=True, exist_ok=True)
+        core.write_bytes(b'[tools] # core pins\r\n"actionlint" = "1.7.12"\r\n')
+        changes = steps.migrate_v07_tools(tmp_path)
+        assert len(changes) == 2
+        assert core.read_bytes() == (
+            b'[tools] # core pins\r\n"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\r\n'
+            b'jactionlint = "2.6.0"\r\n'
+        )
+
+        # Without [tools], no insertion happens and no phantom change is logged.
+        core.write_text(
+            '# "aqua:oxc-project/oxc/oxfmt" comment\n[env]\n', encoding="utf-8"
+        )
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
+    def test_quoted_and_inline_actionlint(self, tmp_path: Path) -> None:
+        """Inline-table actionlint upgrades to jactionlint keeping extra keys."""
+        path = _pins(
+            tmp_path,
+            "core",
+            '[tools]\n"actionlint" = { version = "1.7.12", os = ["linux"] }\n',
+        )
+        steps.migrate_v07_tools(tmp_path)
+        updated = path.read_text(encoding="utf-8")
+        assert 'jactionlint = { version = "2.6.0", os = ["linux"] }' in updated
+
+    @pytest.mark.regression
+    def test_seeds_node_and_cli_pins_idempotently(self, tmp_path: Path) -> None:
+        """node.toml gets oxlint and cli.toml gets cargo-zigbuild and zig."""
+        node = _pins(tmp_path, "node", '[tools]\npnpm = "12.21.0"\n')
+        cli = _pins(tmp_path, "cli", '[tools]\ncargo-dist = "0.34.0"\n')
+        changes = steps.migrate_v07_tools(tmp_path)
+        assert '"aqua:oxc-project/oxc/oxlint" = "1.95.0"' in node.read_text(
+            encoding="utf-8"
+        )
+        cli_text = cli.read_text(encoding="utf-8")
+        assert '"github:rust-cross/cargo-zigbuild" = "0.24.1"' in cli_text
+        assert 'zig = "0.17.1"' in cli_text
+        assert len(changes) == 3
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize("block", ["rust", "web", "contract"])
+    def test_seeds_diff_cover_only_for_rust_web_or_contract(
+        self, tmp_path: Path, block: str
+    ) -> None:
+        """core.toml gets pypi:diff-cover when rust, web or contract exists."""
+        core = _pins(
+            tmp_path, "core", '[tools]\n"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n'
+        )
+        assert steps.migrate_v07_tools(tmp_path) == []
+        assert "pypi:diff-cover" not in core.read_text(encoding="utf-8")
+
+        _pins(tmp_path, block, "[tools]\n")
+        changes = steps.migrate_v07_tools(tmp_path)
+        assert changes == [
+            'added "pypi:diff-cover" = "11.0.4" to .config/mise/conf.d/core.toml'
+        ]
+        assert '"pypi:diff-cover" = "11.0.4"' in core.read_text(encoding="utf-8")
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        ("initial", "expected"),
+        [
+            (
+                '"pypi:reuse" = "6.3.0"',
+                '"pypi:reuse" = { version = "6.3.0", with = ["charset-normalizer"] }',
+            ),
+            (
+                '"pypi:reuse" = { version = "6.3.0" }',
+                '"pypi:reuse" = { version = "6.3.0", with = ["charset-normalizer"] }',
+            ),
+            (
+                '"pypi:reuse" = { version = "6.3.0", with = ["other"] }',
+                (
+                    '"pypi:reuse" = { version = "6.3.0",'
+                    ' with = ["other", "charset-normalizer"] }'
+                ),
+            ),
+        ],
+    )
+    def test_upgrades_reuse_with_charset_normalizer(
+        self, tmp_path: Path, initial: str, expected: str
+    ) -> None:
+        """Existing pypi:reuse pins receive charset-normalizer idempotently."""
+        core = _pins(
+            tmp_path,
+            "core",
+            f'[tools]\n"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n{initial}\n',
+        )
+        changes = steps.migrate_v07_tools(tmp_path)
+        assert len(changes) == 1
+        assert expected in core.read_text(encoding="utf-8")
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        ("spec", "broken_toml"),
+        [
+            ("charset-normalizer>=3.0", False),
+            ("charset-normalizer[extra]>=3.0", False),
+            ("Charset_Normalizer == 3.3.2", False),
+            ("charset-normalizer>=3.0", True),
+            ("charset-normalizer[extra]>=3.0", True),
+        ],
+    )
+    def test_reuse_with_charset_normalizer_specifier_is_noop(
+        self, tmp_path: Path, spec: str, broken_toml: bool
+    ) -> None:
+        """Existing charset-normalizer specifiers never log false changes."""
+        extra = "\nbroken = [\n" if broken_toml else ""
+        initial = (
+            '[tools]\n"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n'
+            f'"pypi:reuse" = {{ version = "5.0.2", with = ["{spec}"] }}\n{extra}'
+        )
+        core = _pins(tmp_path, "core", initial)
+        assert steps.migrate_v07_tools(tmp_path) == []
+        assert core.read_text(encoding="utf-8") == initial
+        assert steps.migrate_v07_tools(tmp_path) == []
+        assert core.read_text(encoding="utf-8") == initial
+
+    @pytest.mark.regression
+    def test_reuse_with_substring_only_package_still_adds_charset_normalizer(
+        self, tmp_path: Path
+    ) -> None:
+        """A package with charset-normalizer only as a substring still upgrades."""
+        core = _pins(
+            tmp_path,
+            "core",
+            '[tools]\n"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n'
+            '"pypi:reuse" = { version = "5.0.2", with = ["my-charset-normalizer"] }\n'
+            "broken = [\n",
+        )
+        changes = steps.migrate_v07_tools(tmp_path)
+        assert len(changes) == 1
+        assert (
+            'with = ["my-charset-normalizer", "charset-normalizer"]'
+            in core.read_text(encoding="utf-8")
+        )
+        assert steps.migrate_v07_tools(tmp_path) == []
+
+    @pytest.mark.regression
     def test_runs_standalone(self, tmp_path: Path) -> None:
         """run.py executes migrate-v07-tools cleanly with bare Python."""
         _pins(tmp_path, "core", '[tools]\nactionlint = "1.7.12"\ntombi = "1.11.3"\n')
@@ -247,6 +434,7 @@ class TestMigrateV07Tools:
             capture_output=True,
             text=True,
             check=False,
+            timeout=30,
         )
         assert result.returncode == 0, result.stderr
         assert "migration migrate-v07-tools: replaced actionlint pin" in result.stdout
@@ -268,6 +456,7 @@ class TestRunScript:
             capture_output=True,
             text=True,
             check=False,
+            timeout=30,
         )
         assert result.returncode == 0, result.stderr
         assert "migration raise-pins: raised uv" in result.stdout
@@ -286,6 +475,7 @@ class TestRunScript:
             capture_output=True,
             text=True,
             check=False,
+            timeout=30,
         )
         assert result.returncode == 0, result.stderr
         assert "migration migrate-pypi-pins: renamed 1 pipx:" in result.stdout
@@ -302,6 +492,7 @@ class TestRunScript:
             capture_output=True,
             text=True,
             check=False,
+            timeout=30,
         )
         assert result.returncode == 0, result.stderr
         assert "migration migrate-taplo-to-tombi: replaced taplo pin" in result.stdout
@@ -316,5 +507,6 @@ class TestRunScript:
             capture_output=True,
             text=True,
             check=False,
+            timeout=30,
         )
         assert result.returncode == 2

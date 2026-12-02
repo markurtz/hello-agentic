@@ -38,8 +38,11 @@ depends = ["contract:gen"]
 usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
 dir = "packages/client"
 run = """
-set -e
-eval "set -- ${usage_args:-}"
+#!/usr/bin/env bash
+set -eu
+source ../../.config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 pattern=""
 case "${TEST_CADENCE:-}" in
   pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
@@ -79,7 +82,7 @@ if src.is_file():
 pathlib.Path("coverage/contract.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
 PY
   if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/contract.lcov ]; then
-    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
       --format json:coverage/contract-diff.json,markdown:coverage/contract-diff.md --quiet
   fi
   uv run --no-project --quiet python - <<'PY'

@@ -7,7 +7,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 <h1 align="center">template-python</h1>
 
 <p align="center">
-  <em>Python package template with uv, ruff, ty, pytest and a Zensical docs site</em>
+  <em>Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image</em>
 </p>
 <!-- <<< template:header -->
 
@@ -36,7 +36,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 <!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template-python">Documentation</a> |
-  <a href="https://markurtz.github.io/template-python/examples/">Examples</a> |
+  <a href="https://markurtz.github.io/template-python/latest/examples/">Examples</a> |
   <a href="https://github.com/markurtz/template-python/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template-python/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template-python/issues">Issues</a>
@@ -52,7 +52,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
 <!-- Describe what this project does and who it is for in two or three sentences. -->
 
-`template-python`: Python package template with uv, ruff, ty, pytest and a Zensical docs site.
+`template-python`: Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image.
 
 <!-- >>> template:demo -->
 ## Example
@@ -121,11 +121,11 @@ docker run --rm ghcr.io/markurtz/template-python:latest --help
 <!-- >>> template:docs -->
 ## Documentation
 
-- [Getting started](https://markurtz.github.io/template-python/getting-started/): install it and run it for the first time.
-- [Guides](https://markurtz.github.io/template-python/guides/): how to use each part of template-python.
-- [Concepts](https://markurtz.github.io/template-python/concepts/): how template-python works and why.
-- [Reference](https://markurtz.github.io/template-python/reference/): every module, command and option.
-- [Examples](https://markurtz.github.io/template-python/examples/): runnable examples, tested in CI.
+- [Getting started](https://markurtz.github.io/template-python/latest/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template-python/latest/guides/): how to use each part of template-python.
+- [Concepts](https://markurtz.github.io/template-python/latest/concepts/): how template-python works and why.
+- [Reference](https://markurtz.github.io/template-python/latest/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template-python/latest/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template-python/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-python/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->

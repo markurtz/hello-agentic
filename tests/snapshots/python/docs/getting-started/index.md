@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
 # Getting Started
 
-template-python: Python package template with uv, ruff, ty, pytest and a Zensical docs site.
+template-python: Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image.
 
 <!-- Say who this is for and what problem it solves in two or three sentences. -->
 

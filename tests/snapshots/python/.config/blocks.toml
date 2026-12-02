@@ -55,10 +55,10 @@ requires = ["core"]
 uses = ["python"]
 ecosystems = ["docker", "docker-compose"]
 verbs = ["lint", "format", "security", "build", "test-e2e"]
-paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml"]
+paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml", "examples/compose.yaml"]
 owners = "@markurtz"
 ignore = []
-hosts = ["dhi.io", "ghcr.io"]
+hosts = ["dhi.io", "ghcr.io", "nodejs.org", "registry.npmjs.org"]
 
 [[oci.secrets]]
 name = "DHI_USERNAME"
@@ -114,7 +114,7 @@ kind = "lib"
 folder = "."
 requires = ["core"]
 uses = []
-ecosystems = ["uv"]
+ecosystems = ["uv@."]
 verbs = ["setup", "format", "lint", "types", "test-unit", "test-int", "test-e2e", "test-docs", "cov", "security", "build", "docs"]
 paths = ["src/**", "tests/**", "examples/**", "conftest.py", "pyproject.toml", "uv.lock", ".python-version", ".config/mise/tasks/python/**"]
 owners = "@markurtz"

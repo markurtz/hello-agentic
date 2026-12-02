@@ -11,8 +11,8 @@ The general size with the docs block: everything a repo of the standard needs be
 
 | Area | Contents |
 | :-- | :-- |
-| Community and policy | README, LICENSE, NOTICE, CHANGELOG, CITATION.cff, CODE_OF_CONDUCT, CONTRIBUTING, DEVELOPING, SECURITY, SUPPORT, GOVERNANCE, MAINTAINERS, AI_POLICY |
-| Tooling | `mise.toml` with the core verbs, tool pins in `.config/mise/conf.d/`, tool configs in `.config/` |
+| Community and policy | README, LICENSE, NOTICE, CHANGELOG, CITATION.cff, CODE_OF_CONDUCT, CONTRIBUTING, DEVELOPING, SECURITY, SUPPORT, ACCESSIBILITY, GOVERNANCE, MAINTAINERS, AI_POLICY |
+| Tooling | `.config/mise/config.toml` and `.config/mise/tasks/` with the core verbs, tool pins in `.config/mise/conf.d/`, tool configs in `.config/` |
 | Docs | A Zensical site in `docs/` published to GitHub Pages |
 | Automation | The full `.github/` with core jobs, repo settings as code, and the derived files from `mise run gen` |
 | Agents | The generated `AGENTS.md` and `.config/agents.toml` |

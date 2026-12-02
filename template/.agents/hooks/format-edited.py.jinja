@@ -45,11 +45,17 @@ PATH_KEYS: Annotated[
 ] = (
     ("tool_input", "file_path"),
     ("tool_input", "path"),
+    ("tool_input", "filePath"),
+    ("tool_input", "notebook_path"),
+    ("tool_input", "target_file"),
     ("toolCall", "args", "TargetFile"),
     ("toolCall", "args", "AbsolutePath"),
     ("toolCall", "args", "Path"),
     ("file_path",),
     ("path",),
+    ("filePath",),
+    ("notebook_path",),
+    ("target_file",),
 )
 WRITERS: Annotated[
     tuple[str, ...],
@@ -85,15 +91,19 @@ def main(argv: list[str]) -> int:
     )
     if paths:
         # ./ keeps a file named like a flag from reading as one.
-        result = subprocess.run(
-            ["mise", "run", "--quiet", "format", *(f"./{path}" for path in paths)],
-            cwd=root,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode:
-            sys.stderr.write(result.stdout + result.stderr)
+        try:
+            result = subprocess.run(
+                ["mise", "run", "--quiet", "format", *(f"./{path}" for path in paths)],
+                cwd=root,
+                capture_output=True,
+                text=True,
+                timeout=60,
+                check=False,
+            )
+            if result.returncode:
+                sys.stderr.write(result.stdout + result.stderr)
+        except (OSError, subprocess.TimeoutExpired) as error:
+            sys.stderr.write(f"format-edited: {error}\n")
     if antigravity:
         sys.stdout.write("{}\n")
     return 0
@@ -109,13 +119,21 @@ def writes(event: Any) -> bool:
     :returns: True when the tool's name marks it as a writer, or the event names no tool.
     """
     if not isinstance(event, dict):
-        return True
+        return False
     names = [event.get(key) for key in ("tool_name", "toolName")]
     call = event.get("toolCall")
     if isinstance(call, dict):
         names.append(call.get("name"))
     names = [name.lower() for name in names if isinstance(name, str) and name]
     return not names or any(word in name for name in names for word in WRITERS)
+
+
+def _safe_resolve(path: Path) -> Path | None:
+    """Resolve ``path``, returning ``None`` on OS or symlink-loop errors."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):
+        return None
 
 
 def project_root(event: Any) -> Path:
@@ -134,25 +152,23 @@ def project_root(event: Any) -> Path:
         if isinstance(value, str) and value and Path(value).is_dir():
             start = Path(value)
             break
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    top = result.stdout.strip() if result.returncode == 0 else ""
-    return Path(top or start).resolve()
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        top = result.stdout.strip() if result.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        top = ""
+    target = Path(top or start)
+    return _safe_resolve(target) or target
 
 
-def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[str]:
-    """
-    Collect the existing files an edit touched, relative to the repo root.
-
-    :param event: The decoded hook event.
-    :param argv: Paths given on the command line.
-    :param root: The repo root, the current folder by default.
-    :returns: Forward-slash paths that exist and lie inside the root.
-    """
+def _raw_candidates(event: Any, argv: list[str]) -> list[str]:
+    """Extract raw candidate paths from ``argv`` and provider event payloads."""
     candidates = list(argv)
     # Copilot sends the tool's arguments as a JSON string.
     args = event.get("toolArgs") if isinstance(event, dict) else None
@@ -172,19 +188,33 @@ def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[
         patch = "\n".join(part for part in patch if isinstance(part, str))
     if isinstance(patch, str) and "*** Begin Patch" in patch:
         candidates += [a or b for a, b in PATCH_FILE.findall(patch)]
-    root = (root or Path.cwd()).resolve()
+    return candidates
+
+
+def edited_paths(event: Any, argv: list[str], root: Path | None = None) -> list[str]:
+    """
+    Collect the existing files an edit touched, relative to the repo root.
+
+    :param event: The decoded hook event.
+    :param argv: Paths given on the command line.
+    :param root: The repo root, the current folder by default.
+    :returns: Forward-slash paths that exist and lie inside the root.
+    """
+    resolved_root = _safe_resolve(root or Path.cwd())
+    if resolved_root is None:
+        return []
     # Relative paths start from the agent's working folder, which may be below the root.
     cwd = event.get("cwd") if isinstance(event, dict) else None
     base = (
-        Path(cwd).resolve()
+        _safe_resolve(Path(cwd)) or resolved_root
         if isinstance(cwd, str) and cwd and Path(cwd).is_dir()
-        else root
+        else resolved_root
     )
     found: list[str] = []
-    for candidate in candidates:
-        path = (base / candidate.strip()).resolve()
-        if path.is_file() and path.is_relative_to(root):
-            relative = path.relative_to(root).as_posix()
+    for candidate in _raw_candidates(event, argv):
+        path = _safe_resolve(base / candidate.strip())
+        if path is not None and path.is_file() and path.is_relative_to(resolved_root):
+            relative = path.relative_to(resolved_root).as_posix()
             if relative not in found:
                 found.append(relative)
     return found

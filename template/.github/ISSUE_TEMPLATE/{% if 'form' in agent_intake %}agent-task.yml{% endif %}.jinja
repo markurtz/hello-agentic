@@ -27,7 +27,7 @@ body:
 {%- elif agent_workflows and 'mention' in agent_intake %}
         A maintainer reviews the task and comments `/agent` to start a run; the agent opens a draft pull request.
 {%- else %}
-        A maintainer reviews the task and runs it in a local agent session (see the agents guide); the agent's work arrives as a pull request.
+        A maintainer reviews the task and runs it in a local agent session (see [AGENTS.md]({{ links.blob }}/AGENTS.md)); the agent's work arrives as a pull request.
 {%- endif %}
   - type: textarea
     id: goal

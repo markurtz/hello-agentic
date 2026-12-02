@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+
+# ==============================================================================
+# Cargo workspace
+# ==============================================================================
+# The core crate is the root package (below), with the workspace's shared
+# package fields, dependencies and lints.
+
+[workspace]
+resolver = "3"
+
+# Shared by every crate through `field.workspace = true`.
+[workspace.package]
+# release:stamp writes the tag's version here at release time; 0.0.0 between releases.
+version = "0.0.0"
+edition = "2024"
+# Latest stable minus two; rust:compat (cargo-hack) checks the workspace builds on it.
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/markurtz/template-rust"
+authors = ["Mark Kurtz"]
+
+# ==============================================================================
+# Dependencies
+# ==============================================================================
+# One version per dependency for the whole workspace; crates opt in with
+# `name.workspace = true`. Renovate bumps them (cargo manager).
+
+[workspace.dependencies]
+# Property tests in the core crate (fuzzing answer).
+proptest = "1.12"
+# Benchmarks in benches (benchmarks answer).
+criterion = "0.8.2"
+
+# ==============================================================================
+# The core crate
+# ==============================================================================
+# The logic every other surface wraps, published to crates.io as template-rust.
+
+[package]
+name = "template-rust"
+description = "Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image"
+readme = "README.md"
+keywords = []
+categories = []
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+# The workspace root holds more than the crate; publish only what builds it.
+include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+
+[lib]
+name = "template_rust"
+
+[dependencies]
+
+[dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
+
+# >>> template:demo
+[[bench]]
+name = "analyze"
+harness = false
+# <<< template:demo
+
+# The Rust legs of examples/ (examples/manifest.toml): `mise run example <topic>`
+# runs one; docs.rs scrapes them into the API docs as usage examples.
+# >>> template:demo
+[[example]]
+name = "text-stats"
+path = "examples/text-stats/main.rs"
+doc-scrape-examples = true
+[[example]]
+name = "top-words"
+path = "examples/top-words/main.rs"
+doc-scrape-examples = true
+# <<< template:demo
+
+[package.metadata.docs.rs]
+cargo-args = ["-Zunstable-options", "-Zrustdoc-scrape-examples"]
+
+[lints]
+workspace = true
+
+# ==============================================================================
+# Lints
+# ==============================================================================
+# Every crate inherits these with `[lints] workspace = true`; rust:lint passes
+# -D warnings, so a warning fails CI.
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "warn"
+
+[workspace.lints.clippy]
+# Pedantic, minus the lints that fight ordinary library code.
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+
+# ==============================================================================
+# Profiles
+# ==============================================================================
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

@@ -5,9 +5,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import managed_html with context %}---
 {%- set core = block_folders['rust'] %}
 {%- set core_path = '' if core == '.' else core ~ '/' %}
+{%- set rust_paths = (['src/**', 'tests/**'] if core == '.' else [core ~ '/**']) + ([block_folders['cli'] ~ '/**'] if 'cli' in enabled_blocks else []) + ([block_folders['python-ext'] ~ '/**'] if 'python-ext' in enabled_blocks else []) + ([block_folders['wasm'] ~ '/**'] if 'wasm' in enabled_blocks else []) + ['Cargo.toml', 'Cargo.lock', 'rust-toolchain.toml', '.config/deny.toml'] %}
 name: rust
 description: Conventions for the Cargo workspace{{ ', its bindings' if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list else '' }} and the MSRV. Use when you change Rust code or a Cargo.toml.
-paths: [{{ '"src/**", "tests/**", ' if core == '.' else '' }}"crates/**", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml", ".config/deny.toml"]
+paths: {{ rust_paths | tojson }}
 ---
 
 {{ managed_html() }}
@@ -20,13 +21,13 @@ paths: [{{ '"src/**", "tests/**", ' if core == '.' else '' }}"crates/**", "Cargo
 | :--- | :---- |
 | `{{ core_path or 'Cargo.toml, src/' }}` | The core crate ({{ core_crate }}): all the logic; the other crates only wrap it |
 {%- if 'cli' in enabled_blocks %}
-| `crates/cli/` | The command line ({{ cli_crate }}, binary `{{ slug }}`): clap, anyhow, tracing |
+| `{{ block_folders['cli'] }}/` | The command line ({{ cli_crate }}, binary `{{ slug }}`): clap, anyhow, tracing |
 {%- endif %}
 {%- if 'python-ext' in enabled_blocks %}
-| `crates/python-ext/` | The PyO3 binding, built by maturin; its `.pyi` stubs are generated (`mise run python-ext:stubs`) |
+| `{{ block_folders['python-ext'] }}/` | The PyO3 binding, built by maturin; its `.pyi` stubs are generated (`mise run python-ext:stubs`) |
 {%- endif %}
 {%- if 'wasm' in enabled_blocks %}
-| `crates/wasm/` | The wasm-bindgen binding, also the npm package; wasm-bindgen is pinned exactly to the CLI in `.config/mise/conf.d/wasm.toml` |
+| `{{ block_folders['wasm'] }}/` | The wasm-bindgen binding, also the npm package; wasm-bindgen is pinned exactly to the CLI in `.config/mise/conf.d/wasm.toml` |
 {%- endif %}
 | `Cargo.toml` (root) | The workspace: shared package fields, one version per dependency, lints |
 

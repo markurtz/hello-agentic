@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers for the rust showcase (local showcase; not published as a separate GitHub repo).
+# Render: mise run render rust
+project_name: template-rust
+description: Rust crate template with Cargo, clippy, nextest, criterion benchmarks, cargo-fuzz, a Zensical docs site and a container image
+owner: markurtz
+author_name: Mark Kurtz
+year: 2026
+license_holder: Mark Kurtz
+size: rust
+blocks: [docs, rust, oci]
+benchmarks: true
+fuzzing: true
+pages: true
+github_discussions: false
+# Dry-run crates.io publishing so the real crate name stays free.
+registries: [crates, ghcr]
+crates_dry_run: true

@@ -9,7 +9,7 @@ folder = "packages/python"
 requires = ["core"]
 # The blocks whose code this one imports or packages (the package graph in AGENTS.md).
 uses = ["python-ext"]
-ecosystems = ["uv"]
+ecosystems = ["uv@."]
 verbs = [
   "setup",
   "format",

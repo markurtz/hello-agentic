@@ -46,7 +46,7 @@ Agents act in the repository's own spaces (issues, pull requests, CI) only when 
 - **Protected paths:** a pull request that changes workflows, release tasks, policy files, licensing, agent instructions or agent configuration (`[protected]` in `.config/agents.toml`) gets the `needs-human` label and waits for a maintainer's review.
 - **Reviews:** agent reviews leave comments only. They never approve, never request changes and never block a merge.
 - **Public bot outputs:** automated issue comments or reports posted without prior human review clearly identify themselves as AI-generated.
-- **Instructions:** [AGENTS.md](../AGENTS.md) holds what every agent reads, generated from the repository's tasks and checked in CI. Well-scoped work for an agent goes through the Agent Task issue form: a goal, acceptance checks, files in scope and what is out of scope.
+- **Instructions:** [AGENTS.md](../AGENTS.md) holds what every agent reads, generated from the repository's tasks and checked in CI.{% if 'form' in (agent_intake | default([])) %} Well-scoped work for an agent goes through the Agent Task issue form: a goal, acceptance checks, files in scope and what is out of scope.{% endif %}
 
 <!-- >>> template:agents -->
 <!-- <<< template:agents -->
@@ -66,7 +66,12 @@ A maintainer who finds such a contribution replies with a link to this policy, a
 
 ## 8. Exceptions
 
-Maintainers follow the same rules as everyone else: no exemptions. The only automated contributors are the ones this repository runs itself: Renovate and the bots app that commits for the CI agent jobs. Both open pull requests that pass `ci-ok` and wait for a maintainer.
+{%- set updater = dependency_updater | default('renovate') -%}
+{%- if updater != 'none' or agent_workflows | default(false) -%}
+Maintainers follow the same rules as everyone else: no exemptions. The only automated contributors are the ones this repository runs itself: {{ 'Renovate' if updater == 'renovate' else ('Dependabot' if updater == 'dependabot' else '') }}{{ ' and ' if updater != 'none' and agent_workflows | default(false) else '' }}{{ 'the bots app that commits for the CI agent jobs' if agent_workflows | default(false) else '' }}. {{ 'Both' if updater != 'none' and agent_workflows | default(false) else 'They' }} open pull requests that pass `ci-ok` and wait for a maintainer.
+{%- else -%}
+Maintainers follow the same rules as everyone else: no exemptions.
+{%- endif %}
 
 ## 9. Prompt Injection Is Abuse
 

@@ -29,6 +29,7 @@ import json
 import re
 import shlex
 import shutil
+import tomllib
 from pathlib import Path
 from typing import Annotated
 
@@ -66,6 +67,48 @@ def parse_version(text: str) -> tuple[int, ...] | None:
     return tuple(int(part) for part in text.split("."))
 
 
+_TOOLS_HEADER_RE = re.compile(
+    r"^([ \t]*\[tools\][ \t]*(?:#[^\r\n]*)?)(\r?\n|\Z)", re.MULTILINE
+)
+_SECTION_HEADER_RE = re.compile(
+    r"^[ \t]*\[[^\]\r\n]+\][ \t]*(?:#[^\r\n]*)?(?:\r?\n|\Z)", re.MULTILINE
+)
+
+
+def _tools_span(text: str, *, allow_headerless: bool = False) -> tuple[int, int] | None:
+    """Return ``(start, end)`` slice bounds of the ``[tools]`` section."""
+    header = _TOOLS_HEADER_RE.search(text)
+    if header is not None:
+        start = header.end()
+        next_header = _SECTION_HEADER_RE.search(text, start)
+        end = next_header.start() if next_header is not None else len(text)
+        return start, end
+    if allow_headerless and _SECTION_HEADER_RE.search(text) is None:
+        return 0, len(text)
+    return None
+
+
+def _newline(text: str) -> str:
+    return "\r\n" if "\r\n" in text else "\n"
+
+
+def _has_tool_key(text: str, key: str) -> bool:
+    try:
+        data = tomllib.loads(text)
+    except tomllib.TOMLDecodeError:
+        span = _tools_span(text)
+        if span is None:
+            return False
+        escaped = re.escape(key)
+        bare = f"|{escaped}" if re.fullmatch(r"[A-Za-z0-9_-]+", key) else ""
+        pattern = re.compile(
+            rf'^[ \t]*(?:"{escaped}"|\'{escaped}\'{bare})[ \t]*=', re.MULTILINE
+        )
+        return pattern.search(text, span[0], span[1]) is not None
+    tools = data.get("tools")
+    return isinstance(tools, dict) and key in tools
+
+
 def raise_pin(root: Path, block: str, tool: str, minimum: str) -> list[str]:
     """
     Raise one tool pin in ``.config/mise/conf.d/<block>.toml`` to a minimum.
@@ -84,15 +127,19 @@ def raise_pin(root: Path, block: str, tool: str, minimum: str) -> list[str]:
     path = root / ".config" / "mise" / "conf.d" / f"{block}.toml"
     if not path.is_file():
         return []
-    text = path.read_text(encoding="utf-8")
+    text = path.read_bytes().decode("utf-8")
+    span = _tools_span(text, allow_headerless=True)
+    if span is None:
+        return []
     key = re.escape(tool) if re.fullmatch(r"[A-Za-z0-9_-]+", tool) else None
-    names = [f'"{re.escape(tool)}"', *([key] if key else [])]
+    escaped = re.escape(tool)
+    names = [f'"{escaped}"', f"'{escaped}'", *([key] if key else [])]
     pattern = re.compile(
-        rf'^(?P<lead>(?:{"|".join(names)})\s*=\s*(?:\{{[^}}\n]*?version\s*=\s*)?")'
-        rf'(?P<version>[^"]+)"',
+        rf"^(?P<lead>[ \t]*(?:{'|'.join(names)})[ \t]*=[ \t]*"
+        rf'(?:\{{[^}}\r\n]*?\bversion[ \t]*=[ \t]*)?")(?P<version>[^"\r\n]+)"',
         re.MULTILINE,
     )
-    match = pattern.search(text)
+    match = pattern.search(text, span[0], span[1])
     if match is None:
         return []
     current = parse_version(match["version"])
@@ -100,8 +147,8 @@ def raise_pin(root: Path, block: str, tool: str, minimum: str) -> list[str]:
     if current is None or floor is None or current >= floor:
         return []
     updated = f"{text[: match.start('version')]}{minimum}{text[match.end('version') :]}"
-    path.write_text(updated, encoding="utf-8")
-    change = f"raised {tool} in {path.relative_to(root)}"
+    path.write_bytes(updated.encode("utf-8"))
+    change = f"raised {tool} in {path.relative_to(root).as_posix()}"
     return [f"{change} from {match['version']} to {minimum}"]
 
 
@@ -149,26 +196,20 @@ def _merge(source: Path, target: Path, root: Path) -> list[str]:
     changes: list[str] = []
     for entry in sorted(source.iterdir()):
         destination = target / entry.name
+        src_rel = entry.relative_to(root).as_posix()
+        dst_rel = destination.relative_to(root).as_posix()
         if not destination.exists():
             shutil.move(str(entry), str(destination))
-            changes.append(
-                f"moved {entry.relative_to(root)} to {destination.relative_to(root)}"
-            )
+            changes.append(f"moved {src_rel} to {dst_rel}")
         elif entry.is_dir() and destination.is_dir():
             changes += _merge(entry, destination, root)
             if not any(entry.iterdir()):
                 entry.rmdir()
         elif entry.is_file() and destination.is_file() and _same(entry, destination):
             entry.unlink()
-            changes.append(
-                f"removed {entry.relative_to(root)},"
-                f" identical to {destination.relative_to(root)}"
-            )
+            changes.append(f"removed {src_rel}, identical to {dst_rel}")
         else:
-            changes.append(
-                f"kept {entry.relative_to(root)}:"
-                f" {destination.relative_to(root)} already exists"
-            )
+            changes.append(f"kept {src_rel}: {dst_rel} already exists")
     return changes
 
 
@@ -254,7 +295,34 @@ def migrate_pypi_pins(root: Path) -> list[str]:
     return changes
 
 
-_TAPLO_PIN_RE = re.compile(r'^(\s*)taplo\s*=\s*"[^"]*"([ \t]*(?:#.*)?)$', re.MULTILINE)
+_TAPLO_PIN_RE = re.compile(
+    r'^([ \t]*)(?:"taplo"|\'taplo\'|taplo)[ \t]*=[ \t]*'
+    r'(?:"[^"\r\n]*"|\'[^\'\r\n]*\')([ \t]*(?:#[^\r\n]*)?\r?)$',
+    re.MULTILINE,
+)
+_TAPLO_TABLE_RE = re.compile(
+    r'^([ \t]*)(?:"taplo"|\'taplo\'|taplo)([ \t]*=[ \t]*\{[^}\r\n]*?\bversion'
+    r'[ \t]*=[ \t]*)(?:"[^"\r\n]*"|\'[^\'\r\n]*\')'
+    r"([^}\r\n]*\}[ \t]*(?:#[^\r\n]*)?\r?)$",
+    re.MULTILINE,
+)
+
+
+def _rename_pin(
+    text: str,
+    plain_re: re.Pattern[str],
+    table_re: re.Pattern[str],
+    new: str,
+    version: str,
+) -> tuple[str, int]:
+    span = _tools_span(text, allow_headerless=True)
+    if span is None:
+        return text, 0
+    prefix, body, suffix = text[: span[0]], text[span[0] : span[1]], text[span[1] :]
+    updated, count = plain_re.subn(rf'\1{new} = "{version}"\2', body)
+    if count == 0:
+        updated, count = table_re.subn(rf'\1{new}\2"{version}"\3', body)
+    return prefix + updated + suffix, count
 
 
 def migrate_taplo_to_tombi(root: Path) -> list[str]:
@@ -271,10 +339,12 @@ def migrate_taplo_to_tombi(root: Path) -> list[str]:
     changes: list[str] = []
     core = root / ".config" / "mise" / "conf.d" / "core.toml"
     if core.is_file():
-        text = core.read_text(encoding="utf-8")
-        updated, count = _TAPLO_PIN_RE.subn(r'\1tombi = "1.11.3"\2', text)
+        text = core.read_bytes().decode("utf-8")
+        updated, count = _rename_pin(
+            text, _TAPLO_PIN_RE, _TAPLO_TABLE_RE, "tombi", "1.11.3"
+        )
         if count:
-            core.write_text(updated, encoding="utf-8")
+            core.write_bytes(updated.encode("utf-8"))
             changes.append(
                 "replaced taplo pin with tombi in .config/mise/conf.d/core.toml"
             )
@@ -286,52 +356,235 @@ def migrate_taplo_to_tombi(root: Path) -> list[str]:
 
 
 _ACTIONLINT_PIN_RE = re.compile(
-    r'^(\s*)actionlint\s*=\s*"[^"]*"([ \t]*(?:#.*)?)$', re.MULTILINE
+    r'^([ \t]*)(?:"actionlint"|\'actionlint\'|actionlint)[ \t]*=[ \t]*'
+    r'(?:"[^"\r\n]*"|\'[^\'\r\n]*\')([ \t]*(?:#[^\r\n]*)?\r?)$',
+    re.MULTILINE,
 )
-_TOMBI_PIN_RE = re.compile(r'^(\s*tombi\s*=\s*"[^"]*"[ \t]*(?:#.*)?\n?)', re.MULTILINE)
+_ACTIONLINT_TABLE_RE = re.compile(
+    r'^([ \t]*)(?:"actionlint"|\'actionlint\'|actionlint)'
+    r"([ \t]*=[ \t]*\{[^}\r\n]*?\bversion[ \t]*=[ \t]*)"
+    r'(?:"[^"\r\n]*"|\'[^\'\r\n]*\')([^}\r\n]*\}[ \t]*(?:#[^\r\n]*)?\r?)$',
+    re.MULTILINE,
+)
+_TOMBI_PIN_RE = re.compile(
+    r'^([ \t]*(?:"tombi"|\'tombi\'|tombi)[ \t]*=[ \t]*'
+    r'(?:"[^"\r\n]*"|\'[^\'\r\n]*\'|\{[^}\r\n]*\})[ \t]*(?:#[^\r\n]*)?(?:\r?\n|\Z))',
+    re.MULTILINE,
+)
+_REUSE_PLAIN_RE = re.compile(
+    r'^([ \t]*(?:"pypi:reuse"|\'pypi:reuse\')[ \t]*=[ \t]*)'
+    r'(?:"([^"\r\n]*)"|\'([^\'\r\n]*)\')([ \t]*(?:#[^\r\n]*)?\r?)$',
+    re.MULTILINE,
+)
+_REUSE_TABLE_RE = re.compile(
+    r'^([ \t]*(?:"pypi:reuse"|\'pypi:reuse\')[ \t]*=[ \t]*\{)'
+    r"([^}\r\n]*)(\}[ \t]*(?:#[^\r\n]*)?\r?)$",
+    re.MULTILINE,
+)
+_WITH_ARRAY_RE = re.compile(
+    r"(\bwith[ \t]*=[ \t]*\[)"
+    r'((?:"[^"\\\r\n]*(?:\\.[^"\\\r\n]*)*"|\'[^\'\r\n]*\'|[^\]"\'\r\n])*)'
+    r"(\])"
+)
+_CHARSET_NORMALIZER_REQ_RE = re.compile(
+    r"^\s*charset[-_.]+normalizer(?:\s*(?:$|[\[<>=!~;@]))",
+    re.IGNORECASE,
+)
 
 
-def migrate_v07_tools(root: Path) -> list[str]:
-    """
-    Bring ``.config/mise/conf.d/core.toml`` tool pins up to v0.7.0.
+def _is_charset_normalizer_req(spec: object) -> bool:
+    return isinstance(spec, str) and _CHARSET_NORMALIZER_REQ_RE.match(spec) is not None
 
-    Replaces legacy ``actionlint`` pins with ``jactionlint = "2.6.0"``, removes
-    obsolete ``.config/actionlint.yaml``, adds ``"aqua:oxc-project/oxc/oxfmt"``
-    when missing, and lifts ``PIN_FLOORS`` (``uv``, ``gh-aw``) when older.
 
-    :param root: The repo root.
-    :returns: One line per change made.
-    """
-    changes: list[str] = []
-    core = root / ".config" / "mise" / "conf.d" / "core.toml"
-    if core.is_file():
-        text = core.read_text(encoding="utf-8")
-        updated, count = _ACTIONLINT_PIN_RE.subn(r'\1jactionlint = "2.6.0"\2', text)
-        if count:
-            changes.append(
-                "replaced actionlint pin with jactionlint in "
-                ".config/mise/conf.d/core.toml"
+def _insert_in_tools(
+    text: str, line: str, *, after: re.Pattern[str] | None = None
+) -> tuple[str, int]:
+    nl = _newline(text)
+    entry = f"{line}{nl}"
+    if after is not None:
+        span = _tools_span(text)
+        if span is not None:
+            body = text[span[0] : span[1]]
+            updated_body, count = after.subn(
+                lambda m: (
+                    m.group(1)
+                    + ("" if m.group(1).endswith(("\n", "\r")) else nl)
+                    + entry
+                ),
+                body,
+                count=1,
             )
-        if '"aqua:oxc-project/oxc/oxfmt"' not in updated and "[tools]" in updated:
-            oxfmt_line = '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"\n'
-            if _TOMBI_PIN_RE.search(updated):
-                updated = _TOMBI_PIN_RE.sub(
-                    lambda m: (
-                        m.group(1)
-                        + ("\n" if not m.group(1).endswith("\n") else "")
-                        + oxfmt_line
-                    ),
-                    updated,
-                    count=1,
-                )
-            else:
-                updated = updated.replace("[tools]\n", f"[tools]\n{oxfmt_line}", 1)
+            if count:
+                return text[: span[0]] + updated_body + text[span[1] :], count
+    return _TOOLS_HEADER_RE.subn(
+        lambda m: f"{m.group(1)}{m.group(2) or nl}{entry}", text, count=1
+    )
+
+
+def _upgrade_reuse_pin(text: str) -> tuple[str, int]:
+    span = _tools_span(text)
+    if span is None:
+        return text, 0
+    try:
+        reuse_val = (tomllib.loads(text).get("tools") or {}).get("pypi:reuse")
+    except tomllib.TOMLDecodeError:
+        reuse_val = None
+    with_val = reuse_val.get("with") if isinstance(reuse_val, dict) else None
+    if isinstance(with_val, list) and any(
+        _is_charset_normalizer_req(item) for item in with_val
+    ):
+        return text, 0
+    prefix, body, suffix = text[: span[0]], text[span[0] : span[1]], text[span[1] :]
+    updated, count = _REUSE_PLAIN_RE.subn(
+        lambda m: (
+            f"{m.group(1)}{{ version = {json.dumps(m.group(2) or m.group(3) or '')}, "
+            f'with = ["charset-normalizer"] }}{m.group(4)}'
+        ),
+        body,
+        count=1,
+    )
+    if count == 0:
+        updated, _ = _REUSE_TABLE_RE.subn(_upgrade_reuse_table, body, count=1)
+    return prefix + updated + suffix, int(updated != body)
+
+
+def _upgrade_reuse_table(match: re.Match[str]) -> str:
+    inner = match.group(2)
+    with_match = _WITH_ARRAY_RE.search(inner)
+    if with_match is not None:
+        raw_items = with_match.group(2)
+        try:
+            parsed = tomllib.loads(f"w = [{raw_items}]")["w"]
+        except tomllib.TOMLDecodeError:
+            parsed = [
+                item.strip().strip("\"'")
+                for item in raw_items.split(",")
+                if item.strip()
+            ]
+        if isinstance(parsed, list) and any(
+            _is_charset_normalizer_req(item) for item in parsed
+        ):
+            return match.group(0)
+        existing = raw_items.strip().rstrip(",").strip()
+        items = (
+            f'{existing}, "charset-normalizer"' if existing else '"charset-normalizer"'
+        )
+        new_inner = inner[: with_match.start(2)] + items + inner[with_match.end(2) :]
+        return f"{match.group(1)}{new_inner}{match.group(3)}"
+    trimmed = inner.rstrip()
+    trailing = inner[len(trimmed) :] or " "
+    comma = "," if trimmed and not trimmed.endswith(",") else ""
+    return (
+        f'{match.group(1)}{trimmed}{comma} with = ["charset-normalizer"]{trailing}'
+        f"{match.group(3)}"
+    )
+
+
+def _migrate_v07_core(conf_d: Path) -> list[str]:
+    core = conf_d / "core.toml"
+    if not core.is_file():
+        return []
+    changes: list[str] = []
+    text = core.read_bytes().decode("utf-8")
+    updated, count = _rename_pin(
+        text, _ACTIONLINT_PIN_RE, _ACTIONLINT_TABLE_RE, "jactionlint", "2.6.0"
+    )
+    if count:
+        changes.append(
+            "replaced actionlint pin with jactionlint in .config/mise/conf.d/core.toml"
+        )
+    if not _has_tool_key(updated, "aqua:oxc-project/oxc/oxfmt"):
+        updated, count = _insert_in_tools(
+            updated, '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"', after=_TOMBI_PIN_RE
+        )
+        if count:
             changes.append(
                 'added "aqua:oxc-project/oxc/oxfmt" = "0.80.0" to '
                 ".config/mise/conf.d/core.toml"
             )
-        if updated != text:
-            core.write_text(updated, encoding="utf-8")
+    needs_diff_cover = any(
+        (conf_d / f"{block}.toml").is_file() for block in ("rust", "web", "contract")
+    )
+    if needs_diff_cover and not _has_tool_key(updated, "pypi:diff-cover"):
+        updated, count = _insert_in_tools(updated, '"pypi:diff-cover" = "11.0.4"')
+        if count:
+            changes.append(
+                'added "pypi:diff-cover" = "11.0.4" to .config/mise/conf.d/core.toml'
+            )
+    if _has_tool_key(updated, "pypi:reuse"):
+        prev = updated
+        updated, count = _upgrade_reuse_pin(updated)
+        if count and updated != prev:
+            changes.append(
+                'added "charset-normalizer" extra to "pypi:reuse" in '
+                ".config/mise/conf.d/core.toml"
+            )
+    if updated != text:
+        core.write_bytes(updated.encode("utf-8"))
+    return changes
+
+
+def _migrate_v07_node(conf_d: Path) -> list[str]:
+    node = conf_d / "node.toml"
+    if not node.is_file():
+        return []
+    text = node.read_bytes().decode("utf-8")
+    if _has_tool_key(text, "aqua:oxc-project/oxc/oxlint"):
+        return []
+    updated, count = _insert_in_tools(text, '"aqua:oxc-project/oxc/oxlint" = "1.95.0"')
+    if not count:
+        return []
+    node.write_bytes(updated.encode("utf-8"))
+    return [
+        (
+            'added "aqua:oxc-project/oxc/oxlint" = "1.95.0" to '
+            ".config/mise/conf.d/node.toml"
+        )
+    ]
+
+
+def _migrate_v07_cli(conf_d: Path) -> list[str]:
+    cli = conf_d / "cli.toml"
+    if not cli.is_file():
+        return []
+    changes: list[str] = []
+    text = cli.read_bytes().decode("utf-8")
+    updated = text
+    for key, line in (
+        (
+            "github:rust-cross/cargo-zigbuild",
+            '"github:rust-cross/cargo-zigbuild" = "0.24.1"',
+        ),
+        ("zig", 'zig = "0.17.1"'),
+    ):
+        if _has_tool_key(updated, key):
+            continue
+        updated, count = _insert_in_tools(updated, line)
+        if count:
+            changes.append(f"added {line} to .config/mise/conf.d/cli.toml")
+    if updated != text:
+        cli.write_bytes(updated.encode("utf-8"))
+    return changes
+
+
+def migrate_v07_tools(root: Path) -> list[str]:
+    """
+    Bring ``.config/mise/conf.d/*.toml`` tool pins up to v0.7.0.
+
+    Replaces legacy ``actionlint`` pins with ``jactionlint = "2.6.0"``, removes
+    obsolete ``.config/actionlint.yaml``, adds ``oxfmt``, ``oxlint``, ``zig``,
+    ``cargo-zigbuild`` and ``diff-cover`` when missing, upgrades ``pypi:reuse``
+    to include ``charset-normalizer``, and lifts ``PIN_FLOORS`` when older.
+
+    :param root: The repo root.
+    :returns: One line per change made.
+    """
+    conf_d = root / ".config" / "mise" / "conf.d"
+    changes = [
+        *_migrate_v07_core(conf_d),
+        *_migrate_v07_node(conf_d),
+        *_migrate_v07_cli(conf_d),
+    ]
     old_actionlint = root / ".config" / "actionlint.yaml"
     if old_actionlint.is_file():
         old_actionlint.unlink()

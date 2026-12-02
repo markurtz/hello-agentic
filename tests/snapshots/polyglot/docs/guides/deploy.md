@@ -14,10 +14,10 @@ The API ships as a container image built from [`apps/api/Dockerfile`](https://gi
 
 ## Run It With Compose
 
-[`compose.deploy.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.yaml):
+[`compose.deploy.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`](https://github.com/markurtz/template-polyglot/blob/main/compose.yaml). Pin `IMAGE_TAG` to a release version (or `@sha256:` digest) because `compose.yaml` defaults `IMAGE_TAG` to the mutable `:dev` tag:
 
 ```bash
-docker compose -f compose.yaml -f compose.deploy.yaml up -d
+IMAGE_TAG=X.Y.Z docker compose -f compose.yaml -f compose.deploy.yaml up -d
 ```
 
 ## Configure It

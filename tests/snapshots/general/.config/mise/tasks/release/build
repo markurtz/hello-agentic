@@ -11,6 +11,12 @@ source "$(dirname "$0")/_lib.sh"
 name=template-apache2.0
 tag=${usage_tag:?}
 version=$(release_version "$tag")
+tag_commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" 2>/dev/null || true)
+head_commit=$(git rev-parse --verify --quiet HEAD 2>/dev/null || true)
+if [ -z "$tag_commit" ] || [ -z "$head_commit" ] || [ "$tag_commit" != "$head_commit" ]; then
+	echo "release:build: HEAD ($head_commit) does not match refs/tags/$tag^{commit} ($tag_commit); check out $tag first" >&2
+	exit 1
+fi
 rm -rf dist && mkdir dist
 # Every block's packages (`mise run build`), then their license notices. Images are
 # not packages: the release's ghcr job builds and pushes them (OCI_BUILD=skip). The

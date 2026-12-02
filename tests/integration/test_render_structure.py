@@ -5,25 +5,30 @@
 
 from __future__ import annotations
 
+import ast
 import importlib.util
 import json
 import re
+import shutil
 import subprocess
+import sys
 import tomllib
+import warnings
 from pathlib import Path
 from typing import Any
+from xml.parsers import expat
 
 import pytest
 import yaml
 
-from extensions import versions
+from extensions import fmt, versions
 from template_tools.render import (
     EXAMPLES_DIR,
     readme_module,
     readme_text,
     render_example,
 )
-from template_tools.snapshots import compare_snapshot
+from template_tools.snapshots import SNAPSHOTS_DIR, compare_snapshot
 
 pytestmark = pytest.mark.integration
 
@@ -225,7 +230,7 @@ class TestBlockWiring:
         tasks_dir = rendered / ".config/mise/tasks"
         file_tasks = (
             {
-                str(path.relative_to(tasks_dir)).replace("/", ":")
+                ":".join(path.relative_to(tasks_dir).parts)
                 for path in tasks_dir.rglob("*")
                 if path.is_file() and not path.name.startswith("_")
             }
@@ -265,13 +270,14 @@ class TestLicensing:
     def test_reuse_lint(self, rendered: Path, tmp_path: Path) -> None:
         """reuse lint passes on a git copy of the render."""
         copy = tmp_path / rendered.name
-        subprocess.run(["cp", "-r", str(rendered), str(copy)], check=True)
-        subprocess.run(["git", "init", "--quiet", str(copy)], check=True)
+        shutil.copytree(rendered, copy, symlinks=True)
+        subprocess.run(["git", "init", "--quiet", str(copy)], check=True, timeout=60)
         result = subprocess.run(
             ["reuse", "--root", str(copy), "lint"],
             capture_output=True,
             text=True,
             check=False,
+            timeout=60,
         )
         assert result.returncode == 0, result.stdout
 
@@ -314,7 +320,9 @@ class TestCoreBlock:
         ".github/ACCESSIBILITY.md",
     )
     TOOL_CONFIGS = (
+        "agnix.toml",
         "gitleaks.toml",
+        "jactionlint.yaml",
         "lychee.toml",
         "osv-scanner.toml",
         "oxfmtrc.json",
@@ -343,6 +351,8 @@ class TestCoreBlock:
     @pytest.mark.smoke
     def test_tool_configs(self, rendered: Path) -> None:
         """Every core tool config renders under .config/."""
+        for name in self.TOOL_CONFIGS:
+            assert (rendered / ".config" / name).is_file(), name
         assert (rendered / ".config/mise/conf.d/core.toml").is_file()
         assert not (rendered / "mise.toml").exists()
         assert not (rendered / ".mise").exists()
@@ -695,7 +705,9 @@ class TestPythonBlock:
         )
         assert project["name"] == answers["slug"]
         assert project["requires-python"] == f">={versions[0]}"
-        assert (rendered / ".python-version").read_text().strip() == versions[0]
+        assert (rendered / ".python-version").read_text(
+            encoding="utf-8"
+        ).strip() == versions[0]
         for version in versions:
             assert (
                 f"Programming Language :: Python :: {version}" in project["classifiers"]
@@ -811,6 +823,19 @@ class TestCodeBlocksExtension:
             "One line.\n\n:param x: A value."
         )
 
+    @pytest.mark.regression
+    def test_directive_options_are_stripped(self, fence: Any) -> None:
+        """Leading Sphinx :option: lines after .. code-block:: are omitted."""
+        text = (
+            "Example:\n"
+            "    .. code-block:: python\n"
+            "       :linenos:\n"
+            "       :caption: Demo\n"
+            "       :emphasize-lines: 1\n\n"
+            "        x = 1\n"
+        )
+        assert fence(text) == "Example:\n\n```python\nx = 1\n```\n"
+
 
 class TestAgentSources:
     """The sources agents:gen and repo:gen read render from the answers (A5.1)."""
@@ -819,7 +844,6 @@ class TestAgentSources:
         "run-checks",
         "write-tests",
         "fix-ci",
-        "update-docs",
         "release",
         "add-package",
         "adopt-template-update",
@@ -853,13 +877,32 @@ class TestAgentSources:
     @pytest.mark.sanity
     def test_skills_have_front_matter(self, rendered: Path) -> None:
         """Every skill starts with front matter naming it and saying when to use it."""
-        for skill in self.SKILLS:
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        skills = [*self.SKILLS, *(["update-docs"] if "docs" in blocks else [])]
+        if "docs" not in blocks:
+            assert not (rendered / ".agents/skills/update-docs").exists()
+        for skill in skills:
             text = (rendered / ".agents/skills" / skill / "SKILL.md").read_text(
                 encoding="utf-8"
             )
             front = yaml.safe_load(text.split("---")[1])
             assert front["name"] == skill
             assert front["description"]
+        run_checks = (rendered / ".agents/skills/run-checks/SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        assert "jactionlint (`core:lint`), zizmor (`core:security`)" in run_checks
+        if "api" in blocks:
+            api_skill = (rendered / ".agents/skills/api-db/SKILL.md").read_text(
+                encoding="utf-8"
+            )
+            py_folder = blocks.get("python", {}).get("folder", ".")
+            if py_folder == ".":
+                assert "the root package" in api_skill
+            else:
+                assert f"the Python package under `{py_folder}/`" in api_skill
 
     @pytest.mark.sanity
     def test_gen_scripts_are_pep723(self, rendered: Path) -> None:
@@ -1067,6 +1110,8 @@ class TestOciBlock:
         ]
         assert lines[0] == "*"
         assert all(line.startswith("!") for line in lines[1:])
+        assert "!LICENSE" in lines
+        assert "!NOTICE" in lines
 
     @pytest.mark.sanity
     def test_compose_files_share_a_name(self, oci: Path) -> None:
@@ -1237,7 +1282,7 @@ class TestRustBlock:
 
     @pytest.mark.regression
     def test_core_dependency_waits_for_a_consumer(self, rust: Path) -> None:
-        """The workspace lists the core crate only once a crate depends on it.
+        """The workspace lists the core crate when a wrapper or example needs it.
 
         cargo warns about an unused workspace dependency, and clippy runs with
         warnings as errors.
@@ -1253,7 +1298,7 @@ class TestRustBlock:
             isinstance(spec, dict) and spec.get("path") == core
             for spec in dependencies.values()
         )
-        assert listed is bool(consumers)
+        assert listed is bool(consumers or core != ".")
 
     @pytest.mark.regression
     def test_cargo_updates_run_at_the_root(self, rust: Path) -> None:
@@ -1446,6 +1491,26 @@ class TestPythonExtBlock:
         assert "def analyze(" in stubs[0].read_text(encoding="utf-8")
 
     @pytest.mark.regression
+    def test_binding_depends_on_core_crate(self, ext: Path) -> None:
+        """The binding crate depends on core_crate and calls core_lib."""
+        answers = yaml.safe_load(
+            (ext / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        slug = answers["slug"]
+        package = answers.get("package_name", slug.replace("-", "_"))
+        rooted = _folder(ext, "rust") == ext
+        core_crate = slug if rooted else f"{slug}-core"
+        core_lib = package if rooted else f"{package}_core"
+        crate = tomllib.loads(
+            (ext / "crates/python-ext/Cargo.toml").read_text(encoding="utf-8")
+        )
+        assert crate["dependencies"][core_crate] == {"workspace": True}
+        if rooted:
+            assert f"{slug}-core" not in crate["dependencies"]
+        lib_rs = (ext / "crates/python-ext/src/lib.rs").read_text(encoding="utf-8")
+        assert f"{core_lib}::analyze(" in lib_rs
+
+    @pytest.mark.regression
     def test_release_builds_every_wheel(self, ext: Path) -> None:
         """release.yml and ci.yml pin maturin, verify wheels, strip, and cover ARM64."""
         release = yaml.safe_load(
@@ -1553,18 +1618,13 @@ class TestCliBlock:
 
     @pytest.mark.regression
     def test_readme_and_renovate_track_dist(self, cli: Path) -> None:
-        """CLI README lists both installers and Renovate groups cargo-dist."""
+        """CLI README lists both installers."""
         cli_readme = (cli / "crates/cli/README.md").read_text(encoding="utf-8")
         assert "-installer.sh | sh" in cli_readme
         assert "-installer.ps1 | iex" in cli_readme
         root_readme = (cli / "README.md").read_text(encoding="utf-8")
         if "-installer.sh | sh" in root_readme:
             assert "-installer.ps1 | iex" in root_readme
-        renovate_path = cli / ".github/renovate.json5"
-        if renovate_path.is_file():
-            renovate = renovate_path.read_text(encoding="utf-8")
-            assert '"groupName": "cargo-dist"' in renovate
-            assert "dist-workspace\\\\.toml" in renovate
 
 
 class TestRustRelease:
@@ -1771,6 +1831,7 @@ class TestWasmBlock:
             "typescript": "catalog:",
         }.items() <= package["devDependencies"].items()
         assert (wasm / "crates/wasm/tsconfig.json").is_file()
+        assert (wasm / "crates/wasm/tests/node.test.mjs").is_file()
 
     @pytest.mark.sanity
     def test_bindgen_crate_and_cli_agree(self, wasm: Path) -> None:
@@ -1807,6 +1868,18 @@ class TestWasmBlock:
         assert "--profile wasm-release" in mise_cfg
         assert "--no-opt" in mise_cfg
         assert "tsc --noEmit" in mise_cfg
+        assert "node --test crates/wasm/tests/node.test.mjs" in mise_cfg
+        answers = yaml.safe_load(
+            (wasm / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        wasm_lib = f"{answers['slug'].replace('-', '_')}_wasm"
+        assert crate_toml["lib"]["name"] == wasm_lib
+        assert f"{wasm_lib}::analyze(" in (wasm / "crates/wasm/tests/web.rs").read_text(
+            encoding="utf-8"
+        )
+        assert "top: Option<f64>" in (wasm / "crates/wasm/src/lib.rs").read_text(
+            encoding="utf-8"
+        )
         assert 'if [ "${CI:-}" != "true" ]; then' in mise_cfg
         assert "publint --strict" in mise_cfg
         assert "rm -f dist/" in mise_cfg
@@ -1854,10 +1927,6 @@ class TestWasmBlock:
             assert ("--dry-run" in steps) is dry
             assert ("id-token" in jobs["npm"]["permissions"]) is not dry
             assert "npm" in jobs["github-release"]["needs"]
-            if not dry and (wasm / ".github/SECRETS.md").is_file():
-                secrets = (wasm / ".github/SECRETS.md").read_text(encoding="utf-8")
-                assert "--allow-stage-publish" not in secrets
-                assert "Trusted Publisher" in secrets
         stamp = (wasm / ".config/mise/tasks/release/stamp").read_text(encoding="utf-8")
         assert "crates/wasm/package.json" in stamp
 
@@ -1976,6 +2045,15 @@ class TestWebBlock:
 
         ci_text = (web / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         assert "playwright install --with-deps chromium firefox webkit" in ci_text
+        blocks = tomllib.loads(
+            (web / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        assert "wasm" not in blocks["web"]["uses"]
+        if "contract" in blocks:
+            assert blocks["web"]["uses"] == ["contract"]
+        web_build_yaml = yaml.safe_dump(yaml.safe_load(ci_text)["jobs"]["web-build"])
+        assert "rust-cache" not in web_build_yaml
+        assert "setup-uv" not in web_build_yaml
 
     @pytest.mark.regression
     def test_pages_deploys_the_app_and_scores_static_site(self, web: Path) -> None:
@@ -2049,6 +2127,13 @@ class TestSnapshots:
     """Every example render matches its committed snapshot (A4.10)."""
 
     @pytest.mark.smoke
+    def test_snapshot_directories_match_examples(self) -> None:
+        """Every example in examples/ has a snapshot directory and vice versa."""
+        snapshots = {p.name for p in SNAPSHOTS_DIR.iterdir() if p.is_dir()}
+        examples = {p.parent.name for p in EXAMPLES_DIR.glob("*/answers.yml")}
+        assert snapshots == examples
+
+    @pytest.mark.smoke
     def test_matches_snapshot(self, rendered: Path) -> None:
         """A change to rendered output must come with `mise run snapshots`."""
         if not (EXAMPLES_DIR / rendered.name / "answers.yml").is_file():
@@ -2058,6 +2143,66 @@ class TestSnapshots:
             "render differs from tests/snapshots/; run `mise run snapshots` and "
             "review the diff:\n" + "\n".join(problems[:50])
         )
+
+    @pytest.mark.sanity
+    def test_snapshot_ruff_lint_and_format(self) -> None:
+        """Every snapshot passes ruff check and format --check without writing cache."""
+        repo_root = EXAMPLES_DIR.parent
+        for snap in sorted(p for p in SNAPSHOTS_DIR.iterdir() if p.is_dir()):
+            config = (
+                snap / "pyproject.toml"
+                if (snap / "pyproject.toml").is_file()
+                else repo_root / "pyproject.toml"
+            )
+            for args in (
+                ("check", "--no-cache", "--config", str(config), "."),
+                ("format", "--check", "--no-cache", "--config", str(config), "."),
+            ):
+                result = subprocess.run(
+                    [sys.executable, "-m", "ruff", *args],
+                    cwd=snap,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+                assert result.returncode == 0, (
+                    f"{snap.name} ruff {' '.join(args[:2])} failed:\n"
+                    f"{result.stdout}\n{result.stderr}"
+                )
+
+    @pytest.mark.sanity
+    def test_snapshot_dclint(self) -> None:
+        """Every OCI snapshot passes dclint on its compose files when dclint exists."""
+        dclint = shutil.which("dclint")
+        if dclint is None:
+            pytest.skip("dclint binary is not installed offline")
+        for snap in sorted(p for p in SNAPSHOTS_DIR.iterdir() if p.is_dir()):
+            if not (snap / ".config/dclint.yaml").is_file():
+                continue
+            compose_files = [
+                rel
+                for rel in (
+                    "compose.yaml",
+                    "compose.override.yaml",
+                    "compose.deploy.yaml",
+                    "examples/compose.yaml",
+                )
+                if (snap / rel).is_file()
+            ]
+            if not compose_files:
+                continue
+            result = subprocess.run(
+                [dclint, "--config", ".config/dclint.yaml", *compose_files],
+                cwd=snap,
+                capture_output=True,
+                text=True,
+                check=False,
+                timeout=30,
+            )
+            assert result.returncode == 0, (
+                f"{snap.name} dclint failed:\n{result.stdout}\n{result.stderr}"
+            )
 
 
 class TestShellPortability:
@@ -2272,12 +2417,13 @@ class TestContractBlock:
             encoding="utf-8"
         )
         assert '"../../apps/api/openapi.json"' in config
+        assert 'importFileExtension: ".js"' in config
         assert '"valibot"' in config
         assert "validator: true" in config
         index_ts = (contract / "packages/client/src/index.ts").read_text(
             encoding="utf-8"
         )
-        assert './generated/valibot.gen"' in index_ts
+        assert './generated/valibot.gen.js"' in index_ts
         tsconfig_build = json.loads(
             (contract / "packages/client/tsconfig.build.json").read_text(
                 encoding="utf-8"
@@ -2651,3 +2797,226 @@ class TestDbBlock:
         """Stripping the demo routes rewrites openapi.json, so api:lint stays green."""
         strip = (db / ".config/mise/tasks/template/strip").read_text(encoding="utf-8")
         assert '["mise", "run", "api:openapi"]' in strip
+
+
+def _assert_all_structured_files_parse(rendered: Path) -> None:
+    """Parse every TOML, YAML, JSON, and Python file in ``rendered``."""
+    for path in sorted(rendered.rglob("*")):
+        if not path.is_file() or ".git" in path.parts:
+            continue
+        if path.suffix not in {".toml", ".yml", ".yaml", ".json", ".py"}:
+            continue
+        raw = path.read_text(encoding="utf-8")
+        if path.suffix == ".toml":
+            tomllib.loads(raw)
+        elif path.suffix in {".yml", ".yaml"}:
+            yaml.safe_load(raw)
+        elif path.suffix == ".json":
+            json.loads(raw)
+        elif path.suffix == ".py":
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", (DeprecationWarning, SyntaxWarning))
+                ast.parse(raw, filename=str(path))
+
+
+_SURROGATE_ESCAPE_RE = re.compile(r"\\ud[89a-f][0-9a-f]{2}", re.IGNORECASE)
+
+
+def _assert_utf8_strings(value: object, context: Path) -> None:
+    """Verify every string inside ``value`` encodes cleanly as UTF-8."""
+    if isinstance(value, str):
+        try:
+            value.encode("utf-8")
+        except UnicodeEncodeError as error:
+            raise AssertionError(
+                f"{context}: invalid UTF-8 string {value!r}: {error}"
+            ) from error
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            _assert_utf8_strings(key, context)
+            _assert_utf8_strings(item, context)
+    elif isinstance(value, list):
+        for item in value:
+            _assert_utf8_strings(item, context)
+
+
+def _assert_docs_frontmatter_and_comments(
+    rendered: Path, project_name: str, description: str
+) -> None:
+    """Verify docs markdown frontmatter, period deduplication, SVGs, and comments."""
+    for rel in (
+        "concepts/text-statistics.md",
+        "getting-started/installation.md",
+        "guides/deploy.md",
+        "project/adopters.md",
+        "project/roadmap.md",
+        "reference/errors.md",
+    ):
+        assert (rendered / "docs" / rel).is_file(), rel
+    for md_path in sorted((rendered / "docs").rglob("*.md")):
+        text = md_path.read_text(encoding="utf-8")
+        assert text.startswith("---\n"), md_path
+        head = text.split("\n---\n", 1)[0][4:]
+        assert not _SURROGATE_ESCAPE_RE.search(head), (
+            f"{md_path}: UTF-16 surrogate escape in YAML frontmatter"
+        )
+        front = yaml.safe_load(head)
+        assert isinstance(front, dict), md_path
+        _assert_utf8_strings(front, md_path)
+        assert isinstance(front.get("title"), str), md_path
+        assert front["title"], md_path
+        front["title"].encode("utf-8")
+        assert isinstance(front.get("description"), str), md_path
+        assert front["description"], md_path
+        front["description"].encode("utf-8")
+    index_front = yaml.safe_load(
+        (rendered / "docs/index.md")
+        .read_text(encoding="utf-8")
+        .split("\n---\n", 1)[0][4:]
+    )
+    assert index_front["title"] == project_name
+    assert index_front["description"] == description
+
+    for rel in (
+        "README.md",
+        "docs/index.md",
+        "docs/getting-started/index.md",
+        "docs/blog/posts/introducing.md",
+    ):
+        assert f"{description}." not in (rendered / rel).read_text(encoding="utf-8"), (
+            rel
+        )
+
+    for svg in sorted((rendered / "docs/assets").glob("*.svg")):
+        expat.ParserCreate().Parse(svg.read_text(encoding="utf-8"), True)
+    comment_re = re.compile(r"<!--(.*?)-->", re.DOTALL)
+    for rel in (
+        "docs/assets/favicon.svg",
+        "docs/assets/logo-dark.svg",
+        "docs/assets/logo-light.svg",
+        "docs/overrides/partials/integrations/analytics/custom.html",
+        "docs/index.md",
+        "README.md",
+        "DEVELOPING.md",
+    ):
+        body = (rendered / rel).read_text(encoding="utf-8")
+        for match in comment_re.finditer(body):
+            assert "--" not in match.group(1), f"{rel}: {match.group(1)!r}"
+
+
+def _assert_special_desktop_and_docker(rendered: Path, project_name: str) -> None:
+    """Verify Tauri, Rust, and Dockerfile escaping under special characters."""
+    tauri = json.loads(
+        (rendered / "apps/desktop/src-tauri/tauri.conf.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    assert tauri["identifier"] == "io.github.acmeorg.app-desktop"
+    assert tauri["app"]["windows"][0]["title"] == project_name
+    assert not (set(tauri["productName"]) & set(r'\/:*?"<>|'))
+    desktop_cargo = tomllib.loads(
+        (rendered / "apps/desktop/src-tauri/Cargo.toml").read_text(encoding="utf-8")
+    )
+    assert desktop_cargo["package"]["description"] == f"Desktop app of {project_name}"
+    lib_rs = (rendered / "apps/desktop/src-tauri/src/lib.rs").read_text(
+        encoding="utf-8"
+    )
+    assert f"pub const PRODUCT: &str = {fmt.rust_str(project_name)};" in lib_rs
+    assert "\\u00" not in lib_rs
+    for rel in ("Dockerfile", "apps/api/Dockerfile"):
+        df_text = (rendered / rel).read_text(encoding="utf-8")
+        for esc in ("\\u0027", "\\u0026", "\\u003c", "\\u003e"):
+            assert esc not in df_text, f"{rel} leaked {esc}"
+
+
+class TestSpecialCharactersAndMetadata:
+    """Special-character escaping, XML/HTML comments, CITATION, and metadata."""
+
+    @pytest.mark.regression
+    def test_special_chars_frontmatter_xml_comments_and_metadata(
+        self, tmp_path: Path
+    ) -> None:
+        """Special chars render valid YAML, XML, TOML, JSON, Python, Rust, Docker."""
+        project_name = 'Mark\'s "Café" & Co \\ -- <v1> 🚀'
+        description = 'Line: "one" & \\two — 🚀.'
+        author_name = "Acme, Inc. 🚀"
+        citation_title = 'Paper: "Quoted" & \\ Café 🚀'
+        rendered = render_example(
+            "polyglot",
+            destination=tmp_path / "special",
+            skip_tasks=True,
+            overrides={
+                "project_name": project_name,
+                "description": description,
+                "slug": "app",
+                "owner": "AcmeOrg",
+                "author_name": author_name,
+                "license_holder": 'Acme, Inc. & "Co" \\ 🚀',
+                "docs_blog": True,
+                "roadmap": True,
+                "docs_errors_page": True,
+                "docs_analytics": True,
+                "docs_analytics_provider": "custom",
+                "preferred_citation": {
+                    "type": "article",
+                    "title": citation_title,
+                    "authors": [{"family-names": "Doe", "given-names": "Jane"}],
+                    "year": 2026,
+                },
+            },
+        )
+        _assert_all_structured_files_parse(rendered)
+        _assert_docs_frontmatter_and_comments(rendered, project_name, description)
+
+        community = tomllib.loads(
+            (rendered / ".config/community.toml").read_text(encoding="utf-8")
+        )
+        _assert_utf8_strings(community, rendered / ".config/community.toml")
+        assert community["maintainers"][0]["name"] == author_name
+
+        answers_text = (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        assert not _SURROGATE_ESCAPE_RE.search(answers_text)
+        answers = yaml.safe_load(answers_text)
+        _assert_utf8_strings(answers, rendered / ".copier-answers.yml")
+        assert answers["author_name"] == author_name
+        assert answers["maintainers"][0]["name"] == author_name
+
+        zensical = tomllib.loads(
+            (rendered / "zensical.toml").read_text(encoding="utf-8")
+        )
+        assert (
+            f"{description} Append index.md"
+            in (zensical["project"]["plugins"]["llmstxt"]["markdown_description"])
+        )
+
+        # DEVELOPING.md keeps a blank line after the SPDX comment before H1.
+        developing = (rendered / "DEVELOPING.md").read_text(encoding="utf-8")
+        assert f"-->\n\n# Developing `{project_name}`" in developing
+        assert "prek run -c .pre-commit-config.yaml --all-files" in developing
+        assert "CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0" in developing
+
+        # CITATION.cff uses org name and block YAML for preferred-citation.
+        cff_text = (rendered / "CITATION.cff").read_text(encoding="utf-8")
+        assert "preferred-citation:\n" in cff_text
+        cff = yaml.safe_load(cff_text)
+        assert cff["authors"][0]["name"] == author_name
+        assert cff["preferred-citation"]["title"] == citation_title
+
+        # Lowercase owner in GitHub Pages and npm scopes, no trailing slash on docs.
+        py_pkg = tomllib.loads(
+            (rendered / "pyproject.toml").read_text(encoding="utf-8")
+        )
+        assert py_pkg["project"]["urls"]["Documentation"] == (
+            "https://acmeorg.github.io/app"
+        )
+        lychee = tomllib.loads(
+            (rendered / ".config/lychee.toml").read_text(encoding="utf-8")
+        )
+        assert any(r"acmeorg\.github\.io" in item for item in lychee["exclude"])
+        assert any("app-core" in item for item in lychee["exclude"])
+        wasm_pkg = json.loads(
+            (rendered / "crates/wasm/package.json").read_text(encoding="utf-8")
+        )
+        assert wasm_pkg["name"] == "@acmeorg/app"
+
+        _assert_special_desktop_and_docker(rendered, project_name)

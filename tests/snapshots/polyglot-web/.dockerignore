@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# An allowlist: the build context holds only what the Dockerfile reads, so secrets,
+# .git and local environments never reach the builder.
+*
+!LICENSE
+!NOTICE
+!pyproject.toml
+!uv.lock
+!dist/*.whl
+!packages/python/pyproject.toml
+!apps/api/pyproject.toml
+!apps/api/alembic.ini
+!apps/api/migrations/**

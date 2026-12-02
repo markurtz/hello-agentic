@@ -1,0 +1,8 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the main window may do: Tauri's core defaults only.",
+  "local": true,
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

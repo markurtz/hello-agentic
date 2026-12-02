@@ -9,7 +9,7 @@
 [project]
 site_name = "template-python"
 site_url = "https://markurtz.github.io/template-python/"
-site_description = "Python package template with uv, ruff, ty, pytest and a Zensical docs site"
+site_description = "Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image"
 site_author = "Mark Kurtz"
 repo_url = "https://github.com/markurtz/template-python"
 repo_name = "markurtz/template-python"
@@ -209,7 +209,7 @@ filters = ["!^_"]
 # Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
 # Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "Python package template with uv, ruff, ty, pytest and a Zensical docs site Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
+markdown_description = "Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image. Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
 Home = ["index.md"]
@@ -222,5 +222,5 @@ Examples = ["examples/*.md"]
 Optional = [
   "concepts/*/*.md",
   "concepts/text-statistics.md", # template:demo
-  "project/*.md",
+  "project/**/*.md",
 ]

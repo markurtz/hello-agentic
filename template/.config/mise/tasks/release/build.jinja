@@ -13,6 +13,12 @@ source "$(dirname "$0")/_lib.sh"
 name={{ repo_name }}{% raw %}
 tag=${usage_tag:?}
 version=$(release_version "$tag")
+tag_commit=$(git rev-parse --verify --quiet "refs/tags/$tag^{commit}" 2>/dev/null || true)
+head_commit=$(git rev-parse --verify --quiet HEAD 2>/dev/null || true)
+if [ -z "$tag_commit" ] || [ -z "$head_commit" ] || [ "$tag_commit" != "$head_commit" ]; then
+	echo "release:build: HEAD ($head_commit) does not match refs/tags/$tag^{commit} ($tag_commit); check out $tag first" >&2
+	exit 1
+fi
 rm -rf dist && mkdir dist
 {%- endraw %}{% if 'rust' in enabled_blocks %}
 mise run --quiet release:stamp "$tag"

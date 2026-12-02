@@ -1,0 +1,905 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# The stage pipeline, called by pr, main and nightly so every event runs the
+# same jobs. Stages (`quality`, `functional`, `build`, `e2e`) chain through
+# `stage-*` gates that skip cleanly when all members are skipped and fail fast
+# when an earlier stage fails. A block's jobs run only when its paths or the
+# shared config changed, unless `full` is set.
+name: ci
+
+on:
+  workflow_call:
+    inputs:
+      full:
+        description: Run every block's jobs, whatever changed
+        type: boolean
+        default: false
+      matrix:
+        description: "Version and OS matrix: pr (oldest and newest versions, Linux), os (pr plus macOS and Windows) or full"
+        type: string
+        default: pr
+      cache:
+        description: "Cache trust level for the setup action: none, read or write (empty: write on main, read elsewhere)"
+        type: string
+        default: ""
+      coverage:
+        description: Run full-suite coverage jobs and upload coverage-* artifacts (nightly)
+        type: boolean
+        default: false
+      cadence:
+        description: "Test cadence: pr, main, nightly or weekly"
+        type: string
+        default: pr
+
+permissions: {}
+
+jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      shared: ${{ steps.filter.outputs.shared }}
+      core: ${{ steps.filter.outputs.core }}
+      docs: ${{ steps.filter.outputs.docs }}
+      oci: ${{ steps.filter.outputs.oci }}
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Detect changed blocks
+        id: filter
+        if: ${{ !inputs.full }}
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
+        with:
+          filters: .github/filters.yml
+
+  # ---------------------------------------------------------------- quality
+  # Repo-wide checks (REUSE headers, typos, Markdown) cover every file, so they run
+  # on every PR, whatever it changed.
+  core-quality:
+    name: quality | core
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run core:format --check
+      - run: mise run core:lint
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
+      - name: Record quality summary (core-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-quality
+          path: .reports/quality-core-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Secret and vulnerability scans run on every PR, whatever it changed.
+  core-security:
+    name: security | core
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run core:security
+        env:
+          # zizmor's online audits and the scanners' API calls use the read-only token.
+          GH_TOKEN: ${{ github.token }}
+      - name: Verify the Actions lockfile against upstream
+        if: hashFiles('.github/workflows/actions.lock') != ''
+        run: mise run repo:lock-actions --verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Record quality summary (core-security)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-security
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-security
+          path: .reports/quality-core-security.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  core-derived:
+    name: derived files | core
+    # Derived files read every block's sources, so any change can make them stale.
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Check AGENTS.md, provider files and repo plumbing are up to date
+        run: mise run gen --check
+      - name: Record quality summary (core-derived)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: core-derived
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-core-derived
+          path: .reports/quality-core-derived.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  docs-quality:
+    name: quality | docs
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.core == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      # Offline Vale prose lint (errors fail; warnings report without blocking).
+      - run: mise run docs:lint
+      - name: Record quality summary (docs-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: docs-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-docs-quality
+          path: .reports/quality-docs-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  # Needs no credentials, so fork PRs get it too; oci-build needs a dhi.io login.
+  oci-quality:
+    name: quality | oci
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - run: mise run oci:format --check
+      - run: mise run oci:lint
+      - name: Record quality summary (oci-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: oci-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-oci-quality
+          path: .reports/quality-oci-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  rust-quality:
+    name: quality | rust
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv github:bnjbvr/cargo-machete cargo-deny
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+      - run: mise run rust:format --check
+      - run: mise run rust:lint
+      - run: mise run rust:security
+      - name: Record quality summary (rust-quality)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: quality
+          REPORT_NAME: rust-quality
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-quality-rust-quality
+          path: .reports/quality-rust-quality.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  stage-quality:
+    name: stage | quality
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.core-quality.result != 'skipped' || needs.core-security.result != 'skipped' || needs.core-derived.result != 'skipped' || needs.docs-quality.result != 'skipped' || needs.oci-quality.result != 'skipped' || needs.rust-quality.result != 'skipped') }}
+    needs: ["changes", "core-quality", "core-security", "core-derived", "docs-quality", "oci-quality", "rust-quality"]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
+      - name: Fail if any quality job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- functional
+  rust-test:
+    name: test | rust (${{ matrix.os }})
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.matrix == 'full' && '["ubuntu-latest", "ubuntu-26.04-arm", "macos-latest", "windows-latest"]' || inputs.matrix == 'os' && '["ubuntu-latest", "macos-latest", "windows-latest"]' || '["ubuntu-latest"]') }}
+    env:
+      NEXTEST_PROFILE: ci
+      TEST_CADENCE: ${{ inputs.cadence }}
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent for changed-line unit coverage.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+      # Both tiers write target/nextest/ci/junit.xml: keep the unit run's copy, so
+      # the flaky summary sees retries from both.
+      - name: Run unit tests
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          MATRIX_OS: ${{ matrix.os }}
+        run: |
+          if [ "$EVENT_NAME" = "pull_request" ] && [ "$MATRIX_OS" = "ubuntu-latest" ]; then
+            mkdir -p coverage
+            filter=""
+            case "${TEST_CADENCE:-}" in
+              pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+              main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+              nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+              weekly|all|"") ;;
+              *) echo "rust-test: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+            esac
+            set -- --workspace --lib --bins --locked --no-tests=pass --lcov --output-path coverage/rust-diff.lcov
+            if [ -n "$filter" ]; then
+              set -- "$@" -E "$filter"
+            fi
+            cargo llvm-cov nextest "$@"
+            cargo test --workspace --doc --locked --quiet
+          else
+            mise run rust:test-unit
+          fi
+          mkdir -p target/nextest/ci
+          if [ -f target/llvm-cov-target/nextest/ci/junit.xml ]; then
+            cp target/llvm-cov-target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          elif [ -f target/nextest/ci/junit.xml ]; then
+            cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          fi
+      - name: Check unit-test coverage of changed lines
+        if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest'
+        shell: bash
+        run: |
+          if [ -s coverage/rust-diff.lcov ]; then
+            diff-cover coverage/rust-diff.lcov --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/rust-diff.md --quiet || true
+            if [ -s coverage/rust-diff.md ]; then
+              {
+                echo "### Changed-line unit coverage (rust)"
+                echo ""
+                cat coverage/rust-diff.md
+              } >>"$GITHUB_STEP_SUMMARY"
+            fi
+          fi
+      - run: mise run rust:test-int
+      - name: List flaky tests in the job summary
+        if: always()
+        shell: bash
+        run: |
+          flaky=$(cat target/nextest/ci/junit-unit.xml target/nextest/ci/junit.xml 2>/dev/null | awk 'BEGIN { RS = "<testcase" } /<(flakyFailure|rerun)/ { if (match($0, / name="[^"]*"/)) print "- `" substr($0, RSTART + 7, RLENGTH - 8) "`" }' | sort -u)
+          if [ -n "$flaky" ]; then
+            printf '### Flaky tests\n\nThese passed only on a retry; fix them or mark them flaky on purpose:\n\n%s\n' "$flaky" >> "$GITHUB_STEP_SUMMARY"
+            echo "::warning::$(printf '%s\n' "$flaky" | wc -l | tr -d ' ') test(s) passed only on a retry; see the job summary"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: junit-rust-${{ matrix.os }}
+          path: target/nextest/ci/junit*.xml
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: Record functional summary (rust-test)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-test-${{ matrix.os }}
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-test-${{ matrix.os }}
+          path: .reports/functional-rust-test-${{ matrix.os }}.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  rust-compat:
+    name: compat & semver | rust
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Full history resolves the latest v* tag baseline for rust:semver.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: msrv
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+      - run: mise run rust:compat
+      - run: mise run rust:semver
+      - name: Record functional summary (rust-compat)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-compat
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-compat
+          path: .reports/functional-rust-compat.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  rust-cov:
+    name: coverage | rust
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      # Depth 2 keeps the PR merge commit's base parent when available.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv cargo-nextest github:taiki-e/cargo-llvm-cov pypi:diff-cover
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: cov
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+      - run: mise run rust:cov
+        env:
+          COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Add the coverage summary to the job summary
+        run: |-
+          { echo '```'; cat coverage/rust.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -f coverage/rust-diff.md ]; then cat coverage/rust-diff.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-rust
+          path: coverage/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record functional summary (rust-cov)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: functional
+          REPORT_NAME: rust-cov
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-functional-rust-cov
+          path: .reports/functional-rust-cov.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  stage-functional:
+    name: stage | functional
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.rust-test.result != 'skipped' || needs.rust-compat.result != 'skipped' || needs.rust-cov.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "rust-test", "rust-compat", "rust-cov"]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
+      - name: Fail if any functional job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- build
+  # amd64 only, loaded into the runner's Docker, structure-tested and scanned. Pushes
+  # (multi-arch, with attestations) happen in main.yml and release.yml.
+  oci-build:
+    name: build | oci
+    # The image installs the python block's wheel, so a Python change rebuilds it.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: dhi
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      # Fork PRs and repos without the dhi environment set up have no credentials.
+      - id: dhi
+        name: Check for dhi.io credentials
+        env:
+          HAS_TOKEN: ${{ secrets.DHI_TOKEN != '' }}
+        run: |
+          echo "ok=$HAS_TOKEN" >>"$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::notice::No DHI_TOKEN in the dhi environment (see .github/SECRETS.md); the image build is skipped"
+          fi
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: dhi.io
+          username: ${{ vars.DHI_USERNAME }}
+          password: ${{ secrets.DHI_TOKEN }}
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - if: steps.dhi.outputs.ok == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: template-rust:ci
+          cache-from: type=gha,scope=oci
+          # Only main writes the layer cache; PRs read it.
+          cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max,scope=oci' || '' }}
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:test-e2e
+        env:
+          OCI_IMAGE: template-rust:ci
+      - if: steps.dhi.outputs.ok == 'true'
+        run: mise run oci:security
+        env:
+          OCI_IMAGE: template-rust:ci
+      - name: Record build summary (oci-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: oci-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-oci-build
+          path: .reports/build-oci-build.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  rust-build:
+    name: build | rust
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          tools: uv
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: release
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+      - run: mise run rust:build
+      - name: Record build summary (rust-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: build
+          REPORT_NAME: rust-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-build-rust-build
+          path: .reports/build-rust-build.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  stage-build:
+    name: stage | build
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.oci-build.result != 'skipped' || needs.rust-build.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "stage-functional", "oci-build", "rust-build"]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
+      - name: Fail if any build job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- e2e
+  # Every example asserts its own results (examples/manifest.toml). They run on
+  # main, nightly and full runs only, never on a plain PR, so PR tests stay fast;
+  # network examples run weekly (weekly.yml). Runs in the e2e stage and downloads
+  # `python-dist` from the build stage without rebuilding it.
+  examples:
+    name: e2e | examples
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && inputs.full }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: examples
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
+      - name: Run the examples
+        shell: bash
+        run: |
+          mise run test-examples
+      - name: Record e2e summary (examples)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: e2e
+          REPORT_NAME: examples
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-e2e-examples
+          path: .reports/e2e-examples.json
+          retention-days: 1
+          if-no-files-found: ignore
+
+  stage-e2e:
+    name: stage | e2e
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.examples.result != 'skipped') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build", "examples"]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      # ubuntu-slim gate job holds no secrets or untrusted checkouts; omits egress firewall for speed.
+      - name: Fail if any e2e job or an earlier stage failed
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: exit 1
+
+  # ---------------------------------------------------------------- docs (post-e2e reports)
+  docs-build:
+    name: build | docs
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.stage-e2e.result == 'success' || needs.stage-e2e.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.rust == 'true') }}
+    needs: ["changes", "stage-quality", "stage-functional", "stage-build", "stage-e2e"]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: docs
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
+
+      - name: Restore the docs build cache
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
+      - name: Restore and save the docs build cache
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache
+          key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
+          restore-keys: zensical-${{ runner.os }}-
+      - name: Download stage summaries
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: report-*
+          path: .reports/
+          merge-multiple: true
+      - name: Download coverage reports
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          pattern: coverage-*
+          path: .reports/coverage/
+          merge-multiple: true
+      - run: mise run docs:build
+      - name: Verify built site local links and heading anchors
+        run: DOCS_E2E_SKIP_BUILD=1 mise run docs:test-e2e
+      # previews.yml deploys this artifact for same-repo PRs; fork PRs link to it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site/
+          retention-days: 14
+          if-no-files-found: error
+      - name: Record docs summary (docs-build)
+        if: always()
+        shell: bash
+        env:
+          REPORT_STAGE: docs
+          REPORT_NAME: docs-build
+          REPORT_STATUS: ${{ job.status }}
+          REPORT_SHA: ${{ github.sha }}
+          REPORT_RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p .reports
+          printf '{"stage":"%s","name":"%s","status":"%s","sha":"%s","run_id":"%s"}\n' \
+            "$REPORT_STAGE" "$REPORT_NAME" "$REPORT_STATUS" "$REPORT_SHA" "$REPORT_RUN_ID" > ".reports/${REPORT_STAGE}-${REPORT_NAME}.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: report-docs-docs-build
+          path: .reports/docs-docs-build.json
+          retention-days: 1
+          if-no-files-found: ignore

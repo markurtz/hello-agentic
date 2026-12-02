@@ -6,7 +6,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- set initial = (project_name[:1] | upper) | e %}
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="{{ label }}">
   <!-- SPDX-License-Identifier: Apache-2.0 -->
-  <!-- SPDX-FileCopyrightText: Copyright contributors to the {{ label }} project -->
+  <!-- SPDX-FileCopyrightText: Copyright contributors to the {{ label | replace('--', '—') }} project -->
   <!-- A placeholder square monogram icon for header logo and favicon: replace it with your brand mark. -->
   <title>{{ label }}</title>
   <rect width="64" height="64" rx="14" fill="#2563eb" />

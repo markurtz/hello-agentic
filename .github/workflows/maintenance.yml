@@ -53,21 +53,20 @@ jobs:
             echo "## Closed PR Cleanup (#$PR_NUMBER)"
             echo "- Evicted PR caches attempted: $deleted"
           } >> "$GITHUB_STEP_SUMMARY"
-      # The preview goes from the default branch, inside the pages environment, which
-      # this PR-ref run cannot enter: dispatch the cleanup job only when a preview folder exists.
-      - name: Remove the PR's docs preview
+      # The preview lives on gh-pages and is pruned in the pages environment by
+      # cleanup-daily; report whether a preview folder exists here without dispatching
+      # workflow_dispatch (which is restricted to admins).
+      - name: Check the PR's docs preview
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           if gh api "repos/$GITHUB_REPOSITORY/contents/pr-$PR_NUMBER?ref=gh-pages" >/dev/null 2>&1; then
-            gh workflow run maintenance.yml -R "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f job=cleanup
-            echo "- Dispatched \`cleanup-daily\` for \`pr-$PR_NUMBER\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Preview \`/pr-$PR_NUMBER/\` exists on \`gh-pages\`; \`cleanup-daily\` will prune it" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::notice::No /pr-$PR_NUMBER/ preview on gh-pages; skipping cleanup dispatch"
-            echo "- Preview \`/pr-$PR_NUMBER/\` absent on \`gh-pages\`; cleanup dispatch skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::No /pr-$PR_NUMBER/ preview on gh-pages; nothing to prune"
+            echo "- Preview \`/pr-$PR_NUMBER/\` absent on \`gh-pages\`" >> "$GITHUB_STEP_SUMMARY"
           fi
 
   cleanup-daily:
@@ -136,6 +135,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
+          tools: uv
           cache: none
       - name: Remove previews of closed PRs and any older than 30 days
         shell: bash
@@ -299,15 +299,15 @@ jobs:
           git push --force origin gh-pages-reset:gh-pages
           echo "- Squashed \`gh-pages\` to a single clean commit" >> "$GITHUB_STEP_SUMMARY"
 
-  ci-failure:
-    name: ci-failure
-    if: always() && github.event_name != 'pull_request'
-    needs: ["cleanup-daily", "stale", "policy-review", "pages-reset"]
+  ci-failure-daily:
+    name: ci-failure | daily
+    if: always() && github.event_name != 'pull_request' && ((github.event_name != 'schedule' || github.event.schedule == '13 5 * * *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'cleanup' || inputs.job == 'stale'))
+    needs: ["cleanup-daily", "stale"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
-      group: ci-failure-${{ github.workflow }}
+      group: ci-failure-${{ github.workflow }}-daily
       cancel-in-progress: false
     permissions:
       contents: read
@@ -317,11 +317,74 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
-          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || (github.event_name == 'workflow_dispatch' && inputs.job == 'cleanup' && 'skipped' || 'success') }}
+          key: daily
+          allow-close: ${{ !contains(needs.*.result, 'skipped') }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+
+  ci-failure-yearly:
+    name: ci-failure | yearly
+    if: always() && github.event_name != 'pull_request' && ((github.event_name != 'schedule' || github.event.schedule == '19 9 2 1 *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'policy-review' || inputs.job == 'pages-reset'))
+    needs: ["policy-review", "pages-reset"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}-yearly
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          key: yearly
+          allow-close: ${{ !contains(needs.*.result, 'skipped') }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

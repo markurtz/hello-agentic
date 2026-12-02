@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- import 'includes/links.jinja' as links with context -%}
 {%- set types = "./pkg/index.d.ts" -%}
 {%- set manifest = {
-  "name": (npm_scope | default('@' ~ owner)) ~ "/" ~ slug,
+  "name": (npm_scope | default('@' ~ (owner | lower))) ~ "/" ~ slug,
   "version": "0.0.0",
   "description": "WebAssembly build of " ~ project_name ~ ", for browsers, bundlers and Node",
   "license": "Apache-2.0",

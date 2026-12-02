@@ -83,7 +83,7 @@ jobs:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
-      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
       - name: Record quality summary (core-quality)
         if: always()
         shell: bash

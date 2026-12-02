@@ -10,32 +10,43 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Architecture
 
-<!-- Keep this page current as the design changes: what the parts are, how they talk, and why. -->
-
 This page is the concise structural map of `markurtz/template` (covering OSPS-SA-01.01). For deeper rationale, trade-offs, and external standards behind each subsystem, see [Concepts](../concepts/index.md).
 
 ## Repository Layout
 
+`markurtz/template` is the Copier generator source and is itself a `python`-size render of its own template (`.config/self.yml`). Edit template sources rather than generated copies, then synchronize root files and snapshots.
+
 ```mermaid
 flowchart LR
-    root["template"] --> core["core - ."]
-    root --> docs["docs - docs"]
-    root --> python["python - ."]
+    cfg["copier.yml and extensions"] --> tpl["template and blocks and includes"]
+    tpl --> self["mise run self"]
+    tpl --> snap["mise run snapshots"]
+    self --> root["Root managed files and tools"]
+    tools["src/template_tools"] --> check["mise run check and tests"]
 ```
 
-Each block owns a folder and its `mise run <block>:<verb>` tasks. The [Development Guide](developing.md) lists every block, its folder, and the generated package graph.
+| Path | Role |
+| :--- | :--- |
+| `copier.yml`, `extensions/` | Prompt definitions, validators, migrations, post-render tasks, and self-contained Jinja extensions (`blocks`, `fmt`, `names`, `versions`) |
+| `template/`, `blocks/`, `includes/` | Rendered tree (`template/`), block manifests/fragments (`blocks/<block>/`), and shared Jinja macros (`includes/`) |
+| `defaults/` | Generator for the owner's `<owner>/.github` organization defaults repository (`mise run defaults`) |
+| `src/template_tools/` | Generator CLI and tooling (`render`, `selfhost`, `snapshots`, `matrix`, `adopt`, `defaults`, `migrations`) |
+| `examples/`, `tests/` | Showcase specs (`examples/manifest.toml`), unit/integration/e2e/render/matrix tests, and committed normalized `tests/snapshots/` |
+| `docs/`, `.config/`, `.github/` | Generator documentation site (`zensical.toml`), centralized tool configs, self-hosted workflows, and community policies |
+
+The [Development Guide](developing.md) lists every block, its folder, and the generated package graph.
 
 ## How a Change Flows
 
 ```mermaid
 flowchart LR
-    edit["Edit"] --> check["mise run check"]
+    edit["Edit sources"] --> sync["self and snapshots"]
+    sync --> check["mise run check"]
     check --> pr["Pull request"]
-    pr --> ci["CI: the same verbs"]
-    ci --> review["Review"]
-    review --> main["main"]
-    main --> release["Release PR"]
-    release --> tag["Tag and publish"]
+    pr --> ci["CI and render tests"]
+    ci --> main["main and release"]
 ```
 
-Every step runs the same `mise run` verbs, so a change that passes locally passes in CI. Merging the release PR tags the release, and the release workflow builds, signs, and publishes it.
+1. **Edit template or tool sources:** Update `template/`, `blocks/`, `includes/`, `extensions/`, `copier.yml`, `defaults/`, or `src/template_tools/`.
+2. **Synchronize self-hosted root and snapshots:** Run `mise run self` to update managed root files, `mise run gen` for derived files, and `mise run snapshots` when rendered output changes.
+3. **Verify locally and in CI:** Run `mise run check` (format check, lint, types, unit tests, and derived/self-host drift) plus `mise run test-int` / `mise run test-renders` before opening a pull request. Merging a release PR tags the release, and the release workflow builds, attests, and publishes `template-tools`.

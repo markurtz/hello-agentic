@@ -30,6 +30,7 @@ library only.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -84,18 +85,22 @@ def main(argv: list[str]) -> int:
         or event.get("continuationActive")
     )
     if not (stop_active or _interrupted(event)):
-        result = subprocess.run(
-            ["mise", "run", "--quiet", "check:fast"],
-            cwd=_root(),
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if result.returncode:
-            reason = (
-                "`mise run check:fast` failed; fix these before you commit:\n"
-                + (result.stdout + result.stderr)[-TAIL:]
+        try:
+            result = subprocess.run(
+                ["mise", "run", "--quiet", "check:fast"],
+                cwd=_root(event),
+                capture_output=True,
+                text=True,
+                timeout=300,
+                check=False,
             )
+            if result.returncode:
+                reason = (
+                    "`mise run check:fast` failed; fix these before you commit:\n"
+                    + (result.stdout + result.stderr)[-TAIL:]
+                )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            reason = f"`mise run check:fast` could not finish: {error}"
     if antigravity:
         reply: dict[str, str] = {"decision": "stop"}
         if reason:
@@ -120,16 +125,28 @@ def _interrupted(event: dict[str, Any]) -> bool:
     return False
 
 
-def _root() -> Path:
-    """Return the repo's top folder, or the current folder outside git."""
-    result = subprocess.run(
-        ["git", "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    top = result.stdout.strip()
-    return Path(top) if result.returncode == 0 and top else Path.cwd()
+def _root(event: Any = None) -> Path:
+    """Return the repo the agent works in: ``CLAUDE_PROJECT_DIR``, event ``cwd``, or current folder, at its git top level."""
+    start = Path.cwd()
+    for value in (
+        os.environ.get("CLAUDE_PROJECT_DIR"),
+        event.get("cwd") if isinstance(event, dict) else None,
+    ):
+        if isinstance(value, str) and value and Path(value).is_dir():
+            start = Path(value)
+            break
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        top = result.stdout.strip() if result.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        top = ""
+    return Path(top) if top else start
 
 
 if __name__ == "__main__":

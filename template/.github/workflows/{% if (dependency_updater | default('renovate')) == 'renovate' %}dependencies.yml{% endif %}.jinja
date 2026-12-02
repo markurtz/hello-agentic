@@ -49,6 +49,23 @@ jobs:
         run: rustup toolchain install --no-self-update
 {%- endif %}
 {{ ci.bots_token({'contents': 'write', 'pull-requests': 'write', 'issues': 'write', 'workflows': 'write', 'checks': 'read', 'statuses': 'read', 'vulnerability-alerts': 'read'}) }}
+{%- if 'oci' in enabled_blocks %}
+      # Docker Hardened Images need a login to read tags (.github/SECRETS.md).
+      - name: Build Renovate registry rules
+        shell: bash
+        env:
+          DHI_USERNAME: {{ ci.gh("vars.DHI_USERNAME") }}
+          DHI_TOKEN: {{ ci.gh("secrets.DHI_TOKEN") }}
+        run: |
+          if [ -n "$DHI_USERNAME" ] && [ -n "$DHI_TOKEN" ]; then
+            rules=$(jq -cn --arg user "$DHI_USERNAME" --arg pass "$DHI_TOKEN" \
+              '[{matchHost: "dhi.io", hostType: "docker", username: $user, password: $pass}]')
+          else
+            rules="[]"
+          fi
+          # Secret-bearing rules cannot go through $GITHUB_OUTPUT (GitHub Actions drops them).
+          printf 'RENOVATE_HOST_RULES=%s\n' "$rules" >> "$GITHUB_ENV" # zizmor: ignore[github-env]
+{%- endif %}
       - id: renovate
         uses: {{ ci.uses.renovate }}
         with:
@@ -67,11 +84,6 @@ jobs:
           RENOVATE_ALLOWED_COMMANDS: '["^mise (trust --all|run --quiet gen)$"]'
           # copier update loads template extensions and runs versioned migrations.
           RENOVATE_ALLOW_SCRIPTS: "true"
-{%- if 'oci' in enabled_blocks %}
-          # Docker Hardened Images need a login to read tags (.github/SECRETS.md).
-          RENOVATE_HOST_RULES: >-
-            [{"matchHost": "dhi.io", "hostType": "docker", "username": "{{ ci.gh("vars.DHI_USERNAME") }}", "password": "{{ ci.gh("secrets.DHI_TOKEN") }}"}]
-{%- endif %}
           LOG_LEVEL: info
       - name: Write dependency run summary
         if: always()
@@ -91,4 +103,4 @@ jobs:
             printf '| **Dashboard** | [Dependency Dashboard issues](https://github.com/%s/issues?q=is%%3Aissue+%%22Dependency+Dashboard%%22) |\n' "${REPO_NAME}"
           } >> "$GITHUB_STEP_SUMMARY"
 
-{{ ci.failure_notice(["dependencies"], skip_if="github.event_name == 'issues'") }}
+{{ ci.failure_notice(["dependencies"], skip_if="github.event_name == 'issues'", if_extra="vars.BOTS_APP_CLIENT_ID != ''") }}

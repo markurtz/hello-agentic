@@ -34,5 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: $/.github/actions/setup
+        with:
+          cache: read
       - name: Set up the repo (AGENTS.md)
         run: mise run --quiet setup

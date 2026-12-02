@@ -13,8 +13,8 @@ patch (Codex). A path that matches ``[protected] paths`` in
 ``.config/agents.toml`` or a mise config file is refused:
 
 - Claude, Codex and Gemini read exit code 2 and the reason on stderr.
-- Antigravity (``--antigravity``) reads ``{"decision": "deny", "reason": ...}``
-  on stdout (exit code 0).
+- Antigravity (``--antigravity``) reads ``{"decision": "allow"}`` or
+  ``{"decision": "deny", "reason": ...}`` on stdout (exit code 0).
 - Copilot (``--copilot``) reads ``{"permissionDecision": "deny", ...}`` on stdout.
 - Cursor (``--cursor``) reads ``{"permission": "deny", ...}`` on stdout, and
   exit code 2.
@@ -43,6 +43,7 @@ __all__ = [
     "MAX_DEPTH",
     "MISE_CONFIG",
     "PATH_KEYS",
+    "PROVIDER_CONFIG",
     "WRITERS",
     "blocked",
     "main",
@@ -92,6 +93,20 @@ MISE_CONFIG: Annotated[
     "**/.mise-tasks/**",
     "**/.tool-versions",
 )
+PROVIDER_CONFIG: Annotated[
+    tuple[str, ...],
+    "Provider security, hook, MCP and container configs agents never edit directly.",
+] = (
+    ".claude/**",
+    ".codex/**",
+    ".cursor/**",
+    ".gemini/**",
+    ".github/hooks/**",
+    ".agents/hooks.json",
+    ".agents/mcp_config.json",
+    ".mcp.json",
+    ".devcontainer/**",
+)
 WRITERS: Annotated[
     tuple[str, ...],
     "Words in a tool's name that mark it as one that writes files.",
@@ -118,7 +133,7 @@ def main(argv: list[str]) -> int:
         except json.JSONDecodeError:
             event = {}
     if not writes(event):
-        return 0
+        return _allow(argv)
     root = _root(event)
     try:
         globs = _protected(root)
@@ -128,12 +143,19 @@ def main(argv: list[str]) -> int:
         )
     hits = blocked(written_paths(event), root, globs, base=_cwd(event))
     if not hits:
-        return 0
+        return _allow(argv)
     reason = (
         f"{', '.join(hits)} is protected (.config/agents.toml [protected]): a maintainer changes it. "
         "Stop and say what change is needed instead."
     )
     return _deny(argv, reason)
+
+
+def _allow(argv: list[str]) -> int:
+    """Emit the provider-appropriate allow response (Antigravity expects ``{"decision": "allow"}``)."""
+    if "--antigravity" in argv:
+        sys.stdout.write(json.dumps({"decision": "allow"}) + "\n")
+    return 0
 
 
 def _deny(argv: list[str], reason: str) -> int:
@@ -201,11 +223,62 @@ def written_paths(event: Any) -> list[str]:
                 else:
                     walk(item, depth + 1)
         elif isinstance(value, list):
+            parts = [item for item in value if isinstance(item, str)]
+            if parts:
+                joined = "\n".join(parts)
+                if "*** Begin Patch" in joined:
+                    found.extend(a or b for a, b in PATCH_FILE.findall(joined))
             for item in value:
                 walk(item, depth + 1)
 
     walk(event)
     return list(dict.fromkeys(path.strip() for path in found if path.strip()))
+
+
+def _safe_resolve(path: Path) -> Path | None:
+    """Resolve ``path``, returning ``None`` on OS or symlink-loop errors."""
+    try:
+        return path.resolve()
+    except (OSError, RuntimeError):
+        return None
+
+
+def _path_candidates(
+    raw: str,
+    anchor_base: Path,
+    resolved_root: Path,
+    lexical_roots: tuple[Path, ...],
+) -> list[str]:
+    """Collect root-relative lexical, ancestor-resolved, and leaf-resolved candidates."""
+    raw_path = Path(raw)
+    path = raw_path if raw_path.is_absolute() else anchor_base / raw_path
+    candidates: list[str] = []
+    norm_paths = [Path(os.path.normpath(path))]
+    if not raw_path.is_absolute():
+        resolved_base = _safe_resolve(anchor_base)
+        if resolved_base is not None:
+            norm_paths.append(Path(os.path.normpath(resolved_base / raw_path)))
+    for norm_path in dict.fromkeys(norm_paths):
+        for anchor in lexical_roots:
+            with contextlib.suppress(ValueError):
+                candidates.append(norm_path.relative_to(anchor).as_posix())
+        for anc in norm_path.parents:
+            if _safe_resolve(anc) == resolved_root:
+                candidates.append(norm_path.relative_to(anc).as_posix())
+        if norm_path.name:
+            resolved_parent = _safe_resolve(norm_path.parent)
+            if resolved_parent is not None:
+                with contextlib.suppress(ValueError):
+                    candidates.append(
+                        (resolved_parent / norm_path.name)
+                        .relative_to(resolved_root)
+                        .as_posix()
+                    )
+    resolved_leaf = _safe_resolve(path)
+    if resolved_leaf is not None:
+        with contextlib.suppress(ValueError):
+            candidates.append(resolved_leaf.relative_to(resolved_root).as_posix())
+    return list(dict.fromkeys(candidates))
 
 
 def blocked(
@@ -214,6 +287,10 @@ def blocked(
     """
     List the paths inside the repo that match a protected glob.
 
+    Checks both the normalized lexical path (so a symlink inside the repo
+    pointing outside cannot slip past a protected path name) and the resolved
+    path (so a symlink pointing into a protected path cannot slip past either).
+
     :param paths: Paths from the event.
     :param root: The repo root.
     :param globs: Protected globs, relative to the root.
@@ -221,15 +298,22 @@ def blocked(
         folder); defaults to the root.
     :returns: The matching paths, relative to the root.
     """
-    hits = []
+    resolved_root = _safe_resolve(root) or Path(os.path.normpath(root))
+    lexical_roots = tuple(
+        dict.fromkeys(
+            (Path(os.path.normpath(root)), Path(os.path.normpath(resolved_root)))
+        )
+    )
+    anchor_base = base or root
+    hits: list[str] = []
     for raw in paths:
-        path = Path(raw) if Path(raw).is_absolute() else (base or root) / raw
-        try:
-            relative = path.resolve().relative_to(root.resolve()).as_posix()
-        except ValueError:
-            continue
-        if any(matches(relative, glob) for glob in globs) and relative not in hits:
-            hits.append(relative)
+        for relative in _path_candidates(
+            raw, anchor_base, resolved_root, lexical_roots
+        ):
+            if any(matches(relative, glob) for glob in globs):
+                if relative not in hits:
+                    hits.append(relative)
+                break
     return hits
 
 
@@ -267,7 +351,7 @@ def matches(path: str, glob: str) -> bool:
 
 
 def _protected(root: Path) -> list[str]:
-    """Return the protected globs: ``[protected] paths`` plus the mise config files."""
+    """Return the protected globs: ``[protected] paths`` plus mise and provider configs."""
     config_path = root / ".config/agents.toml"
     try:
         text = config_path.read_text(encoding="utf-8")
@@ -276,14 +360,20 @@ def _protected(root: Path) -> list[str]:
             raise RuntimeError(
                 "cannot read .config/agents.toml: broken symlink"
             ) from None
-        return list(MISE_CONFIG)
+        return [*MISE_CONFIG, *PROVIDER_CONFIG]
     except OSError as error:
         raise RuntimeError(f"cannot read .config/agents.toml: {error}") from error
     try:
         config = tomllib.loads(text)
     except tomllib.TOMLDecodeError as error:
         raise RuntimeError(f"cannot parse .config/agents.toml: {error}") from error
-    return [*config.get("protected", {}).get("paths", []), *MISE_CONFIG]
+    protected = config.get("protected", {})
+    paths = protected.get("paths", []) if isinstance(protected, dict) else None
+    if isinstance(paths, list) and all(isinstance(p, str) for p in paths):
+        return list(dict.fromkeys([*paths, *MISE_CONFIG, *PROVIDER_CONFIG]))
+    raise RuntimeError(
+        "invalid .config/agents.toml: [protected] paths must be a list of strings"
+    )
 
 
 def _cwd(event: Any) -> Path:
@@ -295,7 +385,7 @@ def _cwd(event: Any) -> Path:
 
 
 def _root(event: Any) -> Path:
-    """Return the repo the agent works in: the event's ``cwd`` or the current folder, at its git top level."""
+    """Return the repo the agent works in: ``CLAUDE_PROJECT_DIR``, event ``cwd``, or current folder, at its git top level."""
     start = Path.cwd()
     for value in (
         os.environ.get("CLAUDE_PROJECT_DIR"),
@@ -304,14 +394,18 @@ def _root(event: Any) -> Path:
         if isinstance(value, str) and value and Path(value).is_dir():
             start = Path(value)
             break
-    result = subprocess.run(
-        ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    top = result.stdout.strip()
-    return Path(top) if result.returncode == 0 and top else start
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(start), "rev-parse", "--show-toplevel"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=False,
+        )
+        top = result.stdout.strip() if result.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        top = ""
+    return Path(top) if top else start
 
 
 if __name__ == "__main__":

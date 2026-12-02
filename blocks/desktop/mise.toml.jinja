@@ -10,7 +10,62 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 [tasks."desktop:serve"]
 description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
 dir = "apps/desktop"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
+{%- if 'contract' in enabled_blocks %}
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+args=()
+if [ -n "${WEB_API_URL:-}" ]; then
+  config=$(uv run --no-project --quiet python - "$WEB_API_URL" <<'PY'
+import ipaddress, json, sys, urllib.parse
+raw = sys.argv[1]
+bad = ";,'" + '"'
+if not raw or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad for c in raw):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+try:
+    parsed = urllib.parse.urlsplit(raw)
+    host = parsed.hostname
+    port = parsed.port
+except ValueError as exc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+if (
+    parsed.scheme not in {"http", "https"}
+    or not parsed.netloc
+    or "@" in parsed.netloc
+    or chr(92) in parsed.netloc
+    or parsed.username is not None
+    or parsed.password is not None
+    or not host
+    or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad + "[]%" for c in host)
+    or (port is not None and not (1 <= port <= 65535))
+):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+if ":" in host:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+origin_host = f"[{host}]" if ":" in host else host
+expected_netloc = f"{origin_host}" + (f":{port}" if port is not None else "")
+if parsed.netloc.lower() != expected_netloc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+origin = f"{parsed.scheme}://{expected_netloc}"
+csp = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost {origin}; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+print(json.dumps({"app": {"security": {"csp": csp}}}))
+PY
+  )
+  args+=(--config "$config")
+fi
+pnpm exec tauri dev ${args[@]+"${args[@]}"}
+"""
+{%- else %}
 run = "pnpm exec tauri dev"
+{%- endif %}
 
 [tasks."desktop:format"]
 description = "Format the desktop crate with rustfmt (--check only reports)"
@@ -19,16 +74,29 @@ flag "--check" help="Report unformatted files instead of rewriting them"
 arg "[files]..." help="Run only when one is a .rs file of the app; rustfmt formats the whole app crate" var=#true
 '''
 run = """
-set -e
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 if [ "$#" -gt 0 ]; then
   rust=0
   for file in "$@"; do
+    while [ "${file#./}" != "$file" ]; do
+      file=${file#./}
+      while [ "${file#/}" != "$file" ]; do
+        file=${file#/}
+      done
+    done
     case "$file" in apps/desktop/*.rs) rust=1 ;; esac
   done
   [ "$rust" = 1 ] || exit 0
 fi
-cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}
+if [ "${usage_check:-false}" = "true" ]; then
+  cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+else
+  cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml
+fi
 """
 
 [tasks."desktop:lint"]
@@ -53,7 +121,7 @@ cargo test ${cargo_args[@]+"${cargo_args[@]}"}
 """
 
 [tasks."desktop:web"]
-description = "Build the web app for the desktop window when {{ web_out }} is missing"
+description = "Build the web app for the desktop window"
 hide = true
 {%- if 'contract' in enabled_blocks %}
 # The client builds here, in this run, so the nested build below never
@@ -61,10 +129,11 @@ hide = true
 depends = ["contract:build"]
 {%- endif %}
 # next build rewrites .next/types, which web:types reads: in one run (check),
-# build only after the type check is done. Reset WEB_BASE_PATH so a Pages subpath
-# in .env never breaks Tauri's `/` asset root.
+# build only after the type check is done. Reset WEB_BASE_PATH and set
+# DESKTOP_WEB=1 so a Pages subpath in .env never breaks Tauri's `/` asset root.
 wait_for = ["web:types"]
-run = "if [ ! -f {{ web_out }}/index.html ]; then WEB_BASE_PATH= mise run --quiet --skip-deps web:build; fi"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
+run = "mise run --quiet --skip-deps web:build"
 
 [tasks."desktop:security"]
 description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
@@ -84,10 +153,15 @@ fi
 
 [tasks."desktop:build"]
 description = "Build the OS installers into apps/desktop/src-tauri/target/**/release/bundle/ (DESKTOP_BUNDLES / DESKTOP_TARGET customize)"
-# The web build runs here, in this run, so it never races the one release:build
-# runs; tauri's beforeBuildCommand then finds it and builds nothing.
-depends = ["web:build"]
+# Wait for any concurrent web:build/web:types in the same mise run (such as
+# release:build) instead of depending on web:build, so tauri's beforeBuildCommand
+# always rebuilds out/ with DESKTOP_WEB=1 / WEB_BASE_PATH="" cleanly.
+{%- if 'contract' in enabled_blocks %}
+depends = ["contract:build"]
+{%- endif %}
+wait_for = ["web:build", "web:types"]
 dir = "apps/desktop"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
@@ -99,5 +173,52 @@ fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
 if [ -n "${DESKTOP_TARGET:-}" ]; then args+=(--target "$DESKTOP_TARGET"); fi
-WEB_BASE_PATH= pnpm exec tauri build ${args[@]+"${args[@]}"}
+{%- if 'contract' in enabled_blocks %}
+if [ -n "${WEB_API_URL:-}" ]; then
+  config=$(uv run --no-project --quiet python - "$WEB_API_URL" <<'PY'
+import ipaddress, json, sys, urllib.parse
+raw = sys.argv[1]
+bad = ";,'" + '"'
+if not raw or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad for c in raw):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+try:
+    parsed = urllib.parse.urlsplit(raw)
+    host = parsed.hostname
+    port = parsed.port
+except ValueError as exc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+if (
+    parsed.scheme not in {"http", "https"}
+    or not parsed.netloc
+    or "@" in parsed.netloc
+    or chr(92) in parsed.netloc
+    or parsed.username is not None
+    or parsed.password is not None
+    or not host
+    or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad + "[]%" for c in host)
+    or (port is not None and not (1 <= port <= 65535))
+):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+if ":" in host:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+origin_host = f"[{host}]" if ":" in host else host
+expected_netloc = f"{origin_host}" + (f":{port}" if port is not None else "")
+if parsed.netloc.lower() != expected_netloc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+origin = f"{parsed.scheme}://{expected_netloc}"
+csp = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost {origin}; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+print(json.dumps({"app": {"security": {"csp": csp}}}))
+PY
+  )
+  args+=(--config "$config")
+fi
+{%- endif %}
+pnpm exec tauri build ${args[@]+"${args[@]}"}
 """

@@ -16,12 +16,14 @@ Example:
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 from typing import Annotated
 
 import typer
 import yaml
 from rich.console import Console
+from rich.markup import escape
 
 from template_tools.adopt import apply_adoption, plan_adoption
 from template_tools.defaults import render_defaults
@@ -107,9 +109,35 @@ def render(
     :param example: Example folder name under ``examples/``.
     :param destination: Output folder; defaults to ``.renders/<example>``.
     :param skip_tasks: Skip copier's post-render tasks.
+    :raises typer.BadParameter: If the example does not exist.
+    :raises typer.Exit: With code 1 on render failure.
     """
-    output = render_example(example, destination=destination, skip_tasks=skip_tasks)
-    console.print(f"rendered [bold]{example}[/] into {output}")
+    try:
+        output = render_example(example, destination=destination, skip_tasks=skip_tasks)
+    except FileNotFoundError as error:
+        raise typer.BadParameter(str(error), param_hint="EXAMPLE") from error
+    except (yaml.YAMLError, subprocess.CalledProcessError, OSError) as error:
+        err_console.print(f"template:render: {error}", markup=False)
+        raise typer.Exit(1) from error
+    console.print(f"rendered [bold]{escape(example)}[/] into {escape(str(output))}")
+
+
+def _load_answers_file(answers: Path | None) -> dict[str, object] | None:
+    if answers is None:
+        return None
+    if not answers.is_file():
+        raise typer.BadParameter(f"{answers} is not a file", param_hint="--answers")
+    try:
+        loaded = yaml.safe_load(answers.read_text(encoding="utf-8"))
+    except (OSError, yaml.YAMLError) as error:
+        raise typer.BadParameter(
+            f"invalid YAML in {answers}: {error}", param_hint="--answers"
+        ) from error
+    if loaded is not None and not isinstance(loaded, dict):
+        raise typer.BadParameter(
+            f"{answers} must hold a YAML mapping", param_hint="--answers"
+        )
+    return loaded or {}
 
 
 @app.command()
@@ -161,42 +189,49 @@ def adopt(
     :param out: Output folder.
     :param vcs_ref: Template version.
     :param source: copier source.
-    :raises typer.BadParameter: If the repo is not a folder.
-    :raises typer.Exit: With code 1 when --apply refuses to run.
+    :raises typer.BadParameter: If the repo is not a folder or ``--answers`` is invalid.
+    :raises typer.Exit: With code 1 when planning or ``--apply`` fails.
     """
     if not repo.is_dir():
         raise typer.BadParameter(f"{repo} is not a folder", param_hint="REPO")
-    reviewed = (
-        yaml.safe_load(answers.read_text(encoding="utf-8")) or {} if answers else None
-    )
-    folder = out or RENDERS_DIR / "adopt" / repo.resolve().name
-    folder.mkdir(parents=True, exist_ok=True)
-    plan = plan_adoption(
-        repo,
-        source=source,
-        vcs_ref=vcs_ref,
-        answers=reviewed,
-        scratch=folder / "render",
-    )
-    (folder / "answers.yml").write_text(plan.answers_yaml(), encoding="utf-8")
-    (folder / "plan.md").write_text(plan.checklist(), encoding="utf-8")
+    reviewed = _load_answers_file(answers)
+    try:
+        folder = out or RENDERS_DIR / "adopt" / repo.resolve().name
+        folder.mkdir(parents=True, exist_ok=True)
+        plan = plan_adoption(
+            repo,
+            source=source,
+            vcs_ref=vcs_ref,
+            answers=reviewed,
+            scratch=folder / "render",
+        )
+        (folder / "answers.yml").write_text(plan.answers_yaml(), encoding="utf-8")
+        (folder / "plan.md").write_text(plan.checklist(), encoding="utf-8")
+    except (
+        FileNotFoundError,
+        yaml.YAMLError,
+        subprocess.CalledProcessError,
+        OSError,
+    ) as error:
+        err_console.print(f"template:adopt: {error}", markup=False)
+        raise typer.Exit(1) from error
     console.print(
-        f"[bold]{repo.name}[/]: {len(plan.moves)} moves, {len(plan.new)} new files,"
-        f" {len(plan.conflicts)} conflicts,"
+        f"[bold]{escape(plan.repo.name)}[/]: {len(plan.moves)} moves,"
+        f" {len(plan.new)} new files, {len(plan.conflicts)} conflicts,"
         f" {sum(map(len, plan.manual.values()))} manual loguru items,"
         f" {len(plan.workflows)} workflows to port"
     )
-    console.print(f"draft answers: {folder / 'answers.yml'}")
-    console.print(f"plan and PR body: {folder / 'plan.md'}")
+    console.print(f"draft answers: {folder / 'answers.yml'}", markup=False)
+    console.print(f"plan and PR body: {folder / 'plan.md'}", markup=False)
     if not apply:
         return
     try:
         log = apply_adoption(plan)
-    except RuntimeError as error:
-        err_console.print(f"[red]template:adopt: {error}[/]")
+    except (RuntimeError, subprocess.CalledProcessError, OSError) as error:
+        err_console.print(f"[red]template:adopt: {escape(str(error))}[/]")
         raise typer.Exit(1) from error
     for line in log:
-        console.print(line)
+        console.print(line, markup=False)
 
 
 @app.command()
@@ -211,9 +246,14 @@ def defaults(
     Render the owner's .github defaults repository from defaults/.
 
     :param dest: Where to render; recreated on every run.
+    :raises typer.Exit: With code 1 if rendering fails.
     """
-    output = render_defaults(dest)
-    console.print(f"rendered the .github defaults into {output}")
+    try:
+        output = render_defaults(dest)
+    except (FileNotFoundError, yaml.YAMLError, ValueError, OSError) as error:
+        err_console.print(f"template:defaults: {error}", markup=False)
+        raise typer.Exit(1) from error
+    console.print(f"rendered the .github defaults into {escape(str(output))}")
 
 
 @app.command("self")
@@ -227,11 +267,15 @@ def self_command(
     Keep the generator's managed files equal to its own render.
 
     :param check: Fail on drift instead of writing.
-    :raises typer.Exit: With code 1 when --check finds drift.
+    :raises typer.Exit: With code 1 when --check finds drift or fails.
     """
-    lines = self_host(check=check)
+    try:
+        lines = self_host(check=check)
+    except (FileNotFoundError, yaml.YAMLError, ValueError, OSError) as error:
+        err_console.print(f"template:self: {error}", markup=False)
+        raise typer.Exit(1) from error
     for line in lines:
-        console.print(line)
+        console.print(line, markup=False)
     if check and lines:
         console.print("run `mise run self` and commit the result")
         raise typer.Exit(1)
@@ -256,8 +300,11 @@ def matrix(
     except ValueError as error:
         raise typer.BadParameter(str(error), param_hint="KIND") from error
     for case in cases:
-        console.print(f"[bold]{case.name}[/]  {case.factors['size']}: {case.summary}")
-    console.print(f"{len(cases)} {kind} cases")
+        console.print(
+            f"[bold]{escape(case.name)}[/]  {escape(str(case.factors['size']))}: "
+            f"{escape(case.summary)}"
+        )
+    console.print(f"{len(cases)} {escape(kind)} cases")
 
 
 @app.command()
@@ -271,12 +318,23 @@ def snapshots(
     Re-render examples into ``tests/snapshots/`` after a change to rendered output.
 
     :param examples: Example folder names; every example when omitted.
+    :raises typer.BadParameter: If an example does not exist.
+    :raises typer.Exit: With code 1 if updating a snapshot fails.
     """
     names = examples or sorted(
         path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml")
     )
     for name in names:
-        console.print(f"updated snapshot [bold]{name}[/] in {update_snapshot(name)}")
+        try:
+            target = update_snapshot(name)
+        except FileNotFoundError as error:
+            raise typer.BadParameter(str(error), param_hint="EXAMPLES") from error
+        except (ValueError, subprocess.CalledProcessError, OSError) as error:
+            err_console.print(f"template:snapshots: {error}", markup=False)
+            raise typer.Exit(1) from error
+        console.print(
+            f"updated snapshot [bold]{escape(name)}[/] in {escape(str(target))}"
+        )
 
 
 if __name__ == "__main__":

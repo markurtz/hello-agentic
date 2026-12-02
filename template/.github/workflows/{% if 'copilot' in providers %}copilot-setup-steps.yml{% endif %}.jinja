@@ -30,6 +30,6 @@ jobs:
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.setup() }}
+{{ ci.setup(cache="read") }}
       - name: Set up the repo (AGENTS.md)
         run: mise run --quiet setup

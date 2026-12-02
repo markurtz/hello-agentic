@@ -1,0 +1,323 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Sections below come from the enabled blocks. Add repo-specific patterns at the
+# end, below the generated section; `mise run repo:gen` only rewrites that section.
+
+# ==============================================================================
+# Operating Systems
+# ==============================================================================
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+# macOS custom folder icons use "Icon\r"; on case-insensitive filesystems "Icon?"
+# also matches "icons/", so keep icons/ directories tracked.
+Icon?
+!icons/
+._*
+.DocumentRevisions-V100
+.fseventsd
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+.AppleDB
+.AppleDesktop
+Network Trash Folder
+Temporary Items
+.apdisk
+
+# Windows
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+ehthumbs_vista.db
+*.stackdump
+[Dd]esktop.ini
+$RECYCLE.BIN/
+*.lnk
+*.cab
+*.msix
+*.msm
+*.msp
+
+# Linux
+*~
+.fuse_hidden*
+.directory
+.Trash-*
+.nfs*
+
+# ==============================================================================
+# IDEs, Editors and AI Assistants
+# ==============================================================================
+# Shared editor and agent settings are committed; only personal
+# and machine-local files are ignored here.
+
+# VS Code / Cursor / Windsurf (shared settings, extensions and MCP config are committed)
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/mcp.json
+!.vscode/*.code-snippets
+.history/
+*.vsix
+*.code-workspace
+.cursor/*
+!.cursor/hooks.json
+!.cursor/mcp.json
+!.cursor/environment.json
+!.cursor/cli.json
+.windsurf/
+
+# JetBrains (IntelliJ, PyCharm, WebStorm, CLion, RustRover, GoLand, Fleet)
+.idea/
+*.iml
+*.ipr
+*.iws
+.idea_modules/
+cmake-build-*/
+.fleet/
+/out/
+
+# Vim / Neovim / Emacs
+[._]*.s[a-v][a-z]
+!*.svg
+[._]*.sw[a-p]
+[._]s[a-rt-v][a-z]
+[._]ss[a-gi-z]
+[._]sw[a-p]
+Session.vim
+Sessionx.vim
+.netrwhist
+[._]*.un~
+\#*\#
+/.emacs.desktop
+/.emacs.desktop.lock
+*.elc
+auto-save-list
+tramp
+.\#*
+.projectile
+.dir-locals-2.el
+
+# Sublime Text / Zed / Nova / Kate
+*.sublime-workspace
+*.sublime-project
+.zed/
+.nova/
+.kateproject.d/
+
+# Eclipse / NetBeans
+.project
+.classpath
+.settings/
+.metadata/
+.loadpath
+.recommenders/
+nbproject/private/
+nbbuild/
+nbdist/
+.nb-gradle/
+
+# Xcode / Android Studio
+xcuserdata/
+DerivedData/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+.navigation/
+captures/
+local.properties
+
+# AI assistants (shared files are committed; personal overrides are not)
+.claude/settings.local.json
+.claude/*.local.*
+CLAUDE.local.md
+AGENTS.local.md
+.codex/*.local.*
+.gemini/*.local.*
+.aider*
+!.aider.conf.yml
+.continue/
+
+# ==============================================================================
+# Environments and Secrets
+# ==============================================================================
+# `.env.example` lists every key and is committed; real values never are.
+
+.env
+.env.*
+!.env.example
+.envrc.local
+*.local.toml
+*.pem
+*.key
+*.crt
+*.cer
+*.p12
+*.pfx
+*.jks
+*.keystore
+!*.keystore.example
+secrets/
+.secrets/
+
+# direnv / devbox / Nix / mise local overrides
+.direnv/
+.devbox/
+/result
+/result-*
+mise.local.toml
+.mise.local.toml
+mise.*.local.toml
+
+# ==============================================================================
+# Logs, Caches, Coverage and Temporary Files
+# ==============================================================================
+
+logs/
+*.log
+*.log.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+.cache/
+.lycheecache
+.ruff_cache/
+.rumdl_cache/
+.mypy_cache/
+.pytest_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage/
+coverage.xml
+coverage.lcov
+*.lcov
+htmlcov/
+.nyc_output/
+junit*.xml
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+tmp/
+temp/
+
+# ==============================================================================
+# Languages and Package Managers
+# ==============================================================================
+# Lockfiles (uv.lock, Cargo.lock, pnpm-lock.yaml) are committed.
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.eggs/
+*.egg-info/
+*.egg
+.installed.cfg
+pip-log.txt
+pip-delete-this-directory.txt
+.pdm-python
+.pdm-build/
+__pypackages__/
+.ipynb_checkpoints/
+.pyre/
+.pytype/
+.dmypy.json
+dmypy.json
+cython_debug/
+
+# Node.js / JavaScript / TypeScript
+node_modules/
+.pnpm-store/
+.npm/
+.yarn/*
+!.yarn/patches
+!.yarn/releases
+.pnp.*
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+.turbo/
+.vercel/
+.netlify/
+.next/
+.nuxt/
+.svelte-kit/
+.astro/
+.vite/
+.parcel-cache/
+storybook-static/
+playwright-report/
+test-results/
+blob-report/
+
+# Rust (src/bin/ holds extra binaries and stays tracked, so no bare bin/ rule)
+target/
+**/*.rs.bk
+*.pdb
+
+# WebAssembly
+*.wasm.map
+wasm-pack.log
+
+# Go / Java / Kotlin / C / C++
+*.test
+*.out
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.gradle/
+*.o
+*.obj
+*.a
+*.lib
+*.dll
+*.dylib
+*.exe
+
+# Terraform / infrastructure
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# ==============================================================================
+# Build Outputs
+# ==============================================================================
+
+/build/
+/dist/
+/wheels/
+*.whl
+*.tar.gz
+!**/fixtures/**/*.tar.gz
+sbom*.json
+*.spdx.json
+*.cdx.json
+
+# >>> template:repo-gen
+# <<< template:repo-gen

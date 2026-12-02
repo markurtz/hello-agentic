@@ -10,7 +10,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 name = "{{ slug | replace('.', '-') }}-desktop"
 # release:stamp writes the tag's version here at release time; 0.0.0 between releases.
 version = "0.0.0"
-description = "Desktop app of {{ project_name | replace('"', '\\"') }}"
+description = {{ ("Desktop app of " ~ project_name) | toml_value }}
 edition = "2024"
 rust-version = "{{ RUST_MSRV }}"
 license = "Apache-2.0"

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+
+# Docs tool pins. Written once by the template; Renovate owns them afterwards.
+[tools]
+# Prose linting for docs:prose, with the vocabulary in .config/vale/.
+vale = "3.28.1"
+"pypi:zensical" = "0.1.3"

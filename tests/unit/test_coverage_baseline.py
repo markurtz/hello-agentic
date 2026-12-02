@@ -28,7 +28,12 @@ def _load_task() -> ModuleType:
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        spec.loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
@@ -156,3 +161,29 @@ class TestCoverageBaseline:
         assert _run(monkeypatch, tmp_path, "--write", "--force", "python") == 0
         assert json.loads(baseline_file.read_text(encoding="utf-8")) == {"python": 82.4}
         assert "(forced)" in capsys.readouterr().out
+
+    @pytest.mark.regression
+    def test_usage_block_shlex_and_rejects_boolean_total(
+        self,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+        capsys: pytest.CaptureFixture[str],
+    ) -> None:
+        """Boolean total values are ignored and usage_block splits via shlex."""
+        task = _load_task()
+        monkeypatch.setattr(task, "ROOT", tmp_path)
+        monkeypatch.setattr(task, "BASELINE", tmp_path / ".coverage-baseline.json")
+        monkeypatch.setattr(sys, "argv", ["coverage-baseline"])
+        monkeypatch.delenv("usage_write", raising=False)
+        monkeypatch.delenv("usage_force", raising=False)
+        monkeypatch.setenv("usage_block", "'python' rust")
+        cov = tmp_path / "coverage"
+        cov.mkdir()
+        (cov / "python.json").write_text(
+            json.dumps({"total": True}) + "\n", encoding="utf-8"
+        )
+        _write_cov(tmp_path, "rust", 88.0)
+        assert task.main() == 0
+        out = capsys.readouterr().out
+        assert "no coverage/python.json" in out
+        assert "has no rust entry yet" in out

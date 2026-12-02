@@ -32,7 +32,11 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
 '''
 run = """
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 if [ "$#" -gt 0 ]; then
   compose=0
   for file in "$@"; do

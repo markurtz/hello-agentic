@@ -24,6 +24,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: security-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -96,6 +98,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      security-events: write
     steps:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
@@ -106,28 +109,50 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - uses: $/.github/actions/setup
+        with:
+          cache: none
       - name: Run full-history and advisory security scans
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          mise run core:security
+          rc=0
+          mise run core:security --sarif-dir .reports/sarif || rc=$?
           {
             echo "## Daily Security Scans"
             echo "| Event | Ref | Scanners |"
             echo "| :--- | :--- | :--- |"
             echo "| \`$GITHUB_EVENT_NAME\` | \`$GITHUB_REF\` | \`gitleaks\`, \`mise audit\`, \`osv-scanner\`, \`trivy\`, \`zizmor\` |"
           } >> "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+      - name: Upload osv-scanner SARIF
+        if: always() && hashFiles('.reports/sarif/osv-scanner.sarif') != ''
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: .reports/sarif/osv-scanner.sarif
+          category: osv-scanner
+      - name: Upload trivy SARIF
+        if: always() && hashFiles('.reports/sarif/trivy.sarif') != ''
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: .reports/sarif/trivy.sarif
+          category: trivy
+      - name: Upload zizmor SARIF
+        if: always() && hashFiles('.reports/sarif/zizmor.sarif') != ''
+        uses: github/codeql-action/upload-sarif@1bd86f2fdb4b86187fa4059f16f31a3202acc9ea # v4.39.4
+        with:
+          sarif_file: .reports/sarif/zizmor.sarif
+          category: zizmor
 
-  ci-failure:
-    name: ci-failure
-    if: always() && github.event_name != 'pull_request'
-    needs: ["codeql", "scorecard", "scans"]
+  ci-failure-weekly:
+    name: ci-failure | weekly
+    if: always() && github.event_name != 'pull_request' && (github.event_name != 'schedule' || github.event.schedule == '31 5 * * 1')
+    needs: ["codeql", "scorecard"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # One notice at a time per workflow, so two failed runs never open two issues.
     concurrency:
-      group: ci-failure-${{ github.workflow }}
+      group: ci-failure-${{ github.workflow }}-weekly
       cancel-in-progress: false
     permissions:
       contents: read
@@ -137,11 +162,73 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: $/.github/actions/ci-failure
         with:
           token: ${{ github.token }}
+          key: weekly
+          allow-close: ${{ !contains(needs.*.result, 'skipped') }}
+          status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+
+  ci-failure-scans:
+    name: ci-failure | scans
+    if: always() && github.event_name != 'pull_request' && (github.event_name != 'branch_protection_rule' && (github.event_name != 'schedule' || github.event.schedule == '41 5 * * *'))
+    needs: ["scans"]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # One notice at a time per workflow, so two failed runs never open two issues.
+    concurrency:
+      group: ci-failure-${{ github.workflow }}-scans
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/ci-failure
+        with:
+          token: ${{ github.token }}
+          key: scans
           status: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}

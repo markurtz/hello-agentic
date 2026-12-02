@@ -34,8 +34,8 @@ authors = ["Mark Kurtz"]
 # `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
-# The shared core, for the crates that wrap it.
 # >>> template:demo
+# The shared core, for the crates that wrap it.
 template-polyglot-core = { path = "crates/core", version = "0.0.0" }
 # <<< template:demo
 # Property tests in the core crate (fuzzing answer).

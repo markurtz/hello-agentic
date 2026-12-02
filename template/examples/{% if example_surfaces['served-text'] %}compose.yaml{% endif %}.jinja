@@ -9,10 +9,10 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # stops them afterwards.
 name: {{ slug }}-examples
 
+# The `files` service runs the project's own image, as `mise run oci:build` tags it, serving data/.
 services:
   files:
-    # The project's own image, as `mise run oci:build` tags it, serving data/.
-    image: ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:${IMAGE_TAG:-dev}
+    image: ${OCI_IMAGE:-{{ repo_name | lower }}:local}
     volumes:
       - ./served-text/data:/srv:ro
     ports:

@@ -61,46 +61,42 @@ _tasks:
     when: "{{ _copier_operation == 'copy' }}"
   - command: >-
       if command -v mise >/dev/null 2>&1; then
-      mise trust --quiet . && mise install --quiet uv && mise run --quiet gen;
+      mise trust --quiet . &&
+      {% if not is_offline() %}(mise install --quiet uv || echo 'mise install uv failed: run `mise run setup`') && {% endif %}(mise run --quiet gen || echo 'mise run gen failed: run `mise run gen`');
       else echo 'mise not found: run `mise run gen` after installing mise (https://mise.jdx.dev)';
       fi
     when: "{{ _copier_operation == 'copy' }}"
   # uv.lock belongs to the repo, not the template: write it once after the first render.
   - command: >-
-      if command -v mise >/dev/null 2>&1; then mise exec -- uv lock --quiet;
+      if command -v mise >/dev/null 2>&1; then mise exec uv -- uv lock --quiet || echo 'uv lock failed: run `uv lock` and commit uv.lock';
       else echo 'mise not found: run `uv lock` after installing mise';
       fi
-    when: "{{ _copier_operation == 'copy' and 'python' in (blocks | enabled_blocks) }}"
+    when: "{{ _copier_operation == 'copy' and not is_offline() and 'python' in (blocks | enabled_blocks) }}"
   # Cargo.lock likewise: written once, then owned by the repo and Renovate.
   - command: >-
-      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet;
+      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet || echo 'cargo generate-lockfile failed: run `mise run setup` to write Cargo.lock';
       else echo 'cargo not found: run `mise run setup` to write Cargo.lock';
       fi
-    when: "{{ _copier_operation == 'copy' and 'rust' in (blocks | enabled_blocks) }}"
+    when: "{{ _copier_operation == 'copy' and not is_offline() and 'rust' in (blocks | enabled_blocks) }}"
   # The desktop app's crate is a Cargo workspace of its own, with its own lockfile.
   - command: >-
-      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet --manifest-path apps/desktop/src-tauri/Cargo.toml;
+      if command -v cargo >/dev/null 2>&1; then cargo generate-lockfile --quiet --manifest-path apps/desktop/src-tauri/Cargo.toml || echo 'cargo generate-lockfile failed: run `mise run setup` to write apps/desktop/src-tauri/Cargo.lock';
       else echo 'cargo not found: run `mise run setup` to write apps/desktop/src-tauri/Cargo.lock';
       fi
-    when: "{{ _copier_operation == 'copy' and 'desktop' in (blocks | enabled_blocks) }}"
+    when: "{{ _copier_operation == 'copy' and not is_offline() and 'desktop' in (blocks | enabled_blocks) }}"
   # pnpm-lock.yaml likewise, resolved without installing anything.
   - command: >-
-      if command -v mise >/dev/null 2>&1; then mise exec -- pnpm install --lockfile-only --silent;
+      if command -v mise >/dev/null 2>&1; then (mise install --quiet node pnpm && mise exec node pnpm -- pnpm install --lockfile-only --silent) || echo 'pnpm lock failed: run `mise run setup` to write pnpm-lock.yaml';
       else echo 'mise not found: run `mise run setup` to write pnpm-lock.yaml';
       fi
-    when: "{{ _copier_operation == 'copy' and 'node' in (blocks | enabled_blocks) }}"
+    when: "{{ _copier_operation == 'copy' and not is_offline() and 'node' in (blocks | enabled_blocks) }}"
   # .config/mise/mise.lock: each tool's URL and checksum for every platform in
   # lockfile_platforms. Offline renders (TEMPLATE_OFFLINE) leave it to `mise lock`.
   - command: >-
-      if [ "${TEMPLATE_OFFLINE:-}" = 1 ]; then :;
-      elif command -v mise >/dev/null 2>&1; then mise lock --quiet || echo 'mise lock failed: run `mise lock` and commit .config/mise/mise.lock';
+      if command -v mise >/dev/null 2>&1; then mise lock --quiet || echo 'mise lock failed: run `mise lock` and commit .config/mise/mise.lock';
       else echo 'mise not found: run `mise lock` after installing mise';
       fi
-    when: "{{ _copier_operation == 'copy' }}"
-  # NOTICE lists the lockfiles' components, so regenerate once the lockfiles exist.
-  - command: >-
-      if command -v mise >/dev/null 2>&1; then mise run --quiet repo:gen; fi
-    when: "{{ _copier_operation == 'copy' }}"
+    when: "{{ _copier_operation == 'copy' and not is_offline() }}"
   # Stage the render, so git (and reuse, which asks git) tells generated files in
   # gitignored paths apart from new ones before the first commit.
   - command: "git add --all"
@@ -112,7 +108,7 @@ _message_after_copy: |
     cd {{ _copier_conf.dst_path }}
     mise run setup
     mise run check
-  {%- set taken = name_warnings(registry_names(registries | default([]), slug, npm_scope | default(''))) %}
+  {%- set taken = name_warnings(registry_names(registries | default([]), slug, npm_scope | default(''), enabled_blocks=blocks | enabled_blocks, size=size, primary=primary | default(''))) %}
   {%- for w in taken %}
   Warning: {{ w }}
   {%- endfor %}
@@ -172,6 +168,7 @@ license_holder:
   type: str
   help: Copyright holder named in NOTICE (file headers credit the project's contributors)
   default: "{{ author_name }}"
+  validator: "{{ text_error(license_holder) }}"
 
 # Asked, so the answers file records it: copier re-evaluates the default of an
 # unasked question on every update, which would move the NOTICE year each year.
@@ -179,6 +176,7 @@ year:
   type: int
   help: Copyright year of first publication
   default: "{{ current_year() }}"
+  validator: "{% if year < 1970 or year > 2100 %}must be between 1970 and 2100{% endif %}"
 
 # ---------------------------------------------------------------- Shape
 size:
@@ -191,14 +189,14 @@ size:
     rust: rust
     web: web
     polyglot: polyglot
-  validator: "{{ size_error(size) }}"
+  validator: "{{ size_error(size) or (slug_error(slug, primary='rust') if size == 'rust' else '') }}"
   default: python
 
 primary:
   type: str
   help: Primary language, placed at the repo root (non-primary packages live in workspace folders)
   choices: [python, rust, web]
-  validator: "{{ primary_error(primary) }}"
+  validator: "{{ primary_error(primary) or (slug_error(slug, primary=primary) if primary == 'rust' else '') }}"
   default: python
   when: "{{ size == 'polyglot' }}"
 
@@ -289,7 +287,7 @@ registries:
       value: ghcr
       validator: "{% if 'oci' not in blocks %}needs the oci block{% endif %}"
   default: "[]"
-  when: "{{ size != 'general' or 'oci' in blocks }}"
+  when: "{{ (blocks | enabled_blocks | select('in', ['python', 'rust', 'wasm', 'oci']) | list | length) > 0 }}"
 
 pypi_repository:
   type: str
@@ -355,7 +353,7 @@ docs_analytics_property:
   help: Google Analytics measurement ID for the docs site
   placeholder: G-XXXXXXXXXX
   default: ""
-  validator: "{% if not (docs_analytics_property | regex_search('^G-[A-Z0-9]+$')) %}must be a measurement ID such as G-ABC123{% endif %}"
+  validator: "{% if not (docs_analytics_property | regex_search('\\\\AG-[A-Z0-9]+\\\\Z')) %}must be a measurement ID such as G-ABC123{% endif %}"
   when: "{{ 'docs' in blocks and docs_analytics and docs_analytics_provider == 'google' }}"
 
 github_discussions:
@@ -376,7 +374,7 @@ bestpractices_id:
   type: str
   help: OpenSSF Best Practices project id, after registering at bestpractices.dev (empty hides the badge)
   default: ""
-  validator: "{% if bestpractices_id and not (bestpractices_id | string).isdigit() %}must be the numeric project id from bestpractices.dev{% endif %}"
+  validator: "{% set _id = bestpractices_id | string %}{% if bestpractices_id and not (_id.isascii() and _id.isdigit()) %}must be the numeric project id from bestpractices.dev{% endif %}"
   when: "{{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}"
 
 # ---------------------------------------------------------------- Community (root docs)
@@ -391,7 +389,7 @@ maintainers:
     areas are block names or "all"; access lists the sensitive resources each one
     holds (admin, release, secrets); affiliation is optional.
   default: |
-    - name: {{ author_name | tojson }}
+    - name: {{ author_name | json_doc }}
       github: {{ maintainer | tojson }}
       areas: [all]
       access: [admin, release, secrets]
@@ -481,7 +479,7 @@ agent_intake:
   # W6: issue work from the agent:ready label (draft PRs only), CI-failure fixes,
   # release-PR changelog tidying and weekly docs sync are on; mentions, bot PRs,
   # triage and the health report are opt-in.
-  default: '["local", "form", "label", "ci_failure", "changelog", "docs_sync"]'
+  default: "{{ DEFAULT_AGENT_INTAKE | tojson }}"
 
 agent_review:
   type: str
@@ -500,12 +498,12 @@ agent_engine:
   choices:
     Claude:
       value: claude
-      validator: "{% if 'claude' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Claude provider{% endif %}"
+      validator: "{% if 'claude' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Claude provider{% endif %}"
     Codex:
       value: codex
-      validator: "{% if 'codex' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Codex provider{% endif %}"
+      validator: "{% if 'codex' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Codex provider{% endif %}"
     Copilot:
       value: copilot
-      validator: "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
-  default: "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}"
-  when: "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'changelog', 'bot_prs', 'docs_sync', 'triage', 'health_report']) | list | length > 0)) }}"
+      validator: "{% if 'copilot' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
+  default: "{{ ((CI_AGENT_PROVIDERS | select('in', providers) | list) + ['claude']) | first }}"
+  when: "{{ has_agent_workflows(providers, agent_intake, agent_review) }}"

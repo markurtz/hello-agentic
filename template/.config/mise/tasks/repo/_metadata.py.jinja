@@ -418,11 +418,9 @@ def publiccode(
         "landingURL": project.docs or project.repo,
         "platforms": (
             ["web", "linux", "mac", "windows"]
-            if (root / "apps/desktop").is_dir()
-            else ["web"]
-        )
-        if (root / "apps/web").is_dir()
-        else ["linux", "mac", "windows"],
+            if _has_web(root)
+            else ["linux", "mac", "windows"]
+        ),
         "categories": ["it-development"],
         "developmentStatus": "development" if not citation.get("version") else "stable",
         "softwareType": _software_type(project, root),
@@ -459,11 +457,19 @@ def _languages(project: _readme.Project) -> list[str]:
     return [language for language in dict.fromkeys([primary, *found]) if language]
 
 
+def _has_web(root: Path) -> bool:
+    """Return True when the repo ships a web app (root or apps/web)."""
+    return (
+        "web" in _toml_file(root / ".config/blocks.toml")
+        or (root / "apps/web").is_dir()
+    )
+
+
 def _software_type(project: _readme.Project, root: Path) -> str:
     """Pick the publiccode softwareType from the kinds of package the repo ships."""
     if (root / "apps/desktop").is_dir():
         return "standalone/desktop"
-    if (root / "apps/web").is_dir():
+    if _has_web(root):
         return "standalone/web"
     if (
         any(package.kind == "cli" for package in project.packages)
@@ -522,6 +528,8 @@ def to_yaml(value: Any, indent: int = 0) -> str:
 
 
 def _scalar(value: Any) -> str:
+    if value is None:
+        return "null"
     if isinstance(value, bool):
         return "true" if value else "false"
     if isinstance(value, dict):
@@ -584,11 +592,31 @@ def _citation(text: str | None) -> dict[str, Any]:
     return out
 
 
+_YAML_ESCAPES: Annotated[dict[str, str], "Common YAML double-quoted escapes."] = {
+    "n": "\n",
+    "r": "\r",
+    "t": "\t",
+    "\\": "\\",
+    '"': '"',
+    "'": "'",
+    "/": "/",
+}
+
+
 def _value(text: str) -> str:
     text = text.strip()
-    if text.startswith('"'):
-        return str(json.loads(text))
-    return text.strip("'")
+    if len(text) >= 2 and text.startswith('"') and text.endswith('"'):  # noqa: PLR2004
+        try:
+            return str(json.loads(text))
+        except json.JSONDecodeError:
+            return re.sub(
+                r"\\(['\"\\/nrt])",
+                lambda match: _YAML_ESCAPES[match.group(1)],
+                text[1:-1],
+            )
+    if len(text) >= 2 and text.startswith("'") and text.endswith("'"):  # noqa: PLR2004
+        return text[1:-1].replace("''", "'")
+    return text
 
 
 def _funding_url(text: str | None) -> str | None:

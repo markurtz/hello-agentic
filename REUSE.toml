@@ -59,10 +59,23 @@ SPDX-License-Identifier = "Apache-2.0"
 [[annotations]]
 path = [
   "tests/snapshots/**",
-  "template/LICENSE",
-  "template/LICENSES/**",
   "template/**/icons/**",
 ]
 precedence = "closest"
 SPDX-FileCopyrightText = "Copyright contributors to the markurtz/template project"
 SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = [
+  "template/LICENSE",
+  "template/LICENSES/Apache-2.0.txt",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright 2004 The Apache Software Foundation"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
+path = ["template/LICENSES/CC-BY-SA-4.0.txt"]
+precedence = "closest"
+SPDX-FileCopyrightText = "Copyright Creative Commons Corporation"
+SPDX-License-Identifier = "CC-BY-SA-4.0"

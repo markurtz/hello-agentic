@@ -94,6 +94,7 @@ def _docs_gen(rendered: Path, tmp_path: Path) -> Path:
         check=True,
         capture_output=True,
         env={key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"},
+        timeout=60,
     )
     return copy
 
@@ -251,7 +252,7 @@ class TestSiteConfig:
             assert sections["Home"] == ["index.md"]
             assert "concepts/index.md" in sections["Concepts"]
             assert "concepts/*/*.md" in sections["Optional"]
-            assert "project/*.md" in sections["Optional"]
+            assert "project/**/*.md" in sections["Optional"]
             assert "index.md" in plugins["llmstxt"]["markdown_description"]
             assert plugins["mike"] == {"canonical_version": "latest"}
 
@@ -283,6 +284,7 @@ class TestSiteConfig:
                 key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"
             }
             | {"MISE_TRUSTED_CONFIG_PATHS": str(copy)},
+            timeout=60,
         )
         agents_md = (copy / "AGENTS.md").read_text(encoding="utf-8")
         agents_doc = (copy / "docs/project/agents/index.md").read_text(encoding="utf-8")
@@ -364,18 +366,24 @@ class TestSiteConfig:
 
     @pytest.mark.regression
     def test_hand_authored_docs_have_frontmatter(self, rendered: Path) -> None:
-        """Rendered docs pages declare YAML title and description frontmatter."""
+        """Rendered docs pages declare valid YAML title and description frontmatter."""
         _docs_only(rendered)
         for path in sorted((rendered / "docs").rglob("*.md")):
             text = path.read_text(encoding="utf-8")
             assert text.startswith("---\n"), path.relative_to(rendered)
-            head = text.split("\n---\n", 1)[0]
-            assert "\ntitle:" in head, path.relative_to(rendered)
-            assert "\ndescription:" in head, path.relative_to(rendered)
+            head = text.split("\n---\n", 1)[0][4:]
+            data = yaml.safe_load(head)
+            assert isinstance(data, dict), path.relative_to(rendered)
+            assert isinstance(data.get("title"), str), path.relative_to(rendered)
+            assert data["title"], path.relative_to(rendered)
+            assert isinstance(data.get("description"), str), path.relative_to(rendered)
+            assert data["description"], path.relative_to(rendered)
 
     @pytest.mark.sanity
-    def test_install_tabs_uses_portable_headings(self, rendered: Path) -> None:
-        """install_tabs() emits standard ### headings rather than === content tabs."""
+    def test_install_tabs_uses_portable_headings(
+        self, rendered: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """install_tabs() emits ### headings, cd step, and unique crates tabs."""
         _docs_only(rendered)
         spec = importlib.util.spec_from_file_location(
             "rendered_macros", rendered / "docs/.scripts/macros.py"
@@ -387,6 +395,38 @@ class TestSiteConfig:
         out = module.install_tabs()
         assert "### From source" in out
         assert '=== "' not in out
+        repo_dir = module.REPO_BLOB.rsplit("/blob/", 1)[0].rsplit("/", 1)[-1]
+        assert f"\ncd {repo_dir}\n" in out
+        # Duplicate crates channels (rust lib + cli) get distinct headings.
+        sys.path.insert(0, str(rendered / ".config/mise/tasks/repo"))
+        try:
+            readme_mod = importlib.import_module("_readme")
+        finally:
+            sys.path.pop(0)
+        monkeypatch.setattr(
+            readme_mod,
+            "_channels",
+            lambda _p, _r: [
+                ("crates", "Lib:", ["cargo add demo-core"]),
+                ("crates", "CLI:", ["cargo install demo"]),
+            ],
+        )
+        deduped = module.install_tabs()
+        assert "### crates.io\n" in deduped
+        assert "### crates.io (CLI)\n" in deduped
+        assert deduped.count("### crates.io\n") == 1
+
+    @pytest.mark.regression
+    def test_index_has_h1_inside_hero_and_rumdl_allows_it(self, rendered: Path) -> None:
+        """docs/index.md includes an H1 inside the hero div and rumdl ignores MD041."""
+        _docs_only(rendered)
+        index = (rendered / "docs/index.md").read_text(encoding="utf-8")
+        hero = index.split('<div class="hero" markdown>', 1)[1].split("</div>", 1)[0]
+        assert re.search(r"(?m)^# .+", hero)
+        rumdl = tomllib.loads(
+            (rendered / ".config/rumdl.toml").read_text(encoding="utf-8")
+        )
+        assert "MD041" in rumdl["per-file-ignores"]["docs/index.md"]
 
 
 class TestDocsGen:
@@ -505,6 +545,34 @@ class TestAdaptReadme:
         assert "/blob/main/crates/core/src/lib.rs)" in out
         assert "[x](https://e.com)" in out
 
+    @pytest.mark.regression
+    def test_macros_local_assets_examples_and_inline_code(
+        self, docs_gen_module: Any
+    ) -> None:
+        """macros.rewrite_links keeps assets/examples local and skips inline code."""
+        macros = sys.modules.get("macros")
+        if macros is None:
+            macros = importlib.import_module("macros")
+        asset = macros.rewrite_links(
+            "![](docs/assets/logo-light.svg#only-light)", "", "index.md"
+        )
+        assert asset == "![](assets/logo-light.svg#only-light)"
+        ex_topic = macros.rewrite_links(
+            "[Top](../top-words/) [All](../) [Code](main.py)",
+            "examples/text-stats",
+            "examples/text-stats.md",
+        )
+        assert "[Top](../examples/top-words.md)" in ex_topic
+        assert "[All](../examples/index.md)" in ex_topic
+        assert "/blob/main/examples/text-stats/main.py)" in ex_topic
+        inline = macros.rewrite_links(
+            "Keep `[a](b.py)` literal, rewrite [`c`](examples/text-stats/).",
+            "",
+            "project/developing.md",
+        )
+        assert "`[a](b.py)`" in inline
+        assert "[`c`](../examples/text-stats.md)" in inline
+
 
 @pytest.fixture(scope="module")
 def opt_ins(tmp_path_factory: pytest.TempPathFactory) -> Path:
@@ -594,6 +662,23 @@ class TestOptIns:
         hook = custom / "docs/overrides/partials/integrations/analytics/custom.html"
         assert hook.is_file()
         assert "location$.subscribe" in hook.read_text(encoding="utf-8")
+
+    @pytest.mark.regression
+    def test_site_pages_gates_adopters_and_roadmap(
+        self, opt_ins: Path, rendered: Path
+    ) -> None:
+        """SITE_PAGES includes ADOPTERS/ROADMAP only when roadmap is enabled."""
+        _docs_only(rendered)
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+        macros_off = (rendered / "docs/.scripts/macros.py").read_text(encoding="utf-8")
+        if not answers.get("roadmap"):
+            assert '"ADOPTERS.md"' not in macros_off
+            assert '"ROADMAP.md"' not in macros_off
+        macros_on = (opt_ins / "docs/.scripts/macros.py").read_text(encoding="utf-8")
+        assert '"ADOPTERS.md": "project/adopters.md"' in macros_on
+        assert '"ROADMAP.md": "project/roadmap.md"' in macros_on
 
     @pytest.mark.regression
     def test_off_by_default(self, rendered: Path) -> None:

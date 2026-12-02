@@ -12,7 +12,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 The Python command line, as JSON:
 
 ```console
-$ uv run --quiet {{ slug }} stats examples/cli-stats/sample.txt --top 2 --json
+$ uv run --quiet{{ ' --all-packages' if block_folders['python'] != '.' else '' }} {{ slug }} stats examples/cli-stats/sample.txt --top 2 --json
 {
   "words": 7,
   "chars": 30,

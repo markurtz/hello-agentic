@@ -2,6 +2,8 @@ markurtz/template
 template\-tools
 markurtz
 template_tools
+(?i)Mark
+(?i)Kurtz
 (?i)agentic
 Aghajani
 Ahrefs
@@ -34,6 +36,7 @@ codemods?
 CODEOWNERS
 (?i)codex
 commentable
+Context7
 (?i)copilot
 Copyrightability
 Corepack

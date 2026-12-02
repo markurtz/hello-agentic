@@ -52,7 +52,7 @@ console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 
 ```bash
 mise run wasm:test-unit   # wasm-bindgen tests in Node
-mise run wasm:test-int    # the same in headless Chrome, then Vitest on the built package
+mise run wasm:test-int    # the same in headless Chrome, Node package entrypoint tests, then Vitest on the built package
 mise run wasm:build       # pkg/ (wasm-pack, wasm-opt -Oz, size budget) and the npm tarball in dist/
 ```
 

@@ -16,6 +16,8 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 ![template-apache2.0](assets/logo-light.svg#only-light){ width="320" }
 ![template-apache2.0](assets/logo-dark.svg#only-dark){ width="320" }
 
+# template-apache2.0
+
 **General-purpose, agentic-ready repo template under the Apache-2.0 license.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }

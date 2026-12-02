@@ -4,7 +4,6 @@
 // Browser tests on the built site (web:build), served like GitHub Pages serves it.
 // The API runs beside it on a throwaway SQLite database; web:test-e2e builds the
 // site against it (WEB_API_URL).
-import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -12,7 +11,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const port = 4173;
 const apiPort = Number(process.env.WEB_E2E_API_PORT ?? 8100);
-const database = join(mkdtempSync(join(tmpdir(), "template-polyglot-e2e-")), "e2e.db");
+const database = join(tmpdir(), `template-polyglot-e2e-${apiPort}.db`);
 
 export default defineConfig({
   testDir: "e2e",
@@ -33,9 +32,10 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
     },
     {
-      command: `uv run --package template-polyglot-api sh -c "alembic upgrade head && exec uvicorn template_polyglot_api:app --host 127.0.0.1 --port ${apiPort}"`,
+      command: `uv run --package template-polyglot-api sh -c 'rm -f "$E2E_DB" "$E2E_DB-wal" "$E2E_DB-shm" "$E2E_DB-journal" && alembic upgrade head && exec uvicorn template_polyglot_api:app --host 127.0.0.1 --port ${apiPort}'`,
       cwd: "../api",
       env: {
+        E2E_DB: database,
         DATABASE_URL: `sqlite:///${database}`,
         API_CORS_ORIGINS: `http://127.0.0.1:${port}`,
       },

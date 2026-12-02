@@ -16,7 +16,7 @@ Managed by markurtz/template (version in .copier-answers.yml) — local edits ar
 
 | Path | Holds |
 | :--- | :---- |
-| `src/template_polyglot/` | The package; `settings.py` reads every environment key (`.env.example` lists them) |
+| `src/template_polyglot/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
 | `tests/unit/`, `tests/integration/`, `tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
 | `pyproject.toml` | Dependencies, dependency groups and every tool's settings |
 

@@ -36,6 +36,21 @@ describe("createApiClient", () => {
     expect(data).toBeUndefined();
     expect(error).toBeDefined();
   });
+
+  test("forwards optional client config such as custom headers", async () => {
+    const custom = api.createApiClient(base, {
+      headers: { "x-client-test": "yes" },
+    });
+    server.use(
+      http.get(`${base}/health`, ({ request }) => {
+        expect(request.headers.get("x-client-test")).toBe("yes");
+        return HttpResponse.json({ status: "ok", version: "1.2.3" });
+      }),
+    );
+    const { data, response } = await api.health({ client: custom });
+    expect(response?.status).toBe(200);
+    expect(data?.status).toBe("ok");
+  });
 });
 {%- if 'db' in enabled_blocks %}
 // >>> template:demo

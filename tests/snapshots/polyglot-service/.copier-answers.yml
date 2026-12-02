@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+- changelog
+- docs_sync
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+bestpractices_id: ''
+blocks:
+- docs
+- python
+- oci
+- api
+- db
+- notebooks
+conduct_contact: ''
+db_engine: postgres
+dependency_updater: renovate
+description: Python-first service polyglot template with a root Python package, a
+    FastAPI service with a database, marimo notebooks, a Zensical docs site and container
+    images
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+fuzzing: false
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+owner: markurtz
+package_name: template_polyglot_service
+pages: true
+preferred_citation: {}
+primary: python
+project_name: template-polyglot-service
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+pypi_repository: testpypi
+python_versions:
+- '3.11'
+- '3.12'
+- '3.13'
+- '3.14'
+- '3.15'
+registries:
+- pypi
+- ghcr
+repo_name: template-polyglot-service
+response_days: 7
+roadmap: false
+security_contact: ''
+size: polyglot
+slug: template-polyglot-service
+year: 2026

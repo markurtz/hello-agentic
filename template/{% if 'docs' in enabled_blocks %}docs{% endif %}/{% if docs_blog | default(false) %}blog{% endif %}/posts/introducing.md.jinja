@@ -2,9 +2,11 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
-title: "Introducing {{ project_name }}"
-description: "The first release announcement of {{ project_name }}."
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}
+{%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' -%}
+---
+title: {{ ("Introducing " ~ project_name) | json_doc }}
+description: {{ ("The first release announcement of " ~ project_name ~ ".") | json_doc }}
 date: {{ year }}-01-01
 ---
 
@@ -12,7 +14,7 @@ date: {{ year }}-01-01
 
 # Introducing {{ project_name }}
 
-{{ project_name }}: {{ description }}.
+{{ project_name }}: {{ desc_sentence }}
 
 <!-- more -->
 

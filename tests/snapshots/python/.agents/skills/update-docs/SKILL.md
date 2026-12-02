@@ -73,4 +73,3 @@ mise run docs:links     # build, then check every local link and anchor in the s
 - Strip all `<!-- TEMPLATE:* -->` comments before committing (`core:lint` rejects any left under `docs/**/*.md`).
 - Add a word the spell check flags but is right to `.config/vale/styles/config/vocabularies/Project/accept.txt`.
 - When a page moves after release, add the old path to `redirect_maps` in `zensical.toml`, so links keep working.
-- For deep-dive concept tasks in repos that maintain `plans/worker-handoff.md` and `plans/research/TEMPLATE.md`, follow the 4-stage Research -> Reconcile -> Standardize -> Author workflow before writing the final concept doc.

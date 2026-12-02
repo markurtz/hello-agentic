@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
-# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict#MISE description="Check uv.lock currency, validate pyproject.toml manifests, and lint Python files with ruff"
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Check uv.lock currency, validate pyproject.toml manifests, and lint Python files with ruff"
 #USAGE arg "[files]..." help="Limit to these files" var=#true
 #
 # uv lock --check --offline catches pyproject.toml/uv.lock drift offline.
@@ -25,4 +26,4 @@ if [ ${#python[@]} -eq 0 ]; then
 	printf '%s\n' "-- python: lint skipped, no Python files"
 	exit 0
 fi
-core_run "ruff" uv run --quiet ruff check ${python[@]+"${python[@]}"}
+core_run "ruff" uv run --all-packages --quiet ruff check ${python[@]+"${python[@]}"}

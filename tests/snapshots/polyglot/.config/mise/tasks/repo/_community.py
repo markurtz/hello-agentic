@@ -199,7 +199,7 @@ def validate(community: Community) -> None:
             f" may hold release access (got {len(reviewers)})"
         )
     raw_reviewed = str(community.security.get("reviewed", "")).strip()
-    if raw_reviewed and not re.fullmatch(r"\d{4}", raw_reviewed):
+    if raw_reviewed and not re.fullmatch(r"[0-9]{4}", raw_reviewed):
         try:
             dt.date.fromisoformat(raw_reviewed)
         except ValueError as error:
@@ -515,9 +515,9 @@ def reviewed_date(
     :returns: Date string.
     """
     raw = str(community.security.get("reviewed", "")).strip() if community else ""
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", raw):
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", raw):
         return raw
-    if re.fullmatch(r"\d{4}", raw):
+    if re.fullmatch(r"[0-9]{4}", raw):
         if previous.startswith(f"{raw}-"):
             return previous
         if updated.startswith(f"{raw}-"):
@@ -542,11 +542,11 @@ def owner(community: Community) -> str:
     line = (
         f"This policy is owned by {lead}, the lead maintainer, and reviewed every year"
     )
-    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", reviewed):
+    if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", reviewed):
         line += (
             f": last reviewed on {reviewed}, next review due in {int(reviewed[:4]) + 1}"
         )
-    elif reviewed.isdigit():
+    elif re.fullmatch(r"[0-9]{4}", reviewed):
         line += f": last reviewed in {reviewed}, next review due in {int(reviewed) + 1}"
     return line + ". A scheduled issue opens each January as a reminder."
 
@@ -792,14 +792,15 @@ def maintainers_table(community: Community) -> str:
         )
         access = ", ".join(entry.get("access", [])) or "none"
         role = "Lead" if index == 0 else "Maintainer"
+        display_name = _cell(str(entry.get("name") or handle))
         if has_affiliation:
             aff = _cell(str(entry.get("affiliation", ""))) or "-"
             rows.append(
-                f"| {_cell(entry['name'])} | [@{handle}]({url}) | {aff} | {role} | {area_text} | {access} |"
+                f"| {display_name} | [@{handle}]({url}) | {aff} | {role} | {area_text} | {access} |"
             )
         else:
             rows.append(
-                f"| {_cell(entry['name'])} | [@{handle}]({url}) | {role} | {area_text} | {access} |"
+                f"| {display_name} | [@{handle}]({url}) | {role} | {area_text} | {access} |"
             )
     legend = "; ".join(f"**{key}**: {text}" for key, text in ACCESS.items())
     return "\n".join([*rows, "", f"Access: {legend}."])
@@ -849,7 +850,7 @@ def _stale_days(path: Path) -> dict[str, int]:
 
 
 def _cell(text: str) -> str:
-    return text.replace("|", "\\|").strip()
+    return " ".join(str(text).replace("|", "\\|").split())
 
 
 def _toml(path: Path) -> dict[str, Any]:

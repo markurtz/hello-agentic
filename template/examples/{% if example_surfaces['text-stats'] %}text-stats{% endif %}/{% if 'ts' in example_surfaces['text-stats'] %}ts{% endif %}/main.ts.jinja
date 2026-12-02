@@ -2,7 +2,7 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{%- set npm_name = (npm_scope | default('@' ~ owner)) ~ '/' ~ slug %}{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
+{%- set npm_name = (npm_scope | default('@' ~ (owner | lower))) ~ '/' ~ slug %}{% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 // template:demo-file: `mise run template:strip` removes this file.
 
 // Count a text with the WebAssembly package in Node, and check the counts.

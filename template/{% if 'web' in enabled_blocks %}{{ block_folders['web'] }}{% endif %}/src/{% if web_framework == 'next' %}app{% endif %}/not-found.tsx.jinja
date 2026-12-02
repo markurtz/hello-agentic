@@ -4,9 +4,15 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { site } from "../lib/site";
+
+export const metadata: Metadata = {
+  title: `Not found · ${site.name}`,
+  robots: { index: false },
+};
 
 /** The page for any missing path: Next.js writes it as 404.html, which GitHub Pages serves. */
 export default function NotFound() {

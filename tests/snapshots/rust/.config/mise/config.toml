@@ -1,0 +1,624 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Settings, env and the verb registry. Tool pins live in .config/mise/conf.d/ (one file per block)
+# and file tasks live in .config/mise/tasks/. `mise run <verb>` runs that verb in every enabled block.
+min_version = "2026.11.0"
+# Mask credential-shaped environment variables in `mise run` task output while
+# leaving boolean switches (CHANGED_ONLY, LINKS_OFFLINE, ...) readable.
+redactions = ["*_TOKEN", "*_SECRET", "*_KEY", "*_PASSWORD", "DATABASE_URL"]
+
+# .config/mise/mise.lock pins every tool's exact version, URL and checksum for the
+# platforms contributors and CI use. The first render writes it with `mise
+# lock`; after that `mise install` keeps it current as pins change. Commit it.
+[settings]
+lockfile_platforms = ["linux-x64", "linux-arm64", "macos-arm64", "windows-x64"]
+
+[env]
+_.file = ".env"
+# OCI_PLATFORMS = "linux/amd64,linux/arm64"  # oci: platforms for oci:build (default: this machine's)
+
+
+# ------------------------------------------------------------------ root verbs
+
+[tasks."setup"]
+description = "Install tools, dependencies and git hooks. Never prompts"
+depends = ["core:setup", "rust:setup"]
+
+[tasks."format"]
+description = "Rewrite files (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Limit to these files" var=#true
+'''
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=tasks/core/_lib.sh
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+check_flag=()
+if [ "${usage_check:-false}" = "true" ]; then check_flag=(--check); fi
+# `--` ends the flags, so a file name never reads as one.
+mise run --quiet core:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet oci:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet rust:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+"""
+
+[tasks."lint"]
+description = "Static checks that do not need types"
+depends = ["core:lint", "docs:lint", "oci:lint", "rust:lint"]
+
+[tasks."types"]
+description = "Type checking"
+run = "echo 'types: skipped, no enabled block has this verb'"
+
+[tasks."security"]
+description = "Secret, dependency, config and license scans"
+depends = ["core:security", "oci:security", "rust:security"]
+
+[tasks."test-unit"]
+description = "Unit tests"
+depends = ["rust:test-unit"]
+
+[tasks."test-int"]
+description = "Integration tests"
+depends = ["core:test-int", "rust:test-int"]
+
+[tasks."test-e2e"]
+description = "End-to-end tests against built artifacts"
+depends = ["core:test-e2e", "docs:test-e2e", "oci:test-e2e"]
+
+[tasks."test-docs"]
+description = "Code samples in the docs"
+run = "echo 'test-docs: skipped, no enabled block has this verb'"
+
+[tasks."cov"]
+description = "Coverage reports (lcov and Markdown)"
+depends = ["rust:cov"]
+
+[tasks."build"]
+description = "Build artifacts and run package checks"
+depends = ["docs:build", "oci:build", "rust:build"]
+
+[tasks."docs"]
+description = "Build API reference for each block"
+depends = ["rust:docs"]
+
+[tasks."compat"]
+description = "API and minimum-version compatibility"
+depends = ["rust:compat"]
+
+[tasks.check]
+description = "Format check, lint, types, unit tests, and derived files up to date"
+depends = ["format --check", "lint", "types", "test-unit", "gen --check"]
+
+[tasks."check:fast"]
+description = "Format check and per-file lint on changed files, plus full-project types"
+env = { CHANGED_ONLY = "1" }
+# A task's env reaches its `run` commands but not its `depends`, so the checks run
+# as sub-invocations (`:::` runs them in parallel).
+run = "mise run --quiet format --check ::: lint ::: types"
+
+[tasks.gen]
+description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
+usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
+run = """
+#!/usr/bin/env bash
+set -e
+if [ "${usage_check:-false}" = "true" ]; then
+  rc=0
+  mise run --quiet examples:gen --check || rc=1
+  mise run --quiet agents:gen --check || rc=1
+  mise run --quiet agents:compile --check || rc=1
+  mise run --quiet repo:gen --check || rc=1
+  exit "$rc"
+fi
+mise run --quiet examples:gen
+mise run --quiet agents:gen
+mise run --quiet agents:compile
+mise run --quiet repo:gen
+"""
+
+# ------------------------------------------------------------------ core
+[tasks."core:setup"]
+description = "Install core tools and git hooks"
+run = [
+  "if [ -f .config/mise/mise.lock ] || [ -f mise.lock ]; then mise install --locked --quiet; else mise install --quiet; fi",
+  "mise run --quiet hooks:install",
+  "mise run --quiet agents:links",
+  "git rev-parse --git-dir >/dev/null 2>&1 && git config blame.ignoreRevsFile .git-blame-ignore-revs || true",
+]
+
+[tasks."core:hooks"]
+description = "Install git hooks (the hooks verb; same as hooks:install)"
+depends = ["hooks:install"]
+
+[tasks."hooks:install"]
+description = "Install the git pre-commit hook, which runs hooks:run on each commit"
+# Mise writes the hook, so it runs the repo's pinned tools from .config/mise/.
+run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit --write --task hooks:run || true"
+
+[tasks."hooks:run"]
+description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
+run = """
+if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
+  prek run -c .pre-commit-config.yaml --all-files "$@"
+else
+  prek run -c .pre-commit-config.yaml "$@"
+fi
+"""
+
+[tasks."core:test-e2e"]
+description = "Run every example (examples/manifest.toml); each one asserts its own results"
+run = "mise run --quiet test-examples"
+# core:format, core:lint, core:security and core:test-int are file tasks in .config/mise/tasks/core/.
+
+# ------------------------------------------------------------------ docs
+[tasks."docs:build"]
+description = "Build the docs site into site/ (strict: broken links and anchors fail)"
+# docs:gen writes the generated pages (after every block's `docs` generator).
+depends = ["docs:gen"]
+run = "zensical build --clean --strict"
+sources = ["docs/**", "zensical.toml", "*.md", ".github/*.md", ".env.example"]
+outputs = { auto = true }
+
+[tasks."docs:serve"]
+description = "Serve the docs site locally with live reload"
+depends = ["docs:gen"]
+run = "zensical serve"
+
+[tasks."docs:links"]
+description = "Check every local link and anchor in the built site (offline, so it never flakes)"
+depends = ["docs:build"]
+# Pages serve the site under /template-rust/, so root-relative links carry that prefix.
+run = '''
+# rustdoc and TypeDoc (site/api/) link line ranges their scripts resolve, so they are skipped.
+lychee --config .config/lychee.toml --offline --include-fragments --no-progress --root-dir "$PWD/site" \
+  --exclude-path site/api --remap "^file://$PWD/site/template\-rust/? file://$PWD/site/" 'site/**/*.html'
+'''
+
+[tasks."docs:links-external"]
+description = "Check the built site's external links (weekly; only 404 and 410 fail, results cached for 7 days)"
+depends = ["docs:build"]
+# GITHUB_TOKEN raises GitHub's rate limit. 403 and 429 mean "ask again later", not broken.
+# Keep the site link cache in .cache/lychee-site.cache so it never collides with root .lycheecache.
+run = """
+mkdir -p .cache
+lychee --config .config/lychee.toml --cache --cache-file .cache/lychee-site.cache --max-cache-age 7d --no-progress \\
+  --accept 100..=403,405..=409,411..=599 --exclude ^file:// --exclude-path site/api 'site/**/*.html'
+"""
+
+[tasks."docs:prose"]
+description = "Check docs and community prose with Vale and the project vocabulary (errors fail; warnings report)"
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+targets=(docs/ README.md)
+for path in .github/ACCESSIBILITY.md .github/AI_POLICY.md .github/CODE_OF_CONDUCT.md .github/CONTRIBUTING.md .github/SECURITY.md .github/SUPPORT.md GOVERNANCE.md MAINTAINERS.md; do
+  if [ -f "$path" ]; then targets+=("$path"); fi
+done
+vale --config .config/vale.ini ${targets[@]+"${targets[@]}"}
+"""
+
+[tasks."docs:lint"]
+description = "Lint documentation prose (Vale; errors fail, warnings report)"
+depends = ["docs:prose"]
+
+[tasks."docs:test-e2e"]
+description = "Build the site and verify local links and heading anchors (DOCS_E2E_SKIP_BUILD=1 reuses site/)"
+run = """
+set -e
+if [ "${DOCS_E2E_SKIP_BUILD:-}" != "1" ]; then
+  mise run --quiet docs:build
+fi
+mise run --quiet --skip-deps docs:links
+"""
+
+[tasks."docs:deploy"]
+description = "Deploy a docs version to the gh-pages branch with mike (--push publishes it)"
+usage = '''
+arg "[version]" default="dev" help="Version folder, such as dev or 1.2"
+arg "[aliases]..." help="Aliases to point at this version, such as latest" var=#true
+flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+flag "--default <alias>" help="Version or alias the site root redirects to, such as latest"
+'''
+# The Zensical fork of mike installs from GitHub at a pinned commit.
+env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
+run = """
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __aliases "${usage_aliases:-}"
+set -- ${__aliases[@]+"${__aliases[@]}"}
+requirements=""
+cleanup() {
+  if [ -n "$requirements" ]; then rm -f "$requirements"; fi
+}
+trap cleanup EXIT
+# Start from origin's gh-pages, so mike adds to what is published. Only a missing
+# remote branch starts a new one: a failed fetch stops here, so a push can never
+# replace the published site.
+if git remote get-url origin >/dev/null 2>&1; then
+  status=0
+  git ls-remote --exit-code --heads origin gh-pages >/dev/null || status=$?
+  if [ "$status" = 0 ]; then
+    git fetch --quiet origin gh-pages:gh-pages
+  elif [ "$status" != 2 ]; then
+    echo "docs:deploy: cannot read gh-pages from origin (exit $status)" >&2
+    exit 1
+  fi
+fi
+mise run --quiet docs:gen
+zensical_version=$(zensical --version 2>/dev/null | grep -Eo '[0-9]+\\.[0-9]+\\.[0-9]+[0-9A-Za-z._+-]*' | head -n 1 || true)
+if [ -z "$zensical_version" ] && [ -f .config/mise/conf.d/docs.toml ]; then
+  zensical_version=$(sed -n 's/^[[:space:]]*"pypi:zensical"[[:space:]]*=[[:space:]]*"\\([^"]*\\)".*/\\1/p' .config/mise/conf.d/docs.toml | head -n 1)
+fi
+if [ -z "$zensical_version" ]; then
+  echo "docs:deploy: could not determine zensical version" >&2
+  exit 1
+fi
+uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike deploy \\
+  --update-aliases "${usage_version}" "$@"
+# The site root redirects to the default version. Without one it is a 404, so the
+# first deploy sets it; a release moves it with --default latest.
+if [ -n "${usage_default:-}" ] || ! git cat-file -e gh-pages:index.html 2>/dev/null; then
+  uvx --from "$MIKE_SOURCE" --with "zensical==$zensical_version" mike set-default \\
+    "${usage_default:-$usage_version}"
+fi
+if [ -n "${usage_push:-}" ]; then git push --quiet origin gh-pages; fi
+"""
+
+# ------------------------------------------------------------------ oci
+# Tasks that need Docker skip with a note when no Docker daemon answers, so setup
+# and check work in a bare container. Images build from Docker Hardened Images on
+# dhi.io: run `docker login dhi.io` once with a Docker account.
+[tasks."oci:lint"]
+description = "Lint the Dockerfile with hadolint and the compose files with dclint"
+run = """
+set -e
+hadolint --config .config/hadolint.yaml Dockerfile
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
+dclint --config .config/dclint.yaml "$@"
+if docker compose version >/dev/null 2>&1; then
+  docker compose -f compose.yaml -f compose.deploy.yaml config --quiet
+  if [ -f examples/compose.yaml ]; then
+    docker compose -f examples/compose.yaml config --quiet
+  fi
+else
+  echo "-- oci: docker compose config skipped (no docker compose)"
+fi
+"""
+
+[tasks."oci:format"]
+description = "Format the compose files with dclint (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
+'''
+run = """
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+if [ "$#" -gt 0 ]; then
+  compose=0
+  for file in "$@"; do
+    case "$file" in compose.yaml|compose.*.yaml|./compose.yaml|./compose.*.yaml|examples/compose.yaml|./examples/compose.yaml) compose=1 ;; esac
+  done
+  [ "$compose" = 1 ] || exit 0
+fi
+set -- compose.yaml compose.override.yaml compose.deploy.yaml
+if [ -f examples/compose.yaml ]; then set -- "$@" examples/compose.yaml; fi
+if [ "${usage_check:-false}" = "true" ]; then
+  dclint --config .config/dclint.yaml "$@"
+else
+  dclint --config .config/dclint.yaml --fix "$@"
+fi
+"""
+
+[tasks."oci:build"]
+description = "Build the image with buildx for OCI_PLATFORMS (default: this machine), with SBOM and provenance"
+run = """
+#!/usr/bin/env bash
+set -e
+if [ "${OCI_BUILD:-}" = "skip" ]; then
+  echo "-- oci: build skipped (OCI_BUILD=skip)"
+  exit 0
+fi
+if ! docker info >/dev/null 2>&1; then
+  echo "-- oci: build skipped (no Docker daemon)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (no Docker daemon)"; fi
+  exit 0
+fi
+# Without a dhi.io login the base images cannot be read: say so instead of failing.
+base=$(awk 'toupper($1) == "FROM" && index($2, "dhi.io/") == 1 { print $2; exit }' Dockerfile)
+if [ -n "$base" ] && ! probe=$(docker buildx imagetools inspect "$base" 2>&1 >/dev/null); then
+  case "$probe" in
+    *401*|*nauthorized*|*"authentication required"*)
+      echo "-- oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"
+      # CI shows the skip on the run summary, so a green run never hides it.
+      if [ "${CI:-}" = "true" ]; then echo "::warning::oci: build skipped (not logged in to dhi.io; run docker login dhi.io)"; fi
+      exit 0
+      ;;
+  esac
+fi
+platforms=${OCI_PLATFORMS:-}
+flags=(--sbom=true --provenance=mode=max)
+# The classic image store (docker driver, no containerd snapshotter) holds neither
+# attestations nor multi-platform images: build without them there; CI adds both.
+driver=$(docker buildx inspect 2>/dev/null | awk '$1 == "Driver:" { print $2; exit }')
+if [ "$driver" = "docker" ] && ! docker info 2>/dev/null | grep -q snapshotter; then
+  echo "-- oci: no SBOM or provenance locally (the classic image store cannot hold them)"
+  flags=()
+fi
+case "$platforms" in
+  *,*) echo "-- oci: built for $platforms and not loaded (load needs one platform)" ;;
+  *) flags+=(--load) ;;
+esac
+docker buildx build ${platforms:+--platform "$platforms"} ${flags[@]+"${flags[@]}"} \\
+  --tag "${OCI_IMAGE:-template-rust:local}" .
+"""
+
+[tasks."oci:test-e2e"]
+description = "Run container-structure-test against the built image (oci:build first)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-rust:local}
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: structure test skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: structure test skipped ($image is not built; run mise run oci:build)"; fi
+  exit 0
+fi
+container-structure-test test --image "$image" --config .config/cst.yaml
+"""
+
+[tasks."oci:security"]
+description = "Scan the built image with trivy for vulnerabilities and secrets (SECURITY_OFFLINE=1 skips)"
+run = """
+set -e
+image=${OCI_IMAGE:-template-rust:local}
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  echo "-- oci: image scan skipped (SECURITY_OFFLINE=1)"
+  exit 0
+fi
+if ! docker image inspect "$image" >/dev/null 2>&1; then
+  echo "-- oci: image scan skipped ($image is not built; run mise run oci:build)"
+  # CI shows the skip on the run summary, so a green run never hides it.
+  if [ "${CI:-}" = "true" ]; then echo "::warning::oci: image scan skipped ($image is not built; run mise run oci:build)"; fi
+  exit 0
+fi
+trivy image --config .config/trivy.yaml --scanners vuln,secret --exit-code 1 "$image"
+"""
+
+# ------------------------------------------------------------------ rust
+# cargo runs at the workspace root (Cargo.toml) over every crate in crates/.
+# rustup installs the toolchain rust-toolchain.toml names on first use.
+[tasks."rust:setup"]
+description = "Install the Rust toolchain from rust-toolchain.toml and fetch the locked crates"
+run = """
+set -e
+if ! command -v rustup >/dev/null 2>&1; then
+  echo "rust:setup: rustup is not installed; see https://rustup.rs" >&2
+  exit 1
+fi
+rustup toolchain install --no-self-update
+# A fresh render has no Cargo.lock yet: fetch writes it.
+if [ -f Cargo.lock ]; then cargo fetch --locked --quiet; else cargo fetch --quiet; fi
+"""
+
+[tasks."rust:format"]
+description = "Format the Rust code with rustfmt (--check only reports)"
+usage = '''
+flag "--check" help="Only report files that would change"
+arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
+'''
+run = """
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+# Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
+if [ "$#" -gt 0 ]; then
+  rust=0
+  for file in "$@"; do
+    while [ "${file#./}" != "$file" ]; do
+      file=${file#./}
+      while [ "${file#/}" != "$file" ]; do
+        file=${file#/}
+      done
+    done
+    case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
+  done
+  [ "$rust" = 1 ] || exit 0
+fi
+if [ "${usage_check:-false}" = "true" ]; then
+  cargo fmt --all -- --check
+else
+  cargo fmt --all
+fi
+"""
+
+[tasks."rust:lint"]
+description = "Lint with clippy (warnings fail, pedantic on) and find unused dependencies with cargo-machete"
+usage = 'arg "[files]..." help="Ignored: clippy checks the whole workspace" var=#true'
+run = """
+set -e
+cargo clippy --workspace --all-targets --all-features --locked --quiet -- -D warnings
+cargo machete --with-metadata
+"""
+
+[tasks."rust:test-unit"]
+description = "Unit tests (in-module) and doctests with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
+run = """
+set -e
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --lib --bins --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
+cargo test --workspace --doc --locked --quiet
+"""
+
+[tasks."rust:test-int"]
+description = "Integration tests (each crate's tests/) with nextest; TEST_CADENCE=pr|main|nightly|weekly filters nextest tests"
+# cargo refuses `--test '*'` when no crate has a tests/ folder (after template:strip).
+run = """
+set -e
+if ! ls tests/*.rs tests/*/main.rs crates/*/tests/*.rs crates/*/tests/*/main.rs >/dev/null 2>&1; then
+  echo "rust:test-int: skipped, no crate has integration tests"
+  exit 0
+fi
+filter=""
+case "${TEST_CADENCE:-}" in
+  pr) filter="(not test(/regression|on_main|on_nightly|on_weekly/)) | test(/on_pr/)" ;;
+  main) filter="(not test(/on_nightly|on_weekly/)) | test(/on_pr|on_main/)" ;;
+  nightly) filter="(not test(/on_weekly/)) | test(/on_pr|on_main|on_nightly/)" ;;
+  weekly|all|"") ;;
+  *) echo "rust:test-int: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
+esac
+set -- --workspace --test '*' --locked --no-tests=pass
+if [ -n "$filter" ]; then
+  set -- "$@" -E "$filter"
+fi
+cargo nextest run "$@"
+"""
+
+[tasks."rust:cov"]
+description = "Unit and integration tests with line coverage into coverage/ (cargo-llvm-cov); COVERAGE_BASE=<ref> adds diff coverage"
+run = """
+set -e
+mkdir -p coverage
+rm -f coverage/rust-diff.json coverage/rust-diff.md
+cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
+cargo llvm-cov report --summary-only | tee coverage/rust.txt
+if [ -n "${COVERAGE_BASE:-}" ]; then
+  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
+    --format json:coverage/rust-diff.json,markdown:coverage/rust-diff.md --quiet
+fi
+# The total line coverage as {"total": <percent>}, for the PR report comment.
+cargo llvm-cov report --json --summary-only --output-path coverage/rust-llvm.json
+uv run --no-project --quiet python - <<'PY'
+import json, pathlib
+totals = json.loads(pathlib.Path("coverage/rust-llvm.json").read_text(encoding="utf-8"))["data"][0]["totals"]["lines"]
+summary = {"total": round(totals["percent"], 1)}
+diff = pathlib.Path("coverage/rust-diff.json")
+if diff.is_file():
+    changed = json.loads(diff.read_text(encoding="utf-8"))
+    summary["diff"] = changed.get("total_percent_covered")
+    summary["diff_lines"] = changed.get("total_num_lines")
+pathlib.Path("coverage/rust.json").write_text(json.dumps(summary) + "\\n", encoding="utf-8")
+PY
+"""
+
+[tasks."rust:fuzz"]
+description = "Fuzz the core crate's targets on nightly with cargo-fuzz (FUZZ_SECONDS per target, default 60)"
+dir = "."
+run = """
+set -e
+if [ ! -d fuzz/fuzz_targets ]; then
+  echo "rust:fuzz: skipped, fuzz has no targets"
+  exit 0
+fi
+if ! command -v cargo-fuzz >/dev/null 2>&1; then
+  echo "rust:fuzz: cargo-fuzz is not installed (mise installs it on Linux; elsewhere: cargo install cargo-fuzz)" >&2
+  exit 1
+fi
+rustup toolchain install nightly --profile minimal --no-self-update
+# The cargo-fuzz release binary is built for musl and defaults to that target.
+host=$(rustc +nightly -vV | sed -n 's/^host: //p')
+for target in $(cargo +nightly fuzz list); do
+  cargo +nightly fuzz run --target "$host" "$target" -- -max_total_time="${FUZZ_SECONDS:-60}"
+done
+"""
+
+[tasks."rust:bench"]
+description = "Run the criterion benchmarks (each crate's benches/); reports go to target/criterion/"
+run = """
+if ! ls benches/*.rs crates/*/benches/*.rs >/dev/null 2>&1; then
+  echo "rust:bench: skipped, no crate has benchmarks"
+  exit 0
+fi
+cargo bench --workspace --locked --bench '*'
+"""
+
+[tasks."rust:security"]
+description = "Check advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
+run = """
+set -e
+if [ "${SECURITY_OFFLINE:-0}" = "1" ]; then
+  cargo deny --config .config/deny.toml --all-features check bans licenses sources
+else
+  cargo deny --config .config/deny.toml --all-features check
+fi
+"""
+
+[tasks."rust:build"]
+description = "Build every crate in release mode, then package and verify the publishable ones (cargo publish --dry-run)"
+run = """
+set -e
+cargo build --workspace --release --locked
+# Builds each crate from its packaged files, as crates.io would; crates with
+# publish = false (the Python binding) are skipped.
+cargo publish --workspace --dry-run --locked --allow-dirty --quiet
+# Each published crate carries its README, license and attribution notice.
+for manifest in Cargo.toml crates/*/Cargo.toml; do
+  [ -f "$manifest" ] && grep -q '^\\[package\\]' "$manifest" || continue
+  if grep -qE '^publish *= *false' "$manifest"; then continue; fi
+  listed=$(cargo package --list --allow-dirty --locked --manifest-path "$manifest")
+  for file in README.md LICENSE NOTICE; do
+    if ! printf '%s\\n' "$listed" | grep -qx "$file"; then
+      echo "rust:build: $manifest does not package $file" >&2
+      exit 1
+    fi
+  done
+done
+"""
+
+[tasks."rust:docs"]
+description = "Build workspace rustdoc with warnings as errors; copy into docs/api/rust/ when docs is enabled"
+run = """
+set -e
+RUSTDOCFLAGS="${RUSTDOCFLAGS:--D warnings}" cargo doc --workspace --no-deps --locked --quiet
+if [ ! -f zensical.toml ]; then
+  echo "-- rust: docs copy skipped, the docs block is off"
+  exit 0
+fi
+rm -rf docs/api/rust && mkdir -p docs/api
+cp -R target/doc docs/api/rust
+"""
+
+[tasks."rust:compat"]
+description = "Check the workspace builds on its rust-version across feature combinations with cargo-hack"
+run = """
+set -e
+msrv=$(awk -F'"' '/^rust-version/ { print $2; exit }' Cargo.toml)
+rustup toolchain install "$msrv" --profile minimal --no-self-update
+cargo hack check --rust-version --feature-powerset --workspace --all-targets --locked
+"""
+
+[tasks."rust:semver"]
+description = "Check the public API against the latest v* git tag with cargo-semver-checks"
+run = """
+set -e
+last_tag=$(git tag -l 'v*' --sort=-v:refname | head -n 1)
+if [ -z "$last_tag" ]; then
+  echo "rust:semver: skipped, no v* release tag yet"
+  exit 0
+fi
+cargo semver-checks --workspace --baseline-rev "$last_tag" --release-type minor
+"""

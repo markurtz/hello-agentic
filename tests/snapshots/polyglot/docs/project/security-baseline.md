@@ -17,7 +17,7 @@ template-polyglot aims for [OSPS Baseline `v2026.08.28`](https://baseline.openss
 | Control | Level | What meets it |
 | :------ | :---- | :------------ |
 | OSPS-AC-01.01 MFA for sensitive actions | L1 | Every maintainer account uses two-factor authentication (an account setting; checked at the yearly policy review) |
-| OSPS-AC-02.01 Least privilege for new collaborators | L1 | Collaborators start with the lowest role; elevated access is listed in [MAINTAINERS.md](https://github.com/markurtz/template-polyglot/blob/main/MAINTAINERS.md) |
+| OSPS-AC-02.01 Least privilege for new collaborators | L1 | Collaborators start with the lowest role; elevated access is listed in [MAINTAINERS.md](maintainers.md) |
 | OSPS-AC-03.01 No direct commits to `main` | L1 | The `main` ruleset in `.github/settings.toml` requires a pull request plus the `ci-ok` and `pr | hygiene` checks |
 | OSPS-AC-03.02 `main` cannot be deleted | L1 | The `main` ruleset blocks deletion and force pushes |
 | OSPS-AC-04.01 CI tasks default to least privilege | L2 | Every workflow starts from `permissions: {}`, and the repository's default token is read-only |
@@ -31,7 +31,7 @@ template-polyglot aims for [OSPS Baseline `v2026.08.28`](https://baseline.openss
 | OSPS-BR-02.01 Unique version per release | L2 | Releases are `vX.Y.Z` tags, which the `release-tags` ruleset protects |
 | OSPS-BR-03.01 Official channels use encryption | L1 | Every project URL is HTTPS (GitHub, GitHub Pages and the package registries) |
 | OSPS-BR-03.02 Distribution channels resist tampering | L1 | Registries are reached over HTTPS, and every asset has a build provenance attestation |
-| OSPS-BR-04.01 Change log with each release | L2 | [CHANGELOG.md](https://github.com/markurtz/template-polyglot/blob/main/CHANGELOG.md); `release:verify` fails a tag without its section |
+| OSPS-BR-04.01 Change log with each release | L2 | [CHANGELOG.md](changelog.md); `release:verify` fails a tag without its section |
 | OSPS-BR-05.01 Standard dependency tools | L2 | Lockfiles from the ecosystem's own tools (uv) (cargo) (pnpm), and mise for every tool |
 | OSPS-BR-06.01 Signed or hashed release assets | L2 | Each release carries `SHA256SUMS`, SBOMs and build provenance attestations ([verifying releases](../guides/verifying-releases.md)) |
 | OSPS-BR-07.01 No secrets in the repository | L1 | gitleaks as a git hook, on every pull request and daily over the full history (`security.yml`), plus push protection |
@@ -41,20 +41,20 @@ template-polyglot aims for [OSPS Baseline `v2026.08.28`](https://baseline.openss
 | Control | Level | What meets it |
 | :------ | :---- | :------------ |
 | OSPS-DO-01.01 User guides | L1 | This site: [Getting started](../getting-started/index.md) and [Guides](../guides/index.md) |
-| OSPS-DO-02.01 How to report defects | L1 | [SUPPORT.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SUPPORT.md) and the issue forms in `.github/ISSUE_TEMPLATE/` |
-| OSPS-DO-06.01 Dependency management policy | L2 | The Dependency Policy section of [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md#dependency-policy) |
-| OSPS-DO-07.01 Build from source | L2 | The Setup section of [DEVELOPING.md](https://github.com/markurtz/template-polyglot/blob/main/DEVELOPING.md#setup): `mise run setup` installs every pinned tool and `mise run build` builds from source |
+| OSPS-DO-02.01 How to report defects | L1 | [SUPPORT.md](support.md) and the issue forms in `.github/ISSUE_TEMPLATE/` |
+| OSPS-DO-06.01 Dependency management policy | L2 | The Dependency Policy section of [DEVELOPING.md](developing.md#dependency-policy) |
+| OSPS-DO-07.01 Build from source | L2 | The Setup section of [DEVELOPING.md](developing.md#setup): `mise run setup` installs every pinned tool and `mise run build` builds from source |
 
 ## Governance
 
 | Control | Level | What meets it |
 | :------ | :---- | :------------ |
-| OSPS-GV-01.01 Members with sensitive access | L2 | [MAINTAINERS.md](https://github.com/markurtz/template-polyglot/blob/main/MAINTAINERS.md), generated from `.config/community.toml` |
-| OSPS-GV-01.02 Roles and responsibilities | L2 | [GOVERNANCE.md](https://github.com/markurtz/template-polyglot/blob/main/GOVERNANCE.md): the model and the contributor ladder |
+| OSPS-GV-01.01 Members with sensitive access | L2 | [MAINTAINERS.md](maintainers.md), generated from `.config/community.toml` |
+| OSPS-GV-01.02 Roles and responsibilities | L2 | [GOVERNANCE.md](governance.md): the model and the contributor ladder |
 | OSPS-GV-02.01 Public discussion | L1 | GitHub Issues and pull requests |
-| OSPS-GV-03.01 Contribution process | L1 | [CONTRIBUTING.md](https://github.com/markurtz/template-polyglot/blob/main/.github/CONTRIBUTING.md) |
+| OSPS-GV-03.01 Contribution process | L1 | [CONTRIBUTING.md](contributing.md) |
 | OSPS-GV-03.02 Requirements for contributions | L2 | `.github/CONTRIBUTING.md` and the pull request template; `mise run check` must pass |
-| OSPS-GV-04.01 Formal review of permission grants | L3 | [GOVERNANCE.md](https://github.com/markurtz/template-polyglot/blob/main/GOVERNANCE.md) requires reviewing a collaborator's project history before granting sensitive access, recorded in MAINTAINERS.md via pull request |
+| OSPS-GV-04.01 Formal review of permission grants | L3 | [GOVERNANCE.md](governance.md) requires reviewing a collaborator's project history before granting sensitive access, recorded in MAINTAINERS.md via pull request |
 
 ## Legal
 
@@ -85,13 +85,13 @@ template-polyglot aims for [OSPS Baseline `v2026.08.28`](https://baseline.openss
 | :------ | :---- | :------------ |
 | OSPS-SA-01.01 Design of actors and actions | L2 | [Architecture](architecture.md) |
 | OSPS-SA-02.01 External interfaces | L2 | The [Reference](../reference/index.md) section |
-| OSPS-SA-03.01 Security assessment | L2 | The Threat Model section of [SECURITY.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SECURITY.md#threat-model) |
+| OSPS-SA-03.01 Security assessment | L2 | The Threat Model section of [SECURITY.md](security.md#threat-model) |
 
 ## Vulnerability Management
 
 | Control | Level | What meets it |
 | :------ | :---- | :------------ |
-| OSPS-VM-01.01 Coordinated disclosure policy | L2 | [SECURITY.md](https://github.com/markurtz/template-polyglot/blob/main/.github/SECURITY.md): timelines and safe harbour |
+| OSPS-VM-01.01 Coordinated disclosure policy | L2 | [SECURITY.md](security.md): timelines and safe harbour |
 | OSPS-VM-02.01 Security contacts | L1 | `.github/SECURITY.md` and `.github/security-insights.yml` |
 | OSPS-VM-03.01 Private reporting | L2 | [GitHub private vulnerability reporting](https://github.com/markurtz/template-polyglot/security/advisories/new) |
 | OSPS-VM-04.01 Published vulnerabilities | L3 | GitHub security advisories, with a CVE for each fixed issue |

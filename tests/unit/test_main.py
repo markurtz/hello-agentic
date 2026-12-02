@@ -60,6 +60,13 @@ class TestRender:
             "minimal", destination=tmp_path, skip_tasks=True
         )
 
+    @pytest.mark.regression
+    def test_unknown_example_exits_2(self, runner: CliRunner) -> None:
+        """An unknown example name returns a clean usage error, no traceback."""
+        result = runner.invoke(cli.app, ["render", "does-not-exist"])
+        assert result.exit_code == 2
+        assert "unknown example" in result.output
+
 
 class TestMatrix:
     """Test suite for the matrix command."""
@@ -70,7 +77,7 @@ class TestMatrix:
         result = runner.invoke(cli.app, ["matrix", "full"])
         assert result.exit_code == 0, result.output
         assert "full-01" in result.output
-        assert "108 full cases" in result.output
+        assert "132 full cases" in result.output
 
     @pytest.mark.sanity
     def test_unknown_kind(self, runner: CliRunner) -> None:
@@ -87,13 +94,15 @@ class TestAdopt:
         self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
     ) -> None:
         """Without --apply the plan files are written and nothing is applied."""
-        plan = mocker.Mock(moves=[], new=["a"], conflicts=[], manual={}, workflows=[])
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        plan = mocker.Mock(
+            repo=repo, moves=[], new=["a"], conflicts=[], manual={}, workflows=[]
+        )
         plan.answers_yaml.return_value = "owner: x\n"
         plan.checklist.return_value = "# Adopt\n"
         planner = mocker.patch.object(cli, "plan_adoption", return_value=plan)
         applier = mocker.patch.object(cli, "apply_adoption")
-        repo = tmp_path / "repo"
-        repo.mkdir()
         result = runner.invoke(
             cli.app, ["adopt", str(repo), "--out", str(tmp_path / "out")]
         )
@@ -110,7 +119,9 @@ class TestAdopt:
         self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
     ) -> None:
         """A refused --apply (dirty repo) exits 1 with the reason."""
-        plan = mocker.Mock(moves=[], new=[], conflicts=[], manual={}, workflows=[])
+        plan = mocker.Mock(
+            repo=tmp_path, moves=[], new=[], conflicts=[], manual={}, workflows=[]
+        )
         plan.answers_yaml.return_value = ""
         plan.checklist.return_value = ""
         mocker.patch.object(cli, "plan_adoption", return_value=plan)
@@ -128,4 +139,157 @@ class TestAdopt:
     def test_missing_repo(self, runner: CliRunner, tmp_path: Path) -> None:
         """A path that is not a folder is a usage error."""
         result = runner.invoke(cli.app, ["adopt", str(tmp_path / "nope")])
+        assert result.exit_code == 2
+
+    @pytest.mark.regression
+    def test_dot_repo_prints_resolved_name_and_escapes_markup(
+        self,
+        runner: CliRunner,
+        mocker: MockerFixture,
+        tmp_path: Path,
+        monkeypatch: pytest.MonkeyPatch,
+    ) -> None:
+        """adopt . prints the resolved folder name and escapes [id] Rich markup."""
+        repo = tmp_path / "my[repo]"
+        repo.mkdir()
+        monkeypatch.chdir(repo)
+        plan = mocker.Mock(
+            repo=repo,
+            moves=[],
+            new=["src/app/[id]/page.tsx"],
+            conflicts=[],
+            manual={},
+            workflows=[],
+        )
+        plan.answers_yaml.return_value = "owner: x\n"
+        plan.checklist.return_value = "# Adopt\n"
+        mocker.patch.object(cli, "plan_adoption", return_value=plan)
+        mocker.patch.object(
+            cli, "apply_adoption", return_value=["wrote src/app/[id]/page.tsx"]
+        )
+        result = runner.invoke(
+            cli.app, ["adopt", ".", "--apply", "--out", str(tmp_path / "out")]
+        )
+        assert result.exit_code == 0, result.output
+        assert "my[repo]:" in result.output
+        assert "wrote src/app/[id]/page.tsx" in result.output
+
+    @pytest.mark.regression
+    @pytest.mark.parametrize(
+        "answers_content",
+        [None, "not: [valid: yaml", "- list\n"],
+    )
+    def test_invalid_answers_file_exits_2(
+        self, runner: CliRunner, tmp_path: Path, answers_content: str | None
+    ) -> None:
+        """Missing, malformed, or non-mapping --answers files exit 2 cleanly."""
+        repo = tmp_path / "repo"
+        repo.mkdir()
+        answers = tmp_path / "answers.yml"
+        if answers_content is not None:
+            answers.write_text(answers_content, encoding="utf-8")
+        result = runner.invoke(cli.app, ["adopt", str(repo), "--answers", str(answers)])
+        assert result.exit_code == 2
+
+
+class TestDefaults:
+    """Test suite for the defaults command."""
+
+    @pytest.mark.smoke
+    def test_passes_dest_option(
+        self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
+    ) -> None:
+        """defaults passes --dest to render_defaults and reports the destination."""
+        render_defaults = mocker.patch.object(
+            cli, "render_defaults", return_value=tmp_path / "out"
+        )
+        result = runner.invoke(cli.app, ["defaults", "--dest", str(tmp_path / "out")])
+        assert result.exit_code == 0, result.output
+        render_defaults.assert_called_once_with(tmp_path / "out")
+        assert "rendered the .github defaults" in result.output
+
+    @pytest.mark.sanity
+    def test_default_dest_when_omitted(
+        self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
+    ) -> None:
+        """Omitting --dest passes None so render_defaults picks its default."""
+        render_defaults = mocker.patch.object(
+            cli, "render_defaults", return_value=tmp_path
+        )
+        result = runner.invoke(cli.app, ["defaults"])
+        assert result.exit_code == 0, result.output
+        render_defaults.assert_called_once_with(None)
+
+
+class TestSelf:
+    """Test suite for the self command."""
+
+    @pytest.mark.smoke
+    def test_current_exits_zero(self, runner: CliRunner, mocker: MockerFixture) -> None:
+        """Clean self-host check reports current and exits 0."""
+        mocker.patch.object(cli, "self_host", return_value=[])
+        result = runner.invoke(cli.app, ["self", "--check"])
+        assert result.exit_code == 0, result.output
+        assert "self-hosted files are current" in result.output
+
+    @pytest.mark.sanity
+    def test_check_drift_exits_one(
+        self, runner: CliRunner, mocker: MockerFixture
+    ) -> None:
+        """Drifted files under --check print each line and exit 1."""
+        mocker.patch.object(
+            cli, "self_host", return_value=["README.md differs from the render"]
+        )
+        result = runner.invoke(cli.app, ["self", "--check"])
+        assert result.exit_code == 1
+        assert "README.md differs from the render" in result.output
+        assert "mise run self" in result.output
+
+    @pytest.mark.sanity
+    def test_write_mode_updates_without_failing(
+        self, runner: CliRunner, mocker: MockerFixture
+    ) -> None:
+        """Without --check, written files print and exit 0."""
+        mocker.patch.object(cli, "self_host", return_value=["wrote a.md"])
+        result = runner.invoke(cli.app, ["self"])
+        assert result.exit_code == 0, result.output
+        assert "wrote a.md" in result.output
+
+
+class TestSnapshots:
+    """Test suite for the snapshots command."""
+
+    @pytest.mark.smoke
+    def test_refreshes_named_examples(
+        self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
+    ) -> None:
+        """Named examples update via update_snapshot."""
+        updater = mocker.patch.object(
+            cli, "update_snapshot", return_value=tmp_path / "general"
+        )
+        result = runner.invoke(cli.app, ["snapshots", "general"])
+        assert result.exit_code == 0, result.output
+        updater.assert_called_once_with("general")
+        assert "updated snapshot general" in result.output
+
+    @pytest.mark.sanity
+    def test_refreshes_all_examples_when_omitted(
+        self, runner: CliRunner, mocker: MockerFixture, tmp_path: Path
+    ) -> None:
+        """Omitting arguments refreshes every example under EXAMPLES_DIR."""
+        updater = mocker.patch.object(cli, "update_snapshot", return_value=tmp_path)
+        expected = sorted(p.parent.name for p in cli.EXAMPLES_DIR.glob("*/answers.yml"))
+        result = runner.invoke(cli.app, ["snapshots"])
+        assert result.exit_code == 0, result.output
+        assert [call.args[0] for call in updater.call_args_list] == expected
+
+    @pytest.mark.regression
+    def test_unknown_example_exits_2(
+        self, runner: CliRunner, mocker: MockerFixture
+    ) -> None:
+        """An unknown example raises a clean usage error."""
+        mocker.patch.object(
+            cli, "update_snapshot", side_effect=FileNotFoundError("unknown example")
+        )
+        result = runner.invoke(cli.app, ["snapshots", "nope"])
         assert result.exit_code == 2

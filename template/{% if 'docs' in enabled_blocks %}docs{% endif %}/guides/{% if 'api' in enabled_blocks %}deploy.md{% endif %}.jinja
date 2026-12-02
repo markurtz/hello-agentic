@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Deploy"
-description: "Run the {{ project_name }} API in production from its container image."
+description: {{ ("Run the " ~ project_name ~ " API in production from its container image.") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -15,10 +15,10 @@ The API ships as a container image built from [`{{ block_folders['api'] }}/Docke
 
 ## Run It With Compose
 
-[`compose.deploy.yaml`]({{ links.blob }}/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`]({{ links.blob }}/compose.yaml):
+[`compose.deploy.yaml`]({{ links.blob }}/compose.deploy.yaml) layers production restart and pull policies on top of [`compose.yaml`]({{ links.blob }}/compose.yaml). Pin `IMAGE_TAG` to a release version (or `@sha256:` digest) because `compose.yaml` defaults `IMAGE_TAG` to the mutable `:dev` tag:
 
 ```bash
-docker compose -f compose.yaml -f compose.deploy.yaml up -d
+IMAGE_TAG=X.Y.Z docker compose -f compose.yaml -f compose.deploy.yaml up -d
 ```
 
 ## Configure It

@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Errors"
-description: "Every error {{ project_name }} reports, what it means and what to do."
+description: {{ ("Every error " ~ project_name ~ " reports, what it means and what to do.") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -17,8 +17,14 @@ description: "Every error {{ project_name }} reports, what it means and what to 
 <!-- >>> template:demo -->
 ## `top must be zero or more, got N`
 
-**Meaning:** `analyze` or `stats --top` got a negative number of common words to list.
+**Meaning:** `analyze` got a negative `top` argument for how many common words to list.
 
-**What to do:** pass zero or a positive number.
+**What to do:** pass zero or a positive integer.
+
+## `Invalid value for '--top': Input should be greater than or equal to 0`
+
+**Meaning:** `stats --top` got a negative integer.
+
+**What to do:** pass zero or a positive integer.
 <!-- <<< template:demo -->
 {%- endif %}

@@ -40,7 +40,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}
-{{ ci.ci_setup(tools="uv twine check-wheel-contents pydistcheck abi3audit") }}
+{{ ci.ci_setup(tools="uv pypi:twine pypi:check-wheel-contents pypi:pydistcheck pypi:abi3audit") }}
 {{ ci.maturin_version() }}
       - uses: {{ ci.uses.maturin }}
         with:
@@ -68,4 +68,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
           manylinux: {{ ci.gh("matrix.manylinux") }}
           maturin-version: {{ ci.gh("steps.maturin.outputs.version") }}
           args: --release --locked --strip --out dist
+      - name: Upload Linux wheels for nightly container builds
+        if: startsWith(matrix.name, 'linux-')
+        uses: {{ ci.uses.upload_artifact }}
+        with:
+          name: wheels-{{ ci.gh("matrix.name") }}
+          path: crates/python-ext/dist/
+          retention-days: 1
+          if-no-files-found: error
 {{ ci.report_step("build", "python-ext-wheels", ci.gh("matrix.name")) }}

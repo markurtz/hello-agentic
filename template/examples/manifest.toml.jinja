@@ -29,7 +29,7 @@ summary = "Count the words, characters and lines of a text and rank its most com
 surfaces = {{ s['text-stats'] | toml_value }}
 blocks = {{ ((['python'] if ex.py else []) + (['rust'] if ex.rs else []) + (['wasm'] if ex.ts else []) + (['web'] if ex.web else [])) | toml_value }}
 tags = ["analyze"]
-{%- if ex.ts %}
+{%- if ex.rs or ex.ts %}
 timeout = 300
 {%- endif %}
 

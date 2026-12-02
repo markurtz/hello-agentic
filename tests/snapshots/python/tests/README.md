@@ -40,4 +40,4 @@ Select a cadence with `TEST_CADENCE=pr|main|nightly|weekly`, or a specific marke
 - Exactly one intent marker per test (`smoke`, `sanity`, or `regression`), optional `on_*` cadence override if needed, and the tier marker set once per module with `pytestmark`.
 - Shared fixtures live in `tests/conftest.py`; tier-specific ones in that tier's `conftest.py`.
 - Keep global retries disabled (`nextest` `retries = 0`, `pytest` per-test opt-in `@pytest.mark.flaky(reruns=2)` only; Playwright E2E retains `retries: 1` on CI).
-- HTTP calls are mocked with ``httpx2.MockTransport``; tests never reach the network.
+- HTTP calls are mocked with `httpx2.MockTransport`; tests never reach the network.

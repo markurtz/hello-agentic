@@ -97,7 +97,7 @@ jobs:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
-      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
       - name: Record quality summary (core-quality)
         if: always()
         shell: bash
@@ -255,7 +255,7 @@ jobs:
 
   python-quality:
     name: quality | python
-    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.notebooks == 'true') }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.db == 'true' || needs.changes.outputs.docs == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -281,9 +281,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - run: mise run python:format --check
       - run: mise run python:lint
@@ -343,12 +344,16 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       # hadolint on apps/api/Dockerfile, and openapi.json must match the app.
       - run: mise run api:lint
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Record quality summary (api-quality)
         if: always()
         shell: bash
@@ -388,7 +393,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
-          tools: github:bnjbvr/cargo-machete cargo-deny
+          tools: uv github:bnjbvr/cargo-machete cargo-deny
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -399,8 +404,9 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run rust:format --check
       - run: mise run rust:lint
       - run: mise run rust:security
@@ -447,19 +453,21 @@ jobs:
           cache: ${{ inputs.cache }}
       - run: mise run node:format --check
       - run: mise run node:lint
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -509,19 +517,21 @@ jobs:
         with:
           tools: node pnpm
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -581,12 +591,16 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       # alembic check: the models and the migrations must agree.
       - run: mise run db:lint
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Record quality summary (db-quality)
         if: always()
         shell: bash
@@ -610,7 +624,7 @@ jobs:
 
   web-quality:
     name: types | web
-    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -628,19 +642,21 @@ jobs:
         with:
           tools: node pnpm
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -739,12 +755,16 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       # The committed .pyi stubs must match the Rust code.
       - run: mise run python-ext:lint
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Record quality summary (python-ext-quality)
         if: always()
         shell: bash
@@ -789,15 +809,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: wasm
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run wasm:lint
       - name: Record quality summary (wasm-quality)
         if: always()
@@ -874,9 +890,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - name: Run unit tests
         shell: bash
@@ -889,7 +906,7 @@ jobs:
             mkdir -p coverage
             mise run python:test-unit -- --junitxml=test-results/unit.xml --cov --cov-report=xml:coverage/python-diff.xml
           else
-            mise run python:test-unit --junitxml=test-results/unit.xml
+            mise run python:test-unit -- --junitxml=test-results/unit.xml
           fi
       - name: Check unit-test coverage of changed lines
         if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
@@ -905,7 +922,7 @@ jobs:
               } >>"$GITHUB_STEP_SUMMARY"
             fi
           fi
-      - run: mise run python:test-int --junitxml=test-results/int.xml
+      - run: mise run python:test-int -- --junitxml=test-results/int.xml
       - name: List flaky tests in the job summary
         if: always()
         shell: bash
@@ -975,9 +992,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - run: mise run python:test-docs
       - name: Prune the uv cache before it is saved
@@ -1006,7 +1024,7 @@ jobs:
 
   python-cov:
     name: coverage | python
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -1034,13 +1052,17 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - run: mise run python:cov
         env:
           COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Add the coverage summary to the job summary
         run: |-
           cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
@@ -1105,9 +1127,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - name: Run API tests
         shell: bash
@@ -1196,8 +1219,9 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       # Both tiers write target/nextest/ci/junit.xml: keep the unit run's copy, so
       # the flaky summary sees retries from both.
       - name: Run unit tests
@@ -1225,7 +1249,10 @@ jobs:
           else
             mise run rust:test-unit
           fi
-          if [ -f target/nextest/ci/junit.xml ]; then
+          mkdir -p target/nextest/ci
+          if [ -f target/llvm-cov-target/nextest/ci/junit.xml ]; then
+            cp target/llvm-cov-target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
+          elif [ -f target/nextest/ci/junit.xml ]; then
             cp target/nextest/ci/junit.xml target/nextest/ci/junit-unit.xml
           fi
       - name: Check unit-test coverage of changed lines
@@ -1300,7 +1327,7 @@ jobs:
           fetch-depth: 0
       - uses: $/.github/actions/setup
         with:
-          tools: github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks
+          tools: uv github:taiki-e/cargo-hack github:obi1kenobi/cargo-semver-checks
           cache: ${{ inputs.cache }}
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
@@ -1311,9 +1338,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: msrv
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run rust:compat
       - run: mise run rust:semver
       - name: Record functional summary (rust-compat)
@@ -1339,7 +1367,7 @@ jobs:
 
   rust-cov:
     name: coverage | rust
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.rust == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -1368,9 +1396,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: cov
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run rust:cov
         env:
           COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
@@ -1430,19 +1459,21 @@ jobs:
         with:
           tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1510,7 +1541,7 @@ jobs:
 
   contract-cov:
     name: coverage | contract
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.contract == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1530,19 +1561,21 @@ jobs:
         with:
           tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1612,12 +1645,16 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       # Every migration up, down and up again on SQLite.
       - run: mise run db:test-int
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Record functional summary (db-test)
         if: always()
         shell: bash
@@ -1641,7 +1678,7 @@ jobs:
 
   web-test:
     name: test-unit | web
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1663,19 +1700,21 @@ jobs:
         with:
           tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1744,7 +1783,7 @@ jobs:
 
   web-cov:
     name: coverage | web
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -1764,19 +1803,21 @@ jobs:
         with:
           tools: node pnpm uv pypi:diff-cover
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -1847,9 +1888,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - run: mise run notebooks:test-int
       - name: Prune the uv cache before it is saved
@@ -1913,9 +1955,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - name: Run binding tests
         shell: bash
@@ -1934,7 +1977,7 @@ jobs:
         shell: bash
         run: |
           if [ -f coverage/python-ext-diff.xml ]; then
-            uv run diff-cover coverage/python-ext-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-ext-diff.md --quiet || true
+            uv run --all-packages diff-cover coverage/python-ext-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-ext-diff.md --quiet || true
             if [ -s coverage/python-ext-diff.md ]; then
               {
                 echo "### Changed-line binding coverage"
@@ -1998,15 +2041,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: wasm
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run wasm:test-unit
       - name: Record functional summary (wasm-test)
         if: always()
@@ -2054,28 +2093,26 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: wasm
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -2125,7 +2162,7 @@ jobs:
   oci-build:
     name: build | oci
     # The image installs the python block's wheel, so a Python change rebuilds it.
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.oci == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true') }}
     needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -2144,8 +2181,22 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       # Its own wheel, so a Dockerfile-only change still builds when python-build skips.
       - run: mise run python:build
+      - run: mise run python-ext:build
       # Fork PRs and repos without the dhi environment set up have no credentials.
       - id: dhi
         name: Check for dhi.io credentials
@@ -2275,6 +2326,19 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
+      - name: Install the Rust toolchain from rust-toolchain.toml
+        shell: bash
+        run: rustup toolchain install --no-self-update
+      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
+      # cargo build of the workspace needs it, even before uv sync.
+      - name: Create the Python environment pyo3 builds against
+        shell: bash
+        run: mise exec uv -- uv venv --quiet --allow-existing
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
+        with:
+          key: python-ext
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       # The root package's and the API's wheels, which the image installs.
       - run: mise run api:build
         env:
@@ -2366,9 +2430,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run rust:build
       - name: Record build summary (rust-build)
         if: always()
@@ -2420,9 +2485,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: release
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       # This runner's release archive and release binary (Stage 4 tests cli-dist).
       - run: mise run cli:build
       - name: Stage release binary for E2E verification
@@ -2456,7 +2522,7 @@ jobs:
 
   web-build:
     name: build | web
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality", "stage-functional"]
     runs-on: ubuntu-26.04
     timeout-minutes: 20
@@ -2473,38 +2539,26 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
-      - name: Install the Rust toolchain from rust-toolchain.toml
-        shell: bash
-        run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
-      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          key: wasm
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
-      # Playwright also runs the API (uv) for the save and reload test.
-      - run: mise run python:setup
       - run: mise run node:setup
       # The static site within its size budget (Stage 4 runs Playwright/axe on web-out).
       - run: mise run web:build
@@ -2567,23 +2621,26 @@ jobs:
         shell: bash
         run: rustup toolchain install --no-self-update
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: desktop
           workspaces: apps/desktop/src-tauri -> target
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -2654,9 +2711,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       # One wheel and the sdist, with twine, check-wheel-contents and abi3audit.
       - run: mise run python-ext:build
       - name: Record build summary (python-ext-build)
@@ -2712,7 +2770,7 @@ jobs:
           persist-credentials: false
       - uses: $/.github/actions/setup
         with:
-          tools: uv twine check-wheel-contents pydistcheck abi3audit
+          tools: uv pypi:twine pypi:check-wheel-contents pypi:pydistcheck pypi:abi3audit
           cache: ${{ inputs.cache }}
       - name: Read the pinned maturin version
         id: maturin
@@ -2750,6 +2808,14 @@ jobs:
           manylinux: ${{ matrix.manylinux }}
           maturin-version: ${{ steps.maturin.outputs.version }}
           args: --release --locked --strip --out dist
+      - name: Upload Linux wheels for nightly container builds
+        if: startsWith(matrix.name, 'linux-')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wheels-${{ matrix.name }}
+          path: crates/python-ext/dist/
+          retention-days: 1
+          if-no-files-found: error
       - name: Record build summary (python-ext-wheels)
         if: always()
         shell: bash
@@ -2794,28 +2860,26 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
-      # pyo3 builds against .venv's Python (PYO3_PYTHON in .config/mise/config.toml), so any
-      # cargo build of the workspace needs it, even before uv sync.
-      - name: Create the Python environment pyo3 builds against
-        shell: bash
-        run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: wasm
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -2892,22 +2956,25 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: examples
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -2990,9 +3057,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - name: Test the built wheel
         shell: bash
@@ -3106,9 +3174,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       # Fork PRs and repos without the dhi environment set up have no credentials.
       - id: dhi
@@ -3155,7 +3224,7 @@ jobs:
 
   web-test-e2e:
     name: test-e2e | web
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.wasm == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.api == 'true') }}
     needs: ["changes", "stage-quality", "stage-functional", "stage-build"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -3174,19 +3243,21 @@ jobs:
       - uses: $/.github/actions/setup
         with:
           cache: ${{ inputs.cache }}
+
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -3202,9 +3273,10 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
       - run: mise run python:setup
       - run: mise run node:setup
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -3214,7 +3286,7 @@ jobs:
       - name: Install Playwright browsers and system libraries
         shell: bash
         run: |
-          if [ "${TEST_CADENCE:-pr}" = "pr" ]; then
+          if [ "${TEST_CADENCE:-}" = "pr" ]; then
             pnpm --dir apps/web exec playwright install --with-deps chromium
           else
             pnpm --dir apps/web exec playwright install --with-deps chromium firefox webkit
@@ -3223,6 +3295,9 @@ jobs:
       - run: mise run web:test-e2e
         env:
           WEB_E2E_SKIP_BUILD: "1"
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Score the built site with Lighthouse CI
         run: pnpm --dir apps/web exec lhci autorun --collect.staticDistDir=./out
       - name: Summarize Lighthouse scores
@@ -3302,7 +3377,7 @@ jobs:
   # ---------------------------------------------------------------- docs (post-e2e reports)
   docs-build:
     name: build | docs
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.stage-e2e.result == 'success' || needs.stage-e2e.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (needs.stage-functional.result == 'success' || needs.stage-functional.result == 'skipped') && (needs.stage-build.result == 'success' || needs.stage-build.result == 'skipped') && (needs.stage-e2e.result == 'success' || needs.stage-e2e.result == 'skipped') && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.docs == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.python-ext == 'true' || needs.changes.outputs.rust == 'true' || needs.changes.outputs.api == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.contract == 'true' || needs.changes.outputs.desktop == 'true' || needs.changes.outputs.notebooks == 'true' || needs.changes.outputs.cli == 'true' || needs.changes.outputs.wasm == 'true') }}
     needs: ["changes", "stage-quality", "stage-functional", "stage-build", "stage-e2e"]
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -3328,38 +3403,42 @@ jobs:
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        if: inputs.cache != 'none'
         with:
           key: python-ext
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
+
 
       - name: Find the pnpm store
         id: pnpm-store
+        if: inputs.cache != 'none'
         shell: bash
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
       - name: Restore the pnpm store
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - name: Restore and save the pnpm store
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: pnpm-${{ runner.os }}-
       - run: mise run node:setup
+
       - name: Restore the docs build cache
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
           restore-keys: zensical-${{ runner.os }}-
       - name: Restore and save the docs build cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache

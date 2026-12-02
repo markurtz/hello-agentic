@@ -4,9 +4,9 @@
 # agent rewrites that release's CHANGELOG.md section from every entry in it and
 # pushes one commit for review. It never tags, publishes or merges: the release
 # pull request's review approves the result. The deterministic `check` job skips
-# bot actors and commits carrying `Assisted-by:` so Bots App CI triggers never
-# loop (and when the Bots App is absent, `GITHUB_TOKEN` pushes enter GitHub's
-# `approval-required` pull_request state instead of failing silently).
+# bot actors (`github-actions[bot]`) and commits carrying `Assisted-by:` so pushes
+# never loop (`GITHUB_TOKEN` pushes enter GitHub's `approval-required` pull_request
+# state for a maintainer's review instead of re-triggering CI automatically).
 # Source of agent-changelog.lock.yml: edit this file, then run `mise run agents:compile`.
 on:
   pull_request:
@@ -30,7 +30,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   check:
+    needs: []
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -53,13 +55,16 @@ jobs:
             echo "proceed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          msg=$(gh api "repos/${REPO}/commits/${SHA}" --jq '.commit.message' 2>/dev/null || true)
+          if ! msg=$(gh api "repos/${REPO}/commits/${SHA}" --jq '.commit.message'); then
+            echo "proceed=false" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
           if printf '%s' "$msg" | grep -q 'Assisted-by:'; then
             echo "proceed=false" >> "$GITHUB_OUTPUT"
           else
             echo "proceed=true" >> "$GITHUB_OUTPUT"
           fi
-  agent:
+  activation:
     needs: [check]
     if: ${{ needs.check.outputs.proceed == 'true' }}
 engine: claude
@@ -87,6 +92,8 @@ network:
     - unpkg.com
     - cdn.jsdelivr.net
     - dhi.io
+    - nodejs.org
+    - registry.npmjs.org
 tools:
   bash: true
   edit:
@@ -108,10 +115,6 @@ safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
   threat-detection:
     continue-on-error: false
-  github-app:
-    client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
-    private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
-    ignore-if-missing: true
   push-to-pull-request-branch:
     max: 1
     target: triggering

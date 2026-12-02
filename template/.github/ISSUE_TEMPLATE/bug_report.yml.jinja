@@ -14,7 +14,11 @@ body:
         > [!IMPORTANT]
         > If you have found a **security vulnerability**, please follow our [Security Policy]({{ links.blob }}/.github/SECURITY.md) and do not open a public issue.
 
+{%- if github_discussions %}
         For general help and Q&A, please use [{{ links.help_name }}]({{ links.help_url }}) instead.
+{%- else %}
+        For general help and Q&A, please use the [Question form]({{ links.issues }}/new?template=question.yml) or see [SUPPORT.md]({{ links.blob }}/.github/SUPPORT.md).
+{%- endif %}
   - type: checkboxes
     id: checks
     attributes:
@@ -59,7 +63,7 @@ body:
       value: |
         - OS (e.g., Linux, macOS, Windows):
         - `{{ project_name }}` version or commit:
-        - Runtime and tool versions (`mise ls --current`):
+        - Runtime, package manager, or tool versions (e.g., `mise ls --current` if developing locally):
         - Other relevant details:
     validations:
       required: true

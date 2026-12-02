@@ -14,6 +14,7 @@ no tools; the examples themselves run in the end-to-end tests.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -25,15 +26,9 @@ import pytest
 import yaml
 
 from extensions.blocks import example_surfaces
+from template_tools.render import ROOT_DIR, render_example
 
 pytestmark = pytest.mark.integration
-
-
-def _answers(rendered: Path) -> dict[str, Any]:
-    """The render's copier answers."""
-    return yaml.safe_load(
-        (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
-    )
 
 
 def _enabled(rendered: Path) -> list[str]:
@@ -64,6 +59,17 @@ def _run(copy: Path, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         env=_env(),
+        timeout=60,
+    )
+
+
+@pytest.fixture(scope="module")
+def polyglot_render(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One polyglot render shared across pure script-logic tests."""
+    return render_example(
+        "polyglot",
+        destination=tmp_path_factory.mktemp("examples") / "polyglot",
+        skip_tasks=True,
     )
 
 
@@ -142,9 +148,9 @@ class TestManifest:
             assert (defaults | entry)["surfaces"] == legs[topic], topic
 
     @pytest.mark.sanity
-    def test_problems_found(self, rendered: Path, tmp_path: Path) -> None:
+    def test_problems_found(self, polyglot_render: Path, tmp_path: Path) -> None:
         """A folder without an entry, and a bad value, are both reported."""
-        copy = _copy(rendered, tmp_path)
+        copy = _copy(polyglot_render, tmp_path)
         (copy / "examples/stray").mkdir()
         (copy / "examples/stray/README.md").write_text("# Stray\n", encoding="utf-8")
         manifest = copy / "examples/manifest.toml"
@@ -174,11 +180,11 @@ class TestIndex:
             assert f"[{entry['title']}]({topic}/)" in readme, topic
 
     @pytest.mark.sanity
-    def test_check_fails_on_drift(self, rendered: Path, tmp_path: Path) -> None:
+    def test_check_fails_on_drift(self, polyglot_render: Path, tmp_path: Path) -> None:
         """A manifest change without a gen run fails --check."""
-        if not _manifest(rendered).get("example"):
+        if not _manifest(polyglot_render).get("example"):
             pytest.skip("no examples in this render")
-        copy = _copy(rendered, tmp_path)
+        copy = _copy(polyglot_render, tmp_path)
         assert _run(copy, ".config/mise/tasks/examples/gen").returncode == 0
         manifest = copy / "examples/manifest.toml"
         text = manifest.read_text(encoding="utf-8")
@@ -194,9 +200,9 @@ class TestTranscripts:
     """A cli.md transcript passes when each command prints what it says."""
 
     @pytest.mark.sanity
-    def test_match_and_wildcard(self, rendered: Path, tmp_path: Path) -> None:
+    def test_match_and_wildcard(self, polyglot_render: Path, tmp_path: Path) -> None:
         """Exact lines match, ``...`` matches any lines, and stderr is ignored."""
-        copy = _copy(rendered, tmp_path)
+        copy = _copy(polyglot_render, tmp_path)
         (copy / "cli.md").write_text(
             "# Demo\n\n```console\n"
             "$ printf 'a\\nb\\nc\\n'; echo noise >&2\na\n...\nc\n```\n",
@@ -220,10 +226,10 @@ class TestTranscripts:
 
     @pytest.mark.regression
     def test_nonzero_exit_and_timeout_fail(
-        self, rendered: Path, tmp_path: Path
+        self, polyglot_render: Path, tmp_path: Path
     ) -> None:
         """A non-zero command exit or timeout fails even when stdout matches."""
-        copy = _copy(rendered, tmp_path)
+        copy = _copy(polyglot_render, tmp_path)
         (copy / "fail.md").write_text(
             "```console\n$ echo ok && exit 2\nok\n```\n", encoding="utf-8"
         )
@@ -337,3 +343,85 @@ class TestStrip:
         assert tables == ["[defaults]"]
         if _manifest(rendered).get("example"):
             assert "\n[example." in region
+
+    @pytest.mark.regression
+    def test_workspace_flags_and_wheel_env(
+        self, polyglot_render: Path, tmp_path: Path
+    ) -> None:
+        """Non-root Python workspace examples pass --all-packages and set UV_NO_SYNC."""
+        rust_first = render_example(
+            "polyglot",
+            destination=tmp_path / "rust-first",
+            skip_tasks=True,
+            overrides={"primary": "rust"},
+        )
+        cli_md = (rust_first / "examples/cli-stats/cli.md").read_text(encoding="utf-8")
+        assert "uv run --quiet --all-packages " in cli_md
+        explore_readme = (rust_first / "examples/explore-stats/README.md").read_text(
+            encoding="utf-8"
+        )
+        assert "uv run --all-packages marimo edit" in explore_readme
+        notebook = (polyglot_render / "examples/explore-stats/notebook.py").read_text(
+            encoding="utf-8"
+        )
+        assert "python_floor" not in notebook
+        assert '# requires-python = ">=' in notebook
+        served_readme = (polyglot_render / "examples/served-text/README.md").read_text(
+            encoding="utf-8"
+        )
+        assert "../url-stats/" not in served_readme
+        runner = (
+            polyglot_render / ".config/mise/tasks/examples/_examples.py"
+        ).read_text(encoding="utf-8")
+        assert 'env["UV_NO_SYNC"] = "1"' in runner
+
+
+class TestGeneratorShowcases:
+    """Parity across the generator's showcase manifest, README, CLI, docs, and CI."""
+
+    @pytest.mark.smoke
+    def test_showcase_parity(self) -> None:
+        """Manifest, folders, cli.md --skip-tasks, README, zensical, and CI agree."""
+        manifest = _manifest(ROOT_DIR)
+        examples = manifest.get("example", {})
+        defaults = manifest.get("defaults", {})
+        topics = set(examples)
+        folders = {
+            path.name
+            for path in (ROOT_DIR / "examples").iterdir()
+            if path.is_dir() and not path.name.startswith((".", "_"))
+        }
+        assert topics == folders
+
+        for topic in sorted(topics):
+            folder = ROOT_DIR / "examples" / topic
+            assert (folder / "answers.yml").is_file(), topic
+            assert (folder / "cli.md").is_file(), topic
+            assert (folder / "README.md").is_file(), topic
+            cli_text = (folder / "cli.md").read_text(encoding="utf-8")
+            assert f"template-tools render {topic} --skip-tasks" in cli_text, topic
+            assert (defaults | examples[topic]).get("network") is False, topic
+
+        readme_text = (ROOT_DIR / "examples/README.md").read_text(encoding="utf-8")
+        _, _, after_heading = readme_text.partition("## Example Index")
+        index_section = after_heading.split("\n## ", 1)[0]
+        listed = set(re.findall(r"\(([^/()\s]+)/\)", index_section))
+        assert listed == topics
+
+        zensical = tomllib.loads(
+            (ROOT_DIR / "zensical.toml").read_text(encoding="utf-8")
+        )
+        examples_nav = next(
+            entry["Examples"]
+            for entry in zensical["project"]["nav"]
+            if isinstance(entry, dict) and "Examples" in entry
+        )
+        assert "examples/index.md" in examples_nav
+        for topic in sorted(topics):
+            assert f"examples/{topic}.md" in examples_nav, topic
+
+        generator = yaml.safe_load(
+            (ROOT_DIR / ".github/workflows/generator.yml").read_text(encoding="utf-8")
+        )
+        flavours = set(generator["jobs"]["renders"]["strategy"]["matrix"]["flavour"])
+        assert flavours == topics | {"lifecycle"}

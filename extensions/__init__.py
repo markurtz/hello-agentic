@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Jinja extensions that copier loads while rendering the template (A4.5).
+Jinja extensions that copier loads while rendering the template.
 
 copier imports each module by file path through copier-template-extensions
 (``extensions/<module>.py:<Class>`` in ``copier.yml``), so every module here

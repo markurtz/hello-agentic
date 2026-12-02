@@ -163,7 +163,7 @@ redirect_maps = {}
 # Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
 # Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
+markdown_description = "General-purpose, agentic-ready repo template under the Apache-2.0 license. Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
 
 [project.plugins.llmstxt.sections]
 Home = ["index.md"]
@@ -174,5 +174,5 @@ Reference = ["reference/*.md"]
 # Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
 Optional = [
   "concepts/*/*.md",
-  "project/*.md",
+  "project/**/*.md",
 ]

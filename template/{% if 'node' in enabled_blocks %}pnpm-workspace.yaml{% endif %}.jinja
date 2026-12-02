@@ -9,20 +9,23 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # so a version changes here only; Renovate bumps the catalog (npm manager).
 packages:
 {%- if 'wasm' in enabled_blocks %}
-  - crates/wasm
+  - {{ block_folders['wasm'] }}
 {%- endif %}
 {%- if 'web' in enabled_blocks %}
   - {{ block_folders['web'] | toml_value if block_folders['web'] == '.' else block_folders['web'] }}
 {%- endif %}
 {%- if 'contract' in enabled_blocks %}
-  - packages/client
+  - {{ block_folders['contract'] }}
 {%- endif %}
 {%- if 'desktop' in enabled_blocks %}
-  - apps/desktop
+  - {{ block_folders['desktop'] }}
 {%- endif %}
 {%- if 'wasm' in enabled_blocks %}
-  # The TypeScript and browser legs of examples/, never published.
+  # The TypeScript leg of examples/, never published.
   - examples/*/ts
+{%- endif %}
+{%- if 'wasm' in enabled_blocks or 'web' in enabled_blocks %}
+  # The browser leg of examples/, never published.
   - examples/*/web
 {%- endif %}
 
@@ -78,12 +81,12 @@ catalog:
   msw: 3.0.5
 {%- endif %}
 {%- if 'contract' in enabled_blocks %}
-  # The API client (packages/client), generated from apps/api/openapi.json.
+  # The API client ({{ block_folders['contract'] }}), generated from {{ block_folders['api'] }}/openapi.json.
   "@hey-api/openapi-ts": 0.99.0
   valibot: 1.5.0
 {%- endif %}
 {%- if 'desktop' in enabled_blocks %}
-  # The desktop app (apps/desktop); its tauri crates are pinned in its Cargo.lock.
+  # The desktop app ({{ block_folders['desktop'] }}); its tauri crates are pinned in its Cargo.lock.
   "@tauri-apps/cli": 2.12.6
 {%- endif %}
 

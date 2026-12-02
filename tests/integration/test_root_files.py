@@ -48,7 +48,8 @@ def _run(copy: Path, task: str, *args: str) -> subprocess.CompletedProcess[str]:
         capture_output=True,
         text=True,
         env={key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
-        | {"MISE_TRUSTED_CONFIG_PATHS": str(copy)},
+        | {"MISE_TRUSTED_CONFIG_PATHS": str(copy), "PYTHONDONTWRITEBYTECODE": "1"},
+        timeout=60,
     )
 
 
@@ -80,15 +81,35 @@ LOCKS: dict[str, str] = {
 }
 
 
-@pytest.fixture
-def generated(rendered: Path, tmp_path: Path) -> Path:
-    """A copy of the render with sample lockfiles, after repo:gen."""
-    copy = _copy(rendered, tmp_path)
+def _prepare_generated(src: Path, dest_parent: Path) -> Path:
+    copy = _copy(src, dest_parent)
     for name, text in LOCKS.items():
         (copy / name).write_text(text, encoding="utf-8")
     result = _run(copy, "repo/gen")
     assert result.returncode == 0, result.stderr
     return copy
+
+
+@pytest.fixture(scope="module")
+def single_render(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """One polyglot render shared across mutating repo:gen logic tests."""
+    return render_example(
+        "polyglot",
+        destination=tmp_path_factory.mktemp("root-single") / "polyglot",
+        skip_tasks=True,
+    )
+
+
+@pytest.fixture(scope="module")
+def generated(rendered: Path, tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A module-scoped copy of the render with sample lockfiles, after repo:gen."""
+    return _prepare_generated(rendered, tmp_path_factory.mktemp("generated"))
+
+
+@pytest.fixture
+def generated_single(single_render: Path, tmp_path: Path) -> Path:
+    """An isolated copy of the single polyglot render after repo:gen."""
+    return _prepare_generated(single_render, tmp_path)
 
 
 class TestArchiveAndBlame:
@@ -273,24 +294,26 @@ class TestGeneratedMetadata:
         assert repo["release"]["distribution-points"][0]["uri"].endswith("/releases")
 
     @pytest.mark.regression
-    def test_last_updated_follows_the_changelog(self, generated: Path) -> None:
+    def test_last_updated_follows_the_changelog(self, generated_single: Path) -> None:
         """The newest released CHANGELOG section stamps last-updated."""
-        changelog = generated / "CHANGELOG.md"
+        changelog = generated_single / "CHANGELOG.md"
         changelog.write_text(
             changelog.read_text(encoding="utf-8").replace(
                 "## [Unreleased]", "## [Unreleased]\n\n## [1.0.0] - 2031-02-03", 1
             ),
             encoding="utf-8",
         )
-        assert _run(generated, "repo/gen", "--check").returncode == 1
-        assert _run(generated, "repo/gen").returncode == 0
-        text = (generated / ".github/security-insights.yml").read_text(encoding="utf-8")
+        assert _run(generated_single, "repo/gen", "--check").returncode == 1
+        assert _run(generated_single, "repo/gen").returncode == 0
+        text = (generated_single / ".github/security-insights.yml").read_text(
+            encoding="utf-8"
+        )
         assert 'last-updated: "2031-02-03"' in text
 
     @pytest.mark.regression
-    def test_last_reviewed_follows_community_toml(self, generated: Path) -> None:
+    def test_last_reviewed_follows_community_toml(self, generated_single: Path) -> None:
         """[security] reviewed drives header.last-reviewed and SECURITY.md."""
-        comm = generated / ".config/community.toml"
+        comm = generated_single / ".config/community.toml"
         comm.write_text(
             re.sub(
                 r"(?m)^reviewed = \d+",
@@ -300,9 +323,11 @@ class TestGeneratedMetadata:
             ),
             encoding="utf-8",
         )
-        assert _run(generated, "repo/gen").returncode == 0
-        si = (generated / ".github/security-insights.yml").read_text(encoding="utf-8")
-        sec = (generated / ".github/SECURITY.md").read_text(encoding="utf-8")
+        assert _run(generated_single, "repo/gen").returncode == 0
+        si = (generated_single / ".github/security-insights.yml").read_text(
+            encoding="utf-8"
+        )
+        sec = (generated_single / ".github/SECURITY.md").read_text(encoding="utf-8")
         assert 'last-reviewed: "2027-02-14"' in si
         assert "last reviewed on 2027-02-14" in sec
 
@@ -354,20 +379,31 @@ class TestGeneratedMetadata:
             assert (folder / "NOTICE").read_text(encoding="utf-8") == text
 
     @pytest.mark.regression
-    def test_notice_preserves_hand_edits_across_repo_gen(self, generated: Path) -> None:
+    def test_notice_preserves_hand_edits_across_repo_gen(
+        self, generated_single: Path
+    ) -> None:
         """repo:gen leaves human-maintained NOTICE content untouched."""
-        notice = generated / "NOTICE"
+        notice = generated_single / "NOTICE"
         original = notice.read_text(encoding="utf-8")
-        try:
-            notice.write_text(
-                original + "\nIncludes code from Example.\n", encoding="utf-8"
-            )
-            assert _run(generated, "repo/gen").returncode == 0
-            updated = notice.read_text(encoding="utf-8")
-            assert "Includes code from Example." in updated
-            assert "Third-party components" not in updated
-        finally:
-            notice.write_text(original, encoding="utf-8")
+        notice.write_text(
+            original + "\nIncludes code from Example.\n", encoding="utf-8"
+        )
+        assert _run(generated_single, "repo/gen").returncode == 0
+        updated = notice.read_text(encoding="utf-8")
+        assert "Includes code from Example." in updated
+        assert "Third-party components" not in updated
+
+    @pytest.mark.regression
+    def test_npm_secrets_use_trusted_publisher(self, generated: Path) -> None:
+        """SECRETS.md lists npm Trusted Publisher when npm publishing is enabled."""
+        answers = _answers(generated)
+        if "npm" not in answers.get("registries", []) or answers.get(
+            "npm_dry_run", False
+        ):
+            pytest.skip("non-dry-run npm publishing is not enabled")
+        secrets = (generated / ".github/SECRETS.md").read_text(encoding="utf-8")
+        assert "Trusted Publisher" in secrets
+        assert "--allow-stage-publish" not in secrets
 
 
 class TestUniversalAgentsMd:
@@ -396,12 +432,41 @@ class TestUniversalAgentsMd:
     def test_agnix_excludes_concepts_without_disabled_rules(
         self, rendered: Path
     ) -> None:
-        """agnix skips Zensical concept docs while keeping all lint rules enabled."""
+        """agnix skips concept/agent docs while keeping all lint rules enabled."""
         config = tomllib.loads(
             (rendered / ".config/agnix.toml").read_text(encoding="utf-8")
         )
         assert "docs/concepts/**" in config.get("exclude", [])
+        assert "docs/project/agents/**" in config.get("exclude", [])
         assert not config.get("rules", {}).get("disabled_rules")
+
+    @pytest.mark.regression
+    def test_gitleaks_gitattributes_and_developing_cadence(
+        self, rendered: Path
+    ) -> None:
+        """gitleaks skips no .env.example; provider configs and PR cadence match."""
+        gitleaks = tomllib.loads(
+            (rendered / ".config/gitleaks.toml").read_text(encoding="utf-8")
+        )
+        allow_paths = [
+            p
+            for entry in gitleaks.get("allowlists", [])
+            for p in entry.get("paths", [])
+        ]
+        assert not any("env" in p for p in allow_paths)
+        attrs = (rendered / ".gitattributes").read_text(encoding="utf-8")
+        for cfg in (".claude/settings.json", ".mcp.json", ".agents/hooks.json"):
+            assert f"{cfg} linguist-generated=true" not in attrs
+        precommit = (rendered / ".pre-commit-config.yaml").read_text(encoding="utf-8")
+        assert "LICENSES/" in precommit
+        developing = (rendered / "DEVELOPING.md").read_text(encoding="utf-8")
+        assert "TEST_CADENCE=pr" in developing
+        agents_toml = tomllib.loads(
+            (rendered / ".config/agents.toml").read_text(encoding="utf-8")
+        )
+        assert agents_toml["permissions"]["ask_tasks"] == []
+        assert "**/.cargo/**" in agents_toml["protected"]["paths"]
+        assert ".vscode/**" in agents_toml["protected"]["paths"]
 
 
 class TestLlmsTxt:
@@ -466,6 +531,7 @@ class TestGithubDefaults:
         out = render_defaults(tmp_path / "defaults")
         for path in (
             "README.md",
+            "REUSE.toml",
             "ACCESSIBILITY.md",
             "CODE_OF_CONDUCT.md",
             "CONTRIBUTING.md",
@@ -482,7 +548,20 @@ class TestGithubDefaults:
             text = (out / path).read_text(encoding="utf-8")
             assert "{{" not in text, path
             assert "{%" not in text, path
-        assert "public or private" in (out / "README.md").read_text(encoding="utf-8")
+        readme = (out / "README.md").read_text(encoding="utf-8")
+        assert "public or private" in readme
+        assert "and the issue forms." in readme
+        pr_template = (out / ".github/PULL_REQUEST_TEMPLATE.md").read_text(
+            encoding="utf-8"
+        )
+        assert pr_template.startswith("## Description\n")
+        for forbidden in ("SPDX-", "Do not edit", "Generated by"):
+            assert forbidden not in pr_template
+        assert "where required by the repository" in pr_template
+        for doc in ("CONTRIBUTING.md", "SECURITY.md", "SUPPORT.md"):
+            assert "Generated by `template-tools defaults`" in (out / doc).read_text(
+                encoding="utf-8"
+            ), doc
         assert not (out / ".github/FUNDING.yml").exists()
         assert not (out / "profile/README.md").exists()
         assert not (out / ".github/DISCUSSION_TEMPLATE/q-and-a.yml").exists()
@@ -490,6 +569,10 @@ class TestGithubDefaults:
             (out / ".github/ISSUE_TEMPLATE/bug_report.yml").read_text(encoding="utf-8")
         )
         assert bug_form["labels"] == ["bug"]
+        assert "SECURITY.md" in bug_form["body"][0]["attributes"]["value"]
+        bug_fields = {item["id"]: item for item in bug_form["body"] if "id" in item}
+        assert bug_fields["logs"]["validations"]["required"] is False
+        assert bug_fields["screenshots"]["validations"]["required"] is False
         feat_form = yaml.safe_load(
             (out / ".github/ISSUE_TEMPLATE/feature_request.yml").read_text(
                 encoding="utf-8"
@@ -508,12 +591,13 @@ class TestGithubDefaults:
         )
         for form in (out / ".github/ISSUE_TEMPLATE").glob("*.yml"):
             assert yaml.safe_load(form.read_text(encoding="utf-8")), form.name
-        subprocess.run(["git", "init", "--quiet", str(out)], check=True)
+        subprocess.run(["git", "init", "--quiet", str(out)], check=True, timeout=60)
         reuse_res = subprocess.run(
             ["reuse", "--root", str(out), "lint"],
             capture_output=True,
             text=True,
             check=False,
+            timeout=60,
         )
         assert reuse_res.returncode == 0, reuse_res.stdout + reuse_res.stderr
 
@@ -529,9 +613,15 @@ class TestGithubDefaults:
                 "funding": "acme",
             },
         )
-        assert "conduct@acme.example" in (out / "CODE_OF_CONDUCT.md").read_text()
-        assert "security@acme.example" in (out / "SECURITY.md").read_text()
-        assert "github: [acme]" in (out / ".github/FUNDING.yml").read_text()
+        assert "conduct@acme.example" in (out / "CODE_OF_CONDUCT.md").read_text(
+            encoding="utf-8"
+        )
+        assert "security@acme.example" in (out / "SECURITY.md").read_text(
+            encoding="utf-8"
+        )
+        assert "github: [acme]" in (out / ".github/FUNDING.yml").read_text(
+            encoding="utf-8"
+        )
 
     @pytest.mark.sanity
     def test_org_defaults(self, tmp_path: Path) -> None:
@@ -556,12 +646,13 @@ class TestGithubDefaults:
         assert "name" not in form
         assert "description" not in form
         assert form["body"]
-        subprocess.run(["git", "init", "--quiet", str(out)], check=True)
+        subprocess.run(["git", "init", "--quiet", str(out)], check=True, timeout=60)
         reuse_res = subprocess.run(
             ["reuse", "--root", str(out), "lint"],
             capture_output=True,
             text=True,
             check=False,
+            timeout=60,
         )
         assert reuse_res.returncode == 0, reuse_res.stdout + reuse_res.stderr
 

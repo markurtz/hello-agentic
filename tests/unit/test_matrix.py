@@ -44,6 +44,7 @@ class TestIsLegal:
             {"size": "polyglot", "registries": "every"},
             {"size": "polyglot", "stack": "crates", "oci": False, "registries": "ghcr"},
             {"size": "polyglot", "stack": "all", "oci": False, "registries": "none"},
+            {"size": "python", "web_framework": "astro"},
             {"docs": False, "pages": False},
         ],
     )
@@ -59,7 +60,7 @@ class TestPairwiseCases:
     @pytest.mark.smoke
     def test_small(self, pairwise: list[matrix.MatrixCase]) -> None:
         """The pairwise set stays small relative to the full cross product."""
-        assert 10 <= len(pairwise) <= 50
+        assert 10 <= len(pairwise) <= 65
 
     @pytest.mark.sanity
     def test_every_legal_pair_is_covered(
@@ -95,6 +96,27 @@ class TestPairwiseCases:
             assert ("pypi_repository" in answers) == ("pypi" in answers["registries"])
 
     @pytest.mark.regression
+    def test_covers_blind_spot_factors(self, pairwise: list[matrix.MatrixCase]) -> None:
+        """Pairwise covers web-astro, rust/web-first-py, and dependabot/none."""
+        assert any(
+            case.answers["size"] == "web"
+            and case.answers.get("web_framework") == "astro"
+            for case in pairwise
+        )
+        for stack_name, expected_primary in (
+            ("rust-first-py", "rust"),
+            ("web-first-py", "web"),
+        ):
+            assert any(
+                case.factors["stack"] == stack_name
+                and case.answers.get("primary") == expected_primary
+                and "python" in case.answers["blocks"]
+                for case in pairwise
+            ), stack_name
+        updaters = {case.answers["dependency_updater"] for case in pairwise}
+        assert updaters == {"renovate", "dependabot", "none"}
+
+    @pytest.mark.regression
     def test_stable(self, pairwise: list[matrix.MatrixCase]) -> None:
         """Two runs give the same cases in the same order, so names are stable."""
         again = matrix.pairwise_cases()
@@ -112,11 +134,13 @@ class TestFullCases:
             tuple(case.factors[name] for name in shaping)
             for case in matrix.full_cases()
         ]
-        assert len(seen) == len(set(seen)) == 108
+        assert len(seen) == len(set(seen)) == 132
         assert ("general", False, False, "none", "none") in seen
         assert ("rust", True, True, "none", "every") in seen
         assert ("web", True, True, "none", "ghcr") in seen
         assert ("polyglot", True, True, "all", "every") in seen
+        assert ("polyglot", True, True, "rust-first-py", "every") in seen
+        assert ("polyglot", True, True, "web-first-py", "both") in seen
         assert ("polyglot", True, False, "all", "none") not in seen
 
 
@@ -139,6 +163,42 @@ class TestCaseAnswers:
         row = {name: values[0] for name, values in matrix.FACTORS.items()}
         with pytest.raises(ValueError, match="illegal matrix row"):
             matrix.case_answers(row | {"oci": False, "registries": "ghcr"})
+
+    @pytest.mark.regression
+    def test_providers_list_is_fresh_copy(self) -> None:
+        """Mutating case_answers()['providers'] never mutates PROVIDER_SETS."""
+        row = {name: values[0] for name, values in matrix.FACTORS.items()}
+        first = matrix.case_answers(row)
+        first["providers"].append("evil-provider")
+        second = matrix.case_answers(row)
+        assert "evil-provider" not in second["providers"]
+        assert "evil-provider" not in matrix.PROVIDER_SETS["all"][0]
+        assert isinstance(matrix.PROVIDER_SETS["all"][0], tuple)
+
+    @pytest.mark.regression
+    def test_web_astro_and_dependency_updater(self) -> None:
+        """web_framework=astro and dependency_updater propagate to answers."""
+        row = {name: values[0] for name, values in matrix.FACTORS.items()}
+        web_astro = matrix.case_answers(
+            row
+            | {"size": "web", "web_framework": "astro", "dependency_updater": "none"}
+        )
+        assert web_astro["web_framework"] == "astro"
+        assert web_astro["blocks"] == ["docs", "oci", "web"]
+        assert web_astro["dependency_updater"] == "none"
+
+        rust_py = matrix.case_answers(
+            row
+            | {
+                "size": "polyglot",
+                "stack": "rust-first-py",
+                "dependency_updater": "dependabot",
+            }
+        )
+        assert rust_py["primary"] == "rust"
+        assert "python" in rust_py["blocks"]
+        assert "rust" in rust_py["blocks"]
+        assert rust_py["dependency_updater"] == "dependabot"
 
 
 class TestMatrixCases:
@@ -169,3 +229,18 @@ class TestMatrixCases:
         first = matrix.full_cases()[0]
         assert first.summary == "defaults"
         assert matrix.full_cases()[1].summary == "registries=pypi"
+
+
+class TestRegistriesFor:
+    """Test suite for registries_for."""
+
+    @pytest.mark.regression
+    def test_returns_fresh_list(self) -> None:
+        """Mutating the returned list never mutates REGISTRY_SETS."""
+        row = {name: values[0] for name, values in matrix.FACTORS.items()} | {
+            "registries": "pypi"
+        }
+        first = matrix.registries_for(row)
+        first.append("mutated")
+        assert matrix.registries_for(row) == ["pypi"]
+        assert matrix.REGISTRY_SETS["pypi"] == ("pypi",)

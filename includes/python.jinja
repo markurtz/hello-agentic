@@ -7,9 +7,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
     (polyglot virtual workspace).
     Usage: {% from 'includes/python.jinja' import python_package with context %}{{ python_package() }} -#}
 {%- macro python_package() -%}
+{%- import 'includes/links.jinja' as links with context %}
 {%- set versions = python_versions | default(PYTHON_VERSIONS, true) | sort_versions %}
 {%- set floor = versions | python_min %}
 {%- set person = {"name": author_name, "email": author_email} if author_email else {"name": author_name} %}
+{%- set maintainer_list = [] %}
+{%- for m in maintainers | default([]) %}
+{%- set m_email = m.get('email') or (author_email if m.name == author_name else '') %}
+{%- set _ = maintainer_list.append({"name": m.name, "email": m_email} if m_email else {"name": m.name}) %}
+{%- endfor %}
+{%- if not maintainer_list %}
+{%- set maintainer_list = [person] %}
+{%- endif %}
 # ==============================================================================
 # Build System
 # ==============================================================================
@@ -35,7 +44,7 @@ license = "Apache-2.0"
 # LICENSES/ holds the same text for REUSE; shipping both would duplicate it.
 license-files = ["LICENSE", "NOTICE"]
 authors = [{{ person | toml_value }}]
-maintainers = [{{ person | toml_value }}]
+maintainers = [{% for m in maintainer_list %}{{ m | toml_value }}{{ ", " if not loop.last else "" }}{% endfor %}]
 keywords = []
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -79,7 +88,7 @@ Homepage = "https://github.com/{{ owner }}/{{ repo_name }}"
 Repository = "https://github.com/{{ owner }}/{{ repo_name }}.git"
 Issues = "https://github.com/{{ owner }}/{{ repo_name }}/issues"
 {%- if 'docs' in enabled_blocks and pages %}
-Documentation = "https://{{ owner }}.github.io/{{ repo_name }}/"
+Documentation = {{ links.docs | toml_value }}
 {%- endif %}
 Changelog = "https://github.com/{{ owner }}/{{ repo_name }}/blob/main/CHANGELOG.md"
 

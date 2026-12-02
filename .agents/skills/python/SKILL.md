@@ -16,7 +16,7 @@ Managed by markurtz/template (its own render): change the template, then run `mi
 
 | Path | Holds |
 | :--- | :---- |
-| `src/template_tools/` | The package; `settings.py` reads every environment key (`.env.example` lists them) |
+| `src/template_tools/` | The package (`settings.py`, when present, reads environment keys listed in `.env.example`) |
 | `tests/unit/`, `tests/integration/`, `tests/e2e/` | One folder per tier; the folder sets the tier, a marker sets the pathway |
 | `pyproject.toml` | Dependencies, dependency groups and every tool's settings |
 

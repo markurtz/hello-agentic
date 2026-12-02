@@ -20,8 +20,6 @@ rules:
 {%- for job in ['bot-fix', 'changelog', 'ci-fix', 'issue', 'issue-claude', 'issue-codex', 'issue-copilot', 'pr', 'review'] %}
       - agent-{{ job }}.lock.yml
 {%- endfor %}
-{%- endif %}
-{%- if agent_workflows %}
   # gh-aw installs the engine's CLI with a pinned `npm install -g` in each
   # compiled agent job; there is no lockfile to install it from.
   adhoc-packages:

@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Committed snapshots of each example render (A4.10).
+Committed snapshots of each example render.
 
 ``tests/snapshots/<example>/`` holds the full tree copier renders for that
 example (post-render tasks skipped, so no derived files). A change to rendered
@@ -24,8 +24,8 @@ Example:
 
 from __future__ import annotations
 
+import os
 import re
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Annotated
@@ -34,6 +34,7 @@ from template_tools.render import ROOT_DIR, render_example
 
 __all__ = [
     "COMMIT_MARKER",
+    "FORBIDDEN_DIRS",
     "SNAPSHOTS_DIR",
     "SOURCE_MARKER",
     "compare_snapshot",
@@ -46,6 +47,10 @@ SNAPSHOTS_DIR: Annotated[
     Path,
     "Folder holding one committed render per example.",
 ] = ROOT_DIR / "tests" / "snapshots"
+FORBIDDEN_DIRS: Annotated[
+    frozenset[str],
+    "Tool-generated directories that must never exist inside snapshots or renders.",
+] = frozenset({".venv", "node_modules", "target"})
 COMMIT_MARKER: Annotated[
     str,
     "Stands in for the template commit in snapshot files.",
@@ -68,21 +73,41 @@ def update_snapshot(name: str) -> Path:
     """
     Re-render an example and replace its snapshot.
 
+    Stages the normalized tree into a sibling temporary directory on the same
+    filesystem and swaps it atomically so a failed render never deletes an
+    existing snapshot.
+
     :param name: Example folder name under ``examples/``.
     :returns: The snapshot folder.
     """
     target = SNAPSHOTS_DIR / name
-    with tempfile.TemporaryDirectory() as scratch:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent, prefix=f".{name}-") as scratch:
+        scratch_path = Path(scratch)
         rendered = render_example(
-            name, destination=Path(scratch) / name, skip_tasks=True
+            name, destination=scratch_path / "render", skip_tasks=True
         )
-        if target.exists():
-            shutil.rmtree(target)
+        staged = scratch_path / "staged"
+        staged.mkdir()
         for relative, content in tree_files(rendered).items():
-            path = target / relative
+            path = staged / relative
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(content)
-            path.chmod((rendered / relative).stat().st_mode & 0o777)
+            path.chmod(0o755 if _executable(rendered / relative) else 0o644)
+        backup = scratch_path / "old"
+        had_target = target.exists() or target.is_symlink()
+        if had_target:
+            target.replace(backup)
+        try:
+            staged.replace(target)
+        except BaseException:
+            if (
+                had_target
+                and backup.exists()
+                and not (target.exists() or target.is_symlink())
+            ):
+                backup.replace(target)
+            raise
     return target
 
 
@@ -114,25 +139,50 @@ def tree_files(root: Path) -> dict[str, bytes]:
     """
     Read every file under a render, normalized.
 
+    File and directory symlinks are omitted so snapshots stay portable across
+    platforms.
+
     :param root: A render or snapshot folder.
     :returns: POSIX relative path to normalized content; ``.git`` is skipped.
+    :raises ValueError: If ``root`` contains a forbidden artifact directory or file.
     """
     files: dict[str, bytes] = {}
-    for path in sorted(root.rglob("*")):
-        relative = path.relative_to(root)
-        if ".git" in relative.parts or not path.is_file() or path.is_symlink():
-            continue
-        files[relative.as_posix()] = normalize(path.read_bytes())
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        for name in dirnames:
+            if name in FORBIDDEN_DIRS:
+                raise ValueError(
+                    f"unexpected artifact directory {Path(dirpath, name)} in {root}"
+                )
+        for name in filenames:
+            if name in FORBIDDEN_DIRS:
+                raise ValueError(
+                    f"unexpected artifact directory {Path(dirpath, name)} in {root}"
+                )
+        dirnames[:] = sorted(
+            d for d in dirnames if d != ".git" and not Path(dirpath, d).is_symlink()
+        )
+        for name in sorted(filenames):
+            path = Path(dirpath, name)
+            if path.is_symlink() or not path.is_file():
+                continue
+            relative = path.relative_to(root).as_posix()
+            files[relative] = normalize(path.read_bytes(), relative)
     return files
 
 
-def normalize(content: bytes) -> bytes:
+def normalize(content: bytes, path: str = ".copier-answers.yml") -> bytes:
     """
     Replace the rendering commit and source path with their markers.
 
+    Only ``.copier-answers.yml`` is rewritten; other files pass through
+    unchanged.
+
     :param content: A file's bytes; binary files pass through unchanged.
+    :param path: POSIX relative path of the file being normalized.
     :returns: The normalized bytes.
     """
+    if path != ".copier-answers.yml":
+        return content
     try:
         text = content.decode("utf-8")
     except UnicodeDecodeError:

@@ -117,6 +117,21 @@ jobs:
           permission-checks: read
           permission-statuses: read
           permission-vulnerability-alerts: read
+      # Docker Hardened Images need a login to read tags (.github/SECRETS.md).
+      - name: Build Renovate registry rules
+        shell: bash
+        env:
+          DHI_USERNAME: ${{ vars.DHI_USERNAME }}
+          DHI_TOKEN: ${{ secrets.DHI_TOKEN }}
+        run: |
+          if [ -n "$DHI_USERNAME" ] && [ -n "$DHI_TOKEN" ]; then
+            rules=$(jq -cn --arg user "$DHI_USERNAME" --arg pass "$DHI_TOKEN" \
+              '[{matchHost: "dhi.io", hostType: "docker", username: $user, password: $pass}]')
+          else
+            rules="[]"
+          fi
+          # Secret-bearing rules cannot go through $GITHUB_OUTPUT (GitHub Actions drops them).
+          printf 'RENOVATE_HOST_RULES=%s\n' "$rules" >> "$GITHUB_ENV" # zizmor: ignore[github-env]
       - id: renovate
         uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
         with:
@@ -135,9 +150,6 @@ jobs:
           RENOVATE_ALLOWED_COMMANDS: '["^mise (trust --all|run --quiet gen)$"]'
           # copier update loads template extensions and runs versioned migrations.
           RENOVATE_ALLOW_SCRIPTS: "true"
-          # Docker Hardened Images need a login to read tags (.github/SECRETS.md).
-          RENOVATE_HOST_RULES: >-
-            [{"matchHost": "dhi.io", "hostType": "docker", "username": "${{ vars.DHI_USERNAME }}", "password": "${{ secrets.DHI_TOKEN }}"}]
           LOG_LEVEL: info
       - name: Write dependency run summary
         if: always()
@@ -159,7 +171,7 @@ jobs:
 
   ci-failure:
     name: ci-failure
-    if: always() && github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && (vars.BOTS_APP_CLIENT_ID != '')
     needs: ["dependencies"]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -175,7 +187,23 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

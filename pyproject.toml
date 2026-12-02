@@ -5,7 +5,7 @@
 # Build System
 # ==============================================================================
 # hatchling builds the generator's tooling package; gitversioned derives the
-# version from git tags so releases never edit this file (A2.8, A4.11).
+# version from git tags so releases never edit this file.
 
 [build-system]
 requires = ["hatchling>=1.33", "gitversioned>=0.3.1"]
@@ -59,7 +59,7 @@ dependencies = [
   "jinja2>=3.1",
   "pyyaml>=6.0.2", # example answers files
   "rich>=14.0", # CLI output
-  "typer>=0.20", # CLI (A1.4)
+  "typer>=0.20", # CLI
 ]
 
 [project.scripts]
@@ -77,7 +77,7 @@ Changelog = "https://github.com/markurtz/template/blob/main/CHANGELOG.md"
 # Dependency Groups (uv)
 # ==============================================================================
 # Python tools that import or inspect the code live here; standalone binaries
-# are pinned in .config/mise/conf.d/ (A1.1). `dev` is installed by default.
+# are pinned in .config/mise/conf.d/. `dev` is installed by default.
 
 [dependency-groups]
 test = [
@@ -198,7 +198,7 @@ select = [
   "PGH", # pygrep-hooks: no blanket type: ignore / noqa
   "PL", # Pylint: broad correctness and convention checks
   "RSE", # flake8-raise: correct raise statements
-  "S", # flake8-bandit: security issues (A1.4 requires the S rules)
+  "S", # flake8-bandit: security issues
   "SLF", # flake8-self: no private member access across objects
   "T10", # flake8-debugger: no debugger calls
   "T20", # flake8-print: no print statements
@@ -282,7 +282,7 @@ max-complexity = 12
 # ==============================================================================
 
 [tool.ty.src]
-include = ["src", "extensions", "tests", "docs/.scripts"]
+include = ["src", "extensions", "tests", "docs/.scripts", "conftest.py"]
 exclude = ["tests/snapshots", ".renders"]
 
 [tool.ty.environment]

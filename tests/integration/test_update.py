@@ -25,8 +25,10 @@ the last-release test has nothing to start from and skips.
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -84,12 +86,12 @@ def _git(repo: Path, *args: str) -> str:
     ).stdout.strip()
 
 
-def _latest_release() -> str:
-    """The generator's newest ``v*`` tag, or an empty string."""
-    try:
-        return _git(ROOT_DIR, "describe", "--tags", "--abbrev=0", "--match", "v*")
-    except subprocess.CalledProcessError:
-        return ""
+def _version(tag: str) -> tuple[int, ...]:
+    """Parse a ``vX.Y.Z`` (or ``X.Y.Z-rc1``) tag into numbers."""
+    match = re.match(r"^v?(\d+(?:\.\d+)*)", tag)
+    if match is None:
+        raise ValueError(f"cannot parse version tag {tag!r}")
+    return tuple(int(part) for part in match.group(1).split("."))
 
 
 def _releases() -> list[str]:
@@ -98,7 +100,7 @@ def _releases() -> list[str]:
         tags = _git(ROOT_DIR, "tag", "--list", "v*", "--sort=v:refname").split()
     except subprocess.CalledProcessError:
         return [""]
-    return sorted({tags[-1], tags[0]}) if tags else [""]
+    return sorted({tags[-1], tags[0]}, key=_version) if tags else [""]
 
 
 def _commit_all(repo: Path, message: str) -> None:
@@ -110,6 +112,25 @@ def _commit_all(repo: Path, message: str) -> None:
 def generator(tmp_path: Path) -> Path:
     """A git copy of the generator's working tree, tagged v0.0.1."""
     return git_snapshot(tmp_path / "generator", tag="v0.0.1")
+
+
+@pytest.fixture(scope="module")
+def release_generator(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """A git copy of the generator with release tags and HEAD working tree."""
+    root = tmp_path_factory.mktemp("release-generator") / "generator"
+    _git(root.parent, "clone", "--quiet", str(ROOT_DIR), str(root))
+    _git(root, "rm", "-r", "--quiet", ".")
+    shutil.copytree(
+        ROOT_DIR,
+        root,
+        ignore=SNAPSHOT_IGNORED,
+        symlinks=True,
+        dirs_exist_ok=True,
+    )
+    _git(root, "add", "--all")
+    _git(root, "commit", "--quiet", "--no-verify", "--allow-empty", "-m", "head")
+    _git(root, "tag", NEXT_RELEASE)
+    return root
 
 
 class TestCopierUpdate:
@@ -222,7 +243,7 @@ class TestCopierUpdate:
     @pytest.mark.parametrize("release", _releases())
     @pytest.mark.parametrize("example", EXAMPLES)
     def test_update_from_last_release(
-        self, example: str, release: str, tmp_path: Path
+        self, example: str, release: str, release_generator: Path, tmp_path: Path
     ) -> None:
         """A render of a release, with that release's answers, updates cleanly."""
         if not release:
@@ -233,29 +254,14 @@ class TestCopierUpdate:
             )
         except subprocess.CalledProcessError:
             pytest.skip(f"examples/{example} is newer than {release}")
-        generator = tmp_path / "generator"
-        _git(tmp_path, "clone", "--quiet", str(ROOT_DIR), str(generator))
-        # Replace the clone's files with the working tree, deletions included.
-        _git(generator, "rm", "-r", "--quiet", ".")
-        shutil.copytree(
-            ROOT_DIR,
-            generator,
-            ignore=SNAPSHOT_IGNORED,
-            symlinks=True,
-            dirs_exist_ok=True,
-        )
-        _git(generator, "add", "--all")
-        _git(
-            generator, "commit", "--quiet", "--no-verify", "--allow-empty", "-m", "head"
-        )
-        _git(generator, "tag", NEXT_RELEASE)
         project = render_example(
             example,
             destination=tmp_path / "project",
-            source=generator,
+            source=release_generator,
             vcs_ref=release,
             skip_tasks=True,
-            overrides=old_answers,
+            overrides=old_answers or {},
+            exact=True,
         )
         edits = _local_edits(project)
         run_update(
@@ -271,6 +277,17 @@ class TestCopierUpdate:
         before_standard = _version(release) < README_STANDARD
         _assert_kept(project, edits, allowed=STANDARD_FILES if before_standard else ())
         _assert_pins_meet_floors(project)
+        if release == _releases()[-1]:
+            fresh = render_example(
+                example,
+                destination=tmp_path / "fresh",
+                source=release_generator,
+                vcs_ref=NEXT_RELEASE,
+                skip_tasks=True,
+                overrides=old_answers or {},
+                exact=True,
+            )
+            _assert_conf_d_superset(project, fresh)
 
 
 class TestMigrations:
@@ -314,6 +331,53 @@ class TestMigrations:
         assert 'jactionlint = "2.6.0"' in updated
         assert '"aqua:oxc-project/oxc/oxfmt" = "0.80.0"' in updated
         assert not legacy_cfg.exists()
+        _assert_pins_meet_floors(project)
+
+    @pytest.mark.regression
+    def test_v07_tools_migration_polyglot_pins(
+        self, generator: Path, tmp_path: Path
+    ) -> None:
+        """Crossing v0.7.0 seeds node/cli/diff-cover pins and upgrades pypi:reuse."""
+        project = self._render(generator, tmp_path)
+        conf_d = project / ".config/mise/conf.d"
+        (conf_d / "core.toml").write_text(
+            '[tools]\nactionlint = "1.7.12"\ntombi = "1.11.3"\n'
+            '"pypi:reuse" = "6.3.0"\nuv = "0.13.9"\n',
+            encoding="utf-8",
+        )
+        (conf_d / "node.toml").write_text(
+            '[tools]\npnpm = "12.21.0"\n', encoding="utf-8"
+        )
+        (conf_d / "cli.toml").write_text(
+            '[tools]\ncargo-dist = "0.34.0"\n', encoding="utf-8"
+        )
+        (conf_d / "rust.toml").write_text(
+            '[tools]\nrust = "1.95.0"\n', encoding="utf-8"
+        )
+        _commit_all(project, "chore: v0.6 polyglot tool pins")
+        self._release(generator, "v0.7.0")
+        self._update(project, "v0.7.0")
+
+        core_tools = tomllib.loads((conf_d / "core.toml").read_text(encoding="utf-8"))[
+            "tools"
+        ]
+        node_tools = tomllib.loads((conf_d / "node.toml").read_text(encoding="utf-8"))[
+            "tools"
+        ]
+        cli_tools = tomllib.loads((conf_d / "cli.toml").read_text(encoding="utf-8"))[
+            "tools"
+        ]
+        assert "actionlint" not in core_tools
+        assert core_tools["jactionlint"] == "2.6.0"
+        assert core_tools["aqua:oxc-project/oxc/oxfmt"] == "0.80.0"
+        assert core_tools["pypi:diff-cover"] == "11.0.4"
+        assert core_tools["pypi:reuse"] == {
+            "version": "6.3.0",
+            "with": ["charset-normalizer"],
+        }
+        assert node_tools["aqua:oxc-project/oxc/oxlint"] == "1.95.0"
+        assert cli_tools["github:rust-cross/cargo-zigbuild"] == "0.24.1"
+        assert cli_tools["zig"] == "0.17.1"
         _assert_pins_meet_floors(project)
 
     @pytest.mark.regression
@@ -407,16 +471,42 @@ def _assert_pins_meet_floors(project: Path) -> None:
     """Every pin with a floor in PIN_FLOORS is at least that version."""
     for block, tools in PIN_FLOORS.items():
         path = project / f".config/mise/conf.d/{block}.toml"
-        text = path.read_text(encoding="utf-8")
+        if not path.is_file():
+            continue
+        loaded = tomllib.loads(path.read_text(encoding="utf-8")).get("tools", {})
         for tool, minimum in tools.items():
-            prefixes = (f"{tool} = ", f'"{tool}" = ')
-            line = next((x for x in text.splitlines() if x.startswith(prefixes)), None)
-            if line is None:
+            entry = loaded.get(tool)
+            if entry is None:
                 continue
-            pinned = line.split("=", 1)[1].split('"')[1]
-            assert tuple(map(int, pinned.split("."))) >= tuple(
-                map(int, minimum.split("."))
-            ), line
+            pinned = entry["version"] if isinstance(entry, dict) else entry
+            assert isinstance(pinned, str), f"{tool}: {entry!r}"
+            assert _version(pinned) >= _version(minimum), (
+                f"{tool}: {pinned} < {minimum}"
+            )
+
+
+def _assert_conf_d_superset(project: Path, fresh: Path) -> None:
+    """Every conf.d tool key in a fresh render exists after updating from latest."""
+    for fresh_file in sorted((fresh / ".config/mise/conf.d").glob("*.toml")):
+        updated_file = project / ".config/mise/conf.d" / fresh_file.name
+        assert updated_file.is_file(), f"missing {fresh_file.name}"
+        fresh_tools = tomllib.loads(fresh_file.read_text(encoding="utf-8")).get(
+            "tools", {}
+        )
+        updated_tools = tomllib.loads(updated_file.read_text(encoding="utf-8")).get(
+            "tools", {}
+        )
+        missing = set(fresh_tools) - set(updated_tools)
+        assert not missing, (
+            f"{fresh_file.name} missing tool pins after update: {sorted(missing)}"
+        )
+        fresh_reuse = fresh_tools.get("pypi:reuse")
+        if isinstance(fresh_reuse, dict) and "charset-normalizer" in (
+            fresh_reuse.get("with") or []
+        ):
+            updated_reuse = updated_tools.get("pypi:reuse")
+            assert isinstance(updated_reuse, dict)
+            assert "charset-normalizer" in (updated_reuse.get("with") or [])
 
 
 def _local_edits(project: Path) -> dict[str, str]:
@@ -444,11 +534,6 @@ def _local_edits(project: Path) -> dict[str, str]:
     edits[".config/mise/conf.d/core.toml"] = "0.0.0-local"
     _commit_all(project, "chore: local edits")
     return edits
-
-
-def _version(tag: str) -> tuple[int, ...]:
-    """Parse a ``vX.Y.Z`` tag into numbers."""
-    return tuple(int(part) for part in tag.removeprefix("v").split(".")[:3])
 
 
 def _assert_kept(

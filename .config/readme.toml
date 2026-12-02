@@ -7,8 +7,8 @@
 # The generator follows the README standard its renders get: `mise run gen`
 # (repo:gen) rewrites every region between `<!-- >>> template:NAME -->` and
 # `<!-- <<< template:NAME -->` in README.md from this file, .config/agents.toml,
-# pyproject.toml (tagline) and CITATION.cff; `gen --check` fails when one is
-# stale. The sections outside the markers are written by hand.
+# .github/settings.toml, pyproject.toml (tagline) and CITATION.cff; `gen --check`
+# fails when one is stale. The sections outside the markers are written by hand.
 
 [readme]
 size = "general"

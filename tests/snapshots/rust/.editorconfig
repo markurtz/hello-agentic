@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Editor basics for every editor (https://editorconfig.org). shfmt reads the shell section.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+# Python, Rust and C follow their communities' four spaces.
+[*.{py,pyi,rs,c,h}]
+indent_size = 4
+
+# Markdown uses two trailing spaces for hard breaks; rumdl flags them instead.
+[*.md]
+trim_trailing_whitespace = false
+
+# Shell: tabs, as shfmt writes them by default. File tasks have no extension.
+[{*.sh,*.bash,.config/mise/tasks/**}]
+indent_style = tab
+indent_size = 4
+shell_variant = bash
+binary_next_line = true
+switch_case_indent = true
+
+# Python helpers and PEP 723 file tasks under .config/mise/tasks/ follow Python's four spaces.
+[.config/mise/tasks/{*.py,**/*.py,agents/gen,agents/verify,core/coverage-baseline,core/readme,docs/gen,example,examples/gen,repo/apply,repo/gen,template/blocks,template/init,template/strip,test-examples}]
+indent_style = space
+indent_size = 4
+
+[{Makefile,*.mk,go.mod,go.sum,*.go}]
+indent_style = tab
+
+# Lockfiles and license texts are written by tools or copied verbatim.
+[{*.lock,pnpm-lock.yaml,LICENSE,LICENSES/**}]
+indent_size = unset
+trim_trailing_whitespace = unset
+insert_final_newline = unset

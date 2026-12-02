@@ -19,3 +19,4 @@ Reference pages are generated from the code and the configuration by `mise run d
 - [HTTP API](api.md): every endpoint, from the OpenAPI schema.
 - [Rust API](rust.md): the rustdoc of every crate.
 - [TypeScript API](ts.md): the web app's library modules, from TypeDoc.
+- [Packages](packages/index.md): every workspace package folder and its README.

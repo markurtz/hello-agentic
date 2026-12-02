@@ -5,11 +5,11 @@
 
 from __future__ import annotations
 
-import os
 import secrets
 import shutil
 import string
 import subprocess
+import sys
 import tarfile
 import tomllib
 from collections.abc import Callable
@@ -17,13 +17,27 @@ from pathlib import Path
 
 import pytest
 
-from template_tools.render import ROOT_DIR, render_example
+from template_tools.render import (
+    ROOT_DIR,
+    SNAPSHOT_IGNORED,
+    render_env,
+    render_example,
+)
 
 pytestmark = pytest.mark.renders
 
-GENERATOR_IGNORED = shutil.ignore_patterns(
-    ".git", ".venv", ".renders", "site", "__pycache__", ".pytest_cache", "coverage"
+_SCRATCH_PRUNE = (
+    ".git",
+    ".venv",
+    ".renders",
+    "site",
+    "__pycache__",
+    ".pytest_cache",
+    "coverage",
+    "dist",
 )
+GENERATOR_IGNORED = shutil.ignore_patterns(*_SCRATCH_PRUNE, "node_modules", "target")
+_KEEP_NODE_IGNORED = shutil.ignore_patterns(*_SCRATCH_PRUNE, "target")
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -32,22 +46,66 @@ def _output(result: subprocess.CompletedProcess[str]) -> str:
     return f"{result.stdout}\n{result.stderr}"
 
 
-def _scratch_copy(project: Path, tmp_path: Path, mise: str) -> tuple[Path, Runner]:
+def _block_dir(project: Path, block: str) -> Path | None:
+    """Return a block's directory from ``.config/blocks.toml``, or None if disabled."""
+    blocks = tomllib.loads(
+        (project / ".config/blocks.toml").read_text(encoding="utf-8")
+    )
+    entry = blocks.get(block)
+    if not isinstance(entry, dict):
+        return None
+    return project / str(entry["folder"])
+
+
+def _scratch_copy(
+    project: Path,
+    tmp_path: Path,
+    mise: str,
+    *,
+    keep_node_modules: bool = False,
+) -> tuple[Path, Runner]:
     """Copy a render into a fresh git repo, for tests that change it."""
     repo = tmp_path / project.name
-    shutil.copytree(project, repo, symlinks=True, ignore=GENERATOR_IGNORED)
-    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=repo, check=True)
-    subprocess.run(["git", "add", "-A"], cwd=repo, check=True)
-    subprocess.run([mise, "trust", "--quiet", "."], cwd=repo, check=True)
+    copied = False
+    try:
+        if sys.platform == "darwin":
+            subprocess.run(
+                ["cp", "-cR", str(project), str(repo)], check=True, timeout=60
+            )
+            copied = True
+        elif sys.platform.startswith("linux"):
+            subprocess.run(
+                ["cp", "-a", "--reflink=always", str(project), str(repo)],
+                check=True,
+                timeout=60,
+            )
+            copied = True
+    except (OSError, subprocess.CalledProcessError):
+        shutil.rmtree(repo, ignore_errors=True)
+    if copied:
+        for name in _SCRATCH_PRUNE:
+            shutil.rmtree(repo / name, ignore_errors=True)
+    else:
+        ignore = _KEEP_NODE_IGNORED if keep_node_modules else GENERATOR_IGNORED
+        shutil.copytree(project, repo, symlinks=True, ignore=ignore)
+    env = render_env()
+    subprocess.run(
+        ["git", "init", "-q", "-b", "main"], cwd=repo, env=env, check=True, timeout=60
+    )
+    subprocess.run(["git", "add", "-A"], cwd=repo, env=env, check=True, timeout=60)
+    subprocess.run(
+        [mise, "trust", "--quiet", "."], cwd=repo, env=env, check=True, timeout=60
+    )
 
-    def run(*args: str, **env: str) -> subprocess.CompletedProcess[str]:
+    def run(*args: str, **overrides: str) -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             [mise, "run", "--quiet", *args],
             cwd=repo,
-            env={**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", **env},
+            env=render_env(**overrides),
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
 
     return repo, run
@@ -147,7 +205,9 @@ class TestCoreVerbs:
                 "init",
             ],
             cwd=repo,
+            env=render_env(),
             check=True,
+            timeout=60,
         )
         lockfile = repo / ".config/mise/mise.lock"
         original = lockfile.read_text(encoding="utf-8") if lockfile.is_file() else None
@@ -213,19 +273,37 @@ class TestDerivedFiles:
     ) -> None:
         """No derived file is gitignored: a clean clone passes gen --check."""
         repo, _ = _scratch_copy(project, tmp_path, mise)
+        env = render_env()
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
         subprocess.run(
-            [*git, "commit", "-qm", "init", "--no-verify"], cwd=repo, check=True
+            [*git, "commit", "-qm", "init", "--no-verify"],
+            cwd=repo,
+            env=env,
+            check=True,
+            timeout=60,
         )
         clone = tmp_path / "clone"
-        subprocess.run(["git", "clone", "-q", str(repo), str(clone)], check=True)
-        subprocess.run([mise, "trust", "--quiet", "."], cwd=clone, check=True)
+        subprocess.run(
+            ["git", "clone", "-q", str(repo), str(clone)],
+            env=env,
+            check=True,
+            timeout=60,
+        )
+        subprocess.run(
+            [mise, "trust", "--quiet", "."],
+            cwd=clone,
+            env=env,
+            check=True,
+            timeout=60,
+        )
         result = subprocess.run(
             [mise, "run", "--quiet", "gen", "--check"],
             cwd=clone,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
         assert result.returncode == 0, _output(result)
 
@@ -268,41 +346,42 @@ class TestDocsVerbs:
     """The docs site builds strictly and its links resolve."""
 
     @pytest.mark.sanity
-    def test_build_and_links(self, project: Path, run: Runner) -> None:
+    def test_build_and_links(self, project: Path, tmp_path: Path, mise: str) -> None:
         """docs:test-e2e builds the site and checks its local links and anchors."""
         if not (project / "zensical.toml").is_file():
             pytest.skip("docs block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise, keep_node_modules=True)
         result = run("docs:test-e2e")
         assert result.returncode == 0, _output(result)
-        assert (project / "site/llms.txt").is_file()
-        assert not (project / "site/llms-full.txt").exists()
-        assert not (project / "llms.txt").exists()
-        assert not (project / "llms-full.txt").exists()
+        assert (repo / "site/llms.txt").is_file()
+        assert not (repo / "site/llms-full.txt").exists()
+        assert not (repo / "llms.txt").exists()
+        assert not (repo / "llms-full.txt").exists()
         # Home, Concepts, and Project all get Markdown copies alongside 7 tabs.
-        assert (project / "site/index.md").is_file()
-        assert (project / "site/concepts/index.md").is_file()
-        assert (project / "site/concepts/index.html").is_file()
-        assert (project / "site/project/index.md").is_file()
-        assert (project / "site/project/index.html").is_file()
-        assert (project / "site/project/agents/index.html").is_file()
+        assert (repo / "site/index.md").is_file()
+        assert (repo / "site/concepts/index.md").is_file()
+        assert (repo / "site/concepts/index.html").is_file()
+        assert (repo / "site/project/index.md").is_file()
+        assert (repo / "site/project/index.html").is_file()
+        assert (repo / "site/project/agents/index.html").is_file()
         assert "## Reading These Docs with AI" in (
-            project / "docs/project/agents/index.md"
+            repo / "docs/project/agents/index.md"
         ).read_text(encoding="utf-8")
         for agent_doc in ("index.md", "cloud.md", "scheduled.md"):
-            text = (project / "docs/project/agents" / agent_doc).read_text(
+            text = (repo / "docs/project/agents" / agent_doc).read_text(
                 encoding="utf-8"
             )
             assert text.startswith("---\n"), agent_doc
             head = text.split("\n---\n", 1)[0]
             assert "\ntitle:" in head, agent_doc
             assert "\ndescription:" in head, agent_doc
-        assert not (project / "site/community").exists()
-        assert not (project / "site/use-with-ai").exists()
-        if (project / "apps/api").is_dir():
-            assert (project / "site/guides/deploy/index.html").is_file()
-            assert (project / "site/reference/packages/index.html").is_file()
-        if (project / "pyproject.toml").is_file():
-            assert any((project / "site/reference/python").rglob("index.html"))
+        assert not (repo / "site/community").exists()
+        assert not (repo / "site/use-with-ai").exists()
+        if (repo / "apps/api").is_dir():
+            assert (repo / "site/guides/deploy/index.html").is_file()
+            assert (repo / "site/reference/packages/index.html").is_file()
+        if _block_dir(repo, "python") is not None:
+            assert any((repo / "site/reference/python").rglob("index.html"))
         prose = run("docs:lint")
         assert prose.returncode == 0, _output(prose)
 
@@ -324,13 +403,13 @@ class TestDocsVerbs:
                 "docs_errors_page": True,
             },
         )
-        env = {**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"}
+        env = render_env()
         for command in (
             ["git", "init", "-q", "-b", "main"],
             [mise, "trust", "--quiet", "."],
             [mise, "run", "--quiet", "gen"],
         ):
-            subprocess.run(command, cwd=repo, env=env, check=True)
+            subprocess.run(command, cwd=repo, env=env, check=True, timeout=120)
         result = subprocess.run(
             [mise, "run", "--quiet", "docs:test-e2e"],
             cwd=repo,
@@ -338,6 +417,7 @@ class TestDocsVerbs:
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
         assert result.returncode == 0, _output(result)
         for page in (
@@ -403,13 +483,13 @@ class TestDocsVerbs:
         render_example(
             "general", destination=repo, skip_tasks=True, overrides={"pages": False}
         )
-        env = {**os.environ, "SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1"}
+        env = render_env()
         for command in (
             ["git", "init", "-q", "-b", "main"],
             [mise, "trust", "--quiet", "."],
             [mise, "run", "--quiet", "gen"],
         ):
-            subprocess.run(command, cwd=repo, env=env, check=True)
+            subprocess.run(command, cwd=repo, env=env, check=True, timeout=120)
         result = subprocess.run(
             [mise, "run", "--quiet", "docs:build"],
             cwd=repo,
@@ -417,6 +497,7 @@ class TestDocsVerbs:
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
         assert result.returncode == 0, _output(result)
         assert (repo / "site/index.html").is_file()
@@ -437,9 +518,11 @@ class TestGitHooks:
                 *("commit", "--quiet", "--allow-empty", "-m", "chore: initial render"),
             ],
             cwd=repo,
+            env=render_env(),
             capture_output=True,
             text=True,
             check=False,
+            timeout=300,
         )
         assert result.returncode == 0, _output(result)
 
@@ -451,11 +534,14 @@ class TestGitHooks:
         repo, run = _scratch_copy(project, tmp_path, mise)
         hooks = run("hooks:install")
         assert hooks.returncode == 0, _output(hooks)
+        env = render_env()
         git = ["git", "-c", "user.name=e2e", "-c", "user.email=e2e@example.com"]
         subprocess.run(
             [*git, "commit", "--quiet", "--no-verify", "-m", "chore: render"],
             cwd=repo,
+            env=env,
             check=True,
+            timeout=60,
         )
         # Built at run time so no token-shaped string is ever committed here. The
         # file carries its SPDX header, so only the secret scan has a reason to fail.
@@ -470,20 +556,26 @@ class TestGitHooks:
         (repo / "probe.txt").write_text(
             f"{header}\nGITHUB_TOKEN={token}\n", encoding="utf-8"
         )
-        subprocess.run([*git, "add", "probe.txt"], cwd=repo, check=True)
+        subprocess.run(
+            [*git, "add", "probe.txt"], cwd=repo, env=env, check=True, timeout=60
+        )
         result = subprocess.run(
             [*git, "commit", "--quiet", "-m", "chore: add settings"],
             cwd=repo,
+            env=env,
             capture_output=True,
             text=True,
             check=False,
+            timeout=300,
         )
         log = subprocess.run(
             ["git", "log", "--format=%s"],
             cwd=repo,
+            env=env,
             capture_output=True,
             text=True,
             check=True,
+            timeout=60,
         ).stdout
         output = _output(result)
         assert result.returncode != 0, output
@@ -542,6 +634,29 @@ class TestRepoTasks:
             ),
             encoding="utf-8",
         )
+        citation = repo / "CITATION.cff"
+        citation_original = citation.read_text(encoding="utf-8")
+        missing_cff = run("release:verify", "v9.9.9")
+        assert missing_cff.returncode != 0, _output(missing_cff)
+        assert "CITATION.cff" in _output(missing_cff)
+        citation.write_text(
+            citation_original + 'version: "9.9.8"\ndate-released: "2026-11-29"\n',
+            encoding="utf-8",
+        )
+        mismatched_cff = run("release:verify", "v9.9.9")
+        assert mismatched_cff.returncode != 0, _output(mismatched_cff)
+        assert "CITATION.cff version" in _output(mismatched_cff)
+        citation.write_text(
+            citation_original + 'version: "9.9.9"\ndate-released: "2026-11-28"\n',
+            encoding="utf-8",
+        )
+        mismatched_date = run("release:verify", "v9.9.9")
+        assert mismatched_date.returncode != 0, _output(mismatched_date)
+        assert "CITATION.cff date-released" in _output(mismatched_date)
+        citation.write_text(
+            citation_original + 'version: "9.9.9"\ndate-released: "2026-11-29"\n',
+            encoding="utf-8",
+        )
         dated = run("release:verify", "v9.9.9")
         assert dated.returncode == 0, _output(dated)
 
@@ -569,9 +684,11 @@ class TestDocsPreviews:
         preview_html = subprocess.run(
             ["git", "show", "gh-pages:pr-7/index.html"],
             cwd=project,
+            env=render_env(),
             capture_output=True,
             text=True,
             check=True,
+            timeout=60,
         ).stdout
         assert '<meta name="robots" content="noindex, nofollow">' in preview_html
         assert '<meta name="robots" content="noindex, nofollow">' not in (
@@ -599,9 +716,11 @@ def _pages_tree(project: Path) -> set[str]:
         subprocess.run(
             ["git", "ls-tree", "--name-only", "gh-pages"],
             cwd=project,
+            env=render_env(),
             capture_output=True,
             text=True,
             check=True,
+            timeout=60,
         ).stdout.split()
     )
 
@@ -637,21 +756,23 @@ class TestRustVerbs:
         assert (project / "Cargo.lock").is_file()
 
     @pytest.mark.regression
-    def test_lint_catches_a_clippy_warning(self, project: Path, run: Runner) -> None:
+    def test_lint_catches_a_clippy_warning(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """A clippy warning fails rust:lint, since warnings are errors."""
         if not (project / "Cargo.toml").is_file():
             pytest.skip("rust block is off for this example")
-        lib = project / "crates/core/src/lib.rs"
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        rust_dir = _block_dir(repo, "rust")
+        assert rust_dir is not None
+        lib = rust_dir / "src/lib.rs"
         original = lib.read_text(encoding="utf-8")
         lib.write_text(
             original
             + "\n/// Doubles.\npub fn bad(x: &Vec<u8>) -> usize {\n    x.len()\n}\n",
             encoding="utf-8",
         )
-        try:
-            result = run("rust:lint")
-        finally:
-            lib.write_text(original, encoding="utf-8")
+        result = run("rust:lint")
         assert result.returncode != 0
         assert "ptr_arg" in _output(result)
 
@@ -680,25 +801,24 @@ class TestBindingAndCliVerbs:
     @pytest.mark.regression
     def test_root_package_uses_the_binding(self, project: Path, mise: str) -> None:
         """python:setup installs the fast extra, so the root package runs in Rust."""
-        if not (project / "crates/python-ext").is_dir():
+        py_dir = _block_dir(project, "python")
+        if py_dir is None or not (project / "crates/python-ext").is_dir():
             pytest.skip("python-ext block is off for this example")
-        package = next(project.glob("src/*/__init__.py")).parent.name
+        package = next(py_dir.glob("src/*/__init__.py")).parent.name
+        cmd = [mise, "exec", "--", "uv", "run", "--no-sync"]
+        if py_dir != project:
+            cmd.append("--all-packages")
+        cmd.extend(
+            ["python", "-c", f"from {package} import stats; print(stats.NATIVE)"]
+        )
         result = subprocess.run(
-            [
-                mise,
-                "exec",
-                "--",
-                "uv",
-                "run",
-                "--no-sync",
-                "python",
-                "-c",
-                f"from {package} import stats; print(stats.NATIVE)",
-            ],
+            cmd,
             cwd=project,
+            env=render_env(),
             capture_output=True,
             text=True,
             check=False,
+            timeout=120,
         )
         assert result.stdout.strip() == "True", _output(result)
 
@@ -724,18 +844,24 @@ class TestWasmVerbs:
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    def test_build_fails_over_the_size_budget(self, wasm: Path, run: Runner) -> None:
+    def test_build_fails_over_the_size_budget(
+        self, wasm: Path, tmp_path: Path, mise: str
+    ) -> None:
         """wasm:build refuses a module larger than WASM_SIZE_BUDGET."""
+        _, run = _scratch_copy(wasm, tmp_path, mise, keep_node_modules=True)
         result = run("wasm:pkg", WASM_SIZE_BUDGET="1024")
         assert result.returncode != 0
         assert "over the size budget" in _output(result)
 
     @pytest.mark.regression
-    def test_tarball_holds_only_the_package(self, wasm: Path, run: Runner) -> None:
+    def test_tarball_holds_only_the_package(
+        self, wasm: Path, tmp_path: Path, mise: str
+    ) -> None:
         """npm pack writes one tarball with the built files and the licenses."""
+        repo, run = _scratch_copy(wasm, tmp_path, mise, keep_node_modules=True)
         result = run("wasm:build")
         assert result.returncode == 0, _output(result)
-        tarballs = list((wasm / "dist").glob("*.tgz"))
+        tarballs = list((repo / "dist").glob("*.tgz"))
         assert len(tarballs) == 1
         with tarfile.open(tarballs[0]) as archive:
             names = {
@@ -767,17 +893,17 @@ class TestApiVerbs:
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    def test_lint_catches_schema_drift(self, project: Path, run: Runner) -> None:
+    def test_lint_catches_schema_drift(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """api:lint fails when openapi.json no longer matches the app."""
-        schema = project / "apps/api/openapi.json"
-        if not schema.is_file():
+        if not (project / "apps/api/openapi.json").is_file():
             pytest.skip("api block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        schema = repo / "apps/api/openapi.json"
         original = schema.read_text(encoding="utf-8")
         schema.write_text(original.replace('"1.0.0"', '"0.9.0"', 1), "utf-8")
-        try:
-            result = run("api:lint")
-        finally:
-            schema.write_text(original, encoding="utf-8")
+        result = run("api:lint")
         assert result.returncode != 0
         assert "out of date" in _output(result)
 
@@ -795,12 +921,17 @@ class TestDbVerbs:
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    def test_lint_catches_model_drift(self, project: Path, run: Runner) -> None:
+    def test_lint_catches_model_drift(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """db:lint fails when a model column changes without a migration."""
-        db_modules = list((project / "apps/api/src").glob("*_api/db.py"))
-        if not db_modules or not (project / "apps/api/migrations").is_dir():
+        if (
+            not list((project / "apps/api/src").glob("*_api/db.py"))
+            or not (project / "apps/api/migrations").is_dir()
+        ):
             pytest.skip("db block is off for this example")
-        db_file = db_modules[0]
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        db_file = next((repo / "apps/api/src").glob("*_api/db.py"))
         original = db_file.read_text(encoding="utf-8")
         marker = "    top: Mapped[int] = mapped_column(nullable=False)"
         assert marker in original
@@ -811,10 +942,7 @@ class TestDbVerbs:
             1,
         )
         db_file.write_text(updated, encoding="utf-8")
-        try:
-            result = run("db:lint")
-        finally:
-            db_file.write_text(original, encoding="utf-8")
+        result = run("db:lint")
         assert result.returncode != 0, _output(result)
 
 
@@ -835,13 +963,14 @@ class TestContractVerbs:
 
     @pytest.mark.regression
     def test_types_catches_breaking_schema_drift(
-        self, project: Path, run: Runner
+        self, project: Path, tmp_path: Path, mise: str
     ) -> None:
         """contract:types fails when apps/api/openapi.json drops a field tests read."""
-        schema = project / "apps/api/openapi.json"
-        marker = project / "packages/client/src/generated/sdk.gen.ts"
         if not (project / "packages/client").is_dir():
             pytest.skip("contract block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise, keep_node_modules=True)
+        schema = repo / "apps/api/openapi.json"
+        marker = repo / "packages/client/src/generated/sdk.gen.ts"
         original = schema.read_text(encoding="utf-8")
         # Break the Health response property so data?.status fails strict tsc.
         broken = original.replace('"status": {', '"state": {', 1).replace(
@@ -850,12 +979,7 @@ class TestContractVerbs:
         assert broken != original
         schema.write_text(broken, encoding="utf-8")
         marker.unlink(missing_ok=True)
-        try:
-            result = run("contract:types")
-        finally:
-            schema.write_text(original, encoding="utf-8")
-            marker.unlink(missing_ok=True)
-            assert run("contract:build").returncode == 0
+        result = run("contract:types")
         assert result.returncode != 0, _output(result)
 
 
@@ -868,25 +992,29 @@ class TestWebVerbs:
     )
     def test_verb(self, project: Path, run: Runner, verb: str) -> None:
         """Each verb passes on the rendered app."""
-        if not (project / "apps/web").is_dir():
+        web_dir = _block_dir(project, "web")
+        if web_dir is None or not (web_dir / "package.json").is_file():
             pytest.skip("web block is off for this example")
         result = run(verb)
         assert result.returncode == 0, _output(result)
 
     @pytest.mark.regression
-    def test_build_fails_over_the_size_budget(self, project: Path, run: Runner) -> None:
+    def test_build_fails_over_the_size_budget(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """web:build refuses a bundle over the size-limit budget in package.json."""
-        manifest = project / "apps/web/package.json"
-        if not manifest.is_file():
+        web_dir = _block_dir(project, "web")
+        if web_dir is None or not (web_dir / "package.json").is_file():
             pytest.skip("web block is off for this example")
+        repo, run = _scratch_copy(project, tmp_path, mise, keep_node_modules=True)
+        repo_web = _block_dir(repo, "web")
+        assert repo_web is not None
+        manifest = repo_web / "package.json"
         original = manifest.read_text(encoding="utf-8")
         manifest.write_text(
             original.replace('"limit": "200 kB"', '"limit": "1 kB"'), "utf-8"
         )
-        try:
-            result = run("web:build")
-        finally:
-            manifest.write_text(original, encoding="utf-8")
+        result = run("web:build")
         assert result.returncode != 0
 
 
@@ -907,7 +1035,8 @@ class TestPythonVerbs:
     )
     def test_verb(self, project: Path, run: Runner, verb: str) -> None:
         """Each Python test verb passes on the rendered package."""
-        if not (project / "pyproject.toml").is_file():
+        py_dir = _block_dir(project, "python")
+        if py_dir is None or not (py_dir / "pyproject.toml").is_file():
             pytest.skip("python block is off for this example")
         result = run(verb)
         assert result.returncode == 0, _output(result)
@@ -915,16 +1044,23 @@ class TestPythonVerbs:
     @pytest.mark.sanity
     def test_version_is_stamped(self, project: Path) -> None:
         """setup builds the package, which writes version.py from git."""
-        if not (project / "pyproject.toml").is_file():
+        py_dir = _block_dir(project, "python")
+        if py_dir is None or not (py_dir / "pyproject.toml").is_file():
             pytest.skip("python block is off for this example")
-        assert list(project.glob("src/*/version.py"))
+        assert list(py_dir.glob("src/*/version.py"))
 
     @pytest.mark.regression
-    def test_lint_catches_a_bad_file(self, project: Path, run: Runner) -> None:
+    def test_lint_catches_a_bad_file(
+        self, project: Path, tmp_path: Path, mise: str
+    ) -> None:
         """A security finding fails python:lint, so the S rules are live."""
-        if not (project / "pyproject.toml").is_file():
+        py_dir = _block_dir(project, "python")
+        if py_dir is None or not (py_dir / "pyproject.toml").is_file():
             pytest.skip("python block is off for this example")
-        package = next(project.glob("src/*/__init__.py")).parent
+        repo, run = _scratch_copy(project, tmp_path, mise)
+        repo_py = _block_dir(repo, "python")
+        assert repo_py is not None
+        package = next(repo_py.glob("src/*/__init__.py")).parent
         bad = package / "unsafe.py"
         bad.write_text(
             '"""Unsafe."""\n\nimport subprocess\n\n\n'
@@ -933,10 +1069,7 @@ class TestPythonVerbs:
             "    subprocess.run(command, shell=True, check=False)\n",
             encoding="utf-8",
         )
-        try:
-            result = run("python:lint")
-        finally:
-            bad.unlink()
+        result = run("python:lint")
         assert result.returncode != 0
         assert "S602" in _output(result)
 
@@ -998,14 +1131,22 @@ class TestPythonRelease:
     @pytest.mark.sanity
     def test_release_build(self, project: Path, tmp_path: Path, mise: str) -> None:
         """release:build stamps the tag's version; test-e2e passes on that wheel."""
-        if not (project / "pyproject.toml").is_file():
+        py_dir = _block_dir(project, "python")
+        if py_dir is None or not (py_dir / "pyproject.toml").is_file():
             pytest.skip("python block is off for this example")
         repo, run = _scratch_copy(project, tmp_path, mise)
+        env = render_env()
         git = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com"]
         subprocess.run(
-            [*git, "commit", "-qm", "init", "--no-verify"], cwd=repo, check=True
+            [*git, "commit", "-qm", "init", "--no-verify"],
+            cwd=repo,
+            env=env,
+            check=True,
+            timeout=60,
         )
-        subprocess.run(["git", "tag", "v0.1.0"], cwd=repo, check=True)
+        subprocess.run(
+            ["git", "tag", "v0.1.0"], cwd=repo, env=env, check=True, timeout=60
+        )
         result = run("release:build", "v0.1.0")
         assert result.returncode == 0, _output(result)
         names = sorted(path.name for path in (repo / "dist").iterdir())
@@ -1059,7 +1200,9 @@ class TestTemplateStrip:
         repo, run = _scratch_copy(project, tmp_path, mise)
         result = run("template:strip")
         assert result.returncode == 0, _output(result)
-        assert not list(repo.glob("src/*/stats.py"))
+        py_dir = _block_dir(repo, "python")
+        if py_dir is not None:
+            assert not list(py_dir.glob("src/*/stats.py"))
         assert sorted(path.name for path in (repo / "examples").iterdir()) == [
             "CONTRIBUTING.md",
             "README.md",
@@ -1069,12 +1212,11 @@ class TestTemplateStrip:
             encoding="utf-8"
         )
         assert "template:demo" not in (repo / "README.md").read_text(encoding="utf-8")
-        if (repo / "crates/core").is_dir():
+        rust_dir = _block_dir(repo, "rust")
+        if rust_dir is not None:
             # Each crate keeps one test to grow from; the fuzz targets go with the demo.
-            assert "#[test]" in (repo / "crates/core/src/lib.rs").read_text(
-                encoding="utf-8"
-            )
-            assert not (repo / "crates/core/fuzz").exists()
+            assert "#[test]" in (rust_dir / "src/lib.rs").read_text(encoding="utf-8")
+            assert not (rust_dir / "fuzz").exists()
         if (repo / "crates/cli").is_dir():
             assert "fn prints_its_version" in (
                 repo / "crates/cli/tests/cli.rs"
@@ -1096,13 +1238,21 @@ class TestTemplateInit:
         # A committed copy of the generator, so the answers' _commit resolves
         # even when the working tree has uncommitted changes.
         generator = tmp_path / "generator"
-        shutil.copytree(ROOT_DIR, generator, ignore=GENERATOR_IGNORED, symlinks=True)
+        shutil.copytree(ROOT_DIR, generator, ignore=SNAPSHOT_IGNORED, symlinks=True)
+        env = render_env()
         for command in (
             [*git, "init", "--quiet", "--initial-branch=main"],
             [*git, "add", "--all"],
             [*git, "commit", "--quiet", "--no-verify", "-m", "generator"],
         ):
-            subprocess.run(command, cwd=generator, check=True, capture_output=True)
+            subprocess.run(
+                command,
+                cwd=generator,
+                env=env,
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
         project = render_example(
             "minimal", destination=tmp_path / "copy", source=generator, skip_tasks=True
         )
@@ -1112,17 +1262,18 @@ class TestTemplateInit:
             [*git, "commit", "--quiet", "--no-verify", "-m", "Initial commit"],
             [mise, "trust", "--quiet", "."],
         ):
-            subprocess.run(command, cwd=project, check=True)
+            subprocess.run(command, cwd=project, env=env, check=True, timeout=60)
         result = subprocess.run(
             [
                 *(mise, "run", "template:init", "--", "--defaults"),
                 *("--data", "project_name=Fresh Thing", "--data", "owner=someone"),
             ],
             cwd=project,
-            env={**os.environ, "MISE_YES": "1"},
+            env=env,
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
         assert result.returncode == 0, _output(result)
         readme = (project / "README.md").read_text(encoding="utf-8")
@@ -1163,8 +1314,10 @@ class TestOciVerbs:
         probe = (
             subprocess.run(
                 ["docker", "buildx", "imagetools", "inspect", base],
+                env=render_env(),
                 capture_output=True,
                 check=False,
+                timeout=60,
             )
             if shutil.which("docker")
             else None
@@ -1181,5 +1334,9 @@ class TestOciVerbs:
             assert "PASS" in result.stdout
         finally:
             subprocess.run(
-                ["docker", "image", "rm", "-f", image], capture_output=True, check=False
+                ["docker", "image", "rm", "-f", image],
+                env=render_env(),
+                capture_output=True,
+                check=False,
+                timeout=60,
             )

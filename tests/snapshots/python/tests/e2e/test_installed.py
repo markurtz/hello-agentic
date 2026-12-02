@@ -32,7 +32,7 @@ class TestConsoleScript:
 
     @pytest.mark.sanity
     def test_console_script(self) -> None:
-        """The template-python script is on PATH in the environment and runs."""
+        """The template-python script is on PATH and runs."""
         script = shutil.which("template-python")
         assert script, "the console script is not installed"
         result = subprocess.run(

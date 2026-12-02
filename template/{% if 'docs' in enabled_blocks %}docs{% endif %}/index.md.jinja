@@ -2,9 +2,11 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
-title: "{{ project_name }}"
-description: "{{ description }}."
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}
+{%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' -%}
+---
+title: {{ project_name | json_doc }}
+description: {{ desc_sentence | json_doc }}
 hide:
   - navigation
   - toc
@@ -17,7 +19,9 @@ hide:
 ![{{ project_name }}](assets/logo-light.svg#only-light){ width="320" }
 ![{{ project_name }}](assets/logo-dark.svg#only-dark){ width="320" }
 
-**{{ description }}.**
+# {{ project_name }}
+
+**{{ desc_sentence }}**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }
 [View on GitHub]({{ links.repo }}){ .md-button }
@@ -57,7 +61,7 @@ mise run docs:serve # preview this site with live reload
 
 ## Features
 
-<!-- Replace these cards with what {{ project_name }} does for its users. -->
+<!-- Replace these cards with what {{ project_name | replace('--', '—') }} does for its users. -->
 
 <div class="grid cards" markdown>
 

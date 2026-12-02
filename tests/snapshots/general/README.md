@@ -36,7 +36,7 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 <!-- >>> template:links -->
 <p align="center">
   <a href="https://markurtz.github.io/template-apache2.0">Documentation</a> |
-  <a href="https://markurtz.github.io/template-apache2.0/examples/">Examples</a> |
+  <a href="https://markurtz.github.io/template-apache2.0/latest/examples/">Examples</a> |
   <a href="https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md">Changelog</a> |
   <a href="https://github.com/markurtz/template-apache2.0/milestones">Roadmap</a> |
   <a href="https://github.com/markurtz/template-apache2.0/issues">Issues</a>
@@ -86,11 +86,11 @@ SPDX-FileCopyrightText: Copyright contributors to the template-apache2.0 project
 <!-- >>> template:docs -->
 ## Documentation
 
-- [Getting started](https://markurtz.github.io/template-apache2.0/getting-started/): install it and run it for the first time.
-- [Guides](https://markurtz.github.io/template-apache2.0/guides/): how to use each part of template-apache2.0.
-- [Concepts](https://markurtz.github.io/template-apache2.0/concepts/): how template-apache2.0 works and why.
-- [Reference](https://markurtz.github.io/template-apache2.0/reference/): every module, command and option.
-- [Examples](https://markurtz.github.io/template-apache2.0/examples/): runnable examples, tested in CI.
+- [Getting started](https://markurtz.github.io/template-apache2.0/latest/getting-started/): install it and run it for the first time.
+- [Guides](https://markurtz.github.io/template-apache2.0/latest/guides/): how to use each part of template-apache2.0.
+- [Concepts](https://markurtz.github.io/template-apache2.0/latest/concepts/): how template-apache2.0 works and why.
+- [Reference](https://markurtz.github.io/template-apache2.0/latest/reference/): every module, command and option.
+- [Examples](https://markurtz.github.io/template-apache2.0/latest/examples/): runnable examples, tested in CI.
 - [llms.txt](https://markurtz.github.io/template-apache2.0/latest/llms.txt): the docs index for AI agents (every page also has a Markdown copy).
 - [Changelog](https://github.com/markurtz/template-apache2.0/blob/main/CHANGELOG.md): what changed in each release.
 <!-- <<< template:docs -->

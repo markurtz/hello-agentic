@@ -32,5 +32,10 @@ case $name in
 		exit 0
 		;;
 esac
-exec python ".agents/hooks/$name.py" "$@"
+script=".agents/hooks/$name.py"
+if [ ! -f "$script" ]; then
+	echo "agents:hook: unknown hook: $name ($script not found)" >&2
+	exit 2
+fi
+exec python "$script" "$@"
 {%- endraw %}

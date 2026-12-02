@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+
+# The command line: a thin layer over the core crate. Published to crates.io as
+# template-polyglot-rust-cli (`cargo install template-polyglot-rust-cli`) and as dist archives on each GitHub release.
+[package]
+name = "template-polyglot-rust-cli"
+description = "Command line for template-polyglot-rust"
+readme = "README.md"
+keywords = []
+categories = ["command-line-utilities"]
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "template-polyglot-rust"
+path = "src/main.rs"
+
+[dependencies]
+# >>> template:demo
+template-polyglot-rust.workspace = true
+# <<< template:demo
+anyhow.workspace = true
+clap.workspace = true
+# >>> template:demo
+serde_json.workspace = true
+# <<< template:demo
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[dev-dependencies]
+clap_complete.workspace = true
+clap_mangen.workspace = true
+
+[lints]
+workspace = true
+
+# dist builds this binary's release archives and installers.
+[package.metadata.dist]
+dist = true

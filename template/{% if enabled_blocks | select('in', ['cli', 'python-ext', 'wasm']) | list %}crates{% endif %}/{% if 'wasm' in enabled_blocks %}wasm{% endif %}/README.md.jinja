@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/package_readme.jinja' as pkg with context %}{{ spdx_html() }}
 {%- set published = 'npm' in registries | default([]) and not npm_dry_run | default(false) %}
-{%- set npm_name = npm_scope | default('@' ~ owner) ~ '/' ~ slug %}
+{%- set npm_name = npm_scope | default('@' ~ (owner | lower)) ~ '/' ~ slug %}
 
 # {{ npm_name }}
 
@@ -50,7 +50,7 @@ console.log(stats.words, stats.topWords); // 5 [["the", 2]]
 
 ```bash
 mise run wasm:test-unit   # wasm-bindgen tests in Node
-mise run wasm:test-int    # the same in headless Chrome, then Vitest on the built package
+mise run wasm:test-int    # the same in headless Chrome, Node package entrypoint tests, then Vitest on the built package
 mise run wasm:build       # pkg/ (wasm-pack, wasm-opt -Oz, size budget) and the npm tarball in dist/
 ```
 

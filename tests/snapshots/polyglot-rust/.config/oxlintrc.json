@@ -1,0 +1,29 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "import", "promise", "vitest"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error",
+    "perf": "error"
+  },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2026": true
+  },
+  "rules": {
+    "import/no-unassigned-import": [
+      "error",
+      {
+        "allow": ["**/*.css", "@testing-library/jest-dom/vitest"]
+      }
+    ]
+  },
+  "ignorePatterns": [
+    "**/pkg/**",
+    "**/dist/**",
+    "**/out/**",
+    "**/.next/**",
+    "**/.astro/**",
+    "**/node_modules/**"
+  ]
+}

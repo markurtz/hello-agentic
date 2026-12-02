@@ -5,9 +5,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Render the python example
 
-Render the answers in `answers.yml` from the working tree into `.renders/python/`, then look at the agent instructions the render got:
+Render the answers in `answers.yml` from the working tree into `.renders/python/` (with `--skip-tasks` so the example stays fast and offline), then check the block manifest the render got:
 
 ```console
-$ uv run --quiet template-tools render python > /dev/null && ls .renders/python/AGENTS.md
-.renders/python/AGENTS.md
+$ uv run --quiet template-tools render python --skip-tasks > /dev/null && ls .renders/python/.config/blocks.toml
+.renders/python/.config/blocks.toml
 ```

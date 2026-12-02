@@ -14,7 +14,7 @@ body:
       value: |
         Thanks for taking the time to report a bug!
         > [!IMPORTANT]
-        > If you have found a **security vulnerability**, report it privately from the Security tab instead of opening a public issue.
+        > If you have found a **security vulnerability**, please follow our [Security Policy](https://github.com/{{ owner }}/.github/blob/main/SECURITY.md) and report it privately from the Security tab instead of opening a public issue.
   - type: checkboxes
     id: checks
     attributes:
@@ -27,6 +27,7 @@ body:
     attributes:
       label: Bug Description
       description: A clear and concise description of what the bug is.
+      placeholder: Tell us what happened...
     validations:
       required: true
   - type: textarea
@@ -43,12 +44,14 @@ body:
     id: expected
     attributes:
       label: Expected Behavior
+      description: A clear and concise description of what you expected to happen instead.
     validations:
       required: true
   - type: textarea
     id: environment
     attributes:
       label: Environment
+      description: Please provide details about your environment.
       value: |
         - OS:
         - Version or commit:
@@ -59,9 +62,14 @@ body:
     id: logs
     attributes:
       label: Relevant Logs
+      description: If applicable, paste command output and logs. They are rendered as a code block.
       render: shell
+    validations:
+      required: false
   - type: textarea
     id: screenshots
     attributes:
       label: Screenshots or Visuals
       description: If applicable, drag and drop screenshots or other visual evidence to help explain the problem.
+    validations:
+      required: false

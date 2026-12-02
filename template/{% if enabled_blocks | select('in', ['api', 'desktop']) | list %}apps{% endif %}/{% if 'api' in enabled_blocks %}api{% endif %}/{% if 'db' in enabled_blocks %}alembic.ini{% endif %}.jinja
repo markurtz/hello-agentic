@@ -12,13 +12,16 @@ prepend_sys_path = src
 path_separator = os
 
 [post_write_hooks]
-hooks = ruff_check, ruff_format
-ruff_format.type = exec
-ruff_format.executable = ruff
-ruff_format.options = format REVISION_SCRIPT_FILENAME
+hooks = ruff_format_pre, ruff_check, ruff_format
+ruff_format_pre.type = exec
+ruff_format_pre.executable = ruff
+ruff_format_pre.options = format REVISION_SCRIPT_FILENAME
 ruff_check.type = exec
 ruff_check.executable = ruff
 ruff_check.options = check --fix REVISION_SCRIPT_FILENAME
+ruff_format.type = exec
+ruff_format.executable = ruff
+ruff_format.options = format REVISION_SCRIPT_FILENAME
 
 [loggers]
 keys = root,sqlalchemy,alembic

@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Versioning"
-description: "How {{ project_name }} numbers its releases, how long each is supported, and what it runs on."
+description: {{ ("How " ~ project_name ~ " numbers its releases, how long each is supported, and what it runs on.") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -27,10 +27,10 @@ The latest minor release gets every fix. From 1.0 on, the previous minor release
 | Runtime | Versions | Tested in CI |
 | :------ | :------- | :----------- |
 {%- if 'python' in enabled_blocks %}
-| Python | {{ python_versions | join(', ') }} | Every version, on every pull request |
+| Python | {{ python_versions | join(', ') }} | Oldest and newest final versions on pull requests; every version nightly and on release |
 {%- endif %}
 {%- if 'web' in enabled_blocks or 'wasm' in enabled_blocks or 'contract' in enabled_blocks %}
-| Node.js (LTS) | {{ node_lts | join(', ') }} | Every line |
+| Node.js (LTS) | {{ node_lts | join(', ') }} | {{ 'Pinned LTS line on pull requests; every line nightly and on release' if 'wasm' in enabled_blocks else 'Pinned LTS line' }} |
 {%- endif %}
 {%- if 'rust' in enabled_blocks %}
 | Rust | `rust-version` in `Cargo.toml` and newer | The oldest and the pinned toolchain |

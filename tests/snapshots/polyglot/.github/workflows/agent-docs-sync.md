@@ -5,9 +5,8 @@
 # the `preview` label on Pages-enabled repos.
 # Source of agent-docs-sync.lock.yml: edit this file, then run `mise run agents:compile`.
 on:
-  # A fixed off-:00 cron: gh-aw's fuzzy hashes use the repo remote (drifting on renders/forks).
-  schedule:
-    - cron: "37 7 * * 3"
+  # Fuzzy weekly schedule: gh-aw spreads runs across the day to avoid thundering herds.
+  schedule: weekly on wednesday
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +22,7 @@ jobs:
   check:
     needs: []
     runs-on: ubuntu-slim
+    timeout-minutes: 5
     permissions:
       contents: read
     outputs:
@@ -68,12 +68,13 @@ network:
     - mise.jdx.dev
     - mise-versions.jdx.dev
     - dhi.io
+    - nodejs.org
+    - registry.npmjs.org
     - sh.rustup.rs
     - static.rust-lang.org
     - index.crates.io
     - static.crates.io
-    - nodejs.org
-    - registry.npmjs.org
+    - ziglang.org
     - cdn.playwright.dev
     - playwright.download.prss.microsoft.com
     - fonts.googleapis.com
@@ -97,13 +98,13 @@ steps:
       cache: read
   - name: Set up the repo (AGENTS.md)
     run: mise run setup
+# git log --since='7 days ago' needs full commit history beyond a shallow clone.
+checkout:
+  fetch-depth: 0
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
-  github-app:
-    client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
-    private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
-    ignore-if-missing: true
+  threat-detection:
+    continue-on-error: false
   create-pull-request:
     max: 1
     draft: true

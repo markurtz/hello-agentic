@@ -59,7 +59,7 @@ Empirical incident studies show most malicious package compromises are detected 
 | **JavaScript (`pnpm` + `.npmrc`)** | `minimumReleaseAge: 10080`, `strictDepBuilds: true`, `blockExoticSubdeps: true`, `trustPolicy: no-downgrade` (`10080`), plus `.npmrc` `allow-{git,remote,file}=none` | Stops lifecycle hooks, provenance downgrades, exotic sub-dependencies, and non-registry tarballs per [`pnpm` security docs](https://pnpm.io/supply-chain-security) |
 | **Toolchains (`mise`)** | Built-in `24h` minimum release age (`minimum_release_age`) | Buffers direct developer CLI installs while Renovate holds toolchain PRs for 7 days |
 
-When an urgent CVE fix ships within the 7-day buffer, bots pass package-manager sync exemptions automatically, while contributors can override individual local resolutions with scoped flags documented in [Contributor Setup](../files/developing.md) (`uv lock --exclude-newer false`, `CARGO_RESOLVER_INCOMPATIBLE_PUBLISH_AGE=allow`, or temporary `minimumReleaseAgeExclude` entries). See [Dependency Automation, Cooldowns and Update Pipelines](../workflows/dependency-automation.md) for scheduling and override details.
+When an urgent CVE fix ships within the 7-day buffer, bots pass package-manager sync exemptions automatically, while contributors can override individual local resolutions with scoped flags documented in [Contributor Setup](../files/developing.md) (`uv lock --exclude-newer false`, `CARGO_REGISTRY_GLOBAL_MIN_PUBLISH_AGE=0`, or temporary `minimumReleaseAgeExclude` entries). See [Dependency Automation, Cooldowns and Update Pipelines](../workflows/dependency-automation.md) for scheduling and override details.
 
 ### 2. Multi-Ecosystem Lockfiles and Checksum-Verified Tools
 
@@ -145,7 +145,7 @@ For npm installs, consumers pair this workflow with `npm audit signatures`; full
 
 ### Extending Internally in `markurtz/template`
 
-- **Tune registry hosts and ecosystem policies:** Add custom registry egress domains to `includes/ci.jinja`, adjust Rust advisory exemptions with explicit review dates in `template/.config/{% if 'rust' in enabled_blocks %}deny.toml{% endif %}.jinja`, and verify workflow/policy invariants with `mise run self`, `mise run check`, and `tests/integration/test_github_files.py`.
+- **Tune registry hosts and ecosystem policies:** Add custom registry egress domains to `includes/ci.jinja`, adjust Rust advisory exemptions with explicit review dates in `template/.config/{% raw %}{% if 'rust' in enabled_blocks %}deny.toml{% endif %}{% endraw %}.jinja`, and verify workflow/policy invariants with `mise run self`, `mise run check`, and `tests/integration/test_github_files.py`.
 - **Enable transitive workflow locks:** Run `mise run repo:lock-actions` in any rendered repository (or root) to commit `.github/workflows/actions.lock`; CI and Renovate pick up verification and bump constraints automatically.
 
 ## See Also

@@ -39,8 +39,6 @@ If this PR introduces a new feature or changes existing behavior, describe the c
 
 <!-- Use `Fixes #123` or `Closes #123` to close the issue on merge. -->
 
-- Fixes #
-
 ## Screenshots / Visuals (if applicable)
 
 <!-- Screenshots, terminal output or recordings for visible changes. -->

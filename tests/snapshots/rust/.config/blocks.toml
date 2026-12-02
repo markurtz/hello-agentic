@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Enabled blocks, resolved for this repo. Input to `mise run gen`.
+# Change blocks with `mise run template:blocks`, never by hand.
+
+[core]
+description = "Community and policy files, repo tooling, workflows and the derived-file tasks"
+kind = "core"
+folder = "."
+requires = []
+uses = []
+ecosystems = ["github-actions"]
+verbs = ["setup", "hooks", "format", "lint", "security", "test-int", "test-e2e"]
+paths = [".github/**", ".config/**", ".pre-commit-config.yaml", "examples/manifest.toml", "examples/*.md", "*.md"]
+owners = "@markurtz"
+ignore = []
+system = ["git", "curl", "ca-certificates"]
+hosts = ["github.com", "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "raw.githubusercontent.com", "mise.run", "mise.jdx.dev", "mise-versions.jdx.dev", "pypi.org", "files.pythonhosted.org"]
+
+[[core.secrets]]
+name = "BOTS_APP_CLIENT_ID"
+kind = "variable"
+environment = ""
+used_by = "release-pr, release-manual, coverage-baseline (nightly.yml), dependency updates (dependencies.yml), and settings-drift issues"
+how = "Create a GitHub App owned by the repo owner with contents, pull requests, issues and workflows write, plus actions (for variables, runners and policies), administration, environments, secrets, pages, checks, commit statuses and Dependabot alerts read (Renovate needs the last three); install it on this repo and copy its Client ID"
+optional = false
+
+[[core.secrets]]
+name = "BOTS_APP_PRIVATE_KEY"
+kind = "secret"
+environment = "bots"
+used_by = "The same jobs as BOTS_APP_CLIENT_ID, to mint a short-lived token (it stays in the bots environment)"
+how = "Generate a private key on the GitHub App's settings page and paste the whole PEM file"
+optional = false
+
+[docs]
+description = "Zensical documentation site published to GitHub Pages"
+kind = "site"
+folder = "docs"
+requires = ["core"]
+uses = []
+ecosystems = []
+verbs = ["build", "serve", "deploy", "lint", "test-e2e"]
+paths = ["docs/**", "zensical.toml", ".config/mise/tasks/docs/**", ".config/vale.ini", ".config/vale/**"]
+owners = "@markurtz"
+ignore = ["/site/", "/.cache/", "/.reports/", "/docs/.scripts/__pycache__/", "/docs/api/", "/docs/examples/", "/docs/project/reports/", "/docs/reference/packages/", "/docs/reference/api.md", "/docs/reference/configuration.md", "/docs/reference/rust.md"]
+hosts = ["fonts.googleapis.com", "fonts.gstatic.com", "unpkg.com", "cdn.jsdelivr.net"]
+
+[oci]
+description = "Container image on Docker Hardened Images: hadolint, dclint, trivy, container-structure-test and GHCR publishing"
+kind = "app"
+folder = "."
+requires = ["core"]
+uses = []
+ecosystems = ["docker", "docker-compose"]
+verbs = ["lint", "format", "security", "build", "test-e2e"]
+paths = ["Dockerfile", ".dockerignore", "compose*.yaml", ".config/cst.yaml", ".config/hadolint.yaml", ".config/dclint.yaml", "examples/compose.yaml"]
+owners = "@markurtz"
+ignore = []
+hosts = ["dhi.io", "ghcr.io", "nodejs.org", "registry.npmjs.org"]
+
+[[oci.secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "dhi"
+used_by = "Image builds in CI (dhi.io pulls)"
+how = "Your Docker Hub user name; Docker Hardened Images on dhi.io need a free Docker account"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "dhi"
+used_by = "Image builds in CI (dhi.io pulls)"
+how = "A Docker Hub personal access token with read-only scope"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "bots"
+used_by = "Renovate's image updates (it reads dhi.io tags)"
+how = "The same Docker Hub user name as in the dhi environment"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "bots"
+used_by = "Renovate's image updates (it reads dhi.io tags)"
+how = "The same read-only Docker Hub token as in the dhi environment"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_USERNAME"
+kind = "variable"
+environment = "ghcr"
+used_by = "GHCR publishing on main and release tags (dhi.io pulls)"
+how = "The same Docker Hub user name as in the dhi environment"
+optional = false
+
+[[oci.secrets]]
+name = "DHI_TOKEN"
+kind = "secret"
+environment = "ghcr"
+used_by = "GHCR publishing on main and release tags (dhi.io pulls)"
+how = "The same read-only Docker Hub token as in the dhi environment"
+optional = false
+
+[rust]
+description = "Rust core crate in a cargo workspace: rustfmt, clippy, cargo-machete, nextest, llvm-cov, cargo-deny and cargo-hack"
+kind = "crate"
+folder = "."
+requires = ["core"]
+uses = []
+ecosystems = ["cargo@."]
+verbs = ["setup", "format", "lint", "test-unit", "test-int", "cov", "security", "build", "compat", "docs"]
+paths = ["src/**", "tests/**", "benches/**", "fuzz/**", "Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml", ".config/deny.toml", ".config/nextest.toml", ".config/about.toml", ".config/about.hbs", ".config/mise/tasks/rust/**"]
+owners = "@markurtz"
+ignore = ["/target/", "/fuzz/target/", "/fuzz/corpus/", "/fuzz/artifacts/", "/fuzz/coverage/", "/fuzz/Cargo.lock"]
+watch = ["crates/**"]
+system = ["build-essential", "pkg-config"]
+hosts = ["sh.rustup.rs", "static.rust-lang.org", "index.crates.io", "static.crates.io"]

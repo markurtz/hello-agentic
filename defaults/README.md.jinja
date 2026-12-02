@@ -10,6 +10,22 @@ SPDX-FileCopyrightText: Copyright contributors to the {{ owner }} projects
 
 # Community Health Defaults for {{ owner }}
 
-GitHub shows these files in every repository (public or private) of [{{ owner }}](https://github.com/{{ owner }}) that has no copy of its own: the [Code of Conduct](CODE_OF_CONDUCT.md), [contributing guide](CONTRIBUTING.md), [security policy](SECURITY.md), [support guide](SUPPORT.md), [accessibility statement](ACCESSIBILITY.md), [pull request template](.github/PULL_REQUEST_TEMPLATE.md), [private vulnerability report form](.github/VULNERABILITY_REPORT.yml), the issue forms{{ ', [organization profile](profile/README.md), [Q&A discussion form](.github/DISCUSSION_TEMPLATE/q-and-a.yml)' if is_org else '' }}{{ ' and the sponsor button' if funding else '' }}. Repositories made from [markurtz/template](https://github.com/markurtz/template) carry their own, more specific copies, which always win.
+{% set items = [
+  'the [Code of Conduct](CODE_OF_CONDUCT.md)',
+  '[contributing guide](CONTRIBUTING.md)',
+  '[security policy](SECURITY.md)',
+  '[support guide](SUPPORT.md)',
+  '[accessibility statement](ACCESSIBILITY.md)',
+  '[pull request template](.github/PULL_REQUEST_TEMPLATE.md)',
+  '[private vulnerability report form](.github/VULNERABILITY_REPORT.yml)',
+  'the issue forms',
+] -%}
+{%- if is_org -%}
+  {%- set items = items + ['[organization profile](profile/README.md)', '[Q&A discussion form](.github/DISCUSSION_TEMPLATE/q-and-a.yml)'] -%}
+{%- endif -%}
+{%- if funding -%}
+  {%- set items = items + ['the sponsor button'] -%}
+{%- endif -%}
+GitHub shows these files in every repository (public or private) of [{{ owner }}](https://github.com/{{ owner }}) that has no copy of its own: {{ items[:-1] | join(', ') }} and {{ items[-1] }}. Repositories made from [markurtz/template](https://github.com/markurtz/template) carry their own, more specific copies, which always win.
 
 This repository is rendered by `template-tools defaults` in markurtz/template. Change the generator's `defaults/` folder or its `.config/defaults.yml` answers, render again and commit; do not edit the files here by hand.

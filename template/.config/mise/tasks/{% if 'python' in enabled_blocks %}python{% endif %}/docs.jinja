@@ -13,7 +13,7 @@ set -euo pipefail
 
 package={{ package_name }}
 cli={{ slug }}
-all_pkg={{ "'--all-packages'" if block_folders['python'] != '.' else "''" }}{% raw %}
+all_pkg={{ "'--all-packages'" if (block_folders['python'] != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks) else "''" }}{% raw %}
 if [ ! -f zensical.toml ]; then
 	printf '%s\n' "-- python: docs skipped, the docs block is off"
 	exit 0

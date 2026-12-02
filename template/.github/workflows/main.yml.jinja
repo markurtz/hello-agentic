@@ -116,7 +116,7 @@ jobs:
       artifact-metadata: write
     steps:
 {{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
-{{ ci.image_publish("python-dist", ["type=raw,value=dev"]) }}
+{{ ci.image_publish("python-dist", ["type=raw,value=dev"], wheels=false) }}
 {%- if 'api' in enabled_blocks %}
 {%- set needs = needs + ["api-image-dev"] %}
 
@@ -135,7 +135,7 @@ jobs:
       artifact-metadata: write
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints + ci.oci_endpoints + ci.sigstore_endpoints) }}
-{{ ci.image_publish("", ["type=raw,value=dev"], api=true) }}
+{{ ci.image_publish("", ["type=raw,value=dev"], api=true, wheels=false) }}
 {%- endif %}
 {%- endif %}
 

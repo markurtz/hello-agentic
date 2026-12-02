@@ -1,0 +1,4 @@
+{
+  "name": "template-web-astro",
+  "description": "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site"
+}

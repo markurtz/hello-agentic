@@ -2,16 +2,18 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
+{% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}
+{%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' -%}
+---
 title: "Getting Started"
-description: "What {{ project_name }} is, who it is for, and the path through these docs."
+description: {{ ("What " ~ project_name ~ " is, who it is for, and the path through these docs.") | json_doc }}
 ---
 
 {{ spdx_html() }}
 
 # Getting Started
 
-{{ project_name }}: {{ description }}.
+{{ project_name }}: {{ desc_sentence }}
 
 <!-- Say who this is for and what problem it solves in two or three sentences. -->
 

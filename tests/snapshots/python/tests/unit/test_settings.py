@@ -60,10 +60,15 @@ class TestSettings:
     def test_env_example_documents_all_fields(self) -> None:
         """Every Settings field has a matching entry in the repository .env.example."""
         root = next(
-            parent
-            for parent in Path(__file__).resolve().parents
-            if (parent / ".env.example").is_file()
+            (
+                parent
+                for parent in Path(__file__).resolve().parents
+                if (parent / ".env.example").is_file()
+            ),
+            None,
         )
+        if root is None:
+            pytest.skip(".env.example is not present outside a repository checkout")
         documented = set(
             re.findall(
                 r"^#?\s*([A-Z][A-Z0-9_]*)=",

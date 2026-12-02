@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# GitHub Actions setup for Copilot Actions-backed sessions and Copilot code review
+# (runs `mise run --quiet setup` as in AGENTS.md). Copilot Cloud Sandboxes run
+# separately and honor repository/org firewall rules instead of this workflow.
+# agents:gen removes this file when the copilot provider is turned off.
+name: copilot-setup-steps
+
+on:
+  workflow_dispatch:
+  # Runs when this file changes, so a broken setup shows before the agent needs it.
+  pull_request:
+    paths: [.github/workflows/copilot-setup-steps.yml]
+
+permissions: {}
+
+cache-mode: read
+
+jobs:
+  # GitHub finds the job by this name.
+  copilot-setup-steps:
+    name: copilot | setup steps
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
+        if: runner.os == 'Linux'
+        with:
+          egress-policy: audit
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/setup
+        with:
+          cache: read
+      - name: Set up the repo (AGENTS.md)
+        run: mise run --quiet setup

@@ -1,0 +1,65 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Remove PR previews from gh-pages: one PR's (--pr), closed PRs' (--open) or stale ones (--days); --push publishes"
+#USAGE flag "--pr <number>" help="Remove this PR's preview"
+#USAGE flag "--open <numbers>" help="Space-separated open PR numbers; previews of every other PR are removed"
+#USAGE flag "--days <days>" help="Remove previews last updated more than this many days ago"
+#USAGE flag "--push" help="Push gh-pages to origin; without it the commit stays local"
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=_pages.sh
+source "$(dirname "$0")/_pages.sh"
+
+if [ -z "${usage_pr:-}" ] && [ -z "${usage_days:-}" ] && [ -z "${usage_open+set}" ]; then
+	echo "docs:prune: pass --pr <number>, --open <numbers> or --days <days>" >&2
+	exit 2
+fi
+open_prs=()
+if [ -n "${usage_open:-}" ]; then
+	set -f
+	# shellcheck disable=SC2206
+	open_prs=(${usage_open})
+	set +f
+fi
+# Numbers only: --days goes into shell arithmetic and --pr into a folder name.
+for value in "${usage_pr:-}" "${usage_days:-}" ${open_prs[@]+"${open_prs[@]}"}; do
+	case $value in
+		*[!0-9]*)
+			echo "docs:prune: not a number: $value" >&2
+			exit 2
+			;;
+	esac
+done
+cutoff=0
+# 10#: base ten, so a leading zero (08) is not read as octal.
+if [ -n "${usage_days:-}" ]; then cutoff=$(($(date +%s) - 10#$usage_days * 86400)); fi
+
+# A shell loop, not a pipe into grep -q: with pipefail, grep stopping early could
+# make the pipe fail and an open PR's preview look closed.
+is_open() {
+	local number
+	[ -n "${usage_open+set}" ] || return 0
+	for number in ${open_prs[@]+"${open_prs[@]}"}; do
+		[ "$((10#$number))" = "$((10#$1))" ] && return 0
+	done
+	return 1
+}
+
+pages_open
+removed=()
+for preview in "$PAGES_DIR"/pr-*/; do
+	[ -d "$preview" ] || continue
+	name=$(basename "$preview")
+	# Only pr-<number> folders are previews; anything else is left alone.
+	case ${name#pr-} in
+		'' | *[!0-9]*) continue ;;
+	esac
+	updated=$(git -C "$PAGES_DIR" log -1 --format=%ct -- "$name" 2>/dev/null || echo 0)
+	if { [ -n "${usage_pr:-}" ] && [ "$((10#${name#pr-}))" = "$((10#$usage_pr))" ]; } || ! is_open "${name#pr-}" \
+		|| { [ "$cutoff" -gt 0 ] && [ "${updated:-0}" -lt "$cutoff" ]; }; then
+		rm -rf "$preview"
+		removed+=("$name")
+	fi
+done
+pages_close "docs: remove previews ${removed[*]:-none}" "${usage_push:-false}"

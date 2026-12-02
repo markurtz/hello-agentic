@@ -15,7 +15,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.ci_setup(tools="node pnpm npm:npm github:wasm-bindgen/wasm-pack github:wasm-bindgen/wasm-bindgen github:WebAssembly/binaryen") }}
-{{ ci.rust_setup(key="wasm") }}
+{{ ci.rust_setup(key="wasm", pyo3=false) }}
 {{ ci.pnpm_cache() }}
       - run: mise run node:setup
       # The npm tarball, within the size budget; npm publish --dry-run checks it.

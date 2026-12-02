@@ -86,7 +86,7 @@ jobs:
           cache: ${{ inputs.cache }}
       - run: mise run core:format --check
       - run: mise run core:lint
-      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
       - name: Record quality summary (core-quality)
         if: always()
         shell: bash
@@ -286,7 +286,7 @@ jobs:
 
   python-quality:
     name: quality | python
-    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true') }}
+    if: ${{ (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true' || needs.changes.outputs.docs == 'true') }}
     needs: ["changes"]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -388,7 +388,7 @@ jobs:
             mkdir -p coverage
             mise run python:test-unit -- --junitxml=test-results/unit.xml --cov --cov-report=xml:coverage/python-diff.xml
           else
-            mise run python:test-unit --junitxml=test-results/unit.xml
+            mise run python:test-unit -- --junitxml=test-results/unit.xml
           fi
       - name: Check unit-test coverage of changed lines
         if: github.event_name == 'pull_request' && matrix.os == 'ubuntu-latest' && matrix.python == '3.15'
@@ -404,7 +404,7 @@ jobs:
               } >>"$GITHUB_STEP_SUMMARY"
             fi
           fi
-      - run: mise run python:test-int --junitxml=test-results/int.xml
+      - run: mise run python:test-int -- --junitxml=test-results/int.xml
       - name: List flaky tests in the job summary
         if: always()
         shell: bash
@@ -493,7 +493,7 @@ jobs:
 
   python-cov:
     name: coverage | python
-    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && inputs.coverage && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true') }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && (needs.stage-quality.result == 'success' || needs.stage-quality.result == 'skipped') && (inputs.coverage) && (inputs.full || needs.changes.outputs.shared == 'true' || needs.changes.outputs.python == 'true') }}
     needs: ["changes", "stage-quality"]
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -516,6 +516,9 @@ jobs:
       - run: mise run python:cov
         env:
           COVERAGE_BASE: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      - name: Prune the uv cache before it is saved
+        if: github.ref == 'refs/heads/main'
+        run: uv cache prune --ci
       - name: Add the coverage summary to the job summary
         run: |-
           cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"
@@ -865,15 +868,16 @@ jobs:
         with:
           cache: ${{ inputs.cache }}
 
+
       - name: Restore the docs build cache
-        if: github.ref != 'refs/heads/main'
+        if: (github.ref != 'refs/heads/main' || inputs.cache == 'read') && inputs.cache != 'none'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: zensical-${{ runner.os }}-${{ hashFiles('zensical.toml', 'docs/**/*.md') }}
           restore-keys: zensical-${{ runner.os }}-
       - name: Restore and save the docs build cache
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache

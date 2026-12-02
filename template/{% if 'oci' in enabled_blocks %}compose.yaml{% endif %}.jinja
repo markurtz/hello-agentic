@@ -6,6 +6,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Shared services. Docker Compose reads compose.override.yaml (local builds) on its
 # own; the production-like stack is compose.yaml plus compose.deploy.yaml, as the
 # e2e tier runs it: docker compose -f compose.yaml -f compose.deploy.yaml up
+# Set IMAGE_TAG to an immutable release tag or @sha256: digest in deployments;
+# Renovate's pinDigests rule pins base images post-init.
 name: {{ slug }}
 
 services:
@@ -21,6 +23,16 @@ services:
 {%- endif %}
     ports:
       - '127.0.0.1:${API_PORT:-8000}:8000'
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
     cap_drop:
       - ALL
     pids_limit: 100
@@ -43,6 +55,7 @@ services:
 {%- if 'db' in enabled_blocks %}
 
   # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.
+  # Renovate's pinDigests rule pins dhi.io/postgres:19 to its @sha256: digest post-init.
   db:
     image: dhi.io/postgres:19
     volumes:

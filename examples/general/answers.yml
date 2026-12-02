@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
-# Answers for the general showcase, published as markurtz/template-apache2.0 (A0.2).
+# Answers for the general showcase, published as markurtz/template-apache2.0.
 # Render: mise run render general
 project_name: template-apache2.0
 slug: template-apache2-0

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# template:demo-file: `mise run template:strip` removes this file.
+
+# The Rust leg of examples/top-words/: a member of the root workspace, never published.
+[package]
+name = "example-top-words"
+version = "0.0.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+template-polyglot-web-core.workspace = true
+
+[lints]
+workspace = true

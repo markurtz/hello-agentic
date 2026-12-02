@@ -17,6 +17,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: release-{{ ci.gh("github.ref_name") }}
   cancel-in-progress: false
@@ -37,7 +39,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(cache="none") }}
+{{ ci.setup(tools="uv", cache="none") }}
       - run: mise run release:verify --tagged "$TAG"
 
   build:
@@ -107,7 +109,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.pipx_endpoints + ci.maturin_endpoints + ci.rust_endpoints + ci.sigstore_endpoints) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(tools="uv twine check-wheel-contents pydistcheck abi3audit", cache="none") }}
+{{ ci.setup(tools="uv pypi:twine pypi:check-wheel-contents pypi:pydistcheck pypi:abi3audit", cache="none") }}
 {{ ci.maturin_version() }}
       - name: Stamp the tag's version into the Cargo workspace
         shell: bash
@@ -328,7 +330,7 @@ jobs:
 {{ ci.harden(block=true, endpoints=[], disable_sudo=true) }}
       - run: echo "::notice::$TAG approved"
 {%- set publish = [] %}
-{%- if 'pypi' in registries | default([]) %}
+{%- if 'pypi' in registries | default([]) and 'python' in enabled_blocks %}
 {%- set testpypi = pypi_repository | default('pypi') == 'testpypi' %}
 {%- set _ = publish.append('pypi') %}
 
@@ -377,7 +379,7 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 {%- endif %}
 {%- endif %}
-{%- if 'crates' in registries | default([]) %}
+{%- if 'crates' in registries | default([]) and 'rust' in enabled_blocks %}
 {%- set dry = crates_dry_run | default(false) %}
 {%- set _ = publish.append('crates') %}
 
@@ -446,7 +448,7 @@ jobs:
 {%- if not dry %}
     environment:
       name: npm
-      url: https://www.npmjs.com/package/{{ npm_scope | default('@' ~ owner) }}/{{ slug }}
+      url: https://www.npmjs.com/package/{{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}
 {%- endif %}
     permissions:
       contents: read
@@ -467,7 +469,7 @@ jobs:
         run: |
           dist_tag=latest
           case "$TAG" in *-*) dist_tag=next ;; esac
-          npm publish ./dist/*.tgz --provenance --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
+          npm publish ./dist/*.tgz{% if not dry %} --provenance{% endif %} --access public --tag "$dist_tag"{% if dry %} --dry-run{% endif %}
 {%- endif %}
 {%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 {%- set _ = publish.append('ghcr') %}
@@ -576,7 +578,9 @@ jobs:
       - name: Summarize the release
         env:
           REPO_URL: {{ links.repo }}
+{%- if 'docs' in enabled_blocks and pages %}
           DOCS_URL: {{ links.docs }}
+{%- endif %}
         run: |
           {
             echo "### Release $TAG"
@@ -592,7 +596,7 @@ jobs:
             echo "- **crates.io:** https://crates.io/crates/{{ core_crate }}"
 {%- endif %}
 {%- if 'npm' in publish and not npm_dry_run | default(false) %}
-            echo "- **npm:** https://www.npmjs.com/package/{{ npm_scope | default('@' ~ owner) }}/{{ slug }}"
+            echo "- **npm:** https://www.npmjs.com/package/{{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}"
 {%- endif %}
 {%- if 'ghcr' in publish %}
             echo "- **GHCR:** $REPO_URL/pkgs/container/{{ repo_name | lower }}"

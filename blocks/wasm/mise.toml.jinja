@@ -25,7 +25,7 @@ dir = "crates/wasm"
 run = "wasm-pack test --node --mode no-install -- --locked"
 
 [tasks."wasm:test-int"]
-description = "Run the wasm-bindgen tests in headless Chrome, type-check the package, then run the Vitest browser tests"
+description = "Run the wasm-bindgen tests in headless Chrome, type-check the package, test the Node entrypoint, then run the Vitest browser tests"
 run = """
 set -eu
 # wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
@@ -44,6 +44,7 @@ else
 fi
 mise run --quiet wasm:pkg
 pnpm --dir crates/wasm exec tsc --noEmit
+node --test crates/wasm/tests/node.test.mjs
 if [ "${CI:-}" != "true" ]; then
   pnpm --dir crates/wasm exec playwright install chromium
 fi
@@ -96,13 +97,13 @@ set -eu
 mise run --quiet wasm:pkg
 pnpm --dir crates/wasm exec publint --strict
 mkdir -p dist
-rm -f dist/{{ (npm_scope | default('@' ~ owner)) | replace('@', '') }}-{{ slug }}-*.tgz
+rm -f dist/{{ (npm_scope | default('@' ~ (owner | lower))) | replace('@', '') }}-{{ slug }}-*.tgz
 pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 # The published npm tarball must carry its README, license and attribution notice.
-for tarball in dist/{{ (npm_scope | default('@' ~ owner)) | replace('@', '') }}-{{ slug }}-*.tgz; do
+for tarball in dist/{{ (npm_scope | default('@' ~ (owner | lower))) | replace('@', '') }}-{{ slug }}-*.tgz; do
   contents=$(tar -tzf "$tarball")
   for file in package/README.md package/LICENSE package/NOTICE; do
-    if ! printf '%s\n' "$contents" | grep -qx "$file"; then
+    if ! printf '%s\\n' "$contents" | grep -qx "$file"; then
       echo "wasm:build: $tarball has no $file" >&2
       exit 1
     fi

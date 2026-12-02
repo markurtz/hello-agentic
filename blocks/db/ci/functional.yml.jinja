@@ -18,4 +18,5 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.python_setup() }}
       # Every migration up, down and up again on SQLite.
       - run: mise run db:test-int
+{{ ci.prune_uv() }}
 {{ ci.report_step("functional", "db-test") }}

@@ -23,6 +23,7 @@ jobs:
   check:
     needs: []
     runs-on: {{ ci.runner.slim }}
+    timeout-minutes: 5
     permissions:
       issues: read
     outputs:
@@ -46,9 +47,7 @@ jobs:
     if: needs.check.outputs.found == 'true' || github.event_name == 'workflow_dispatch'
 {{ agents.common(write=false, integrity="none", setup=false) }}
 safe-outputs:
-  # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection:
-    continue-on-error: false
+{{ agents.threat_detection() }}
   add-labels:
     # A scheduled run has no triggering issue: the agent names each issue.
     target: "*"

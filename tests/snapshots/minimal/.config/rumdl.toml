@@ -29,5 +29,3 @@ front-matter-title = ""
 "README.md" = ["MD033"]
 # GitHub issue and PR templates start with front matter or a comment, not a heading.
 ".github/**/*.md" = ["MD041"]
-# Docs pages that include a root file get their H1 from that file.
-"docs/project/*.md" = ["MD041"]

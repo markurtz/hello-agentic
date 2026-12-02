@@ -40,7 +40,9 @@ def _json_layout(value: Any, indent: int = 0, lead: int = 0, width: int = 100) -
             if lead + len(flat) + 1 <= width:
                 return flat
         items = [_json_layout(item, indent + 2, len(pad), width) for item in value]
-        return "[\n" + ",\n".join(pad + item for item in items) + "\n" + " " * indent + "]"
+        return (
+            "[\n" + ",\n".join(pad + item for item in items) + "\n" + " " * indent + "]"
+        )
     return json.dumps(value, ensure_ascii=False)
 
 

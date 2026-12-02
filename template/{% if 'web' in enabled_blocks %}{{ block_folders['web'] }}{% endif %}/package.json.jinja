@@ -34,7 +34,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- if 'docs' in enabled_blocks %}{% set _ = dev.update({"typedoc": "catalog:"}) %}{% endif -%}
 {%- set deps = {"next": "catalog:"} if next else {"@astrojs/react": "catalog:", "astro": "catalog:"} -%}
 {%- set _ = deps.update({"react": "catalog:", "react-dom": "catalog:"}) -%}
-{%- if 'contract' in enabled_blocks %}{% set _ = deps.update({(npm_scope | default('@' ~ owner)) ~ "/" ~ slug ~ "-client": "workspace:*"}) %}{% endif -%}
+{%- if 'contract' in enabled_blocks %}{% set _ = deps.update({(npm_scope | default('@' ~ (owner | lower))) ~ "/" ~ slug ~ "-client": "workspace:*"}) %}{% endif -%}
 {%- set manifest = {
   "name": slug if root else slug ~ "-web",
   "version": "0.0.0",

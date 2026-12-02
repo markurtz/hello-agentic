@@ -34,7 +34,7 @@ Companion web interfaces break along four predictable seams when configured casu
 
 ## Architecture and Lifecycle Overview
 
-Built on top of the shared `node` workspace (`blocks/web/block.toml` declares `requires = ["node"]` and optional `uses = ["wasm", "contract"]`), the `web` block separates fast static analysis, network-isolated component tests, compressed build artifacts, and Stage 4 browser verification into four deterministic stages:
+Built on top of the shared `node` workspace (`blocks/web/block.toml` declares `requires = ["node"]` and optional `uses = ["contract"]`), the `web` block separates fast static analysis, network-isolated component tests, compressed build artifacts, and Stage 4 browser verification into four deterministic stages:
 
 ```mermaid
 flowchart LR

@@ -10,15 +10,15 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
 # Quickstart
 
-## What You'll Build
-
-A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
-
 ## Prerequisites
 
 template-polyglot [installed](installation.md), and Python 3.11 or newer.
 
 <!-- >>> template:demo -->
+## What You'll Build
+
+A short script that reads a text and prints its statistics. Every code sample on this page runs as a test with `mise run test-docs`, so it stays correct.
+
 ## Analyze a Text
 
 `analyze` counts the words, characters and lines of a text and ranks its most common words:
@@ -47,6 +47,7 @@ The same feature is a command:
 uv run template-polyglot stats README.md --top 5
 ```
 <!-- <<< template:demo -->
+<!-- Add your quickstart example here: a short walkthrough showing the main API or command in five minutes. -->
 
 ## Next Steps
 

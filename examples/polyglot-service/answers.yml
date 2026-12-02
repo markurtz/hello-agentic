@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+
+# Answers for the polyglot-service showcase (local showcase; not published as a separate GitHub repo).
+# Render: mise run render polyglot-service
+project_name: template-polyglot-service
+description: Python-first service polyglot template with a root Python package, a FastAPI service with a database, marimo notebooks, a Zensical docs site and container images
+owner: markurtz
+author_name: Mark Kurtz
+year: 2026
+license_holder: Mark Kurtz
+size: polyglot
+primary: python
+blocks: [docs, python, api, db, notebooks, oci]
+fuzzing: false
+pages: true
+github_discussions: false
+# Showcases publish to TestPyPI so the real PyPI name stays free.
+registries: [pypi, ghcr]
+pypi_repository: testpypi

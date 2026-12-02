@@ -24,8 +24,8 @@ The latest minor release gets every fix. From 1.0 on, the previous minor release
 
 | Runtime | Versions | Tested in CI |
 | :------ | :------- | :----------- |
-| Python | 3.11, 3.12, 3.13, 3.14, 3.15 | Every version, on every pull request |
-| Node.js (LTS) | 26, 24 | Every line |
+| Python | 3.11, 3.12, 3.13, 3.14, 3.15 | Oldest and newest final versions on pull requests; every version nightly and on release |
+| Node.js (LTS) | 26, 24 | Pinned LTS line on pull requests; every line nightly and on release |
 | Rust | `rust-version` in `Cargo.toml` and newer | The oldest and the pinned toolchain |
 
 Dropping a version from this table is a minor release, announced in the changelog.

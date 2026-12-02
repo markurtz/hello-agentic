@@ -1,0 +1,14 @@
+{
+  "name": "template-polyglot-web-desktop",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Desktop app of template-polyglot-web (Tauri)",
+  "license": "Apache-2.0",
+  "type": "module",
+  "scripts": {
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "catalog:"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "recommendations": [
+    "editorconfig.editorconfig",
+    "hverlin.mise-vscode",
+    "tombi-toml.tombi",
+    "redhat.vscode-yaml",
+    "rvben.rumdl",
+    "oxc.oxc-vscode",
+    "timonwong.shellcheck",
+    "mkhl.shfmt",
+    "tekumara.typos-vscode",
+    "github.vscode-github-actions",
+    "docker.docker",
+    "exiasr.hadolint",
+    "rust-lang.rust-analyzer"
+  ]
+}

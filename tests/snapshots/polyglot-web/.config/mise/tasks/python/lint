@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Check uv.lock currency, validate pyproject.toml manifests, and lint Python files with ruff"
+#USAGE arg "[files]..." help="Limit to these files" var=#true
+#
+# uv lock --check --offline catches pyproject.toml/uv.lock drift offline.
+# validate-pyproject checks root and workspace pyproject.toml manifests against
+# the packaging and tool schemas. ruff includes the S (bandit) security rules.
+# CHANGED_ONLY=1 limits ruff to changed files.
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=../core/_lib.sh
+source "$(dirname "$0")/../core/_lib.sh"
+
+if [ -f uv.lock ]; then
+	core_run "uv.lock" uv lock --check --offline
+fi
+core_run "pyproject" validate-pyproject pyproject.toml
+core_run "pyproject (packages/python)" validate-pyproject packages/python/pyproject.toml
+core_run "pyproject (apps/api)" validate-pyproject apps/api/pyproject.toml
+
+python=() # filled by core_read
+core_read python core_files '*.py' '*.pyi'
+if [ ${#python[@]} -eq 0 ]; then
+	printf '%s\n' "-- python: lint skipped, no Python files"
+	exit 0
+fi
+core_run "ruff" uv run --all-packages --quiet ruff check ${python[@]+"${python[@]}"}

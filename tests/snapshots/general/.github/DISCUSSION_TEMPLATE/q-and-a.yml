@@ -6,10 +6,10 @@ body:
   - type: markdown
     attributes:
       value: |
-        Ask a question about using `template-apache2.0`. Check the [documentation](https://markurtz.github.io/template-apache2.0) first.
+        Ask a question about using `template-apache2.0`. Check the [documentation](https://markurtz.github.io/template-apache2.0/latest) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately from the Security tab instead.
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/template-apache2.0/security/advisories/new) following our [Security Policy](https://github.com/markurtz/template-apache2.0/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

@@ -49,6 +49,12 @@ def main() -> int:
 
     :returns: copier's exit code, or 0 after listing.
     """
+    if (Path.cwd() / "copier.yml").is_file():
+        print(
+            "template:blocks: refusing to run inside the template source repository (copier.yml found)",
+            file=sys.stderr,
+        )
+        return 2
     # mise passes repeated flags shell-quoted in one string.
     add = shlex.split(os.environ.get("usage_add", ""))
     remove = shlex.split(os.environ.get("usage_remove", ""))
@@ -73,9 +79,19 @@ def main() -> int:
             "--vcs-ref", ":current:", "--data-file", str(data),
         ]
         result = subprocess.run(command, check=False)
-    if result.returncode == 0:
-        return subprocess.run(["mise", "run", "gen"], check=False).returncode
-    return result.returncode
+    if result.returncode != 0:
+        print(
+            "template:blocks: copier update failed; commit or stash local changes and resolve any errors before retrying",
+            file=sys.stderr,
+        )
+        return result.returncode
+    gen = subprocess.run(["mise", "run", "gen"], check=False)
+    if gen.returncode != 0:
+        print(
+            "template:blocks: mise run gen failed; resolve any inline conflict markers (<<< / === / >>>), then run `mise run gen` again",
+            file=sys.stderr,
+        )
+    return gen.returncode
 
 
 def current_blocks(answers: str) -> list[str]:

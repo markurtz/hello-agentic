@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import json
 import os
+import shlex
 import sys
 from pathlib import Path
 from typing import Annotated
@@ -47,7 +48,7 @@ def main() -> int:
     args = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     write = os.environ.get("usage_write") == "true" or "--write" in sys.argv
     force = os.environ.get("usage_force") == "true" or "--force" in sys.argv
-    blocks = args or os.environ.get("usage_block", "").split()
+    blocks = args or shlex.split(os.environ.get("usage_block", ""))
     totals = {block: _total(block) for block in blocks}
     baseline = json.loads(BASELINE.read_text(encoding="utf-8")) if BASELINE.is_file() else {}
     if write:
@@ -95,7 +96,7 @@ def _write_baseline(
         else:
             unchanged.append(f"{block} {measured:.1f}% (baseline {old:.1f}%)")
     if changed:
-        BASELINE.write_text(json.dumps(dict(sorted(baseline.items())), indent=2) + "\n", encoding="utf-8")
+        BASELINE.write_text(json.dumps(dict(sorted(baseline.items())), indent=2) + "\n", encoding="utf-8", newline="\n")
         print(f"core:coverage-baseline: wrote {', '.join(changed)}")
     else:
         details = ", ".join(unchanged) if unchanged else "no coverage reports"
@@ -109,8 +110,9 @@ def _total(block: str) -> float | None:
     if not path.is_file():
         return None
     value = json.loads(path.read_text(encoding="utf-8")).get("total")
-    return float(value) if isinstance(value, int | float) else None
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
 
 
 if __name__ == "__main__":
     sys.exit(main())
+

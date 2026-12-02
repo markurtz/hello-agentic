@@ -18,6 +18,8 @@ on:
 
 permissions: {}
 
+cache-mode: none
+
 concurrency:
   group: release-manual
   cancel-in-progress: false
@@ -25,6 +27,7 @@ concurrency:
 jobs:
   tag:
     name: release | tag
+    # environments.bots and release:verify --tagged only accept main; release/* maintenance branches are not tagged here.
     if: github.ref == 'refs/heads/main'
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 10
@@ -35,7 +38,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout(fetch_depth=0) }}
-{{ ci.setup(cache="none") }}
+{{ ci.setup(tools="uv", cache="none") }}
       - name: Check the version and its changelog section
         env:
           VERSION: {{ ci.gh("inputs.version") }}

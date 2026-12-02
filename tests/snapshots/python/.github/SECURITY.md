@@ -99,13 +99,13 @@ The project's security self-assessment: the threats a maintainer should keep in 
 
 | Threat | What answers it |
 | :----- | :-------------- |
-| A malicious pull request runs code in CI to steal secrets or publish a release | Fork pull request workflows get no secrets and read-only tokens; same-repo pull requests reach only the read-only `dhi` image pull credential; publishing secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
+| A malicious pull request runs code in CI to steal secrets or publish a release | Fork pull request workflows get no secrets and read-only tokens; same-repo pull requests reach only the read-only `dhi` image pull credential; CI agent jobs receive only the engine API key in `agents` and `GITHUB_TOKEN` (no `BOTS_APP_PRIVATE_KEY` or `workflows:write` token); publishing secrets live in environments that only `main`, tags or an owner's approval reach; zizmor checks every workflow |
 | A compromised or typo-squatted dependency | Lockfiles for every ecosystem, OSV-Scanner on each change, a reviewed pull request for each update, and the dependency policy in `DEVELOPING.md` |
 | A compromised action or build tool | Actions pinned to full commit SHAs, tools pinned in mise, and builds that run only from tags on `main` |
 | A forged or altered release asset | Releases built in CI only, with build provenance attestations, SBOMs and `SHA256SUMS` |
 | A leaked credential in the history | gitleaks as a git hook, on every pull request and daily over the full history (`security.yml`), plus push protection; publishing uses trusted publishing with no stored token |
 | A compromised maintainer account | Two-factor authentication on every maintainer account, rulesets on `main` and `v*` tags, and the access list in `MAINTAINERS.md`, reviewed every year |
-| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, and agent workflows get read-only tokens with every write going through reviewed safe outputs (`.github/AI_POLICY.md`) |
+| An AI agent changes what it should not | Agents work in pull requests only, protected paths need a maintainer, agent workflows run with read-only tokens and `GITHUB_TOKEN` with fail-closed `threat-detection` before reviewed safe outputs apply (`.github/AI_POLICY.md`), and pre-fetched CI failure logs are byte-capped, sanitized of control characters, and framed as untrusted data |
 
 ## Policy Owner
 

@@ -39,6 +39,14 @@ Set `owner`, `maintainer`, `author_name` and `license_holder` (it defaults to `a
 
 Both paths end with a `.copier-answers.yml`, so `copier update` keeps working.
 
+## Customization boundaries
+
+| What you want to change | Where to edit | How it stays in sync |
+| :-- | :-- | :-- |
+| Project code, docs prose, `CHANGELOG.md`, `ROADMAP.md`, tool pins in `.config/mise/conf.d/*.toml` | Edit freely in place | Owned by your repo; `copier update` skips or three-way merges |
+| `CODEOWNERS`, `AGENTS.md`, `SECRETS.md`, `.github/{renovate.json5,dependabot.yml,settings.toml}` regions, `README.md` marker blocks | Edit `.config/{community,agents,blocks}.toml`, `CITATION.cff`, or `.env.example` | Run `mise run gen` (and `mise run gen --check` in CI) |
+| Workflows, actions, `.config/mise/tasks/`, linters, skills | Upstream `markurtz/template` releases | Updated via `mise run template:update` (`copier update --trust`) |
+
 ## What to run next
 
 | Command | Does |

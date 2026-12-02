@@ -64,12 +64,37 @@ RENDERS_DIR: Annotated[
     Path,
     "Default parent folder for renders; gitignored and safe to delete.",
 ] = ROOT_DIR / ".renders"
+_IGNORED_NAMES = shutil.ignore_patterns(
+    ".git",
+    ".venv",
+    ".renders",
+    "site",
+    "__pycache__",
+    ".pytest_cache",
+    "coverage",
+    "node_modules",
+    "target",
+)
+
+
+def _ignore_snapshot(directory: str, names: list[str]) -> set[str]:
+    """
+    Ignore local state, build artifacts, and ``tests/snapshots`` in git snapshots.
+
+    :param directory: Directory currently visited by ``shutil.copytree``.
+    :param names: Entry names inside ``directory``.
+    :returns: Names in ``directory`` to omit from the copy.
+    """
+    ignored = set(_IGNORED_NAMES(directory, names))
+    if Path(directory).name == "tests" and "snapshots" in names:
+        ignored.add("snapshots")
+    return ignored
+
+
 SNAPSHOT_IGNORED: Annotated[
     Any,
     "Paths a git snapshot of the generator leaves out: local state and build output.",
-] = shutil.ignore_patterns(
-    ".git", ".venv", ".renders", "site", "__pycache__", ".pytest_cache", "coverage"
-)
+] = _ignore_snapshot
 GIT_IDENTITY: Annotated[
     dict[str, str],
     "Author and committer for commits made by tests and snapshots.",
@@ -86,6 +111,13 @@ OFFLINE_ENV: Annotated[
 ] = {"SECURITY_OFFLINE": "1", "LINKS_OFFLINE": "1", "MISE_YES": "1"}
 
 
+def _resolved(path: str | Path) -> Path:
+    try:
+        return Path(path).resolve()
+    except OSError:
+        return Path(path)
+
+
 def render_env(**extra: str) -> dict[str, str]:
     """
     Build the environment a render's own verbs run in.
@@ -99,10 +131,20 @@ def render_env(**extra: str) -> dict[str, str]:
     """
     env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
     venv = os.environ.get("VIRTUAL_ENV") or sys.prefix
-    if venv != sys.base_prefix:
-        own = {str(Path(venv) / "bin"), str(Path(venv) / "Scripts")}
+    if _resolved(venv) != _resolved(sys.base_prefix):
+        venv_path = Path(venv)
+        resolved_venv = _resolved(venv_path)
+        own = {
+            str(venv_path / "bin"),
+            str(venv_path / "Scripts"),
+            str(resolved_venv / "bin"),
+            str(resolved_venv / "Scripts"),
+        }
+        own_resolved = {_resolved(p) for p in own}
         env["PATH"] = os.pathsep.join(
-            entry for entry in env.get("PATH", "").split(os.pathsep) if entry not in own
+            entry
+            for entry in env.get("PATH", "").split(os.pathsep)
+            if entry not in own and (not entry or _resolved(entry) not in own_resolved)
         )
     return {**env, **OFFLINE_ENV, **extra}
 
@@ -128,9 +170,10 @@ def render_example(
     :param vcs_ref: Git reference of the template to render.
     :param source: The copier source, a local path or a git URL.
     :param skip_tasks: Skip copier's post-render tasks (``git init`` and
-        ``mise run gen``), for checks that only inspect files. The README's
-        managed regions are still filled (see :func:`fill_readme`), since that
-        step needs only the standard library.
+        ``mise run gen``), for checks that only inspect files. The README and
+        community files' managed regions are still filled (see :func:`fill_readme`
+        and :func:`fill_community`), since those steps need only the standard
+        library.
     :param overrides: Answers to change on top of the example's, for test
         variants that cover other branches of the templates.
     :param exact: Use ``overrides`` as the complete answers instead of merging

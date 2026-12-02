@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-next project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Local development: run the image `mise run oci:build` built from this checkout
+# instead of pulling it. Compose does not build it itself: the image installs the
+# checked wheel from python:build (or the project files), which a bare
+# `docker build` would not make first.
+name: template-web-next
+
+services:
+  app:
+    image: template-web-next:local
+    pull_policy: never

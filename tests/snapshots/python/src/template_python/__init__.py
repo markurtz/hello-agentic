@@ -4,7 +4,8 @@
 """
 The template-python package.
 
-Python package template with uv, ruff, ty, pytest and a Zensical docs site
+Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container
+image
 
 The package logs through the standard library: every module calls
 ``logging.getLogger(__name__)``, and only a ``NullHandler`` is attached here, so

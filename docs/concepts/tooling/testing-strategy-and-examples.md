@@ -122,12 +122,12 @@ Documentation examples decay fastest when they live only as static prose. `examp
 
 ### How the Generator Tests Itself
 
-Because `markurtz/template` generates repositories across five primary sizes (`general`, `minimal`, `python`, `rust`, `web`, `polyglot`), its own test suite mirrors the exact structure it teaches, adding template-specific verification tiers:
+Because `markurtz/template` generates repositories across five primary sizes (`general`, `python`, `rust`, `web`, `polyglot`, plus the `minimal` `core`-only showcase), its own test suite mirrors the exact structure it teaches, adding template-specific verification tiers:
 
 - **Unit (`tests/unit/`):** Exercises block dependency resolution, snapshot normalization, constraint-aware combinatorial matrix generation, and bidirectional coverage baseline arithmetic with zero subprocess renders.
 - **Integration renders and shell portability (`tests/integration/`):** Renders all showcase examples and edge-case variants via Copier, validates TOML/YAML/JSON syntax, checks GitHub Actions supply-chain invariants, and runs static Bash `3.2` checks (`TestShellPortability`) catching Bash `4+` constructs (`mapfile`, `declare -A`, `shopt -s globstar`, unguarded empty array expansion) across inline and file tasks alongside `macos-latest` execution of the `python` render in CI.
 - **Committed normalized snapshots (`tests/snapshots/`):** Compares every showcase render against normalized snapshots committed in git so every template change shows exact downstream file diffs in pull requests.
-- **Constrained pairwise render matrix (`src/template_tools/matrix.py`):** Applies greedy 2-way covering-array construction grounded in [NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final) to shrink `23,256` valid cross-factor option combinations to `36` deterministic cases, catching block interactions (`mise run test-renders` and `test-matrix`) without combinatorial explosion.
+- **Constrained pairwise render matrix (`src/template_tools/matrix.py`):** Applies greedy 2-way covering-array construction grounded in [NIST SP 800-142](https://csrc.nist.gov/pubs/sp/800/142/final) to shrink `100,440` valid cross-factor option combinations to `51` deterministic cases, catching block interactions (`mise run test-renders` and `test-matrix`) without combinatorial explosion.
 
 ## Trade-Offs and Adopting or Extending This Pattern
 
@@ -163,4 +163,4 @@ Repositories created from `markurtz/template` extend these patterns without rewr
 
 - **Repository architecture and workflow guides:** [Unified Interface: `mise.toml`, Tool Pinning, and Verbs](mise-and-standard-verbs.md) · [Core Quality Stack: Format, Lint, Links, and Prose](quality-formatting-and-linting-stack.md) · [The Staged CI Pipeline and PR Gate](../workflows/ci-pipeline-and-pr-checks.md) · [Post-Merge Verification, Failure Issues and Previews](../workflows/post-merge-and-preview-workflows.md) · [Scheduled Hygiene, Nightly, Weekly and Security](../workflows/scheduled-hygiene-and-security-workflows.md) · [End-to-End Supply-Chain Defense and SLSA](supply-chain-defense-in-depth.md)
 - **Testing & reference docs:** [Developer Manual](../../project/developing.md) · [Verbs Reference](../../reference/verbs.md) · [Examples Hub](../../examples/index.md) · [Configuration Reference](../../reference/configuration.md)
-- **External specifications:** [OpenSSF OSPS Baseline (`2025-10-10`)](https://baseline.openssf.org/versions/2025-10-10) · [`cargo-nextest` JUnit Spec](https://nexte.st/docs/machine-readable/junit/) · [`coverage.py` Configuration](https://github.com/nedbat/coveragepy/blob/master/doc/config.rst) · [`pytest-rerunfailures`](https://github.com/pytest-dev/pytest-rerunfailures/blob/master/README.rst)
+- **External specifications:** [OpenSSF OSPS Baseline (`v2026.08.28`)](https://baseline.openssf.org/versions/2026-08-28) · [`cargo-nextest` JUnit Spec](https://nexte.st/docs/machine-readable/junit/) · [`coverage.py` Configuration](https://github.com/nedbat/coveragepy/blob/master/doc/config.rst) · [`pytest-rerunfailures`](https://github.com/pytest-dev/pytest-rerunfailures/blob/master/README.rst)

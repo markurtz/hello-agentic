@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-service project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+#MISE description="Write the licenses of the runtime dependencies to dist/THIRD_PARTY_LICENSES.txt"
+set -euo pipefail
+
+out=dist/THIRD_PARTY_LICENSES.txt
+mkdir -p dist
+scratch=$(mktemp -d)
+tmp_out=$(mktemp "$out.XXXXXX")
+trap 'rm -rf "$scratch" "$tmp_out"' EXIT
+
+{
+	printf '%s\n' 'Third-party licenses for template-polyglot-service'
+	echo
+	echo "The licenses of the dependencies the released packages install at run time."
+
+	# Python: install the locked runtime dependencies (every extra, no dev groups) into
+	# a scratch environment, then list their licenses with the full texts.
+	# Hashes stay in, so the scratch install checks every file against uv.lock.
+	uv export --quiet --frozen --no-dev --all-extras --all-packages --no-emit-workspace \
+		--format requirements-txt --output-file "$scratch/requirements.txt" >&2
+	echo
+	echo "## Python"
+	echo
+	if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
+		echo "None: the Python packages install no runtime dependencies."
+	else
+		uv venv --quiet "$scratch/venv" >&2
+		uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt" >&2
+		python="$scratch/venv/bin/python"
+		[ -x "$python" ] || python="$scratch/venv/Scripts/python.exe"
+		pip-licenses --python "$python" --from=mixed --with-urls \
+			--with-license-file --no-license-path --format=plain-vertical
+	fi
+} >"$tmp_out"
+mv -f "$tmp_out" "$out"
+printf '%s\n' "-- release: wrote $out"

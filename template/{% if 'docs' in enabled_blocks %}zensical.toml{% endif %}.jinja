@@ -296,7 +296,8 @@ match_path = "blog/posts/.*"
 # Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
 # Requires site_url for absolute links, so it ships only with Pages.
 [project.plugins.llmstxt]
-markdown_description = {{ (description ~ " Append index.md to any page URL (or use Copy as Markdown) for clean Markdown.") | toml_value }}
+{%- set desc_sentence = description if not description or description.endswith(('.', '!', '?')) else description ~ '.' %}
+markdown_description = {{ (desc_sentence ~ " Append index.md to any page URL (or use Copy as Markdown) for clean Markdown.") | toml_value }}
 
 [project.plugins.llmstxt.sections]
 Home = ["index.md"]
@@ -313,7 +314,7 @@ Optional = [
 {%- if demo %}
   "concepts/text-statistics.md", # template:demo
 {%- endif %}
-  "project/*.md",
+  "project/**/*.md",
 {%- if docs_blog | default(false) %}
   "blog/*.md",
 {%- endif %}

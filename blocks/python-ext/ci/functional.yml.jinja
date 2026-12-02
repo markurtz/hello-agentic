@@ -40,7 +40,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
         shell: bash
         run: |
           if [ -f coverage/python-ext-diff.xml ]; then
-            uv run diff-cover coverage/python-ext-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-ext-diff.md --quiet || true
+            uv run --all-packages diff-cover coverage/python-ext-diff.xml --compare-branch HEAD^1 --diff-range-notation .. --format markdown:coverage/python-ext-diff.md --quiet || true
             if [ -s coverage/python-ext-diff.md ]; then
               {
                 echo "### Changed-line binding coverage"

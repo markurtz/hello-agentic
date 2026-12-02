@@ -36,24 +36,17 @@ gh attestation verify <file> --repo markurtz/template-polyglot \
 
 Wheels and source distributions are uploaded with trusted publishing, and TestPyPI stores a [PEP 740 attestation](https://docs.pypi.org/attestations/) for each file, shown under "Provenance" on the file's page. The same files are on the GitHub release, so the steps above verify them too.
 
-## npm Packages
-
-npm packages are published with [provenance](https://docs.npmjs.com/generating-provenance-statements). After installing, check the signatures and provenance of everything in your lockfile:
-
-```bash
-npm audit signatures
-```
-
-## Rust Crates
-
-crates.io has no provenance attestations yet. Each release's source archive is attested like any other asset, and `cargo` checks every downloaded crate against the checksum in `Cargo.lock`.
-
 ## Container Images
 
-Images on `ghcr.io/markurtz/template-polyglot` carry an SBOM, provenance and a GitHub attestation:
+Images on `ghcr.io/markurtz/template-polyglot` and `ghcr.io/markurtz/template-polyglot-api` carry an SBOM, provenance and a GitHub attestation:
 
 ```bash
 gh attestation verify oci://ghcr.io/markurtz/template-polyglot:X.Y.Z \
+  --repo markurtz/template-polyglot \
+  --signer-workflow markurtz/template-polyglot/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
+  --deny-self-hosted-runners
+gh attestation verify oci://ghcr.io/markurtz/template-polyglot-api:X.Y.Z \
   --repo markurtz/template-polyglot \
   --signer-workflow markurtz/template-polyglot/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \

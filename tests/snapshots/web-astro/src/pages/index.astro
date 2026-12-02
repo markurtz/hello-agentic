@@ -1,0 +1,31 @@
+---
+// SPDX-License-Identifier: Apache-2.0
+// SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+
+// The home page. React components render as islands: client:load hydrates one.
+import { site } from "../lib/site";
+import "../styles/globals.css";
+// >>> template:demo
+import { TextStats } from "../components/TextStats";
+// <<< template:demo
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content={site.description} />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <title>{site.name}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{site.name}</h1>
+      <p>{site.description}</p>
+      <!-- >>> template:demo -->
+      <TextStats client:load initial="The cat and the hat." />
+      <!-- <<< template:demo -->
+    </main>
+  </body>
+</html>

@@ -1,0 +1,180 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-web-astro project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+
+# ==============================================================================
+# Site: built by `mise run docs:build`, served by `mise run docs:serve`
+# ==============================================================================
+# Options: https://zensical.org/docs/setup/basics/
+[project]
+site_name = "template-web-astro"
+site_url = "https://markurtz.github.io/template-web-astro/"
+site_description = "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site"
+site_author = "Mark Kurtz"
+repo_url = "https://github.com/markurtz/template-web-astro"
+repo_name = "markurtz/template-web-astro"
+edit_uri = "edit/main/docs/"
+docs_dir = "docs"
+site_dir = "site"
+copyright = "Copyright contributors to the template-web-astro project. Apache-2.0."
+# Macro sources and docs:gen helpers are not site pages.
+exclude_docs = """
+.scripts/
+"""
+
+# The order of the top tabs. Each section's first page is its index (navigation.indexes).
+# Generated pages (reference, packages, examples) come from `mise run docs:gen`.
+nav = [
+  { "Home" = "index.md" },
+  { "Getting started" = [
+    "getting-started/index.md",
+    "getting-started/installation.md",
+    "getting-started/quickstart.md",
+  ] },
+  { "Guides" = [
+    "guides/index.md",
+    "guides/verifying-releases.md",
+  ] },
+  { "Concepts" = [
+    "concepts/index.md",
+  ] },
+  { "Reference" = [
+    "reference/index.md",
+    "reference/configuration.md",
+    "reference/ts.md",
+  ] },
+  { "Project" = [
+    "project/index.md",
+    { "Releases & compliance" = [
+      "project/changelog.md",
+      "project/upgrade.md",
+      "project/versioning.md",
+      "project/security-baseline.md",
+      "project/reports/index.md",
+    ] },
+    { "Community & policies" = [
+      "project/contributing.md",
+      "project/developing.md",
+      "project/architecture.md",
+      "project/code-of-conduct.md",
+      "project/security.md",
+      "project/support.md",
+      "project/governance.md",
+      "project/maintainers.md",
+      "project/ai-policy.md",
+      "project/accessibility.md",
+    ] },
+    { "Working with agents" = [
+      "project/agents/index.md",
+      "project/agents/cloud.md",
+      "project/agents/scheduled.md",
+    ] },
+  ] },
+]
+
+# Versioned deploys: /latest/, /X.Y/ and /dev/ come from mike (docs:deploy).
+[project.extra.version]
+provider = "mike"
+default = "latest"
+alias = true
+
+[project.plugins.mike]
+canonical_version = "latest"
+
+[project.extra]
+social = [{ icon = "fontawesome/brands/github", link = "https://github.com/markurtz/template-web-astro" }]
+
+
+# ==============================================================================
+# Theme
+# ==============================================================================
+
+[project.theme]
+variant = "modern"
+logo = "assets/favicon.svg"
+favicon = "assets/favicon.svg"
+features = [
+  "content.action.copy",
+  "content.action.edit",
+  "content.action.view",
+  "content.code.annotate",
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.indexes",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.instant.progress",
+  "navigation.path",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "search.highlight",
+  "search.suggest",
+  "toc.follow",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to light mode"
+
+
+# ==============================================================================
+# Plugins
+# ==============================================================================
+
+[project.plugins.macros]
+module_name = "docs/.scripts/macros"
+
+# "Last updated" on every page. Generated pages have no history and use the build date.
+[project.plugins.git-revision-date-localized]
+type = "date"
+fallback_to_build_date = true
+strict = false
+
+# Serve fonts and scripts from the site instead of third-party CDNs. The excluded
+# scripts are for theme features these docs do not use (code playgrounds, video, ads).
+[project.plugins.privacy]
+assets_exclude = [
+  "unpkg.com/pyodide@*",
+  "unpkg.com/ace-builds@*",
+  "cdn.plyr.io/*",
+  "player.vimeo.com/*",
+  "imasdk.googleapis.com/*",
+  "pagead2.googlesyndication.com/*",
+  "s0.2mdn.net/*",
+]
+
+# Render GitHub-style alerts (> [!NOTE], > [!WARNING], ...) as theme admonitions.
+[project.plugins.gh-admonitions]
+
+# A preview card for each page when its link is shared.
+[project.plugins.social]
+
+# Old page path to new page path, so links keep working after a page moves.
+[project.plugins.redirects]
+redirect_maps = {}
+
+# Index-only llms.txt for agents plus a Markdown copy of every page (retained across versions).
+# Requires site_url for absolute links, so it ships only with Pages.
+[project.plugins.llmstxt]
+markdown_description = "Astro static web app template with strict TypeScript, Vitest, Playwright, Lighthouse CI and a Zensical docs site. Append index.md to any page URL (or use Copy as Markdown) for clean Markdown."
+
+[project.plugins.llmstxt.sections]
+Home = ["index.md"]
+"Getting started" = ["getting-started/*.md"]
+Guides = ["guides/*.md"]
+Concepts = ["concepts/index.md"]
+Reference = ["reference/*.md"]
+# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
+Optional = [
+  "concepts/*/*.md",
+  "project/**/*.md",
+]

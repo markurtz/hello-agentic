@@ -171,8 +171,8 @@ secrets/
 # direnv / devbox / Nix / mise local overrides
 .direnv/
 .devbox/
-result
-result-*
+/result
+/result-*
 mise.local.toml
 .mise.local.toml
 mise.*.local.toml

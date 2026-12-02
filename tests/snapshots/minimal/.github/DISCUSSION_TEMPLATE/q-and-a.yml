@@ -9,7 +9,7 @@ body:
         Ask a question about using `minimal-example`. Check the [documentation](https://github.com/markurtz/minimal-example#readme) first.
 
         > [!IMPORTANT]
-        > Never post a security vulnerability here: report vulnerabilities privately from the Security tab instead.
+        > Never post a security vulnerability here: report vulnerabilities privately via [Security Advisories](https://github.com/markurtz/minimal-example/security/advisories/new) following our [Security Policy](https://github.com/markurtz/minimal-example/blob/main/.github/SECURITY.md).
   - type: checkboxes
     id: checks
     attributes:

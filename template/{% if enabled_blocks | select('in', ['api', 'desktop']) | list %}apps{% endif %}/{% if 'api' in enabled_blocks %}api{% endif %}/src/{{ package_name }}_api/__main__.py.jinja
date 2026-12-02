@@ -7,7 +7,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 """
 Run the API server.
 
-Start it with ``{{ slug }}-api`` or ``python -m {{ package_name }}_api``.
+Start it with ``{{ slug }}-api`` or
+``python -m {{ package_name }}_api``.
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ def main() -> None:
         port=settings.port,
         workers=settings.workers,
         proxy_headers=True,
+        server_header=False,
         timeout_graceful_shutdown=30,
     )
 

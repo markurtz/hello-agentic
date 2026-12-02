@@ -4,7 +4,8 @@
 """
 Run the API server.
 
-Start it with ``template-polyglot-api`` or ``python -m template_polyglot_api``.
+Start it with ``template-polyglot-api`` or
+``python -m template_polyglot_api``.
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ def main() -> None:
         port=settings.port,
         workers=settings.workers,
         proxy_headers=True,
+        server_header=False,
         timeout_graceful_shutdown=30,
     )
 

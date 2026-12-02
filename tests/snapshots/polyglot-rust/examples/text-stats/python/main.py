@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+# template:demo-file: `mise run template:strip` removes this file.
+
+"""Count words, characters and lines with ``template_polyglot_rust.analyze``."""
+
+from template_polyglot_rust import analyze
+
+TEXT = "The cat and the hat.\nThe end."
+
+
+def main() -> None:
+    """Analyze the text, print the counts and check them."""
+    # --8<-- [start:run]
+    stats = analyze(TEXT, top=2)
+    print(f"{stats.words} words, {stats.chars} characters, {stats.lines} lines")
+    for word, count in stats.top_words:
+        print(f"{count:>3}  {word}")
+    # --8<-- [end:run]
+    assert (stats.words, stats.chars, stats.lines) == (7, 29, 2), stats
+    assert stats.top_words == [("the", 3), ("and", 1)], stats.top_words
+
+
+if __name__ == "__main__":
+    main()

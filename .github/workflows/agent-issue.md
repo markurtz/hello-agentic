@@ -59,11 +59,8 @@ steps:
     run: mise run setup
 safe-outputs:
   # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection: true
-  github-app:
-    client-id: ${{ vars.BOTS_APP_CLIENT_ID }}
-    private-key: ${{ secrets.BOTS_APP_PRIVATE_KEY }}
-    ignore-if-missing: true
+  threat-detection:
+    continue-on-error: false
   create-pull-request:
     max: 1
     draft: true

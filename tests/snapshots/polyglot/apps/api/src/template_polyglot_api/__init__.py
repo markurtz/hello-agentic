@@ -11,6 +11,7 @@ committed as ``apps/api/openapi.json``, which ``mise run api:lint`` keeps curren
 
 from __future__ import annotations
 
+import asyncio  # template:demo
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime  # template:demo
@@ -24,12 +25,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from template_polyglot import __version__
 from template_polyglot.stats import Stats, analyze  # template:demo
 from template_polyglot_api import db
-from template_polyglot_api.db import Analysis  # template:demo
-from template_polyglot_api.db import get_session
+from template_polyglot_api.db import (
+    Analysis,  # template:demo
+    get_session,
+)
 from template_polyglot_api.settings import ApiSettings
 
 __all__ = [
@@ -53,7 +58,6 @@ class Health(BaseModel):
 
     status: Annotated[str, Field(description="Always ok while the service answers.")]
     version: Annotated[str, Field(description="The version of the package it runs.")]
-
 
 
 class ErrorDetail(BaseModel):
@@ -135,6 +139,27 @@ def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
+class _SecurityHeadersMiddleware:
+    """Attach baseline defensive HTTP response headers on every ASGI response."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("x-content-type-options", "nosniff")
+                headers.setdefault("referrer-policy", "strict-origin-when-cross-origin")
+            await send(message)
+
+        await self.app(scope, receive, send_with_headers)
+
+
 @asynccontextmanager
 async def _lifespan(_api: FastAPI) -> AsyncGenerator[None]:
     """Close the database pool when the server stops."""
@@ -168,6 +193,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
             allow_methods=["GET", "POST"],
             allow_headers=["content-type"],
         )
+    api.add_middleware(_SecurityHeadersMiddleware)
 
     @api.get("/health", tags=["service"])
     async def health() -> Health:
@@ -193,7 +219,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
 
     # >>> template:demo
     @api.post("/stats", tags=["stats"])
-    async def stats(request: AnalyzeRequest) -> Stats:
+    def stats(request: AnalyzeRequest) -> Stats:
         """Count a text's words, characters and lines, and rank its top words."""
         return analyze(request.text, request.top)
 
@@ -202,7 +228,7 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
         request: AnalyzeRequest, session: SessionDep
     ) -> AnalysisRead:
         """Analyze a text and save the result."""
-        computed = analyze(request.text, request.top)
+        computed = await asyncio.to_thread(analyze, request.text, request.top)
         row = Analysis(
             text=request.text,
             top=request.top,
@@ -223,7 +249,10 @@ def create_app(settings: ApiSettings | None = None) -> FastAPI:
             404: {"model": ErrorDetail, "description": "Analysis not found"},
         },
     )
-    async def read_analysis(analysis_id: int, session: SessionDep) -> AnalysisRead:
+    async def read_analysis(
+        analysis_id: Annotated[int, fastapi.Path(ge=1, le=2_147_483_647)],
+        session: SessionDep,
+    ) -> AnalysisRead:
         """Return a saved analysis, or 404 when there is none with that id."""
         row = await session.get(Analysis, analysis_id)
         if row is None:

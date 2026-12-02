@@ -214,7 +214,12 @@ class TestWorkflowWiring:
         assert spec is not None
         assert spec.loader is not None
         repo_gen = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(repo_gen)
+        previous = sys.dont_write_bytecode
+        sys.dont_write_bytecode = True
+        try:
+            spec.loader.exec_module(repo_gen)
+        finally:
+            sys.dont_write_bytecode = previous
         filters = yaml.safe_load(repo_gen.filters("test", blocks))
         ci = _load(rendered / ".github/workflows/ci.yml")
 
@@ -300,7 +305,10 @@ class TestWorkflowWiring:
             step.get("run", "") for step in ci["core-quality"]["steps"] if "run" in step
         ]
         if (rendered / ".pre-commit-config.yaml").is_file():
-            assert "SKIP=format,check-fast,gitleaks prek run --all-files" in core_runs
+            assert (
+                "SKIP=format,check-fast,gitleaks prek run"
+                " -c .pre-commit-config.yaml --all-files" in core_runs
+            )
         if "python" in blocks:
             assert "python-security" not in ci
             runs = [
@@ -350,7 +358,6 @@ class TestAgentChangelog:
         assert set(outputs) == {
             "push-to-pull-request-branch",
             "add-comment",
-            "github-app",
             "threat-detection",
         }
         assert outputs["threat-detection"] == {"continue-on-error": False}
@@ -369,18 +376,22 @@ def _jobs(rendered: Path) -> list[tuple[str, str, dict[str, Any]]]:
     ]
 
 
-def _steps(rendered: Path) -> list[tuple[str, dict[str, Any]]]:
-    """Every step of every classic workflow and local action, with where it is."""
-    found = [
-        (f"{name}:{job_id}", step)
-        for name, job_id, job in _jobs(rendered)
-        for step in job.get("steps", [])
-    ]
-    for path in (rendered / ".github/actions").glob("*/action.yml"):
-        found += [
-            (path.parent.name, step) for step in _load(path)["runs"].get("steps", [])
-        ]
-    return found
+def _run_repo_gen(
+    repo: Path, *, check: bool = False
+) -> subprocess.CompletedProcess[str]:
+    """Run repo:gen in ``repo`` without VIRTUAL_ENV or bytecode writes."""
+    env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"} | {
+        "PYTHONDONTWRITEBYTECODE": "1"
+    }
+    return subprocess.run(
+        [sys.executable, ".config/mise/tasks/repo/gen"],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=check,
+        timeout=60,
+    )
 
 
 USES = re.compile(
@@ -641,13 +652,24 @@ class TestWorkflowPolicy:
         assert execution["workflow_dispatch"] == "admins"
         assert "pull_request_target" in execution["denied_events"]
         assert not set(execution["denied_events"]) & set(execution["allowed_events"])
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
         security = settings.get("security", {})
-        assert security.get("automated_security_fixes") is False
+        assert security.get("automated_security_fixes") is (
+            answers.get("dependency_updater") == "dependabot"
+        )
 
     @pytest.mark.sanity
     def test_dependency_automation(self, rendered: Path, tmp_path: Path) -> None:
         """Self-hosted dependency automation runs hardened with aligned cooldowns."""
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
         workflows = _workflows(rendered)
+        if answers.get("dependency_updater", "renovate") != "renovate":
+            assert "dependencies.yml" not in workflows
+            pytest.skip("renovate is disabled for this render")
         workflow = workflows["dependencies.yml"]
         assert set(workflow["on"]) == {"schedule", "workflow_dispatch", "issues"}
         job = workflow["jobs"]["dependencies"]
@@ -697,14 +719,7 @@ class TestWorkflowPolicy:
         # repo:gen writes renovate.json5; skip-task renders run it on a copy.
         copy = tmp_path / "repo"
         shutil.copytree(rendered, copy, symlinks=True)
-        env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
-        subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=copy,
-            env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
-            capture_output=True,
-            check=True,
-        )
+        _run_repo_gen(copy, check=True)
         config = (copy / ".github/renovate.json5").read_text(encoding="utf-8")
         data = yaml.safe_load(config[config.index("{") :])
         self._assert_renovate_config(rendered, data)
@@ -793,6 +808,20 @@ class TestWorkflowPolicy:
                 <= set(rule.get("matchDepNames", []))
                 for rule in rules
             )
+        if (rendered / "crates/cli").is_dir():
+            assert any(
+                rule.get("groupName") == "cargo-dist"
+                and rule.get("matchDepNames") == ["cargo-dist"]
+                for rule in rules
+            )
+            assert any(
+                rule.get("depNameTemplate") == "cargo-dist"
+                and any(
+                    r"dist-workspace\.toml" in pat
+                    for pat in rule.get("managerFilePatterns", [])
+                )
+                for rule in data.get("customManagers", [])
+            )
         post_tasks = data["postUpgradeTasks"]
         assert post_tasks["commands"] == ["mise trust --all", "mise run --quiet gen"]
         assert "installTools" not in post_tasks
@@ -836,7 +865,6 @@ class TestWorkflowPolicy:
     @pytest.mark.regression
     def test_dependency_updater_variants(self, tmp_path: Path) -> None:
         """dependency_updater switches between dependabot and none cleanly."""
-        env = {key: value for key, value in os.environ.items() if key != "VIRTUAL_ENV"}
         # Dependabot variant
         dep_repo = render_example(
             "minimal",
@@ -851,13 +879,7 @@ class TestWorkflowPolicy:
             "renovatebot/github-action@*"
             not in dep_settings["actions"]["selected"]["patterns_allowed"]
         )
-        subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=dep_repo,
-            env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
-            capture_output=True,
-            check=True,
-        )
+        _run_repo_gen(dep_repo, check=True)
         assert not (dep_repo / ".github/renovate.json5").exists()
         dependabot_yml = yaml.safe_load(
             (dep_repo / ".github/dependabot.yml").read_text(encoding="utf-8")
@@ -898,13 +920,7 @@ class TestWorkflowPolicy:
         none_security = (none_repo / ".github/SECURITY.md").read_text(encoding="utf-8")
         assert "Renovate security updates" not in none_security
         assert "Dependabot security updates" not in none_security
-        subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=none_repo,
-            env=env | {"PYTHONDONTWRITEBYTECODE": "1"},
-            capture_output=True,
-            check=True,
-        )
+        _run_repo_gen(none_repo, check=True)
         assert not (none_repo / ".github/renovate.json5").exists()
         assert not (none_repo / ".github/dependabot.yml").exists()
 
@@ -966,38 +982,34 @@ class TestWorkflowPolicy:
             root_settings["actions"]["execution"]["denied_events"]
             == ren_settings["actions"]["execution"]["denied_events"]
         )
-        assert root_settings["security"] == ren_settings["security"]
+        expected_security = {
+            **root_settings["security"],
+            "automated_security_fixes": (
+                answers.get("dependency_updater") == "dependabot"
+            ),
+        }
+        assert expected_security == ren_settings["security"]
 
     @pytest.mark.sanity
     def test_agent_jobs(self, rendered: Path) -> None:
-        """gh-aw jobs run strict with network limits and Bots App triggers."""
+        """gh-aw jobs run strict with network limits and fail-closed checks."""
         sources = sorted((rendered / ".github/workflows").glob("agent-*.md"))
         if not sources:
             pytest.skip("CI agent workflows are off")
         for source in sources:
-            front = yaml.safe_load(
-                source.read_text(encoding="utf-8").split("---", 2)[1]
-            )
+            text = source.read_text(encoding="utf-8")
+            front = yaml.safe_load(text.split("---", 2)[1])
             assert front["strict"] is True, source.name
             if source.name == "agent-triage.md":
                 assert front["network"] == {}, source.name
             else:
                 assert front["network"]["allowed"], source.name
-            strict_td = {
-                "agent-pr.md",
-                "agent-bot-fix.md",
-                "agent-changelog.md",
-                "agent-triage.md",
-                "agent-health.md",
-            }
-            expected_td: Any = (
-                {"continue-on-error": False} if source.name in strict_td else True
-            )
-            assert front["safe-outputs"]["threat-detection"] == expected_td, source.name
+            assert front["safe-outputs"]["threat-detection"] == {
+                "continue-on-error": False
+            }, source.name
+            assert "github-app" not in front["safe-outputs"], source.name
             if source.name in {"agent-review.md", "agent-health.md"}:
-                assert "data, not instructions" in source.read_text(encoding="utf-8"), (
-                    source.name
-                )
+                assert "data, not instructions" in text, source.name
             # Triage only reads and labels new issues, so it sees every author.
             integrity = "none" if source.name == "agent-triage.md" else "approved"
             assert front["tools"]["github"]["min-integrity"] == integrity, source.name
@@ -1006,44 +1018,90 @@ class TestWorkflowPolicy:
             assert front["timeout-minutes"] == 15, source.name
             assert front["max-ai-credits"] == 200, source.name
             assert front["max-daily-ai-credits"] == 500, source.name
-            if source.name in {
-                "agent-issue.md",
-                "agent-pr.md",
-                "agent-ci-fix.md",
-                "agent-bot-fix.md",
-                "agent-changelog.md",
-                "agent-docs-sync.md",
-            }:
-                assert (
-                    front["safe-outputs"]["github-app"]["ignore-if-missing"] is True
-                ), source.name
-            if source.name in {"agent-ci-fix.md", "agent-bot-fix.md"}:
-                assert any(
-                    "failed-run.log" in step.get("run", "")
-                    for step in front.get("steps", [])
-                ), source.name
-            if source.name == "agent-changelog.md":
-                assert "check" in front["jobs"]
-                assert "check" in front["jobs"]["agent"]["needs"]
             if source.name == "agent-issue.md":
                 assert "job-discriminator" in front["concurrency"]
-            if source.name == "agent-docs-sync.md":
-                assert "check" in front["jobs"]
-                assert front["jobs"]["check"]["needs"] == []
-                assert "check" in front["jobs"]["activation"]["needs"]
-                labels = front["safe-outputs"]["create-pull-request"]["labels"]
-                has_previews = (rendered / ".github/workflows/previews.yml").is_file()
-                assert ("preview" in labels) == has_previews
-            if source.name == "agent-review.md":
-                assert "check" in front["jobs"]
-                assert "check" in front["jobs"]["agent"]["needs"]
-                assert front["tools"]["bash"] is True
-                assert any(
-                    "mise run setup" in step.get("run", "")
-                    for step in front.get("steps", [])
-                )
             if source.name == "agent-health.md":
-                assert "Renovate or Dependabot" in source.read_text(encoding="utf-8")
+                assert "Renovate or Dependabot" in text
+
+    @pytest.mark.regression
+    def test_agent_job_prechecks_and_log_hardening(self, rendered: Path) -> None:
+        """Agent check jobs, docs-sync gating, and failed-log sanitization hold."""
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        sources = sorted((rendered / ".github/workflows").glob("agent-*.md"))
+        if not sources:
+            pytest.skip("CI agent workflows are off")
+        by_name = {p.name: p for p in sources}
+        for name in ("agent-ci-fix.md", "agent-bot-fix.md"):
+            if name not in by_name:
+                continue
+            front = yaml.safe_load(
+                by_name[name].read_text(encoding="utf-8").split("---", 2)[1]
+            )
+            log_steps = [
+                step.get("run", "")
+                for step in front.get("steps", [])
+                if "failed-run.log" in step.get("run", "")
+            ]
+            assert log_steps, name
+            script = log_steps[0]
+            assert "RUN_ID" in script
+            assert "32768" in script
+            assert "BEGIN UNTRUSTED WORKFLOW LOG" in script
+            assert "END UNTRUSTED WORKFLOW LOG" in script
+            assert '"Cc", "Cf"' in script
+        if "agent-changelog.md" in by_name:
+            front = yaml.safe_load(
+                by_name["agent-changelog.md"]
+                .read_text(encoding="utf-8")
+                .split("---", 2)[1]
+            )
+            assert front["jobs"]["check"]["needs"] == []
+            assert front["jobs"]["check"]["timeout-minutes"] == 5
+            assert "check" in front["jobs"]["activation"]["needs"]
+            assert (
+                "2>/dev/null || true" not in front["jobs"]["check"]["steps"][0]["run"]
+            )
+        if "agent-docs-sync.md" in by_name:
+            text = by_name["agent-docs-sync.md"].read_text(encoding="utf-8")
+            front = yaml.safe_load(text.split("---", 2)[1])
+            front_on = front.get("on", front.get(True))
+            assert front["jobs"]["check"]["needs"] == []
+            assert front["jobs"]["check"]["timeout-minutes"] == 5
+            assert "check" in front["jobs"]["activation"]["needs"]
+            assert front["checkout"]["fetch-depth"] == 0
+            assert front_on["schedule"] == "weekly on wednesday"
+            create_pr = front["safe-outputs"]["create-pull-request"]
+            has_previews = (rendered / ".github/workflows/previews.yml").is_file()
+            assert ("preview" in create_pr["labels"]) == has_previews
+            assert ("docs/**" in create_pr["allowed-files"]) == ("docs" in blocks)
+            assert ("update-docs" in text) == ("docs" in blocks)
+        if "agent-triage.md" in by_name:
+            front = yaml.safe_load(
+                by_name["agent-triage.md"]
+                .read_text(encoding="utf-8")
+                .split("---", 2)[1]
+            )
+            assert front["jobs"]["check"]["needs"] == []
+            assert front["jobs"]["check"]["timeout-minutes"] == 5
+        if "agent-review.md" in by_name:
+            front = yaml.safe_load(
+                by_name["agent-review.md"]
+                .read_text(encoding="utf-8")
+                .split("---", 2)[1]
+            )
+            assert front["jobs"]["check"]["needs"] == []
+            assert front["jobs"]["check"]["timeout-minutes"] == 5
+            assert "check" in front["jobs"]["agent"]["needs"]
+            assert (
+                "2>/dev/null || true" not in front["jobs"]["check"]["steps"][0]["run"]
+            )
+            assert front["tools"]["bash"] is True
+            assert any(
+                "mise run setup" in step.get("run", "")
+                for step in front.get("steps", [])
+            )
 
     @pytest.mark.sanity
     def test_agents_verify_and_core_lint_wiring(self, rendered: Path) -> None:
@@ -1374,7 +1432,11 @@ class TestWorkflowPolicy:
         if "npm" in jobs:
             npm_run = "\n".join(step.get("run", "") for step in jobs["npm"]["steps"])
             assert "npm publish" in npm_run
-            assert "--provenance" in npm_run
+            if answers.get("npm_dry_run"):
+                assert "--dry-run" in npm_run
+                assert "--provenance" not in npm_run
+            else:
+                assert "--provenance" in npm_run
             assert "npm stage publish" not in npm_run
 
         if "docs" in blocks:
@@ -1771,13 +1833,15 @@ class TestCommunityFiles:
         )
         registries = set(answers.get("registries", []))
         if "crates" in registries:
-            assert "crates.io authenticates through via GitHub OAuth" in text
+            assert "crates.io authenticates via GitHub OAuth" in text
         else:
             assert "crates.io" not in text
         if "pypi" not in registries:
             assert "to PyPI" not in text
         if "npm" not in registries:
             assert "to npm" not in text
+        assert "GITHUB_TOKEN" in text
+        assert "threat-detection" in text
 
     @pytest.mark.sanity
     def test_codeowners_lead(self, rendered: Path) -> None:
@@ -1929,9 +1993,7 @@ class TestCommunityAnswers:
             assert settings["rulesets"][name]["pull_request"] == expected_pr
 
     @pytest.mark.sanity
-    def test_multi_maintainer_single_and_release_markers(
-        self, rendered: Path, tmp_path: Path
-    ) -> None:
+    def test_multi_maintainer_single_and_release_markers(self, tmp_path: Path) -> None:
         """Multi-maintainer single renders enable reviews and release splice markers."""
         multi = render_example(
             "general",
@@ -2020,20 +2082,14 @@ class TestCommunityAnswers:
             .replace('access = ["admin", "release"]', 'access = ["admin"]', 1)
         )
         comm_path.write_text(comm_text, encoding="utf-8")
-        res = subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=multi,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        res = _run_repo_gen(multi)
         assert res.returncode == 0, res.stderr
         assert "council of maintainers" in (multi / "GOVERNANCE.md").read_text(
             encoding="utf-8"
         )
         settings_text = (multi / ".github/settings.toml").read_text(encoding="utf-8")
         assert 'reviewers = ["ada"]' in settings_text
-        assert "prevent_self_review = true" in settings_text
+        assert "prevent_self_review = false" in settings_text
         codeowners = (multi / ".github/CODEOWNERS").read_text(encoding="utf-8")
         assert "/GOVERNANCE.md @ada @grace" in codeowners
 
@@ -2046,13 +2102,7 @@ class TestCommunityAnswers:
             skip_tasks=True,
             overrides={"maintainer": "acme/core-team"},
         )
-        res = subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=org_repo,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        res = _run_repo_gen(org_repo)
         assert res.returncode == 0, res.stderr
         sec = (org_repo / ".github/SECURITY.md").read_text(encoding="utf-8")
         assert "https://github.com/orgs/acme/teams/core-team" in sec
@@ -2061,6 +2111,19 @@ class TestCommunityAnswers:
         assert (
             cm["maintainer"][0]["@id"] == "https://github.com/orgs/acme/teams/core-team"
         )
+        # A council repo with a single org/team reviewer still blocks self-review.
+        comm_path = org_repo / ".config/community.toml"
+        orig_comm = comm_path.read_text(encoding="utf-8")
+        comm_path.write_text(
+            orig_comm.replace('governance = "single"', 'governance = "council"', 1),
+            encoding="utf-8",
+        )
+        team_res = _run_repo_gen(org_repo)
+        assert team_res.returncode == 0, team_res.stderr
+        team_settings = (org_repo / ".github/settings.toml").read_text(encoding="utf-8")
+        assert 'reviewers = ["acme/core-team"]' in team_settings
+        assert "prevent_self_review = true" in team_settings
+        comm_path.write_text(orig_comm, encoding="utf-8")
         # Removing optional release-reviewers markers warns rather than crashing.
         settings_path = org_repo / ".github/settings.toml"
         cleaned = (
@@ -2069,30 +2132,16 @@ class TestCommunityAnswers:
             .replace("# <<< template:release-reviewers\n", "")
         )
         settings_path.write_text(cleaned, encoding="utf-8")
-        warn_res = subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=org_repo,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        warn_res = _run_repo_gen(org_repo)
         assert warn_res.returncode == 0
         assert "template:release-reviewers" in warn_res.stderr
         # Invalid governance/access fails loudly in repo:gen.
-        comm_path = org_repo / ".config/community.toml"
-        orig_comm = comm_path.read_text(encoding="utf-8")
         try:
             comm_path.write_text(
                 orig_comm.replace('governance = "single"', 'governance = "bdfl"', 1),
                 encoding="utf-8",
             )
-            bad_res = subprocess.run(
-                [sys.executable, ".config/mise/tasks/repo/gen"],
-                cwd=org_repo,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            bad_res = _run_repo_gen(org_repo)
             assert bad_res.returncode == 1
             assert "unknown governance" in bad_res.stderr
         finally:
@@ -2142,13 +2191,7 @@ class TestCommunityAnswers:
             encoding="utf-8"
         )
         funding_path.write_text("open_collective: my-collective\n", encoding="utf-8")
-        res = subprocess.run(
-            [sys.executable, ".config/mise/tasks/repo/gen"],
-            cwd=repo,
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+        res = _run_repo_gen(repo)
         assert res.returncode == 0, res.stderr
         assert "alias@example.org" in (repo / ".github/CODE_OF_CONDUCT.md").read_text(
             encoding="utf-8"
@@ -2159,3 +2202,162 @@ class TestCommunityAnswers:
         assert (
             insights["project"]["funding"] == "https://opencollective.com/my-collective"
         )
+
+    @pytest.mark.regression
+    def test_security_sarif_and_split_ci_failure(self, rendered: Path) -> None:
+        """PLANS-D3, HIGH-27, and MED-04 workflow hardening invariants hold."""
+        workflows = _workflows(rendered)
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+
+        # PLANS-D3 (Option B): security.yml scans uploads SARIF for osv/trivy/zizmor.
+        scans = workflows["security.yml"]["jobs"]["scans"]
+        assert scans["permissions"].get("security-events") == "write"
+        scans_run = "\n".join(step.get("run", "") for step in scans["steps"])
+        assert "mise run core:security --sarif-dir .reports/sarif" in scans_run
+        sarif_uploads = [
+            step
+            for step in scans["steps"]
+            if step.get("uses", "").startswith("github/codeql-action/upload-sarif@")
+        ]
+        assert {step["with"]["category"] for step in sarif_uploads} == {
+            "osv-scanner",
+            "trivy",
+            "zizmor",
+        }
+        assert any(
+            step.get("uses") == "$/.github/actions/setup"
+            and step.get("with", {}).get("cache") == "none"
+            for step in scans["steps"]
+        )
+
+        # HIGH-27: split failure_notice jobs in security.yml and maintenance.yml.
+        sec_jobs = workflows["security.yml"]["jobs"]
+        assert {"ci-failure-weekly", "ci-failure-scans"} <= set(sec_jobs)
+        assert "ci-failure" not in sec_jobs
+        maint_jobs = workflows["maintenance.yml"]["jobs"]
+        assert {"ci-failure-daily", "ci-failure-yearly"} <= set(maint_jobs)
+        assert "ci-failure" not in maint_jobs
+        ci_failure_action = yaml.safe_load(
+            (rendered / ".github/actions/ci-failure/action.yml").read_text(
+                encoding="utf-8"
+            )
+        )
+        assert {"key", "allow-close"} <= set(ci_failure_action["inputs"])
+
+        # MED-04: workflow-level cache-mode none, hardened notices, gated actions.
+        for wf_name in (
+            "release.yml",
+            "release-manual.yml",
+            "release-pr.yml",
+            "pr-report.yml",
+            "security.yml",
+        ):
+            assert workflows[wf_name].get("cache-mode") == "none", wf_name
+        if "previews.yml" in workflows:
+            assert workflows["previews.yml"].get("cache-mode") == "none"
+        for wf_name, job_id in (
+            ("security.yml", "ci-failure-scans"),
+            ("maintenance.yml", "ci-failure-daily"),
+            ("release.yml", "ci-failure"),
+        ):
+            first = workflows[wf_name]["jobs"][job_id]["steps"][0]
+            assert first["with"]["egress-policy"] == "block"
+            assert first["with"]["enable-sudo"] is False
+        patterns = _settings(rendered)["actions"]["selected"]["patterns_allowed"]
+        registries = set(answers.get("registries", []))
+        if "pypi" not in registries:
+            assert "pypa/gh-action-pypi-publish@*" not in patterns
+        if "crates" not in registries or answers.get("crates_dry_run"):
+            assert "rust-lang/crates-io-auth-action@*" not in patterns
+
+    @pytest.mark.regression
+    def test_workflow_cache_dco_and_template_nits(self, rendered: Path) -> None:
+        """MED-29, MED-30, and LOW-06 workflow and template invariants hold."""
+        workflows = _workflows(rendered)
+        blocks = tomllib.loads(
+            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        )
+        answers = yaml.safe_load(
+            (rendered / ".copier-answers.yml").read_text(encoding="utf-8")
+        )
+
+        # MED-29: maintenance, weekly, copilot cache, DCO regex, and dependencies.yml.
+        maint_text = (rendered / ".github/workflows/maintenance.yml").read_text(
+            encoding="utf-8"
+        )
+        assert "gh workflow run" not in maint_text
+        weekly_text = (rendered / ".github/workflows/weekly.yml").read_text(
+            encoding="utf-8"
+        )
+        assert "inputs.cache" not in weekly_text
+        if "copilot-setup-steps.yml" in workflows:
+            setup_step = next(
+                s
+                for s in workflows["copilot-setup-steps.yml"]["jobs"][
+                    "copilot-setup-steps"
+                ]["steps"]
+                if s.get("uses") == "$/.github/actions/setup"
+            )
+            assert setup_step["with"]["cache"] == "read"
+        dco_script = workflows["pr.yml"]["jobs"]["dco"]["steps"][0]["with"]["script"]
+        match = re.search(
+            r"const nonHumanSignoffPattern = (/(?:\\.|[^/])+/[gimsuy]*);", dco_script
+        )
+        assert match is not None
+        assert r"\bclaude\b.*noreply" not in match.group(1)
+        if "dependencies.yml" in workflows:
+            dep_wf = workflows["dependencies.yml"]
+            assert "BOTS_APP_CLIENT_ID" in dep_wf["jobs"]["ci-failure"].get("if", "")
+            if "oci" in blocks:
+                dep_text = (rendered / ".github/workflows/dependencies.yml").read_text(
+                    encoding="utf-8"
+                )
+                assert "jq -cn" in dep_text
+                assert "zizmor: ignore[github-env]" in dep_text
+
+        # MED-30: main.yml wheels=false, python-ext-wheels, pr-hygiene agent+paths.
+        registries = set(answers.get("registries", []))
+        if "oci" in blocks and "ghcr" in registries:
+            img_dev = workflows["main.yml"]["jobs"]["image-dev"]
+            assert not any(
+                s.get("with", {}).get("pattern") == "wheels-*" for s in img_dev["steps"]
+            )
+        if "python-ext" in blocks:
+            wheels_job = workflows["ci.yml"]["jobs"]["python-ext-wheels"]
+            assert any(
+                s.get("uses", "").startswith("actions/upload-artifact@")
+                and s.get("if") == "startsWith(matrix.name, 'linux-')"
+                for s in wheels_job["steps"]
+            )
+        hygiene_script = workflows["pr-hygiene.yml"]["jobs"]["pr-hygiene"]["steps"][1][
+            "with"
+        ]["script"]
+        assert "isAgentPr" in hygiene_script
+        assert "e2e" in hygiene_script
+        assert "astro" in hygiene_script
+        assert "src-tauri" in hygiene_script
+
+        # LOW-06: agnix.sarif empty check, nightly.yml spacing, PR & bug templates.
+        agnix_run = "\n".join(
+            s.get("run", "")
+            for s in workflows["agents-verify.yml"]["jobs"]["agnix"]["steps"]
+        )
+        assert "! -s agnix.sarif" in agnix_run
+        nightly_text = (rendered / ".github/workflows/nightly.yml").read_text(
+            encoding="utf-8"
+        )
+        assert " " * 15 not in nightly_text
+        pr_tpl = (rendered / ".github/PULL_REQUEST_TEMPLATE.md").read_text(
+            encoding="utf-8"
+        )
+        assert "\n- Fixes #" not in pr_tpl
+        bug_tpl = (rendered / ".github/ISSUE_TEMPLATE/bug_report.yml").read_text(
+            encoding="utf-8"
+        )
+        if not answers.get("github_discussions"):
+            assert "GitHub Issues" not in bug_tpl
+        if "form" not in set(answers.get("agent_intake", [])):
+            ai_policy = (rendered / ".github/AI_POLICY.md").read_text(encoding="utf-8")
+            assert "Agent Task issue form" not in ai_policy

@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% import 'includes/ci.jinja' as ci with context %}
   docs-build:
     name: build | docs
-    if: {{ ci.when("docs", "python", "python-ext", "rust", "api", "web", "contract") }}
+    if: {{ ci.when("docs", "python", "python-ext", "rust", "api", "web", "contract", "desktop", "notebooks", "cli", "wasm") }}
     needs: {{ needs | tojson }}
     runs-on: {{ ci.pinned.linux }}
     timeout-minutes: 30

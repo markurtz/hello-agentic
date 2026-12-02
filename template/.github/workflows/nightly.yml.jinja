@@ -180,9 +180,9 @@ jobs:
           REGRESSED: {{ ci.gh("steps.cov.outputs.regressed") }}
         run: |
           if [ "$REGRESSED" = "true" ]; then
-            mise run repo:pr "chore(ci): update the coverage baseline"               "Nightly coverage on main after $GITHUB_SHA (dropped >0.5 points; review required)."               --branch bots/coverage-baseline
+            mise run repo:pr "chore(ci): update the coverage baseline" "Nightly coverage on main after $GITHUB_SHA (dropped >0.5 points; review required)." --branch bots/coverage-baseline
           else
-            mise run repo:pr "chore(ci): update the coverage baseline"               "Nightly coverage on main after $GITHUB_SHA."               --branch bots/coverage-baseline --auto-merge
+            mise run repo:pr "chore(ci): update the coverage baseline" "Nightly coverage on main after $GITHUB_SHA." --branch bots/coverage-baseline --auto-merge
           fi
       - name: Fail if coverage dropped more than 0.5 points below baseline
         if: steps.cov.outputs.regressed == 'true'

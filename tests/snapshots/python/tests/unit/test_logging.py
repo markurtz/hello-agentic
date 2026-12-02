@@ -1,13 +1,12 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-python project
 
-"""Unit tests for the CLI's logging setup (src/template_python/__main__.py)."""
+"""Unit tests for the CLI logging setup."""
 
 from __future__ import annotations
 
 import logging
 import sys
-from collections.abc import Iterator
 
 import pytest
 from rich.logging import RichHandler
@@ -16,16 +15,6 @@ from template_python.__main__ import configure_logging
 from template_python.settings import LogLevel, Settings
 
 pytestmark = pytest.mark.unit
-
-
-@pytest.fixture
-def package_logger() -> Iterator[logging.Logger]:
-    """The package logger, with its handlers and level restored afterwards."""
-    package = logging.getLogger("template_python")
-    handlers, level = list(package.handlers), package.level
-    yield package
-    package.handlers[:] = handlers
-    package.setLevel(level)
 
 
 class TestConfigureLogging:

@@ -65,7 +65,7 @@ if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$im
 fi
 container=$(docker run --detach --rm --env POSTGRES_PASSWORD=e2e --env POSTGRES_USER=e2e \\
   --env POSTGRES_DB=e2e --publish 127.0.0.1::5432 "$image")
-trap 'docker stop "$container" >/dev/null' EXIT
+trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
 port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
 export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
 for _ in $(seq 1 30); do

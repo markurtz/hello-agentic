@@ -13,7 +13,6 @@ network (copier and the tools install on first use).
 
 from __future__ import annotations
 
-import os
 import subprocess
 from pathlib import Path
 
@@ -21,19 +20,23 @@ import pytest
 
 from template_tools.render import (
     GIT_IDENTITY,
-    OFFLINE_ENV,
     git_snapshot,
+    render_env,
     render_example,
 )
 
 pytestmark = pytest.mark.renders
 
-ENV = {**os.environ, **OFFLINE_ENV, **GIT_IDENTITY}
-
 
 def _run(repo: Path, *command: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        command, cwd=repo, env=ENV, capture_output=True, text=True, check=False
+        command,
+        cwd=repo,
+        env=render_env(**GIT_IDENTITY),
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=900,
     )
 
 
@@ -79,8 +82,11 @@ class TestPostRenderTasks:
     """copier's _tasks leave a repo ready for setup."""
 
     @pytest.mark.sanity
-    def test_copy_runs_the_tasks(self, generator: Path, tmp_path: Path) -> None:
+    def test_copy_runs_the_tasks(
+        self, generator: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
         """git init, gen and uv lock run, so derived files are current."""
+        monkeypatch.setenv("TEMPLATE_OFFLINE", "0")
         project = render_example(
             "python",
             destination=tmp_path / "python",
@@ -106,7 +112,7 @@ class TestStripThenUpdate:
         _ok(project, "mise", "run", "--quiet", "template:strip")
         _commit(project, "chore: remove the demo")
 
-        support = generator / "template/SUPPORT.md.jinja"
+        support = generator / "template/.github/SUPPORT.md.jinja"
         support.write_text(
             support.read_text(encoding="utf-8") + "\nNew in v0.0.2.\n", encoding="utf-8"
         )
@@ -115,7 +121,9 @@ class TestStripThenUpdate:
 
         _ok(project, "mise", "run", "--quiet", "template:update")
         _no_conflicts(project)
-        assert "New in v0.0.2." in (project / "SUPPORT.md").read_text(encoding="utf-8")
+        assert "New in v0.0.2." in (project / ".github/SUPPORT.md").read_text(
+            encoding="utf-8"
+        )
         assert not any(path.exists() for path in demo)
         assert not list(project.glob("examples/text-stats"))
         _ok(project, "mise", "run", "--quiet", "setup")

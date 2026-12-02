@@ -176,5 +176,5 @@ checks:
 note: Keep closing links concise — related docs, foundational guides, or deeper sources not cluttering inline prose.
 -->
 
-- **Related documentation:** [PRD: Deep-Dive Documentation](../../plans/docs-deep-dives-prd.md) · [Concepts Hub](../../docs/concepts/index.md) · [Guides](../../docs/guides/index.md) · [Reference](../../docs/reference/index.md)
+- **Related documentation:** [Concepts Hub](../../docs/concepts/index.md) · [Guides](../../docs/guides/index.md) · [Reference](../../docs/reference/index.md)
 - **Additional editorial references:** [Microsoft Writing Style Guide Top 10 Tips](https://learn.microsoft.com/en-us/style-guide/top-10-tips-style-voice) · [GOV.UK Service Manual: Content Design](https://www.gov.uk/guidance/content-design)

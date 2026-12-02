@@ -15,8 +15,15 @@ if [ -z "${usage_pr:-}" ] && [ -z "${usage_days:-}" ] && [ -z "${usage_open+set}
 	echo "docs:prune: pass --pr <number>, --open <numbers> or --days <days>" >&2
 	exit 2
 fi
+open_prs=()
+if [ -n "${usage_open:-}" ]; then
+	set -f
+	# shellcheck disable=SC2206
+	open_prs=(${usage_open})
+	set +f
+fi
 # Numbers only: --days goes into shell arithmetic and --pr into a folder name.
-for value in "${usage_pr:-}" "${usage_days:-}" ${usage_open:-}; do
+for value in "${usage_pr:-}" "${usage_days:-}" ${open_prs[@]+"${open_prs[@]}"}; do
 	case $value in
 		*[!0-9]*)
 			echo "docs:prune: not a number: $value" >&2
@@ -33,7 +40,7 @@ if [ -n "${usage_days:-}" ]; then cutoff=$(($(date +%s) - 10#$usage_days * 86400
 is_open() {
 	local number
 	[ -n "${usage_open+set}" ] || return 0
-	for number in ${usage_open:-}; do
+	for number in ${open_prs[@]+"${open_prs[@]}"}; do
 		[ "$((10#$number))" = "$((10#$1))" ] && return 0
 	done
 	return 1

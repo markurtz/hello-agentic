@@ -26,6 +26,7 @@ Standard library only, so it runs before ``mise run setup``.
 
 from __future__ import annotations
 
+import html
 import json
 import re
 import tomllib
@@ -103,7 +104,7 @@ HTML_LINK: Annotated[re.Pattern[str], "HTML href, src and srcset attributes."] =
     re.compile(r"""\b(href|src|srcset)\s*=\s*["']([^"']+)["']""")
 )
 FENCE: Annotated[re.Pattern[str], "A code fence line and its info string."] = (
-    re.compile(r"^\s*(```+|~~~+)\s*([\w+-]*)")
+    re.compile(r"^\s*(```+|~~~+)[ \t]*(.*)$")
 )
 REGION_MARKER: Annotated[
     re.Pattern[str],
@@ -250,6 +251,7 @@ def _files(root: Path, ci: str) -> frozenset[str]:
             ".github/AI_POLICY.md",
             ".github/CODE_OF_CONDUCT.md",
             "DEVELOPING.md",
+            "apps/api/Dockerfile",
             "apps/desktop",
             f".github/workflows/{ci}",
             ".github/workflows/agents-verify.yml",
@@ -259,9 +261,11 @@ def _files(root: Path, ci: str) -> frozenset[str]:
     workflows = sorted((root / ".github/workflows").glob("*.yml"))
     if any("ossf/scorecard-action" in (_read(path) or "") for path in workflows):
         found.add("scorecard")
-    llms = r"(?m)^\[project\.plugins\.llmstxt\]"
-    if re.search(llms, _read(root / "zensical.toml") or ""):
+    zensical_text = _read(root / "zensical.toml") or ""
+    if re.search(r"(?m)^\[project\.plugins\.llmstxt\]", zensical_text):
         found.add("llms.txt")
+    if re.search(r"(?m)^\[project\.plugins\.mike\]", zensical_text):
+        found.add("mike")
     return frozenset(found)
 
 
@@ -408,25 +412,33 @@ def render(project: Project, root: Path) -> dict[str, str]:
     }
 
 
-def _validate_markers(text: str, filename: str = "<text>") -> None:
+def _scan_markers(text: str, filename: str = "<text>") -> list[tuple[str, int, int]]:
     """
-    Verify every ``template:<name>`` region marker outside code fences is balanced.
+    Find and validate every ``template:<name>`` region span outside code fences.
 
     :param text: The Markdown file text.
     :param filename: Path shown in error messages.
+    :returns: List of ``(name, open_line_idx, close_line_idx)`` in file order.
     :raises ValueError: On nested, unclosed, unmatched, mismatched or duplicate
         (non-``demo``) markers.
     """
     fence = ""
     opened: tuple[str, int] | None = None
     seen: set[str] = set()
-    for number, line in enumerate(text.splitlines(), start=1):
+    spans: list[tuple[str, int, int]] = []
+    for idx, line in enumerate(text.splitlines()):
+        number = idx + 1
         fenced = FENCE.match(line)
         if fence:
-            if fenced and fenced[1].startswith(fence[:3]) and not fenced[2]:
+            if (
+                fenced
+                and fenced[1][0] == fence[0]
+                and len(fenced[1]) >= len(fence)
+                and not fenced[2].strip()
+            ):
                 fence = ""
             continue
-        if fenced:
+        if fenced and not (fenced[1][0] == "`" and "`" in fenced[2]):
             fence = fenced[1]
             continue
         marker = REGION_MARKER.match(line)
@@ -437,13 +449,13 @@ def _validate_markers(text: str, filename: str = "<text>") -> None:
             if opened is not None:
                 raise ValueError(
                     f"{filename}:{number}: nested template:{name} inside unclosed"
-                    f" template:{opened[0]} (opened at line {opened[1]})"
+                    f" template:{opened[0]} (opened at line {opened[1] + 1})"
                 )
             if name != "demo" and name in seen:
                 raise ValueError(
                     f"{filename}:{number}: duplicate template:{name} marker"
                 )
-            opened = (name, number)
+            opened = (name, idx)
         elif opened is None:
             raise ValueError(
                 f"{filename}:{number}: unexpected closing marker for template:{name}"
@@ -451,15 +463,22 @@ def _validate_markers(text: str, filename: str = "<text>") -> None:
         elif opened[0] != name:
             raise ValueError(
                 f"{filename}:{number}: mismatched closing marker template:{name}"
-                f" for template:{opened[0]} (opened at line {opened[1]})"
+                f" for template:{opened[0]} (opened at line {opened[1] + 1})"
             )
         else:
             seen.add(name)
+            spans.append((name, opened[1], idx))
             opened = None
     if opened is not None:
         raise ValueError(
-            f"{filename}:{opened[1]}: unclosed template:{opened[0]} marker"
+            f"{filename}:{opened[1] + 1}: unclosed template:{opened[0]} marker"
         )
+    return spans
+
+
+def _validate_markers(text: str, filename: str = "<text>") -> None:
+    """Verify every ``template:<name>`` region marker outside code fences is balanced."""
+    _scan_markers(text, filename)
 
 
 def splice(text: str, regions: dict[str, str], *, filename: str = "<text>") -> str:
@@ -473,17 +492,21 @@ def splice(text: str, regions: dict[str, str], *, filename: str = "<text>") -> s
         does not mark, and everything outside the markers, are kept.
     :raises ValueError: If any region marker in ``text`` is malformed.
     """
-    _validate_markers(text, filename)
-    for name, body in regions.items():
-        pattern = re.compile(
-            rf"(^<!-- >>> template:{name} -->\n)(?:.*\n)*?(^<!-- <<< template:{name} -->$)",
-            re.MULTILINE,
-        )
-        filling = f"{body}\n" if body else ""
-        text = pattern.sub(
-            lambda match, fill=filling: match[1] + fill + match[2], text, count=1
-        )
-    return text
+    spans = _scan_markers(text, filename)
+    lines = text.splitlines(keepends=True)
+    out: list[str] = []
+    cursor = 0
+    for name, open_idx, close_idx in spans:
+        if name not in regions:
+            continue
+        out.extend(lines[cursor : open_idx + 1])
+        body = regions[name]
+        if body:
+            out.append(f"{body}\n")
+        out.append(lines[close_idx])
+        cursor = close_idx + 1
+    out.extend(lines[cursor:])
+    return "".join(out)
 
 
 # ------------------------------------------------------------------ regions
@@ -496,22 +519,27 @@ def header(project: Project) -> str:
     :param project: The project.
     :returns: Centered HTML.
     """
+    name_attr = html.escape(project.name, quote=True)
+    name_text = html.escape(project.name, quote=False)
+    tagline_text = html.escape(project.tagline, quote=False)
     if project.logo_light:
-        light = _raw(project, project.logo_light)
-        dark = _raw(project, project.logo_dark or project.logo_light)
+        light = html.escape(_raw(project, project.logo_light), quote=True)
+        dark = html.escape(
+            _raw(project, project.logo_dark or project.logo_light), quote=True
+        )
         title = "\n".join(
             (
                 '<h1 align="center">',
                 "  <picture>",
                 f'    <source media="(prefers-color-scheme: dark)" srcset="{dark}">',
-                f'    <img alt="{project.name}" src="{light}" width="320">',
+                f'    <img alt="{name_attr}" src="{light}" width="320">',
                 "  </picture>",
                 "</h1>",
             )
         )
     else:
-        title = f'<h1 align="center">{project.name}</h1>'
-    return f'{title}\n\n<p align="center">\n  <em>{project.tagline}</em>\n</p>'
+        title = f'<h1 align="center">{name_text}</h1>'
+    return f'{title}\n\n<p align="center">\n  <em>{tagline_text}</em>\n</p>'
 
 
 def badges(project: Project) -> str:
@@ -530,8 +558,8 @@ def badges(project: Project) -> str:
             lines.append("  <br/>")
         for alt, image, link in row:
             lines += [
-                f'  <a href="{link}">',
-                f'    <img src="{image}" alt="{alt}">',
+                f'  <a href="{html.escape(link, quote=True)}">',
+                f'    <img src="{html.escape(image, quote=True)}" alt="{html.escape(alt, quote=True)}">',
                 "  </a>",
             ]
     lines.append("</p>")
@@ -637,7 +665,7 @@ def links(project: Project) -> str:
         items.append(("Examples", _examples(project)))
     if "ROADMAP.md" in project.files:
         roadmap = (
-            f"{project.docs.rstrip('/')}/project/roadmap/"
+            f"{_docs_site(project)}/project/roadmap/"
             if "zensical.toml" in project.files
             else project.blob("ROADMAP.md")
         )
@@ -650,7 +678,10 @@ def links(project: Project) -> str:
     ]
     if project.discussions:
         items.append(("Discussions", f"{project.repo}/discussions"))
-    body = " |\n".join(f'  <a href="{url}">{label}</a>' for label, url in items)
+    body = " |\n".join(
+        f'  <a href="{html.escape(url, quote=True)}">{html.escape(label, quote=False)}</a>'
+        for label, url in items
+    )
     return f'<p align="center">\n{body}\n</p>'
 
 
@@ -702,15 +733,21 @@ def _channels(project: Project, root: Path) -> list[tuple[str, str, list[str]]]:
                     [f"pnpm add {package.name}", f"# or: npm install {package.name}"],
                 )
             )
-    if "ghcr" in project.publish and "Dockerfile" in project.files:
+    if "ghcr" in project.publish and (
+        "Dockerfile" in project.files or "apps/api/Dockerfile" in project.files
+    ):
         image = f"ghcr.io/{project.slug.lower()}"
-        channels.append(
-            (
-                "ghcr",
-                "The container image, from GitHub Container Registry:",
-                [f"docker run --rm {image}:latest --help"],
-            )
+        commands: list[str] = []
+        if "Dockerfile" in project.files:
+            commands.append(f"docker run --rm {image}:latest --help")
+        if "apps/api/Dockerfile" in project.files:
+            commands.append(f"docker run --rm -p 8000:8000 {image}-api:latest")
+        label = (
+            "The container images, from GitHub Container Registry:"
+            if len(commands) > 1
+            else "The container image, from GitHub Container Registry:"
         )
+        channels.append(("ghcr", label, commands))
     if "apps/desktop" in project.files:
         channels.append(
             (
@@ -792,6 +829,12 @@ def _registry_cell(project: Project, package: Package) -> str:
         return f"[![{alt}]({image})]({link})"
     if package.registry == "pypi":
         return f"[TestPyPI](https://test.pypi.org/project/{package.name}/)"
+    if (
+        package.path == "apps/api"
+        and "ghcr" in project.publish
+        and "apps/api/Dockerfile" in project.files
+    ):
+        return f"[GHCR]({project.repo}/pkgs/container/{project.slug.rsplit('/', 1)[-1].lower()}-api)"
     if package.path.startswith("apps/"):
         return "app, not published"
     return "not published"
@@ -813,12 +856,12 @@ def docs(project: Project) -> str:
     """
     lines = ["## Documentation", ""]
     if "zensical.toml" in project.files:
-        site = project.docs.rstrip("/")
+        base = _docs_site(project)
         lines += [
-            f"- [Getting started]({site}/getting-started/): install it and run it for the first time.",
-            f"- [Guides]({site}/guides/): how to use each part of {project.name}.",
-            f"- [Concepts]({site}/concepts/): how {project.name} works and why.",
-            f"- [Reference]({site}/reference/): every module, command and option.",
+            f"- [Getting started]({base}/getting-started/): install it and run it for the first time.",
+            f"- [Guides]({base}/guides/): how to use each part of {project.name}.",
+            f"- [Concepts]({base}/concepts/): how {project.name} works and why.",
+            f"- [Reference]({base}/reference/): every module, command and option.",
         ]
         if "examples" in project.files:
             lines.append(
@@ -826,7 +869,7 @@ def docs(project: Project) -> str:
             )
         if "llms.txt" in project.files:
             lines.append(
-                f"- [llms.txt]({site}/latest/llms.txt): the docs index for AI agents "
+                f"- [llms.txt]({base}/llms.txt): the docs index for AI agents "
                 "(every page also has a Markdown copy)."
             )
     else:
@@ -1069,14 +1112,21 @@ def publish_problems(text: str) -> list[str]:
     for number, line in enumerate(text.splitlines(), start=1):
         opened = FENCE.match(line)
         if fence:
-            if opened and opened[1].startswith(fence[:3]) and not opened[2]:
+            if (
+                opened
+                and opened[1][0] == fence[0]
+                and len(opened[1]) >= len(fence)
+                and not opened[2].strip()
+            ):
                 fence = ""
             continue
-        if opened:
+        if opened and not (opened[1][0] == "`" and "`" in opened[2]):
             fence = opened[1]
-            if opened[2].lower() in {"mermaid", "math"}:
+            info = opened[2].strip()
+            lang = info.split(None, 1)[0].lower() if info else ""
+            if lang in {"mermaid", "math"}:
                 problems.append(
-                    f"line {number}: a {opened[2]} block, which registries do not render"
+                    f"line {number}: a {lang} block, which registries do not render"
                 )
             continue
         if line.strip() == "$$":
@@ -1157,46 +1207,101 @@ def _flush_cff_author(
     target.append(_author(author))
 
 
+def _cff_author_line(
+    target: list[Any],
+    stripped: str,
+    indent: int,
+    author: dict[str, str],
+    state: tuple[int | None, int | None],
+) -> tuple[dict[str, str], tuple[int | None, int | None]]:
+    """Consume one indented line inside a CITATION.cff ``authors`` sequence."""
+    item_indent, nested_indent = state
+    if nested_indent is not None:
+        if indent > nested_indent or (
+            indent == nested_indent and stripped.startswith("- ")
+        ):
+            return author, (item_indent, nested_indent)
+        nested_indent = None
+    if item_indent is None:
+        if not stripped.startswith("- "):
+            return author, (item_indent, nested_indent)
+        item_indent = indent
+    if stripped.startswith("- ") and indent == item_indent:
+        if author:
+            target.append(_author(author))
+            author = {}
+        key, _, raw = stripped.removeprefix("- ").partition(":")
+        val = _unquote(raw)
+        if val:
+            author[key.strip()] = val
+        elif key.strip():
+            nested_indent = indent + 2
+        return author, (item_indent, nested_indent)
+    if indent > item_indent:
+        key, _, raw = stripped.partition(":")
+        val = _unquote(raw)
+        if val:
+            author[key.strip()] = val
+        elif key.strip():
+            nested_indent = indent
+    return author, (item_indent, nested_indent)
+
+
 def _cff_pref_line(
     pref: dict[str, Any],
     stripped: str,
     indent: int,
     author: dict[str, str],
-    state: tuple[str, int],
-) -> tuple[str, int, dict[str, str]]:
+    state: tuple[str, int | None, int | None, int | None],
+) -> tuple[str, int | None, int | None, int | None, dict[str, str]]:
     """Consume one indented line inside a CITATION.cff preferred-citation block."""
-    subsection, authors_indent = state
-    if subsection == "authors" and (
-        stripped.startswith("- ") or indent > authors_indent
+    subsection, pref_indent, item_indent, nested_indent = state
+    if pref_indent is None:
+        pref_indent = indent
+    if indent > pref_indent or (
+        subsection == "authors" and indent == pref_indent and stripped.startswith("- ")
     ):
-        if stripped.startswith("- ") and author:
-            pref.setdefault("authors", []).append(_author(author))
-            author = {}
-        key, _, raw = stripped.removeprefix("- ").partition(":")
-        author[key.strip()] = _unquote(raw)
-        return subsection, authors_indent, author
+        if subsection == "authors":
+            author, (item_indent, nested_indent) = _cff_author_line(
+                pref.setdefault("authors", []),
+                stripped,
+                indent,
+                author,
+                (item_indent, nested_indent),
+            )
+        return subsection, pref_indent, item_indent, nested_indent, author
     if author:
         pref.setdefault("authors", []).append(_author(author))
         author = {}
+    item_indent = None
+    nested_indent = None
     key, _, raw = stripped.partition(":")
     key, value = key.strip(), _unquote(raw)
     if key != "authors":
         if value:
             pref[key] = value
-        return "", authors_indent, author
+        return "", pref_indent, item_indent, nested_indent, author
     if value.startswith("["):
-        pref["authors"] = [
-            _author(item) if isinstance(item, dict) else str(item)
-            for item in json.loads(value)
-        ]
-    return "authors", indent, author
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            parsed = []
+        if isinstance(parsed, list):
+            pref["authors"] = [
+                _author(item) if isinstance(item, dict) else str(item)
+                for item in parsed
+            ]
+    return "authors", pref_indent, item_indent, nested_indent, author
 
 
 def _cff(text: str) -> dict[str, Any]:
     """Read the scalars, authors and preferred-citation of a CITATION.cff."""
     data: dict[str, Any] = {"authors": []}
     author: dict[str, str] = {}
-    section, subsection, authors_indent = "", "", 0
+    section, subsection = "", ""
+    pref_indent: int | None = None
+    item_indent: int | None = None
+    nested_indent: int | None = None
     for line in [*text.splitlines(), "end:"]:
         stripped = line.lstrip()
         if not stripped or stripped.startswith("#"):
@@ -1205,31 +1310,41 @@ def _cff(text: str) -> dict[str, Any]:
         if indent == 0:
             _flush_cff_author(data, section, author)
             author, subsection = {}, ""
+            pref_indent = None
+            item_indent = None
+            nested_indent = None
             key, _, raw = stripped.partition(":")
             section, value = key.strip(), _unquote(raw)
             if section == "preferred-citation":
-                data[section] = (
-                    _normalize_preferred(json.loads(value))
-                    if value.startswith("{")
-                    else data.get(section, {"authors": []})
-                )
+                if value.startswith("{"):
+                    try:
+                        data[section] = _normalize_preferred(json.loads(value))
+                    except json.JSONDecodeError:
+                        data[section] = data.get(section, {"authors": []})
+                else:
+                    data[section] = data.get(section, {"authors": []})
             elif value:
                 data[section] = value
         elif section == "authors":
-            if stripped.startswith("- ") and author:
-                data["authors"].append(_author(author))
-                author = {}
-            key, _, raw = stripped.removeprefix("- ").partition(":")
-            author[key.strip()] = _unquote(raw)
-        elif section == "preferred-citation" and isinstance(
-            data.get("preferred-citation"), dict
-        ):
-            subsection, authors_indent, author = _cff_pref_line(
-                data["preferred-citation"],
+            author, (item_indent, nested_indent) = _cff_author_line(
+                data["authors"],
                 stripped,
                 indent,
                 author,
-                (subsection, authors_indent),
+                (item_indent, nested_indent),
+            )
+        elif section == "preferred-citation" and isinstance(
+            data.get("preferred-citation"), dict
+        ):
+            pref_state = (subsection, pref_indent, item_indent, nested_indent)
+            subsection, pref_indent, item_indent, nested_indent, author = (
+                _cff_pref_line(
+                    data["preferred-citation"],
+                    stripped,
+                    indent,
+                    author,
+                    pref_state,
+                )
             )
     return data if len(data) > 1 or data["authors"] else {}
 
@@ -1248,10 +1363,16 @@ def _normalize_preferred(raw: Any) -> dict[str, Any]:
 
 
 def _unquote(value: str) -> str:
-    """Strip matching outer single or double quotes from a YAML scalar."""
+    """Decode a YAML single- or double-quoted scalar, or return bare text."""
     stripped = value.strip()
-    if len(stripped) >= 2 and stripped[0] == stripped[-1] and stripped[0] in "\"'":  # noqa: PLR2004 - opening/closing quote
-        return stripped[1:-1]
+    if len(stripped) >= 2 and stripped[0] == '"' and stripped[-1] == '"':  # noqa: PLR2004 - opening/closing quote
+        try:
+            decoded = json.loads(stripped)
+        except json.JSONDecodeError:
+            return stripped[1:-1]
+        return decoded if isinstance(decoded, str) else stripped[1:-1]
+    if len(stripped) >= 2 and stripped[0] == "'" and stripped[-1] == "'":  # noqa: PLR2004 - opening/closing quote
+        return stripped[1:-1].replace("''", "'")
     return stripped
 
 
@@ -1290,10 +1411,22 @@ def _html_targets(line: str) -> list[str]:
     return found
 
 
+def _docs_site(project: Project) -> str:
+    """Return the base URL for deep docs links, including ``/latest`` when versioned."""
+    site = project.docs.rstrip("/")
+    if site.endswith("/latest"):
+        return site
+    if "mike" in project.files or (
+        "zensical.toml" in project.files and ".github.io/" in f"{site}/"
+    ):
+        return f"{site}/latest"
+    return site
+
+
 def _examples(project: Project) -> str:
     """Link the examples: the docs site's page, else the folder on GitHub."""
     if "zensical.toml" in project.files:
-        return f"{project.docs.rstrip('/')}/examples/"
+        return f"{_docs_site(project)}/examples/"
     return f"{project.repo}/tree/main/examples"
 
 

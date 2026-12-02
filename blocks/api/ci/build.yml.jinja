@@ -19,6 +19,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.harden() }}
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.ci_setup() }}
+{%- if 'python-ext' in enabled_blocks %}
+{{ ci.rust_setup(key="python-ext") }}
+{%- endif %}
       # The root package's and the API's wheels, which the image installs.
       - run: mise run api:build
         env:

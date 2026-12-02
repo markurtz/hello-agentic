@@ -7,27 +7,66 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # Citation metadata (https://citation-file-format.github.io). GitHub shows a
 # "Cite this repository" button from it; the README's BibTeX matches it.
 cff-version: 1.2.0
-title: {{ project_name | tojson }}
+title: {{ project_name | json_doc }}
 message: "If you use this software, please cite it as below."
 type: software
-abstract: {{ description | tojson }}
+abstract: {{ description | json_doc }}
 license: Apache-2.0
 authors:
+{%- set org_words = [
+  'association', 'collective', 'college', 'community', 'company',
+  'consortium', 'contributors', 'corp', 'corporation', 'foundation',
+  'gmbh', 'group', 'inc', 'incorporated', 'institute', 'lab', 'labs',
+  'llc', 'ltd', 'org', 'organization', 'project', 'services', 'society',
+  'software', 'solutions', 'studio', 'systems', 'team', 'technologies',
+  'university',
+] %}
+{%- set words = (author_name | lower).replace(',', ' ').replace('.', ' ').replace('&', ' ').split() %}
+{%- set is_org = (',' in author_name) or ('&' in author_name) or (words | select('in', org_words) | list | length > 0) %}
 {%- set names = author_name.split() %}
-{%- if names | length > 1 %}
-  - given-names: {{ names[:-1] | join(' ') | tojson }}
-    family-names: {{ names[-1] | tojson }}
+{%- if not is_org and names | length > 1 %}
+  - given-names: {{ names[:-1] | join(' ') | json_doc }}
+    family-names: {{ names[-1] | json_doc }}
 {%- else %}
-  - name: {{ author_name | tojson }}
+  - name: {{ author_name | json_doc }}
 {%- endif %}
 {%- if author_email %}
-    email: {{ author_email | tojson }}
+    email: {{ author_email | json_doc }}
 {%- endif %}
-repository-code: {{ links.repo | tojson }}
-url: {{ links.docs | tojson }}
+repository-code: {{ links.repo | json_doc }}
+url: {{ links.docs | json_doc }}
 # version and date-released are written by the release pull request (gitversioned
 # stamps them with the other manifests), so GitHub's citation names the latest release.
+{%- macro yaml_value(val, indent) -%}
+{%- set pad = '  ' * indent -%}
+{%- if val is mapping -%}
+{%- if val | length == 0 %} {}
+{%- else -%}
+{%- for k, v in val.items() %}
+{{ pad }}{{ k }}:{{ yaml_value(v, indent + 1) }}
+{%- endfor -%}
+{%- endif -%}
+{%- elif val is sequence and val is not string -%}
+{%- if val | length == 0 %} []
+{%- else -%}
+{%- for item in val -%}
+{%- if item is mapping %}
+{%- if item | length == 0 %}
+{{ pad }}- {}
+{%- else -%}
+{%- for ik, iv in item.items() %}
+{{ pad }}{{ '- ' if loop.first else '  ' }}{{ ik }}:{{ yaml_value(iv, indent + 2) }}
+{%- endfor -%}
+{%- endif -%}
+{%- else %}
+{{ pad }}- {{ item | json_doc }}
+{%- endif -%}
+{%- endfor -%}
+{%- endif -%}
+{%- else %} {{ val | json_doc }}
+{%- endif -%}
+{%- endmacro %}
 {%- if preferred_citation | default({}) %}
 # The paper to cite instead of the software (the preferred_citation answer).
-preferred-citation: {{ preferred_citation | tojson }}
+preferred-citation:{{ yaml_value(preferred_citation, 1) }}
 {%- endif %}

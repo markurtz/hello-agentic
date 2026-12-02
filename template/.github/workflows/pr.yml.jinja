@@ -90,7 +90,7 @@ jobs:
               ...context.repo, pull_number: pr.number, per_page: 100,
             });
             const truncated = typeof pr.commits === "number" && pr.commits > commits.length;
-            const nonHumanSignoffPattern = /(\[bot\]|noreply@anthropic\.com|anthropic|copilot|codex|openai|chatgpt|gemini|cursor|devin|aider|windsurf|antigravity|\bclaude\s+code\b|\bclaude\b.*noreply)/i;
+            const nonHumanSignoffPattern = /(\[bot\]|noreply@anthropic\.com|@anthropic\.com\b|@openai\.com\b|@cursor\.com\b|@cognition\.ai\b|\bclaude\s+code\b|\bcopilot\b|\bcodex\b|\bchatgpt\b|\bgemini-cli\b|\bdevin-ai\b|\baider\b|\bwindsurf\b|\bantigravity\b)/i;
             const missing = [];
             const nonHumanSignoff = [];
             for (const item of commits) {
@@ -110,7 +110,7 @@ jobs:
               core.error(`${item.sha.slice(0, 7)} uses a non-human or [bot] identity in Signed-off-by: ${item.commit.message.split("\n")[0]}`);
             }
             // AI tools are disclosed with Assisted-by, never as co-authors. A warning only.
-            const tools = /^Co-authored-by: .*(claude|anthropic|copilot|codex|openai|chatgpt|gemini|cursor|devin|jules|aider|windsurf|antigravity)/im;
+            const tools = /^Co-authored-by: .*(?:@anthropic\.com\b|@openai\.com\b|@cursor\.com\b|@cognition\.ai\b|\bclaude(?:\s+code)?\b|\bcopilot\b|\bcodex\b|\bchatgpt\b|\bgemini\b|\bcursor\b|\bdevin-ai\b|\bjules-bot\b|\baider\b|\bwindsurf\b|\bantigravity\b)/im;
             for (const item of commits.filter((c) => tools.test(c.commit.message))) {
               core.warning(`${item.sha.slice(0, 7)} names an AI tool in Co-authored-by: use an Assisted-by: <Tool>:<model-id> trailer instead (.github/AI_POLICY.md).`);
             }

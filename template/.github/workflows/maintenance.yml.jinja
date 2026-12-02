@@ -56,21 +56,20 @@ jobs:
             echo "- Evicted PR caches attempted: $deleted"
           } >> "$GITHUB_STEP_SUMMARY"
 {%- if 'docs' in enabled_blocks and pages %}
-      # The preview goes from the default branch, inside the pages environment, which
-      # this PR-ref run cannot enter: dispatch the cleanup job only when a preview folder exists.
-      - name: Remove the PR's docs preview
+      # The preview lives on gh-pages and is pruned in the pages environment by
+      # cleanup-daily; report whether a preview folder exists here without dispatching
+      # workflow_dispatch (which is restricted to admins).
+      - name: Check the PR's docs preview
         shell: bash
         env:
           GH_TOKEN: {{ ci.gh("github.token") }}
-          DEFAULT_BRANCH: {{ ci.gh("github.event.repository.default_branch") }}
           PR_NUMBER: {{ ci.gh("github.event.pull_request.number") }}
         run: |
           if gh api "repos/$GITHUB_REPOSITORY/contents/pr-$PR_NUMBER?ref=gh-pages" >/dev/null 2>&1; then
-            gh workflow run maintenance.yml -R "$GITHUB_REPOSITORY" --ref "$DEFAULT_BRANCH" -f job=cleanup
-            echo "- Dispatched \`cleanup-daily\` for \`pr-$PR_NUMBER\`" >> "$GITHUB_STEP_SUMMARY"
+            echo "- Preview \`/pr-$PR_NUMBER/\` exists on \`gh-pages\`; \`cleanup-daily\` will prune it" >> "$GITHUB_STEP_SUMMARY"
           else
-            echo "::notice::No /pr-$PR_NUMBER/ preview on gh-pages; skipping cleanup dispatch"
-            echo "- Preview \`/pr-$PR_NUMBER/\` absent on \`gh-pages\`; cleanup dispatch skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "::notice::No /pr-$PR_NUMBER/ preview on gh-pages; nothing to prune"
+            echo "- Preview \`/pr-$PR_NUMBER/\` absent on \`gh-pages\`" >> "$GITHUB_STEP_SUMMARY"
           fi
 {%- endif %}
 
@@ -120,7 +119,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 {%- if 'docs' in enabled_blocks and pages %}
 {{ ci.checkout() }}
-{{ ci.setup(cache="none") }}
+{{ ci.setup(tools="uv", cache="none") }}
       - name: Remove previews of closed PRs and any older than 30 days
         shell: bash
         env:
@@ -260,4 +259,6 @@ jobs:
           git push --force origin gh-pages-reset:gh-pages
           echo "- Squashed \`gh-pages\` to a single clean commit" >> "$GITHUB_STEP_SUMMARY"
 
-{% endif %}{{ ci.failure_notice(["cleanup-daily", "stale", "policy-review"] + (["pages-reset"] if 'docs' in enabled_blocks and pages else []), skip_if="github.event_name == 'workflow_dispatch' && inputs.job == 'cleanup'") }}
+{% endif %}{{ ci.failure_notice(["cleanup-daily", "stale"], key="daily", job_id="ci-failure-daily", if_extra="(github.event_name != 'schedule' || github.event.schedule == '13 5 * * *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'cleanup' || inputs.job == 'stale')", close_if="!contains(needs.*.result, 'skipped')") }}
+
+{{ ci.failure_notice(["policy-review"] + (["pages-reset"] if 'docs' in enabled_blocks and pages else []), key="yearly", job_id="ci-failure-yearly", if_extra="(github.event_name != 'schedule' || github.event.schedule == '19 9 2 1 *') && (github.event_name != 'workflow_dispatch' || inputs.job == 'policy-review' || inputs.job == 'pages-reset')", close_if="!contains(needs.*.result, 'skipped')") }}

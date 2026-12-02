@@ -15,11 +15,19 @@ fn reports_the_crate_version() {
 
 #[wasm_bindgen_test]
 fn analyze_returns_a_stats_object() {
-    let stats = template_polyglot_wasm::analyze("the cat and the hat", Some(1))
+    let stats = template_polyglot_wasm::analyze("the cat and the hat", Some(1.0))
         .unwrap()
         .to_rust()
         .unwrap();
     assert_eq!(stats.words, 5);
     assert_eq!(stats.top_words, vec![("the".to_string(), 2)]);
+}
+
+#[wasm_bindgen_test]
+fn analyze_rejects_invalid_top() {
+    assert!(template_polyglot_wasm::analyze("a", Some(-1.0)).is_err());
+    assert!(template_polyglot_wasm::analyze("a", Some(1.5)).is_err());
+    assert!(template_polyglot_wasm::analyze("a", Some(f64::NAN)).is_err());
+    assert!(template_polyglot_wasm::analyze("a", Some(f64::from(u32::MAX) + 1.0)).is_err());
 }
 // <<< template:demo

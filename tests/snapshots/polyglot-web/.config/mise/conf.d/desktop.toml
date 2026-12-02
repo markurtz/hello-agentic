@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+
+# desktop block pins: none here. The Tauri CLI is a devDependency in the pnpm
+# catalog, the tauri crates are in apps/desktop/src-tauri/Cargo.lock, and Rust
+# comes from rust-toolchain.toml. Linux builds need the system webview libraries
+# (the CI jobs install them; see apps/desktop/README.md).
+[tools]

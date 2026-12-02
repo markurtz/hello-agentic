@@ -7,7 +7,7 @@ cff-version: 1.2.0
 title: "template-python"
 message: "If you use this software, please cite it as below."
 type: software
-abstract: "Python package template with uv, ruff, ty, pytest and a Zensical docs site"
+abstract: "Python package template with uv, ruff, ty, pytest, a Zensical docs site and a container image"
 license: Apache-2.0
 authors:
   - given-names: "Mark"

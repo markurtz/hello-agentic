@@ -4,6 +4,7 @@
 # trivy: config scanning for Dockerfiles, Kubernetes, Terraform and Helm (mise run security).
 # Workflows are zizmor's job. Docs: https://trivy.dev/latest/docs/references/configuration/config-file/
 severity:
+  - MEDIUM
   - HIGH
   - CRITICAL
 misconfiguration:
@@ -17,3 +18,9 @@ scan:
     - .venv
     - node_modules
     - site
+    - target
+    - template
+    - blocks
+    - defaults
+    - tests/snapshots
+    - .renders

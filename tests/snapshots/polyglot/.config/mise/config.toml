@@ -40,16 +40,21 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Limit to these files" var=#true
 '''
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -euo pipefail
+# shellcheck source-path=SCRIPTDIR source=tasks/core/_lib.sh
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
+check_flag=()
+if [ "${usage_check:-false}" = "true" ]; then check_flag=(--check); fi
 # `--` ends the flags, so a file name never reads as one.
-mise run --quiet core:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet oci:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet python:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet rust:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet node:format ${usage_check:+--check} ${1+--} "$@"
-mise run --quiet desktop:format ${usage_check:+--check} ${1+--} "$@"
+mise run --quiet core:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet oci:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet python:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet rust:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet node:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
+mise run --quiet desktop:format ${check_flag[@]+"${check_flag[@]}"} ${1+--} "$@"
 """
 
 [tasks."lint"]
@@ -111,11 +116,20 @@ run = "mise run --quiet format --check ::: lint ::: types"
 description = "Regenerate derived files (AGENTS.md, CODEOWNERS, dependency config, labels, ...)"
 usage = 'flag "--check" help="Fail if a derived file is out of date instead of writing it"'
 run = """
+#!/usr/bin/env bash
 set -e
-mise run --quiet examples:gen ${usage_check:+--check}
-mise run --quiet agents:gen ${usage_check:+--check}
-mise run --quiet agents:compile ${usage_check:+--check}
-mise run --quiet repo:gen ${usage_check:+--check}
+if [ "${usage_check:-false}" = "true" ]; then
+  rc=0
+  mise run --quiet examples:gen --check || rc=1
+  mise run --quiet agents:gen --check || rc=1
+  mise run --quiet agents:compile --check || rc=1
+  mise run --quiet repo:gen --check || rc=1
+  exit "$rc"
+fi
+mise run --quiet examples:gen
+mise run --quiet agents:gen
+mise run --quiet agents:compile
+mise run --quiet repo:gen
 """
 
 # ------------------------------------------------------------------ core
@@ -141,9 +155,9 @@ run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit -
 description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
 run = """
 if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
-  prek run --all-files "$@"
+  prek run -c .pre-commit-config.yaml --all-files "$@"
 else
-  prek run "$@"
+  prek run -c .pre-commit-config.yaml "$@"
 fi
 """
 
@@ -181,7 +195,11 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Run only when one is a compose file; they are formatted together" var=#true
 '''
 run = """
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 if [ "$#" -gt 0 ]; then
   compose=0
   for file in "$@"; do
@@ -295,8 +313,11 @@ run = "uv run --all-packages --quiet ty check"
 description = "Unit tests (tests/unit); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -313,8 +334,11 @@ uv run --all-packages pytest tests/unit "$@" || rc=$?
 description = "Integration tests (tests/integration); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -331,9 +355,11 @@ uv run --all-packages pytest tests/integration "$@" || rc=$?
 description = "End-to-end tests against the installed package (tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(smoke and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "((smoke or not regression) and not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -372,12 +398,12 @@ run = """
 set -e
 mkdir -p coverage
 rm -f coverage/python-diff.json coverage/python-diff.md
-uv run --all-packages pytest tests/unit tests/integration apps/api/tests crates/python-ext/tests --cov --cov-report=term \
-  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+uv run --all-packages pytest tests/unit tests/integration apps/api/tests crates/python-ext/tests --cov --cov-report=term \\
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \\
   --cov-report=markdown:coverage/python.md
 if [ -n "${COVERAGE_BASE:-}" ]; then
   # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
-  uv run --all-packages diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  uv run --all-packages diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
     --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
 fi
 # Plain numbers for the PR report, which trusts nothing else from a PR run.
@@ -392,7 +418,7 @@ PY
 """
 
 [tasks."python:security"]
-description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist"
+description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist (SECURITY_LICENSE_STRICT=1 fails)"
 run = """
 #!/usr/bin/env bash
 set -eu
@@ -448,27 +474,104 @@ ALLOWED = {
 def canon(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
-def allowed(expr: str) -> bool:
-    for part in (p.strip() for p in expr.split(";") if p.strip()):
-        # Split top-level OR branches; require at least one branch whose AND terms are all allowed.
-        branches = re.split(r"\\s+OR\\s+", part)
-        ok = False
-        for br in branches:
-            raw_terms = [t.strip(" \t") for t in re.split(r"\\s+AND\\s+", br) if t.strip(" \t")]
-            terms = []
-            for t in raw_terms:
-                if t.lower() in ALLOWED:
-                    terms.append(t)
-                    continue
-                while t.startswith("(") and t.endswith(")"):
-                    t = t[1:-1].strip()
-                terms.append(t)
-            if terms and all(t.lower() in ALLOWED for t in terms):
-                ok = True
-                break
-        if not ok:
+def _allowed_spdx(s: str) -> bool:
+    n = len(s)
+    pos = 0
+
+    def skip_ws() -> None:
+        nonlocal pos
+        while pos < n and s[pos].isspace():
+            pos += 1
+
+    def match_op(op: str) -> bool:
+        nonlocal pos
+        m = re.match(rf"{op}(?=\\s|\\(|\\)|$)", s[pos:])
+        if not m:
             return False
-    return bool(expr.strip())
+        pos += m.end()
+        return True
+
+    def parse_or() -> bool | None:
+        nonlocal pos
+        val = parse_and()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("OR"):
+                pos = saved
+                break
+            rhs = parse_and()
+            if rhs is None:
+                return None
+            val = val or rhs
+        return val
+
+    def parse_and() -> bool | None:
+        nonlocal pos
+        val = parse_primary()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("AND"):
+                pos = saved
+                break
+            rhs = parse_primary()
+            if rhs is None:
+                return None
+            val = val and rhs
+        return val
+
+    def parse_primary() -> bool | None:
+        nonlocal pos
+        skip_ws()
+        if pos >= n:
+            return None
+        if s[pos] == "(":
+            pos += 1
+            val = parse_or()
+            if val is None:
+                return None
+            skip_ws()
+            if pos >= n or s[pos] != ")":
+                return None
+            pos += 1
+            return val
+        if match_op("OR") or match_op("AND"):
+            return None
+        start = pos
+        depth = 0
+        while pos < n:
+            ch = s[pos]
+            if ch == "(":
+                depth += 1
+                pos += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+                pos += 1
+            elif depth == 0 and re.match(r"\\s+(?:OR|AND)(?=\\s|\\(|\\)|$)", s[pos:]):
+                break
+            else:
+                pos += 1
+        if depth != 0:
+            return None
+        atom = s[start:pos].strip().lower()
+        return atom in ALLOWED if atom else None
+
+    res = parse_or()
+    skip_ws()
+    return res is True and pos == n
+
+def allowed(expr: str) -> bool:
+    parts = [p.strip() for p in expr.split(";") if p.strip()]
+    if not parts:
+        return False
+    return all(_allowed_spdx(part) for part in parts)
 
 runtime = set()
 for line in pathlib.Path(os.environ["REQ_FILE"]).read_text(encoding="utf-8").splitlines():
@@ -487,6 +590,9 @@ for p in warnings:
     if os.environ.get("CI") == "true":
         sys.stdout.write(f"::warning::{msg}\\n")
 print(f"-- python: checked {len(pkgs)} runtime packages ({len(warnings)} license warnings)")
+if warnings and os.environ.get("SECURITY_LICENSE_STRICT") == "1":
+    sys.stderr.write("python:security: failing because SECURITY_LICENSE_STRICT=1\\n")
+    sys.exit(1)
 PY
 """
 
@@ -541,8 +647,11 @@ mise run --quiet api:openapi --check
 description = "Tests of the API through its ASGI app (apps/api/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -563,7 +672,7 @@ run = "uv run --all-packages uvicorn template_polyglot_api:app --reload --host $
 
 [tasks."api:build"]
 description = "Build the API wheel into dist/, then the API image (apps/api/Dockerfile) with buildx"
-depends = ["python:build"]
+depends = ["python:build", "python-ext:build"]
 run = """
 #!/usr/bin/env bash
 set -e
@@ -623,8 +732,8 @@ if ! docker image inspect "$image" >/dev/null 2>&1; then
   if [ "${CI:-}" = "true" ]; then echo "::warning::api: e2e skipped ($image is not built; run mise run api:build)"; fi
   exit 0
 fi
-container=$(docker run --detach --rm --read-only --cap-drop ALL --security-opt no-new-privileges:true --publish 127.0.0.1::8000 "$image")
-trap 'docker stop "$container" >/dev/null' EXIT
+container=$(docker run --detach --rm --read-only --tmpfs /tmp:rw,noexec,nosuid,nodev,size=64m --cap-drop ALL --security-opt no-new-privileges:true --publish 127.0.0.1::8000 "$image")
+trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
 port=$(docker port "$container" 8000/tcp | head -n 1 | sed 's/.*://')
 for _ in $(seq 1 30); do
   if curl --silent --fail "http://127.0.0.1:$port/health" >/dev/null; then break; fi
@@ -659,17 +768,30 @@ flag "--check" help="Only report files that would change"
 arg "[files]..." help="Run only when one is a .rs file; rustfmt formats the whole workspace" var=#true
 '''
 run = """
-set -e
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 # Files given (an agent hook, pre-commit): run only for Rust files of this workspace.
 if [ "$#" -gt 0 ]; then
   rust=0
   for file in "$@"; do
+    while [ "${file#./}" != "$file" ]; do
+      file=${file#./}
+      while [ "${file#/}" != "$file" ]; do
+        file=${file#/}
+      done
+    done
     case "$file" in apps/desktop/*) ;; *.rs) rust=1 ;; esac
   done
   [ "$rust" = 1 ] || exit 0
 fi
-cargo fmt --all ${usage_check:+-- --check}
+if [ "${usage_check:-false}" = "true" ]; then
+  cargo fmt --all -- --check
+else
+  cargo fmt --all
+fi
 """
 
 [tasks."rust:lint"]
@@ -734,7 +856,7 @@ rm -f coverage/rust-diff.json coverage/rust-diff.md
 cargo llvm-cov nextest --workspace --locked --no-tests=pass --lcov --output-path coverage/rust.lcov
 cargo llvm-cov report --summary-only | tee coverage/rust.txt
 if [ -n "${COVERAGE_BASE:-}" ]; then
-  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  diff-cover coverage/rust.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
     --format json:coverage/rust-diff.json,markdown:coverage/rust-diff.md --quiet
 fi
 # The total line coverage as {"total": <percent>}, for the PR report comment.
@@ -808,7 +930,7 @@ for manifest in Cargo.toml crates/*/Cargo.toml; do
   if grep -qE '^publish *= *false' "$manifest"; then continue; fi
   listed=$(cargo package --list --allow-dirty --locked --manifest-path "$manifest")
   for file in README.md LICENSE NOTICE; do
-    if ! printf '%s\n' "$listed" | grep -qx "$file"; then
+    if ! printf '%s\\n' "$listed" | grep -qx "$file"; then
       echo "rust:build: $manifest does not package $file" >&2
       exit 1
     fi
@@ -904,7 +1026,7 @@ fi
 """
 
 [tasks."node:security"]
-description = "Warn on runtime JavaScript dependency licenses outside the Apache-2.0 allowlist"
+description = "Warn on runtime JavaScript dependency licenses outside the Apache-2.0 allowlist (SECURITY_LICENSE_STRICT=1 fails)"
 run = """
 #!/usr/bin/env bash
 set -eu
@@ -930,11 +1052,88 @@ const allowedSet = new Set([
 function isAllowed(expr) {
   const s = String(expr || "").trim();
   if (!s) return false;
-  const branches = s.split(/\\s+OR\\s+/);
-  return branches.some((br) => {
-    const terms = br.split(/\\s+AND\\s+/).map((t) => t.replace(/^[(\\s]+|[)\\s]+$/g, "").toLowerCase()).filter(Boolean);
-    return terms.length > 0 && terms.every((t) => allowedSet.has(t));
-  });
+  let pos = 0;
+  function skipWs() {
+    while (pos < s.length && /\\s/.test(s[pos])) pos += 1;
+  }
+  function matchOp(op) {
+    const sub = s.slice(pos);
+    const m = op === "OR"
+      ? /^OR(?=\\s|\\(|\\)|$)/.exec(sub)
+      : /^AND(?=\\s|\\(|\\)|$)/.exec(sub);
+    if (!m) return false;
+    pos += m[0].length;
+    return true;
+  }
+  function parseOr() {
+    let val = parseAnd();
+    if (val === null) return null;
+    while (true) {
+      const saved = pos;
+      skipWs();
+      if (!matchOp("OR")) {
+        pos = saved;
+        break;
+      }
+      const rhs = parseAnd();
+      if (rhs === null) return null;
+      val = val || rhs;
+    }
+    return val;
+  }
+  function parseAnd() {
+    let val = parsePrimary();
+    if (val === null) return null;
+    while (true) {
+      const saved = pos;
+      skipWs();
+      if (!matchOp("AND")) {
+        pos = saved;
+        break;
+      }
+      const rhs = parsePrimary();
+      if (rhs === null) return null;
+      val = val && rhs;
+    }
+    return val;
+  }
+  function parsePrimary() {
+    skipWs();
+    if (pos >= s.length) return null;
+    if (s[pos] === "(") {
+      pos += 1;
+      const val = parseOr();
+      if (val === null) return null;
+      skipWs();
+      if (s[pos] !== ")") return null;
+      pos += 1;
+      return val;
+    }
+    if (matchOp("OR") || matchOp("AND")) return null;
+    const start = pos;
+    let depth = 0;
+    while (pos < s.length) {
+      const ch = s[pos];
+      if (ch === "(") {
+        depth += 1;
+        pos += 1;
+      } else if (ch === ")") {
+        if (depth === 0) break;
+        depth -= 1;
+        pos += 1;
+      } else if (depth === 0 && /^\\s+(?:OR|AND)(?=\\s|\\(|\\)|$)/.test(s.slice(pos))) {
+        break;
+      } else {
+        pos += 1;
+      }
+    }
+    if (depth !== 0) return null;
+    const atom = s.slice(start, pos).trim().toLowerCase();
+    return atom ? allowedSet.has(atom) : null;
+  }
+  const res = parseOr();
+  skipWs();
+  return res === true && pos === s.length;
 }
 const raw = fs.readFileSync(0, "utf8").trim() || "{}";
 const data = JSON.parse(raw);
@@ -954,6 +1153,10 @@ for (const [lic, entries] of Object.entries(data)) {
   }
 }
 console.log(`-- node: checked ${checked} runtime packages (${warns} license warnings)`);
+if (warns > 0 && process.env.SECURITY_LICENSE_STRICT === "1") {
+  console.error("node:security: failing because SECURITY_LICENSE_STRICT=1");
+  process.exit(1);
+}
 '
 """
 
@@ -993,8 +1196,11 @@ depends = ["contract:gen"]
 usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
 dir = "packages/client"
 run = """
-set -e
-eval "set -- ${usage_args:-}"
+#!/usr/bin/env bash
+set -eu
+source ../../.config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 pattern=""
 case "${TEST_CADENCE:-}" in
   pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
@@ -1034,7 +1240,7 @@ if src.is_file():
 pathlib.Path("coverage/contract.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
 PY
   if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/contract.lcov ]; then
-    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    diff-cover coverage/contract.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
       --format json:coverage/contract-diff.json,markdown:coverage/contract-diff.md --quiet
   fi
   uv run --no-project --quiet python - <<'PY'
@@ -1128,7 +1334,7 @@ if ! docker image inspect "$image" >/dev/null 2>&1 && ! docker pull --quiet "$im
 fi
 container=$(docker run --detach --rm --env POSTGRES_PASSWORD=e2e --env POSTGRES_USER=e2e \\
   --env POSTGRES_DB=e2e --publish 127.0.0.1::5432 "$image")
-trap 'docker stop "$container" >/dev/null' EXIT
+trap 'docker stop "$container" >/dev/null 2>&1 || true' EXIT
 port=$(docker port "$container" 5432/tcp | head -n 1 | sed 's/.*://')
 export DATABASE_URL="postgresql+psycopg://e2e:e2e@127.0.0.1:$port/e2e"
 for _ in $(seq 1 30); do
@@ -1149,7 +1355,11 @@ uv run --all-packages --quiet alembic downgrade base
 [tasks."web:serve"]
 description = "Run the app's dev server with live reload"
 dir = "apps/web"
-run = "pnpm exec next dev"
+run = """
+set -e
+if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
+pnpm exec next dev
+"""
 
 [tasks."web:types"]
 description = "Type-check the app (tsc, strict, after next typegen)"
@@ -1169,8 +1379,11 @@ depends = ["contract:build"]
 usage = 'arg "[args]..." help="Extra vitest arguments, such as --coverage" var=#true'
 dir = "apps/web"
 run = """
-set -e
-eval "set -- ${usage_args:-}"
+#!/usr/bin/env bash
+set -eu
+source "../../.config/mise/tasks/core/_lib.sh"
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 pattern=""
 case "${TEST_CADENCE:-}" in
   pr) pattern='(?!.*@(regression|on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b' ;;
@@ -1211,7 +1424,7 @@ if src.is_file():
 pathlib.Path("coverage/web.lcov").write_text("\\n".join(lines) + ("\\n" if lines else ""), encoding="utf-8")
 PY
   if [ -n "${COVERAGE_BASE:-}" ] && [ -s coverage/web.lcov ]; then
-    diff-cover coverage/web.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+    diff-cover coverage/web.lcov --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
       --format json:coverage/web-diff.json,markdown:coverage/web-diff.md --quiet
   fi
   uv run --no-project --quiet python - <<'PY'
@@ -1239,6 +1452,7 @@ run = """
 set -e
 # WEB_BASE_PATH is the folder the site is served from: web:deploy sets /<repo>/app.
 # WEB_API_URL is the API the site calls; unset, it has no API (as on GitHub Pages).
+if [ "${DESKTOP_WEB:-0}" = "1" ]; then export WEB_BASE_PATH=""; fi
 pnpm exec next build
 # A site with no JavaScript or CSS (for example after template:strip) has nothing to budget.
 if [ -n "$(find out -name '*.js' -print -quit)" ] || [ -n "$(find out -name '*.css' -print -quit)" ]; then
@@ -1261,25 +1475,28 @@ if [ "${WEB_E2E_SKIP_BUILD:-}" != "1" ]; then
 fi
 pattern=""
 project_flag=""
+browsers="chromium firefox webkit"
 case "${TEST_CADENCE:-}" in
   pr)
     pattern='(?=.*@smoke\\b)(?!.*@(on_main|on_nightly|on_weekly)\\b)^.*$|@on_pr\\b'
     project_flag="--project=chromium"
-    pnpm exec playwright install chromium
+    browsers="chromium"
     ;;
   main)
     pattern='^(?!.*@(regression|on_nightly|on_weekly)\\b).*$|^(?=.*@smoke\\b)(?!.*@(on_nightly|on_weekly)\\b).*$|@(on_pr|on_main)\\b'
-    pnpm exec playwright install chromium firefox webkit
     ;;
   nightly)
     pattern='^(?!.*@on_weekly\\b).*$|@(on_pr|on_main|on_nightly)\\b'
-    pnpm exec playwright install chromium firefox webkit
     ;;
   weekly|all|"")
-    pnpm exec playwright install chromium firefox webkit
     ;;
   *) echo "web:test-e2e: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
 esac
+if [ "${CI:-}" != "true" ]; then
+  # $browsers is a fixed space-separated browser list (chromium [firefox webkit]).
+  # shellcheck disable=SC2086
+  pnpm exec playwright install $browsers
+fi
 set -- playwright test --pass-with-no-tests
 if [ -n "$project_flag" ]; then
   set -- "$@" "$project_flag"
@@ -1318,7 +1535,58 @@ pages_close "web: deploy app/ from $(git rev-parse --short HEAD)" "${usage_push:
 [tasks."desktop:serve"]
 description = "Run the desktop app against the web dev server, with live reload (tauri dev)"
 dir = "apps/desktop"
-run = "pnpm exec tauri dev"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
+run = """
+#!/usr/bin/env bash
+set -euo pipefail
+args=()
+if [ -n "${WEB_API_URL:-}" ]; then
+  config=$(uv run --no-project --quiet python - "$WEB_API_URL" <<'PY'
+import ipaddress, json, sys, urllib.parse
+raw = sys.argv[1]
+bad = ";,'" + '"'
+if not raw or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad for c in raw):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+try:
+    parsed = urllib.parse.urlsplit(raw)
+    host = parsed.hostname
+    port = parsed.port
+except ValueError as exc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+if (
+    parsed.scheme not in {"http", "https"}
+    or not parsed.netloc
+    or "@" in parsed.netloc
+    or chr(92) in parsed.netloc
+    or parsed.username is not None
+    or parsed.password is not None
+    or not host
+    or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad + "[]%" for c in host)
+    or (port is not None and not (1 <= port <= 65535))
+):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+if ":" in host:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+origin_host = f"[{host}]" if ":" in host else host
+expected_netloc = f"{origin_host}" + (f":{port}" if port is not None else "")
+if parsed.netloc.lower() != expected_netloc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+origin = f"{parsed.scheme}://{expected_netloc}"
+csp = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost {origin}; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+print(json.dumps({"app": {"security": {"csp": csp}}}))
+PY
+  )
+  args+=(--config "$config")
+fi
+pnpm exec tauri dev ${args[@]+"${args[@]}"}
+"""
 
 [tasks."desktop:format"]
 description = "Format the desktop crate with rustfmt (--check only reports)"
@@ -1327,16 +1595,29 @@ flag "--check" help="Report unformatted files instead of rewriting them"
 arg "[files]..." help="Run only when one is a .rs file of the app; rustfmt formats the whole app crate" var=#true
 '''
 run = """
-set -e
-eval "set -- ${usage_files:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __files "${usage_files:-}"
+set -- ${__files[@]+"${__files[@]}"}
 if [ "$#" -gt 0 ]; then
   rust=0
   for file in "$@"; do
+    while [ "${file#./}" != "$file" ]; do
+      file=${file#./}
+      while [ "${file#/}" != "$file" ]; do
+        file=${file#/}
+      done
+    done
     case "$file" in apps/desktop/*.rs) rust=1 ;; esac
   done
   [ "$rust" = 1 ] || exit 0
 fi
-cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml ${usage_check:+--check}
+if [ "${usage_check:-false}" = "true" ]; then
+  cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+else
+  cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml
+fi
 """
 
 [tasks."desktop:lint"]
@@ -1361,16 +1642,17 @@ cargo test ${cargo_args[@]+"${cargo_args[@]}"}
 """
 
 [tasks."desktop:web"]
-description = "Build the web app for the desktop window when apps/web/out is missing"
+description = "Build the web app for the desktop window"
 hide = true
 # The client builds here, in this run, so the nested build below never
 # regenerates it while this run's other client tasks read it.
 depends = ["contract:build"]
 # next build rewrites .next/types, which web:types reads: in one run (check),
-# build only after the type check is done. Reset WEB_BASE_PATH so a Pages subpath
-# in .env never breaks Tauri's `/` asset root.
+# build only after the type check is done. Reset WEB_BASE_PATH and set
+# DESKTOP_WEB=1 so a Pages subpath in .env never breaks Tauri's `/` asset root.
 wait_for = ["web:types"]
-run = "if [ ! -f apps/web/out/index.html ]; then WEB_BASE_PATH= mise run --quiet --skip-deps web:build; fi"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
+run = "mise run --quiet --skip-deps web:build"
 
 [tasks."desktop:security"]
 description = "Check the desktop crate's advisories, licenses, bans and sources with cargo-deny (SECURITY_OFFLINE=1 skips advisories)"
@@ -1390,10 +1672,13 @@ fi
 
 [tasks."desktop:build"]
 description = "Build the OS installers into apps/desktop/src-tauri/target/**/release/bundle/ (DESKTOP_BUNDLES / DESKTOP_TARGET customize)"
-# The web build runs here, in this run, so it never races the one release:build
-# runs; tauri's beforeBuildCommand then finds it and builds nothing.
-depends = ["web:build"]
+# Wait for any concurrent web:build/web:types in the same mise run (such as
+# release:build) instead of depending on web:build, so tauri's beforeBuildCommand
+# always rebuilds out/ with DESKTOP_WEB=1 / WEB_BASE_PATH="" cleanly.
+depends = ["contract:build"]
+wait_for = ["web:build", "web:types"]
 dir = "apps/desktop"
+env = { WEB_BASE_PATH = "", DESKTOP_WEB = "1" }
 run = """
 #!/usr/bin/env bash
 set -euo pipefail
@@ -1405,7 +1690,52 @@ fi
 args=(--ci)
 if [ -n "${DESKTOP_BUNDLES:-}" ]; then args+=(--bundles "$DESKTOP_BUNDLES"); fi
 if [ -n "${DESKTOP_TARGET:-}" ]; then args+=(--target "$DESKTOP_TARGET"); fi
-WEB_BASE_PATH= pnpm exec tauri build ${args[@]+"${args[@]}"}
+if [ -n "${WEB_API_URL:-}" ]; then
+  config=$(uv run --no-project --quiet python - "$WEB_API_URL" <<'PY'
+import ipaddress, json, sys, urllib.parse
+raw = sys.argv[1]
+bad = ";,'" + '"'
+if not raw or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad for c in raw):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+try:
+    parsed = urllib.parse.urlsplit(raw)
+    host = parsed.hostname
+    port = parsed.port
+except ValueError as exc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+if (
+    parsed.scheme not in {"http", "https"}
+    or not parsed.netloc
+    or "@" in parsed.netloc
+    or chr(92) in parsed.netloc
+    or parsed.username is not None
+    or parsed.password is not None
+    or not host
+    or any(c.isspace() or ord(c) < 0x20 or ord(c) == 0x7F or c in bad + "[]%" for c in host)
+    or (port is not None and not (1 <= port <= 65535))
+):
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+if ":" in host:
+    try:
+        ipaddress.ip_address(host)
+    except ValueError as exc:
+        raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}") from exc
+origin_host = f"[{host}]" if ":" in host else host
+expected_netloc = f"{origin_host}" + (f":{port}" if port is not None else "")
+if parsed.netloc.lower() != expected_netloc:
+    raise SystemExit(f"desktop: invalid WEB_API_URL={raw!r}")
+origin = f"{parsed.scheme}://{expected_netloc}"
+csp = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    f"img-src 'self' data:; connect-src 'self' ipc: http://ipc.localhost {origin}; "
+    "object-src 'none'; base-uri 'self'; form-action 'self'"
+)
+print(json.dumps({"app": {"security": {"csp": csp}}}))
+PY
+  )
+  args+=(--config "$config")
+fi
+pnpm exec tauri build ${args[@]+"${args[@]}"}
 """
 
 # ------------------------------------------------------------------ docs
@@ -1482,9 +1812,11 @@ flag "--default <alias>" help="Version or alias the site root redirects to, such
 # The Zensical fork of mike installs from GitHub at a pinned commit.
 env = { MIKE_SOURCE = "git+https://github.com/squidfunk/mike@2d4ad799442f4592db8ad53b179bfb33db8c69ac" }
 run = """
-set -e
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_aliases:-}"
+#!/usr/bin/env bash
+set -eu
+source .config/mise/tasks/core/_lib.sh
+core_split_words __aliases "${usage_aliases:-}"
+set -- ${__aliases[@]+"${__aliases[@]}"}
 requirements=""
 cleanup() {
   if [ -n "$requirements" ]; then rm -f "$requirements"; fi
@@ -1505,8 +1837,14 @@ if git remote get-url origin >/dev/null 2>&1; then
 fi
 mise run --quiet docs:gen
 # mike builds the site itself, so it gets the docs group exactly as locked.
+# --no-hashes: MIKE_SOURCE is a git+https URL with no hashes, and uvx
+# --with-requirements turns on --require-hashes if any line has --hash=.
 requirements=$(mktemp)
 uv export --quiet --frozen --only-group docs --no-emit-project --no-hashes --output-file "$requirements"
+if [ ! -s "$requirements" ]; then
+  echo "docs:deploy: failed to export docs requirements" >&2
+  exit 1
+fi
 uvx --from "$MIKE_SOURCE" --with-requirements "$requirements" mike deploy \\
   --update-aliases "${usage_version}" "$@"
 # The site root redirects to the default version. Without one it is a 404, so the
@@ -1584,7 +1922,7 @@ uv venv --quiet --allow-existing
 if [ -z "${usage_check:-}" ]; then
   cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
   # ruff format owns the layout, so a fresh stub matches the committed one.
-  uv run --quiet ruff format --quiet "$stubs"
+  uv run --all-packages --quiet ruff format --quiet "$stubs"
   exit 0
 fi
 # --check generates into a scratch folder and never writes the committed stub,
@@ -1593,13 +1931,12 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 STUB_GEN_ROOT="$scratch" cargo run --quiet --locked -p template-polyglot-python-ext --bin stub_gen
 fresh="$scratch/template_polyglot_core/_native/__init__.pyi"
-# pyo3-stub-gen writes nothing for an empty module, and then leaves the
-# committed stub alone too, so there is nothing to compare.
 if [ ! -f "$fresh" ]; then
-  exit 0
+  echo "python-ext:stubs: stub_gen did not write $fresh" >&2
+  exit 1
 fi
 # --stdin-filename gives the fresh stub the committed one's ruff settings.
-uv run --quiet ruff format --quiet --stdin-filename "$stubs" - \\
+uv run --all-packages --quiet ruff format --quiet --stdin-filename "$stubs" - \\
   <"$fresh" >"$scratch/formatted.pyi"
 if ! cmp -s "$stubs" "$scratch/formatted.pyi"; then
   echo "python-ext:stubs: $stubs is out of date; run mise run python-ext:stubs" >&2
@@ -1615,8 +1952,11 @@ run = "mise run --quiet python-ext:stubs --check"
 description = "Tests of the compiled binding (crates/python-ext/tests); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -1625,7 +1965,7 @@ case "${TEST_CADENCE:-}" in
   *) echo "python-ext:test-unit: unknown TEST_CADENCE=$TEST_CADENCE" >&2; exit 2 ;;
 esac
 rc=0
-uv run pytest crates/python-ext/tests "$@" || rc=$?
+uv run --all-packages pytest crates/python-ext/tests "$@" || rc=$?
 [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 """
 
@@ -1647,20 +1987,20 @@ twine check --strict "$dir"/template_polyglot_core-*
 check-wheel-contents "$@"
 pydistcheck "$@"
 for sdist in "$dir"/template_polyglot_core-*.tar.gz; do
-  [ -f "$sdist" ] && pydistcheck "$sdist"
+  if [ -f "$sdist" ]; then pydistcheck "$sdist"; fi
 done
 # Audit before stripping: abi3audit warns that stripped binaries hide inlined symbols.
 abi3audit --strict --summary "$@"
 if [ -z "${usage_skip_runtime:-}" ]; then
   rc=0
-  uv run --quiet --isolated --no-project --with "$1" --with pytest \
+  uv run --quiet --isolated --no-project --with "$1" --with pytest \\
     pytest -c crates/python-ext/pyproject.toml --noconftest crates/python-ext/tests || rc=$?
   [ "$rc" -eq 0 ] || [ "$rc" -eq 5 ] || exit "$rc"
 fi
 """
 
 [tasks."python-ext:build"]
-description = "Build and audit the unstripped abi3 wheel and sdist into dist/, then ship stripped wheels"
+description = "Build and audit the unstripped abi3 wheel and sdist into dist/, then ship stripped wheels (PYTHON_EXT_BUILD=skip skips)"
 run = """
 set -eu
 if [ "${PYTHON_EXT_BUILD:-}" = "skip" ]; then
@@ -1702,7 +2042,7 @@ dir = "crates/wasm"
 run = "wasm-pack test --node --mode no-install -- --locked"
 
 [tasks."wasm:test-int"]
-description = "Run the wasm-bindgen tests in headless Chrome, type-check the package, then run the Vitest browser tests"
+description = "Run the wasm-bindgen tests in headless Chrome, type-check the package, test the Node entrypoint, then run the Vitest browser tests"
 run = """
 set -eu
 # wasm-bindgen-test drives Chrome through chromedriver (on GitHub's runners already;
@@ -1721,6 +2061,7 @@ else
 fi
 mise run --quiet wasm:pkg
 pnpm --dir crates/wasm exec tsc --noEmit
+node --test crates/wasm/tests/node.test.mjs
 if [ "${CI:-}" != "true" ]; then
   pnpm --dir crates/wasm exec playwright install chromium
 fi
@@ -1779,7 +2120,7 @@ pnpm --dir crates/wasm pack --pack-destination "$PWD/dist"
 for tarball in dist/markurtz-template-polyglot-*.tgz; do
   contents=$(tar -tzf "$tarball")
   for file in package/README.md package/LICENSE package/NOTICE; do
-    if ! printf '%s\n' "$contents" | grep -qx "$file"; then
+    if ! printf '%s\\n' "$contents" | grep -qx "$file"; then
       echo "wasm:build: $tarball has no $file" >&2
       exit 1
     fi

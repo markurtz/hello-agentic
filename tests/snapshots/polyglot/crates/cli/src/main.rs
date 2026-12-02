@@ -12,10 +12,10 @@ use clap::Parser;
 use cli::Cli;
 // >>> template:demo
 use cli::Command;
-use std::io::Read;
+use std::io::{Read, Write};
 use std::path::Path;
 // <<< template:demo
-use std::io::{ErrorKind, IsTerminal, Write};
+use std::io::{ErrorKind, IsTerminal};
 use tracing_subscriber::EnvFilter;
 
 fn main() -> Result<()> {
@@ -72,7 +72,7 @@ fn stats(path: &Path, top: usize, json: bool) -> Result<()> {
     } else {
         std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?
     };
-    tracing::debug!(chars = text.len(), "read the text");
+    tracing::debug!(bytes = text.len(), "read the text");
     let stats = template_polyglot_core::analyze(&text, top);
     let mut stdout = std::io::stdout().lock();
     if json {

@@ -5,8 +5,12 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('#') }}
 # template:demo-file: `mise run template:strip` removes this file.
 # /// script
-# requires-python = ">={{ python_floor | default('3.11') }}"
+# requires-python = ">={{ python_versions | default(PYTHON_VERSIONS, true) | sort_versions | python_min }}"
+{%- if 'pypi' in registries | default([]) and pypi_repository | default('pypi') == 'pypi' %}
 # dependencies = ["marimo", "{{ slug }}"]
+{%- else %}
+# dependencies = ["marimo"]
+{%- endif %}
 # ///
 
 """Analyze a text cell by cell; the last cell checks the result."""

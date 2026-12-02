@@ -70,6 +70,7 @@ jobs:
             files.pythonhosted.org
             registry.npmjs.org
             nodejs.org
+            ziglang.org
             static.rust-lang.org
             index.crates.io
             static.crates.io
@@ -187,12 +188,6 @@ jobs:
         with:
           name: python-dist
           path: dist/
-      # Every platform's compiled core: each image platform installs its own.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: wheels-*
-          path: dist/
-          merge-multiple: true
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: dhi.io
@@ -265,6 +260,7 @@ jobs:
             files.pythonhosted.org
             registry.npmjs.org
             nodejs.org
+            ziglang.org
             dhi.io
             registry-1.docker.io
             auth.docker.io
@@ -284,12 +280,7 @@ jobs:
       - run: mise run api:build
         env:
           OCI_BUILD: skip
-      # Every platform's compiled core: each image platform installs its own.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          pattern: wheels-*
-          path: dist/
-          merge-multiple: true
+          PYTHON_EXT_BUILD: skip
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: dhi.io
@@ -344,7 +335,23 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

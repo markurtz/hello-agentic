@@ -72,7 +72,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run test-examples` | Run every example (end-to-end tier and weekly); --network adds the ones that need it | - |
 | `mise run test-int` | Integration tests | `core:test-int`, `python:test-int` |
 | `mise run test-matrix` | Render each matrix case and run its setup and check (MATRIX=pairwise, full or none) | - |
-| `mise run test-renders` | Render each example and run the render's own verbs (-k minimal, general, python, polyglot or lifecycle) | - |
+| `mise run test-renders` | Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle) | - |
 | `mise run test-unit` | Unit tests | `python:test-unit` |
 | `mise run types` | Type checking | `python:types` |
 <!-- <<< template:verbs -->
@@ -142,6 +142,7 @@ mise loads `.env` (copy `.env.example`); uncomment only the keys you want to ove
 | :-- | :----------- |
 | `CHANGED_ONLY` | 1 limits per-file formatters and linters to files changed since CHANGED_BASE (type checks stay whole-project). |
 | `CHANGED_BASE` | Base ref for CHANGED_ONLY. |
+| `SECURITY_LICENSE_STRICT` | 1 fails python:security on non-allowlisted dependency licenses. |
 | `SECURITY_OFFLINE` | 1 skips mise audit, osv-scanner and trivy, and runs zizmor offline. |
 | `LINKS_OFFLINE` | 1 makes the link check skip remote links. |
 | `GH_TOKEN` | GitHub token for zizmor's online audits and the gh CLI (read-only is enough). |
@@ -167,11 +168,11 @@ mise loads `.env` (copy `.env.example`); uncomment only the keys you want to ove
 | Matrix | `mise run test-matrix` | Each matrix case renders, runs `mise run setup` and passes its own `check` |
 | Coverage | `mise run cov` | Coverage reports in lcov and Markdown |
 
-Tests are grouped in classes, one per unit under test, and every test is tagged with one pathway, which sets how often CI runs it:
+Tests are grouped in classes, one per unit under test, and every test is tagged with one pathway, which sets how often CI runs it (`TEST_CADENCE=pr|main|nightly|weekly`):
 
-- **`smoke`**: fast, critical-path checks. Run on every pull request.
-- **`sanity`**: detailed tests of core behavior and edge cases. Run on pushes to `main`.
-- **`regression`**: deep tests and past bugs. Run nightly, weekly and before releases.
+- **`smoke`**: fast, critical-path checks. Run on every pull request (unit, integration, and end-to-end).
+- **`sanity`**: detailed tests of core behavior and expected edge cases. Unit and integration suites run on every pull request (`TEST_CADENCE=pr`); end-to-end browser tests run on `main`.
+- **`regression`**: deep tests and past bugs. Unit and integration suites run on `main`, `nightly`, and `weekly`; tests tagged `on_nightly` or `on_weekly` are deferred to those cadences.
 
 Running a suite without filters runs every pathway.
 
@@ -263,7 +264,7 @@ PYTHON_WHEEL=$(ls dist/*.whl) mise run test-e2e
 
 ## Git Hooks
 
-`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run --all-files`).
+`mise run setup` installs the git pre-commit hook (`mise run hooks:install`, which writes it with `mise generate git-pre-commit`). On each commit it runs `mise run hooks:run`: [prek](https://prek.j178.dev) with the hooks in `.pre-commit-config.yaml`. On every commit they fix file hygiene issues, format the staged files, run `mise run check:fast` and scan the staged changes for secrets. In CI, `core-quality` also runs the file-hygiene checks across the whole repository (`SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files`).
 
 ## Updating from the Template
 
@@ -286,7 +287,7 @@ Releases start from a tag `vX.Y.Z` on `main`:
 
 Pushing the tag starts `.github/workflows/release.yml`, which checks the tag with `mise run release:verify`, builds the assets with `mise run release:build` (every package, `THIRD_PARTY_LICENSES.txt`, the source archive, its SBOM and `SHA256SUMS`), waits for an owner's approval in the `release` environment, then publishes.
 
-`release-pr.yml` will replace the manual step with a release pull request written from the Conventional Commits once gitversioned can write the changelog. It stays off until the repository variable `RELEASE_PR_ENABLED` is `true`. With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
+`release-pr.yml` automates release pull requests from Conventional Commits when the repository variable `RELEASE_PR_ENABLED` is `true` (kept `false` by default while `release-manual.yml` is the active release path). With it on, the release pull request is the changelog's "Unreleased" section: each merged pull request's title becomes an entry, and gitversioned stamps the version into the manifests and `CITATION.cff`. A maintainer can add the `agent:changelog` label to the release pull request to have an agent rewrite that release's section: it groups related entries, writes clearer summaries and checks the Migrations list, then pushes one commit to the pull request for review. It never tags or publishes.
 
 People never edit released changelog sections, create `v*` tags outside these workflows, or publish packages from a laptop.
 

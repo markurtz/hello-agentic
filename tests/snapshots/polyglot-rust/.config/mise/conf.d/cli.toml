@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-rust project
+
+# cli block pins. Written once by the template; Renovate owns them
+# afterwards. dist builds the release archives and shell/PowerShell installers;
+# zig and cargo-zigbuild cross-link portable Linux glibc binaries in releases.
+[tools]
+cargo-dist = "0.34.0"
+"github:rust-cross/cargo-zigbuild" = "0.24.1"
+zig = "0.17.1"

@@ -39,4 +39,10 @@ describe("analyze", () => {
   test("counts code points, not UTF-16 units", () => {
     expect(analyze("Zürich 🚀").chars).toBe(8);
   });
+
+  test("handles zero top and rejects negative or non-integer top", () => {
+    expect(analyze("a b a", 0).topWords).toEqual([]);
+    expect(() => analyze("a", -1)).toThrow(RangeError);
+    expect(() => analyze("a", 1.5)).toThrow(RangeError);
+  });
 });

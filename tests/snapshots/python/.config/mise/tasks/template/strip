@@ -63,7 +63,7 @@ AFTER: Annotated[
     "Run after stripping: the derived files, then "
     "the formatters, which tidy what the cuts leave (such as an empty Rust enum).",
 ] = [
-    # After the lockfiles, since NOTICE lists their dependencies.
+    # Refresh derived files and format after stripping.
     ["mise", "run", "gen"],
     ["mise", "run", "format"],
 ]
@@ -76,30 +76,43 @@ def main() -> int:
     :returns: 0 on success, otherwise the failing step's exit code.
     """
     repo = Path.cwd()
+    if (repo / "copier.yml").is_file():
+        print(
+            "template:strip: refusing to run inside the template source repository (copier.yml found)",
+            file=sys.stderr,
+        )
+        return 2
     dry_run = os.environ.get("usage_dry_run") == "true" or "--dry-run" in sys.argv[1:]
     deleted: list[str] = []
-    edited: list[str] = []
-    for name in _files(repo):
-        path = repo / name
-        try:
-            text = path.read_text(encoding="utf-8")
-        except (UnicodeDecodeError, OSError):
-            continue
-        if demo_file(text):
-            deleted.append(name)
-            if not dry_run:
-                path.unlink()
-            continue
-        stripped = strip_text(text, name)
-        if stripped != text:
-            edited.append(name)
-            if not dry_run:
-                path.write_text(stripped, encoding="utf-8")
-    for folder in sorted({Path(name).parent for name in deleted if _example_readme(name)}):
+    edited_items: list[tuple[str, str]] = []
+    try:
+        for name in _files(repo):
+            path = repo / name
+            try:
+                text = path.read_text(encoding="utf-8")
+            except (UnicodeDecodeError, OSError):
+                continue
+            if demo_file(text):
+                deleted.append(name)
+                continue
+            stripped = strip_text(text, name)
+            if stripped != text:
+                edited_items.append((name, stripped))
+    except ValueError as error:
+        print(f"template:strip: {error}", file=sys.stderr)
+        return 1
+    example_folders = sorted({Path(name).parent for name in deleted if _example_readme(name)})
+    for folder in example_folders:
         extra = [name for name in _files(repo) if Path(name).is_relative_to(folder) and name not in deleted]
         deleted += extra
-        if not dry_run:
+    if not dry_run:
+        for name in deleted:
+            (repo / name).unlink(missing_ok=True)
+        for folder in example_folders:
             shutil.rmtree(repo / folder, ignore_errors=True)
+        for name, stripped in edited_items:
+            (repo / name).write_text(stripped, encoding="utf-8")
+    edited = [name for name, _ in edited_items]
     for name in deleted:
         print(f"{'would delete' if dry_run else 'deleted'} {name}")
     for name in edited:

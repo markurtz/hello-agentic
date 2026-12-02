@@ -2,10 +2,12 @@
 SPDX-License-Identifier: Apache-2.0
 SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
-{% from 'includes/managed.jinja' import managed_html with context %}---
+{% from 'includes/managed.jinja' import managed_html with context %}
+{%- set api_dir = block_folders['api'] -%}
+---
 name: api-db
-description: Conventions for the FastAPI service in apps/api/{{ ', its async SQLAlchemy tables and Alembic migrations' if 'db' in enabled_blocks else '' }}. Use when you change a route, a model{{ ' or the database schema' if 'db' in enabled_blocks else '' }}.
-paths: ["apps/api/**"]
+description: Conventions for the FastAPI service in {{ api_dir }}/{{ ', its async SQLAlchemy tables and Alembic migrations' if 'db' in enabled_blocks else '' }}. Use when you change a route, a model{{ ' or the database schema' if 'db' in enabled_blocks else '' }}.
+paths: [{{ (api_dir ~ "/**") | tojson }}]
 ---
 
 {{ managed_html() }}
@@ -14,9 +16,9 @@ paths: ["apps/api/**"]
 
 ## Routes
 
-- Routes live in the API package under `apps/api/src/` and call the root package for their logic; keep handlers thin and `async def`.
+- Routes live in the API package under `{{ api_dir }}/src/` and call {{ 'the root package' if block_folders['python'] == '.' else 'the Python package under `' ~ block_folders['python'] ~ '/`' }} for their logic; keep handlers thin and `async def`.
 - Request and response bodies are Pydantic models, so the schema documents itself. The operation id is the route function's name.
-- `apps/api/openapi.json` is committed. After changing a route, run `mise run api:openapi` and commit the schema; `api:lint` fails when it drifts{{ ', and the TypeScript client in packages/client regenerates from it' if 'contract' in enabled_blocks else '' }}.
+- `{{ api_dir }}/openapi.json` is committed. After changing a route, run `mise run api:openapi` and commit the schema; `api:lint` fails when it drifts{{ ', and the TypeScript client in ' ~ block_folders['contract'] ~ ' regenerates from it' if 'contract' in enabled_blocks else '' }}.
 - Settings live on `ApiSettings` (`API_*`, `.env.example` lists every key); never hard-code a URL or secret.
 {%- if 'db' in enabled_blocks %}
 
@@ -24,7 +26,7 @@ paths: ["apps/api/**"]
 
 - Tables are SQLAlchemy 2.1 `DeclarativeBase` models (`Base` in `db.py`) using `Mapped[...]` columns and `AsyncSession`. After changing one, write a migration with `mise run db:revision "Add the thing"` and read it before committing; autogenerate misses renames and data moves.
 - Never edit a migration that is on `main`; add a new one.
-- `mise run db:lint` fails when the models and migrations differ, and `db:test-int` runs every migration up, down and up again on SQLite. `db:test-e2e` repeats migrations plus `apps/api/tests` against Postgres.
+- `mise run db:lint` fails when the models and migrations differ, and `db:test-int` runs every migration up, down and up again on SQLite. `db:test-e2e` repeats migrations plus `{{ api_dir }}/tests` against Postgres.
 {%- endif %}
 
 ## Verbs

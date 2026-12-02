@@ -34,7 +34,11 @@ from __future__ import annotations
 import fnmatch
 import importlib.machinery
 import importlib.util
+import json
+import os
 import re
+import shutil
+import sys
 import tempfile
 import warnings
 from dataclasses import dataclass, field
@@ -44,6 +48,7 @@ from typing import Annotated, Any
 
 import yaml
 from copier import run_copy
+from copier.errors import DirtyLocalWarning
 
 from template_tools.render import ROOT_DIR
 
@@ -56,6 +61,7 @@ __all__ = [
     "SELF_HOSTED",
     "TEMPLATE_SOURCES",
     "UNSEEDED",
+    "Link",
     "Overlay",
     "Seed",
     "managed",
@@ -121,7 +127,7 @@ ALWAYS_MANAGED: Annotated[
 UNSEEDED: Annotated[
     tuple[str, ...],
     "Project-owned globs never seeded: the render's demo package, tests and examples.",
-] = ("src/**", "tests/**", "examples/**", "conftest.py")
+] = ("src/**", "tests/**", "examples/**", "conftest.py", "docs/assets/logo-*.svg")
 REGION: Annotated[
     re.Pattern[str],
     "A region ``mise run gen`` writes (``>>> name`` through ``<<< name``).",
@@ -187,13 +193,27 @@ class Overlay:
     :param extend: Array keys (``key = [...]``) and the items to add to each.
     :param replace: Exact text pairs, each of which must occur in the render.
     :param replace_re: Regex ``(pattern, replacement)`` pairs matched once each.
+    :param preserve_re: Regex patterns whose matched values stay as in the
+        existing target file (preserving generator customizations across ``self``).
     :param append: Text added at the end of the file.
     """
 
     extend: dict[str, tuple[str, ...]] = field(default_factory=dict)
     replace: tuple[tuple[str, str], ...] = ()
     replace_re: tuple[tuple[str, str], ...] = ()
+    preserve_re: tuple[str, ...] = ()
     append: str = ""
+
+
+@dataclass(frozen=True)
+class Link:
+    """
+    A symlink managed or seeded by self-hosting.
+
+    :param target: The link target as a POSIX relative string.
+    """
+
+    target: str
 
 
 @dataclass(frozen=True)
@@ -201,10 +221,10 @@ class Seed:
     """
     A project-owned file's first version, written only when it is missing.
 
-    :param content: The rendered text (demo lines stripped) or bytes.
+    :param content: The rendered text (demo lines stripped), bytes or :class:`Link`.
     """
 
-    content: str | bytes
+    content: str | bytes | Link
 
 
 SELF_HOSTED: Annotated[
@@ -237,11 +257,75 @@ SELF_HOSTED: Annotated[
     ".pre-commit-config.yaml": Overlay(
         replace=(
             (
-                "fail_fast: false\n",
                 (
-                    "fail_fast: false\n"
-                    "# Generator only: Jinja sources and snapshots keep their bytes.\n"
-                    "exclude: ^(template|blocks|includes|defaults|tests/snapshots)/\n"
+                    "      - id: end-of-file-fixer\n"
+                    "        exclude: ^(LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                    "      - id: mixed-line-ending\n"
+                    "        args: [--fix=lf]\n"
+                    "        exclude: ^(LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                    "      - id: trailing-whitespace\n"
+                    "        args: [--markdown-linebreak-ext=md]\n"
+                    "        exclude: ^(LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                ),
+                (
+                    "      # Generator only: Jinja sources and snapshots keep "
+                    "their bytes.\n"
+                    "      - id: end-of-file-fixer\n"
+                    "        exclude: ^(template/|blocks/|includes/|defaults/|"
+                    "tests/snapshots/|LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                    "      - id: mixed-line-ending\n"
+                    "        args: [--fix=lf]\n"
+                    "        exclude: ^(template/|blocks/|includes/|defaults/|"
+                    "tests/snapshots/|LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                    "      - id: trailing-whitespace\n"
+                    "        args: [--markdown-linebreak-ext=md]\n"
+                    "        exclude: ^(template/|blocks/|includes/|defaults/|"
+                    "tests/snapshots/|LICENSES/|.*(?:^|/)"
+                    "(?:[^/]+\\.lock|pnpm-lock\\.yaml)$)\n"
+                ),
+            ),
+            (
+                (
+                    "      - id: format\n"
+                    "        name: mise run format\n"
+                    "        entry: mise run --quiet format\n"
+                    "        language: system\n"
+                    "        require_serial: true\n"
+                ),
+                (
+                    "      - id: format\n"
+                    "        name: mise run format\n"
+                    "        entry: mise run --quiet format\n"
+                    "        language: system\n"
+                    "        require_serial: true\n"
+                    "        # Generator only: Jinja sources and snapshots keep "
+                    "their bytes.\n"
+                    "        exclude: ^(template|blocks|includes|defaults|"
+                    "tests/snapshots)/\n"
+                ),
+            ),
+            (
+                (
+                    "      - id: gitleaks\n"
+                    "        name: gitleaks (staged)\n"
+                    "        entry: mise exec -- gitleaks git --pre-commit "
+                    "--staged --redact --no-banner --config .config/gitleaks.toml\n"
+                    "        language: system\n"
+                    "        pass_filenames: false\n"
+                ),
+                (
+                    "      - id: gitleaks\n"
+                    "        name: gitleaks (staged)\n"
+                    "        entry: mise exec -- gitleaks git --pre-commit "
+                    "--staged --redact --no-banner --config .config/gitleaks.toml\n"
+                    "        language: system\n"
+                    "        pass_filenames: false\n"
+                    "        always_run: true\n"
                 ),
             ),
         )
@@ -261,14 +345,25 @@ SELF_HOSTED: Annotated[
             "[[annotations]]\n"
             "path = [\n"
             '  "tests/snapshots/**",\n'
-            '  "template/LICENSE",\n'
-            '  "template/LICENSES/**",\n'
             '  "template/**/icons/**",\n'
             "]\n"
             'precedence = "closest"\n'
             "SPDX-FileCopyrightText ="
             ' "Copyright contributors to the markurtz/template project"\n'
-            'SPDX-License-Identifier = "Apache-2.0"\n'
+            'SPDX-License-Identifier = "Apache-2.0"\n\n'
+            "[[annotations]]\n"
+            "path = [\n"
+            '  "template/LICENSE",\n'
+            '  "template/LICENSES/Apache-2.0.txt",\n'
+            "]\n"
+            'precedence = "closest"\n'
+            'SPDX-FileCopyrightText = "Copyright 2004 The Apache Software Foundation"\n'
+            'SPDX-License-Identifier = "Apache-2.0"\n\n'
+            "[[annotations]]\n"
+            'path = ["template/LICENSES/CC-BY-SA-4.0.txt"]\n'
+            'precedence = "closest"\n'
+            'SPDX-FileCopyrightText = "Copyright Creative Commons Corporation"\n'
+            'SPDX-License-Identifier = "CC-BY-SA-4.0"\n'
         )
     ),
     ".gitattributes": Overlay(
@@ -287,30 +382,14 @@ SELF_HOSTED: Annotated[
     ".config/typos.toml": Overlay(
         extend={"extend-exclude": ("tests/snapshots/**", ".renders/**")},
         append=(
-            "# Generator only: terms and codenames cited in plans/research/.\n"
+            "# Generator only: terms and codenames cited in docs/concepts/.\n"
             'CNA = "CNA"\n'
-            'Jod = "Jod"\n'
-            'Pn = "Pn"\n'
             'certifi = "certifi"\n'
-            'copie = "copie"\n'
-            'tak = "tak"\n'
         ),
     ),
-    ".config/rumdl.toml": Overlay(
-        extend={"exclude": GENERATOR_FOLDERS},
-        replace=(
-            (
-                '"docs/index.md" = ["MD033"]\n',
-                (
-                    "# Generator only: the home page opens with the hero block,"
-                    " whose first\n"
-                    "# element is the H1.\n"
-                    '"docs/index.md" = ["MD033", "MD041"]\n'
-                ),
-            ),
-        ),
-    ),
+    ".config/rumdl.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
     ".config/tombi.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
+    ".config/agnix.toml": Overlay(extend={"exclude": GENERATOR_FOLDERS}),
     ".config/yamlfmt.yaml": Overlay(
         replace=(
             (
@@ -342,11 +421,42 @@ SELF_HOSTED: Annotated[
             ),
         )
     ),
+    ".config/trivy.yaml": Overlay(
+        replace=(
+            (
+                (
+                    "  skip-dirs:\n"
+                    "    - .venv\n"
+                    "    - node_modules\n"
+                    "    - site\n"
+                    "    - target\n"
+                ),
+                "  skip-dirs:\n"
+                "    - .venv\n"
+                "    - node_modules\n"
+                "    - site\n"
+                "    - target\n"
+                + "".join(
+                    f"    - {glob.removesuffix('**').rstrip('/')}\n"
+                    for glob in GENERATOR_FOLDERS
+                ),
+            ),
+        )
+    ),
     ".config/mise/config.toml": Overlay(
         replace=(
             (
-                "pydistcheck --ignore unexpected-files dist/template_tools-*.tar.gz",
-                "pydistcheck dist/template_tools-*.tar.gz",
+                (
+                    "# hatchling always ships .gitignore in the sdist, so that "
+                    "one check is off for it.\n"
+                    "pydistcheck --ignore unexpected-files "
+                    "dist/template_tools-*.tar.gz"
+                ),
+                (
+                    "# [tool.pydistcheck] in pyproject.toml configures the sdist "
+                    "ignores.\n"
+                    "pydistcheck dist/template_tools-*.tar.gz"
+                ),
             ),
         )
     ),
@@ -378,13 +488,26 @@ SELF_HOSTED: Annotated[
         )
     ),
     # Generator only: allow the generator's own workflow in weekly drift checks,
-    # while keeping every ruleset, environment, security toggle and Actions policy
-    # identical to the python render (# >>> template:repo-gen labels stay spliced).
+    # and preserve generator-owned [bots] / [actions.execution] settings, while
+    # keeping rulesets, environments, and Actions policies identical to python
+    # (template:repo-gen label regions stay spliced).
     ".github/settings.toml": Overlay(
         extend={"local_workflows": ("generator.yml",)},
+        preserve_re=(
+            (
+                r"(?m)^(?P<prefix>\[actions\.execution\]\n"
+                r"(?:(?![ \t]*\[)[^\n]*\n)*?[ \t]*mode[ \t]*=[ \t]*)"
+                r"(?P<value>\"[^\"]*\")"
+            ),
+            (
+                r"(?m)^(?P<prefix>\[bots\]\n"
+                r"(?:(?![ \t]*\[)[^\n]*\n)*?[ \t]*app_slug[ \t]*=[ \t]*)"
+                r"(?P<value>\"[^\"]*\")"
+            ),
+        ),
     ),
-    # Generator only: run test_update_from_last_release on PRs without slowing
-    # downstream checkouts (python-cov keeps fetch-depth: 2).
+    # Generator only: run test_update_from_last_release and tag-aware checks on
+    # PRs without slowing downstream checkouts.
     ".github/workflows/ci.yml": Overlay(
         replace_re=(
             (
@@ -402,6 +525,37 @@ SELF_HOSTED: Annotated[
                     r"\g<1>0"
                 ),
             ),
+            (
+                (
+                    r"      # Depth 2 keeps the PR merge commit's base parent "
+                    r"when available\.\n"
+                    r"(      - uses: actions/checkout@[^\n]+\n"
+                    r"        with:\n"
+                    r"          persist-credentials: false\n"
+                    r"          fetch-depth: )2\b"
+                ),
+                (
+                    r"      # Full history keeps release tags reachable for "
+                    r"test_update_from_last_release (generator only).\n"
+                    r"\g<1>0"
+                ),
+            ),
+        )
+    ),
+    # Generator only: keep full git history on weekly tests for tag-aware suites.
+    ".github/workflows/weekly.yml": Overlay(
+        replace_re=(
+            (
+                (
+                    r"(  tests:\n"
+                    r"    name: weekly \| tests \(on_weekly included\)\n"
+                    r"(?:    [^\n]*\n|\n)*?"
+                    r"      - uses: actions/checkout@[^\n]+\n"
+                    r"        with:\n"
+                    r"          persist-credentials: false\n)"
+                ),
+                r"\g<1>          fetch-depth: 0\n",
+            ),
         )
     ),
 }
@@ -418,7 +572,7 @@ def render_self(destination: Path, *, source: Path = ROOT_DIR) -> Path:
     answers = yaml.safe_load(SELF_ANSWERS.read_text(encoding="utf-8"))
     with warnings.catch_warnings():
         # Rendering the working tree, edits included, is the point here.
-        warnings.simplefilter("ignore")
+        warnings.simplefilter("ignore", DirtyLocalWarning)
         _copy(source, destination, answers)
     return destination
 
@@ -436,18 +590,18 @@ def _copy(source: Path, destination: Path, answers: dict[str, Any]) -> None:
     )
 
 
-def self_files(render: Path) -> dict[str, str | bytes | Seed]:
+def self_files(render: Path) -> dict[str, str | bytes | Seed | Link]:
     """
     Build the generator's managed files from a render.
 
     :param render: A render from ``render_self``.
-    :returns: Each rendered path (demo files left out) and the text (bytes
-        for a binary file) the generator should hold, or a :class:`Seed` for a
+    :returns: Each rendered path (demo files left out) and the text, bytes or
+        :class:`Link` the generator should hold, or a :class:`Seed` for a
         project-owned file.
     :raises ValueError: If an overlay does not apply to its rendered file.
     """
     strip = _strip_module(render)
-    files: dict[str, str | bytes | Seed] = {}
+    files: dict[str, str | bytes | Seed | Link] = {}
     for source in sorted(render.rglob("*")):
         path = source.relative_to(render).as_posix()
         parts = source.relative_to(render).parts
@@ -458,7 +612,11 @@ def self_files(render: Path) -> dict[str, str | bytes | Seed]:
         ):
             continue
         if source.is_symlink():
-            files[path] = f"symlink:{source.readlink().as_posix()}"
+            link = Link(source.readlink().as_posix())
+            if managed(path):
+                files[path] = link
+            elif not any(fnmatch.fnmatchcase(path, glob) for glob in UNSEEDED):
+                files[path] = Seed(link)
             continue
         try:
             text = source.read_text(encoding="utf-8")
@@ -518,8 +676,8 @@ def self_host(*, check: bool = False, root: Path = ROOT_DIR) -> list[str]:
             line = _sync_seed(target, path, text.content, check=check)
         elif isinstance(text, bytes):
             line = _sync_bytes(target, path, text, check=check)
-        elif text.startswith("symlink:"):
-            line = _sync_link(target, path, text.removeprefix("symlink:"), check=check)
+        elif isinstance(text, Link):
+            line = _sync_link(target, path, text.target, check=check)
         else:
             line = _sync_text(target, path, text, path in executable, check=check)
         if line:
@@ -534,44 +692,62 @@ def self_host(*, check: bool = False, root: Path = ROOT_DIR) -> list[str]:
     return lines
 
 
-def _find_orphans(root: Path, wanted: dict[str, str | bytes | Seed]) -> list[Path]:
+def _keep_orphan_dir(rel_dir: Path, dirname: str) -> bool:
+    if dirname in SKIP_ORPHAN_PARTS:
+        return False
+    child_rel = (rel_dir / dirname).as_posix() if rel_dir != Path() else dirname
+    return not any(
+        fnmatch.fnmatchcase(f"{child_rel}/", glob) for glob in GENERATOR_FOLDERS
+    )
+
+
+def _find_orphans(
+    root: Path, wanted: dict[str, str | bytes | Seed | Link]
+) -> list[Path]:
     """Return managed files carrying the notice that are no longer rendered."""
     orphans: list[Path] = []
-    for candidate in sorted(root.rglob("*")):
-        if not candidate.is_file() or candidate.is_symlink():
-            continue
-        parts = candidate.relative_to(root).parts
-        if any(part in SKIP_ORPHAN_PARTS for part in parts):
-            continue
-        relative = candidate.relative_to(root).as_posix()
-        if relative in wanted or not managed(relative):
-            continue
-        if any(fnmatch.fnmatchcase(relative, glob) for glob in GENERATOR_FOLDERS):
-            continue
-        try:
-            head = "\n".join(candidate.read_text(encoding="utf-8").splitlines()[:10])
-        except UnicodeDecodeError:
-            continue
-        if SELF_NOTICE in head:
-            orphans.append(candidate)
-    return orphans
+    for dirpath, dirnames, filenames in os.walk(root, topdown=True, followlinks=False):
+        rel_dir = Path(dirpath).relative_to(root)
+        dirnames[:] = sorted(d for d in dirnames if _keep_orphan_dir(rel_dir, d))
+        for filename in sorted(filenames):
+            candidate = Path(dirpath, filename)
+            if candidate.is_symlink() or not candidate.is_file():
+                continue
+            relative = candidate.relative_to(root).as_posix()
+            if relative in wanted or not managed(relative):
+                continue
+            if any(fnmatch.fnmatchcase(relative, glob) for glob in GENERATOR_FOLDERS):
+                continue
+            try:
+                head = "\n".join(
+                    candidate.read_text(encoding="utf-8").splitlines()[:10]
+                )
+            except UnicodeDecodeError:
+                continue
+            if SELF_NOTICE in head:
+                orphans.append(candidate)
+    return sorted(orphans)
 
 
 def _sync_seed(
-    target: Path, path: str, seed: str | bytes, *, check: bool
+    target: Path, path: str, seed: str | bytes | Link, *, check: bool
 ) -> str | None:
-    """Write a project-owned file only when it is missing."""
-    if target.exists():
+    """Write a project-owned file or link only when it is missing."""
+    if target.exists() or target.is_symlink():
         return None
     if check:
         return f"{path} is missing (the render has one)"
+    if isinstance(seed, Link):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.symlink_to(seed.target)
+        return f"linked {path}"
     _write(target, seed)
     return f"wrote {path}"
 
 
 def _sync_bytes(target: Path, path: str, data: bytes, *, check: bool) -> str | None:
     """Keep a binary file equal to the render's."""
-    if target.is_file() and target.read_bytes() == data:
+    if target.is_file() and not target.is_symlink() and target.read_bytes() == data:
         return None
     if check:
         return f"{path} differs from the render"
@@ -585,7 +761,11 @@ def _sync_link(target: Path, path: str, link: str, *, check: bool) -> str | None
         return None
     if check:
         return f"{path} should link to {link}"
-    if target.is_symlink() or target.exists():
+    if target.is_symlink():
+        target.unlink()
+    elif target.is_dir():
+        shutil.rmtree(target)
+    elif target.exists():
         target.unlink()
     target.parent.mkdir(parents=True, exist_ok=True)
     target.symlink_to(link)
@@ -596,7 +776,14 @@ def _sync_text(
     target: Path, path: str, text: str, executable: bool, *, check: bool
 ) -> str | None:
     """Keep a text file equal to the render's, outside the regions gen writes."""
-    current = target.read_text(encoding="utf-8") if target.is_file() else None
+    current = (
+        target.read_text(encoding="utf-8")
+        if target.is_file() and not target.is_symlink()
+        else None
+    )
+    overlay = SELF_HOSTED.get(path)
+    if current is not None and overlay is not None and overlay.preserve_re:
+        text = _preserve(text, current, overlay.preserve_re)
     mode_ok = current is None or _executable(target) == executable
     # Regions are `mise run gen`'s to write, and it checks them itself.
     if current is not None and _blank(current) == _blank(text) and mode_ok:
@@ -606,7 +793,27 @@ def _sync_text(
     _write(target, _splice(text, current or ""))
     if executable:
         target.chmod(target.stat().st_mode | 0o111)
+    else:
+        target.chmod(target.stat().st_mode & ~0o111)
     return f"wrote {path}"
+
+
+def _preserve(text: str, current: str, patterns: tuple[str, ...]) -> str:
+    """Copy generator-owned values matching ``patterns`` from ``current``."""
+    for pattern in patterns:
+        found = re.search(pattern, current)
+        if found is None:
+            continue
+        groups = found.groupdict()
+        if "prefix" in groups and "value" in groups:
+            value = groups["value"]
+            text, _ = re.subn(
+                pattern, lambda m, v=value: m.group("prefix") + v, text, count=1
+            )
+        else:
+            value = found.group(0)
+            text, _ = re.subn(pattern, lambda _m, v=value: v, text, count=1)
+    return text
 
 
 def _executable(path: Path) -> bool:
@@ -628,6 +835,8 @@ def _splice(text: str, current: str) -> str:
 
 def _write(target: Path, text: str | bytes) -> None:
     target.parent.mkdir(parents=True, exist_ok=True)
+    if target.is_symlink():
+        target.unlink()
     if isinstance(text, bytes):
         target.write_bytes(text)
     else:
@@ -679,24 +888,92 @@ def _strip_module(render: Path) -> ModuleType | None:
     if spec is None:
         return None
     module = importlib.util.module_from_spec(spec)
-    loader.exec_module(module)
+    previous = sys.dont_write_bytecode
+    sys.dont_write_bytecode = True
+    try:
+        loader.exec_module(module)
+    finally:
+        sys.dont_write_bytecode = previous
     return module
 
 
-def _extend(text: str, key: str, items: tuple[str, ...], path: str) -> str:
-    match = re.search(
-        rf"^({re.escape(key)}\s*=\s*\[)(.*?)(\])", text, re.MULTILINE | re.DOTALL
-    )
+def _find_array_bounds(text: str, key: str, path: str) -> tuple[int, int]:
+    match = re.search(rf"^({re.escape(key)}[ \t]*=[ \t]*\[)", text, re.MULTILINE)
     if match is None:
         raise ValueError(f"{path} has no {key} array to extend")
-    body = match.group(2)
+    start = match.end(1)
+    depth = 1
+    in_quote: str | None = None
+    escaped = False
+    in_comment = False
+    for idx in range(start, len(text)):
+        ch = text[idx]
+        if in_comment:
+            in_comment = ch != "\n"
+        elif in_quote is not None:
+            escaped, in_quote = _step_quote(ch, in_quote, escaped)
+        elif ch == "#":
+            in_comment = True
+        elif ch in ('"', "'"):
+            in_quote = ch
+        elif ch == "[":
+            depth += 1
+        elif ch == "]":
+            depth -= 1
+            if depth == 0:
+                return start, idx
+    raise ValueError(f"{path} has unclosed {key} array")
+
+
+def _step_quote(ch: str, quote: str, escaped: bool) -> tuple[bool, str | None]:
+    if escaped:
+        return False, quote
+    if ch == "\\" and quote == '"':
+        return True, quote
+    if ch == quote:
+        return False, None
+    return False, quote
+
+
+def _split_code_comment(line: str) -> tuple[str, str]:
+    in_quote: str | None = None
+    escaped = False
+    for idx, ch in enumerate(line):
+        if in_quote is not None:
+            escaped, in_quote = _step_quote(ch, in_quote, escaped)
+        elif ch in ('"', "'"):
+            in_quote = ch
+        elif ch == "#":
+            return line[:idx], line[idx:]
+    return line, ""
+
+
+def _append_multiline_items(body: str, items: tuple[str, ...]) -> str:
+    indent = re.search(r"\n([ \t]+)\S", body)
+    pad = indent.group(1) if indent else "  "
+    head, tail = body.rsplit("\n", 1)
+    lines = head.splitlines()
+    for idx in range(len(lines) - 1, -1, -1):
+        code, comment = _split_code_comment(lines[idx])
+        stripped = code.rstrip()
+        if not stripped:
+            continue
+        if not stripped.endswith((",", "[")):
+            ws = code[len(stripped) :]
+            lines[idx] = f"{stripped},{ws}{comment}"
+        break
+    head_joined = "\n".join(lines) + "\n" if lines else "\n"
+    added = "".join(f"{pad}{json.dumps(item)},\n" for item in items)
+    return f"{head_joined}{added}{tail}"
+
+
+def _extend(text: str, key: str, items: tuple[str, ...], path: str) -> str:
+    start, end = _find_array_bounds(text, key, path)
+    body = text[start:end]
     if "\n" in body:
-        indent = re.search(r"\n([ \t]+)\S", body)
-        pad = indent.group(1) if indent else "  "
-        added = "".join(f'{pad}"{item}",\n' for item in items)
-        body = body.rstrip(" \t") + added
+        new_body = _append_multiline_items(body, items)
     else:
-        body = ", ".join(
-            [*([body.strip()] if body.strip() else []), *(f'"{i}"' for i in items)]
-        )
-    return text[: match.start(2)] + body + text[match.end(2) :]
+        existing = body.strip().rstrip(",").strip()
+        parts = [*([existing] if existing else []), *(json.dumps(i) for i in items)]
+        new_body = ", ".join(parts)
+    return text[:start] + new_body + text[end:]

@@ -88,7 +88,12 @@ jobs:
         with:
           tools: github:agent-sh/agnix
       - name: Lint the agent files
-        run: agnix --config .config/agnix.toml --format sarif . > agnix.sarif
+        shell: bash
+        run: |
+          rc=0
+          agnix --config .config/agnix.toml --format sarif . > agnix.sarif || rc=$?
+          if [ ! -s agnix.sarif ]; then rm -f agnix.sarif; fi
+          exit "$rc"
       # Code scanning takes results from the default branch; pull requests already
       # enforce agnix inside core:lint / ci-ok.
       - if: always() && hashFiles('agnix.sarif') != ''
@@ -115,7 +120,23 @@ jobs:
       - uses: bullfrogsec/bullfrog@7dee337d4575320b6d8cbe9a56d48d2fb765963a # v0.11.1
         if: runner.os == 'Linux'
         with:
-          egress-policy: audit
+          egress-policy: block
+          dns-policy: allowed-domains-only
+          enable-sudo: false
+          allowed-domains: |-
+            github.com
+            api.github.com
+            codeload.github.com
+            uploads.github.com
+            objects.githubusercontent.com
+            release-assets.githubusercontent.com
+            raw.githubusercontent.com
+            *.actions.githubusercontent.com
+            *.blob.core.windows.net
+            ghcr.io
+            pkg-containers.githubusercontent.com
+            mise.jdx.dev
+            mise-versions.jdx.dev
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

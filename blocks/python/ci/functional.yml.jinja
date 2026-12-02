@@ -40,7 +40,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
             mkdir -p coverage
             mise run python:test-unit -- --junitxml=test-results/unit.xml --cov --cov-report=xml:coverage/python-diff.xml
           else
-            mise run python:test-unit --junitxml=test-results/unit.xml
+            mise run python:test-unit -- --junitxml=test-results/unit.xml
           fi
       - name: Check unit-test coverage of changed lines
         if: github.event_name == 'pull_request' && matrix.os == '{{ ci.runner.linux }}' && matrix.python == '{{ _py_diff }}'
@@ -56,7 +56,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
               } >>"$GITHUB_STEP_SUMMARY"
             fi
           fi
-      - run: mise run python:test-int --junitxml=test-results/int.xml
+      - run: mise run python:test-int -- --junitxml=test-results/int.xml
 {{ ci.flaky_summary("test-results/*.xml") }}
       - uses: {{ ci.uses.upload_artifact }}
         if: failure()
@@ -103,6 +103,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
       - run: mise run python:cov
         env:
           COVERAGE_BASE: {{ ci.gh("github.event_name == 'pull_request' && 'HEAD^1' || ''") }}
+{{ ci.prune_uv() }}
       - name: Add the coverage summary to the job summary
         run: |-
           cat coverage/python.md >> "$GITHUB_STEP_SUMMARY"

@@ -65,7 +65,7 @@ dev = [{% for group in groups %}{ include-group = "{{ group }}" }{{ ", " if not 
 default-groups = ["dev"]
 # Hold newly published packages for 7 days, matching dependency automation cooldowns.
 exclude-newer = "7 days"
-{%- set members = ([] if rooted else [py_dir]) + (["crates/python-ext"] if 'python-ext' in enabled_blocks else []) + (["apps/api"] if 'api' in enabled_blocks else []) %}
+{%- set members = ([] if rooted else [py_dir]) + ([block_folders['python-ext']] if 'python-ext' in enabled_blocks else []) + ([block_folders['api']] if 'api' in enabled_blocks else []) %}
 {%- if members %}
 
 # Workspace members share uv.lock and the .venv: `uv sync` installs each editable
@@ -181,7 +181,7 @@ ignore = [
   "PLR2004", # the expected counts are the example's data
 ]
 {%- if 'db' in enabled_blocks %}
-"apps/api/migrations/**/*.py" = [
+"{{ block_folders['db'] }}/**/*.py" = [
   "INP001", # Alembic loads the migrations as scripts, not a package
 ]
 {%- endif %}
@@ -225,7 +225,7 @@ ignore = [
 ]
 {%- if 'python-ext' in enabled_blocks %}
 # Written by pyo3-stub-gen from the Rust doc comments (python-ext:stubs).
-"crates/python-ext/python/*/_native/*.pyi" = [
+"{{ block_folders['python-ext'] }}/python/*/_native/*.pyi" = [
   "D",      # docstrings are the Rust doc comments, as written
   "E501",
   "RUF100", # the generator's own noqa line
@@ -258,7 +258,7 @@ max-complexity = 12
     types): the packages, their tests, conftest.py, the docs macros and
     migrations. Examples are linted only: each is a standalone script that
     checks its own results. -#}
-{%- set typed = [py_prefix ~ "src", py_prefix ~ "tests", "conftest.py"] + (["crates/python-ext/python", "crates/python-ext/tests"] if 'python-ext' in enabled_blocks else []) + (["apps/api/src", "apps/api/tests"] if 'api' in enabled_blocks else []) + (["apps/api/migrations"] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
+{%- set typed = [py_prefix ~ "src", py_prefix ~ "tests", "conftest.py"] + ([block_folders['python-ext'] ~ "/python", block_folders['python-ext'] ~ "/tests"] if 'python-ext' in enabled_blocks else []) + ([block_folders['api'] ~ "/src", block_folders['api'] ~ "/tests"] if 'api' in enabled_blocks else []) + ([block_folders['db']] if 'db' in enabled_blocks else []) + (["docs/.scripts"] if 'docs' in enabled_blocks else []) %}
 [tool.ty.src]
 include = {{ typed | toml_value }}
 

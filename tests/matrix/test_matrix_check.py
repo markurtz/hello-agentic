@@ -61,6 +61,7 @@ class TestMatrixCheck:
                 capture_output=True,
                 text=True,
                 check=False,
+                timeout=1800,
             )
         finally:
             # A polyglot render's target/ and node_modules/ take gigabytes.

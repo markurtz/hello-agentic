@@ -34,4 +34,4 @@ served: 9 words
 
 ## Next
 
-- [Statistics of a web page](../url-stats/)
+- [All examples](../)

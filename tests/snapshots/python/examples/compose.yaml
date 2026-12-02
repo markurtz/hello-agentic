@@ -6,10 +6,10 @@
 # stops them afterwards.
 name: template-python-examples
 
+# The `files` service runs the project's own image, as `mise run oci:build` tags it, serving data/.
 services:
   files:
-    # The project's own image, as `mise run oci:build` tags it, serving data/.
-    image: ghcr.io/markurtz/template-python:${IMAGE_TAG:-dev}
+    image: ${OCI_IMAGE:-template-python:local}
     volumes:
       - ./served-text/data:/srv:ro
     ports:

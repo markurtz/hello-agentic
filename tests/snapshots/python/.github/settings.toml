@@ -100,8 +100,8 @@ app_slug = ""
 # reviewers pause deployments for approval; branches and tags limit what may deploy.
 [environments.release]
 # Derived from maintainers with `release` access (fallback: lead maintainer; an
-# organization login alone cannot approve). Self-review is blocked in council
-# repos or whenever 2+ release reviewers exist.
+# organization login alone cannot approve). Self-review is blocked when 2+
+# release reviewers exist or a council repo names an org/team reviewer.
 # >>> template:release-reviewers
 reviewers = ["markurtz"]
 prevent_self_review = false

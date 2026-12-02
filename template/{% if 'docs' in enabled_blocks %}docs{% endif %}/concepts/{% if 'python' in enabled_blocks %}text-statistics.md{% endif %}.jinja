@@ -5,7 +5,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 # template:demo-file: `mise run template:strip` removes this file.
 title: "Text Statistics"
-description: "How {{ project_name }} turns a text into word, character and line counts."
+description: {{ ("How " ~ project_name ~ " turns a text into word, character and line counts.") | json_doc }}
 ---
 
 {{ spdx_html() }}

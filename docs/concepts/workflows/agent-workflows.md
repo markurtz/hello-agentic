@@ -14,9 +14,9 @@ Running coding agents inside GitHub Actions turns an ordinary workflow trigger i
 
 `markurtz/template` avoids those failures by compiling declarative Markdown prompts with [GitHub Agentic Workflows (`gh-aw`, `v1.3.1`)](https://github.github.com/gh-aw/introduction/overview/) into multi-stage pipelines that connect cleanly to the rest of the repository's CI/CD system:
 
-- **Privilege-separated execution:** Reasoning runs in a read-only container behind an L7 egress firewall (`network: {}` on `setup=false` untrusted triage), requested changes pass through threat detection (strict `continue-on-error: false` on autonomous workflows and triage, warn mode on draft-PR generators), and an isolated downstream job applies bounded mutations (`safe-outputs`).
+- **Privilege-separated execution:** Reasoning runs in a read-only container behind an L7 egress firewall (`network: {}` on `setup=false` untrusted triage), requested changes pass through fail-closed threat detection (`continue-on-error: false` across all 9 workflows), and an isolated downstream job applies bounded mutations (`safe-outputs`).
 - **Deterministic pre-checks before AI spend:** Lightweight `ubuntu-slim` pre-jobs filter empty schedules, guard against CI trigger loops, block fork pull requests before toolchain setup runs, and capture failed CI logs before the sandbox boots.
-- **Native GitHub integration without SaaS lock-in:** Agent draft PRs and changelog commits mint short-lived GitHub App tokens so required CI checks run automatically, while the repository selects between `claude`, `codex`, and keyless `copilot` engines—or omits CI agents completely when only local coding agents are enabled.
+- **Native GitHub integration without SaaS lock-in:** CI agent draft PRs and changelog commits open safely with `GITHUB_TOKEN` (entering `approval-required` / awaiting human maintainer review before triggering CI), while the repository selects between `claude`, `codex`, and keyless `copilot` engines—or omits CI agents completely when only local coding agents are enabled.
 
 > [!NOTE]
 > **Context and Scope**
@@ -45,8 +45,8 @@ flowchart LR
     role --> sandbox["Read-Only Agent Behind AWF Firewall"]
     sandbox --> detect["Fail-Closed Threat Detection and Redact"]
     detect --> safeout["Isolated safe_outputs Write Job"]
-    safeout --> app["Bots App Token or GITHUB_TOKEN"]
-    app --> prci["Fires pr.yml ci-ok and pr hygiene"]
+    safeout --> app["GITHUB_TOKEN"]
+    app --> prci["Human Review Triggers pr.yml"]
 ```
 
 Authoring happens in human-readable `.github/workflows/agent-*.md` prompts; running `mise run agents:compile` compiles each file via [`gh aw compile --strict`](https://github.github.com/gh-aw/reference/compilation-process/) into a SHA- and digest-pinned `*.lock.yml` workflow executed by GitHub Actions. CI verifies lockfile currency on every pull request, while `zizmor` and `jactionlint` audit both compiled lockfiles and handwritten workflows.
@@ -57,8 +57,8 @@ Inside each compiled lockfile, the [`gh-aw` security architecture](https://githu
 2. **Pre-Activation (`pre_activation` on `ubuntu-slim`):** Starts with `permissions: {}` and verifies actor write roles (`admin`, `maintainer`, `write`) for commands and labels before secrets mount.
 3. **Activation (`activation` on `ubuntu-slim`):** Checks daily [AI credit limits](https://github.github.com/gh-aw/specs/ai-credits-specification/), snapshots `.github/` and `.agents/`, verifies lockfile hashes, acknowledges commands with `:eyes:`, and prepares the prompt artifact.
 4. **Sandboxed Agent (`agent` on `ubuntu-latest`):** Runs with read-only permissions inside the [Agent Workflow Firewall](https://github.github.com/gh-aw/reference/network/) (AWF) and [runtime sandbox](https://github.github.com/gh-aw/reference/sandbox/). AWF restricts outbound traffic to GitHub, Python, enabled language ecosystems, and declared hosts, keeps provider-hosted web tools disabled, and stages proposed edits under `/tmp/gh-aw/`.
-5. **Threat Detection (`detection` on `ubuntu-latest`):** Runs [automated inspection](https://github.github.com/gh-aw/reference/threat-detection/) and two-pass secret redaction across staged patches and logs before writes execute—failing closed (`continue-on-error: false`) on direct-push, labeling, commenting, and health-issue workflows (`agent-pr`, `agent-bot-fix`, `agent-changelog`, `agent-triage`, `agent-health`) while keeping warn-mode diagnostics on `ci-ok`-gated draft-PR generators (`agent-issue`, `agent-ci-fix`, `agent-docs-sync`, `agent-review`).
-6. **Isolated Safe Outputs (`safe_outputs` on `ubuntu-latest`):** Executes only when `detection` succeeds, enforcing [`safe-outputs`](https://github.github.com/gh-aw/reference/safe-outputs/) ceilings (`max`, `draft: true`, `allowed-files`, [`protected-files` policies](https://github.github.com/gh-aw/reference/safe-outputs-pull-requests/), and `COMMENT`-only reviews). Where workflows open or update PRs, an optional Bots App installation mints a short-lived token (`ignore-if-missing: true`) so `pr.yml` runs immediately.
+5. **Threat Detection (`detection` on `ubuntu-latest`):** Runs [automated inspection](https://github.github.com/gh-aw/reference/threat-detection/) and two-pass secret redaction across staged patches and logs before writes execute—failing closed (`continue-on-error: false`) across all 9 workflows (`agent-pr`, `agent-bot-fix`, `agent-changelog`, `agent-triage`, `agent-health`, `agent-issue`, `agent-ci-fix`, `agent-docs-sync`, and `agent-review`) so `safe_outputs` never runs if inspection fails.
+6. **Isolated Safe Outputs (`safe_outputs` on `ubuntu-latest`):** Executes only when `detection` succeeds, enforcing [`safe-outputs`](https://github.github.com/gh-aw/reference/safe-outputs/) ceilings (`max`, `draft: true`, `allowed-files`, [`protected-files` policies](https://github.github.com/gh-aw/reference/safe-outputs-pull-requests/), and `COMMENT`-only reviews) using `GITHUB_TOKEN` (with `BOTS_APP_*` reserved strictly for deterministic automation such as `dependencies.yml`, `release-manual.yml`, and `release-pr.yml`).
 7. **Conclusion (`conclusion` on `ubuntu-slim`):** Always cleans up, updates status tracking comments, and uploads unified session and credit usage telemetry to `$GITHUB_STEP_SUMMARY`.
 
 ## Three Security Archetypes Across Nine Workflows
@@ -67,7 +67,7 @@ Rather than giving every automation identical tools, the shared workflow model p
 
 | Archetype & Workflows | Activation Mode | Context & Tool Boundary | Output Contract |
 | :--- | :--- | :--- | :--- |
-| **Write-capable code agents** (`agent-issue`*, `agent-ci-fix`*, `agent-changelog`*, `agent-docs-sync`*, `agent-pr`, `agent-bot-fix`) | Write role command, `agent:ready`, `release/next`, failure run, or weekly schedule | `min-integrity: approved`, read-only setup cache, full repo toolchain (`setup: true`), edit enabled | One `draft: true` PR (or single PR branch push), narrow file/title caps, Bots App CI trigger |
+| **Write-capable code agents** (`agent-issue`*, `agent-ci-fix`*, `agent-changelog`*, `agent-docs-sync`*, `agent-pr`, `agent-bot-fix`) | Write role command, `agent:ready`, `release/next`, failure run, or weekly schedule | `min-integrity: approved`, read-only setup cache, full repo toolchain (`setup: true`), edit enabled | One `draft: true` PR (or single PR branch push), narrow file/title caps, `GITHUB_TOKEN` safe outputs |
 | **Read-only verify & digest agents** (`agent-review`, `agent-health`) | `/review`, `agent:review`, or every same-repo PR; weekly schedule | `min-integrity: approved`, toolchain available on verified same-repo runs, edit disabled | Up to 20 inline review comments + 1 `COMMENT` review (never approves); or 1 rolling issue |
 | **Untrusted-input triage agents** (`agent-triage`) | Daily cron (`17 6 * * *`) gated by 24h `check` job | `min-integrity: none`, zero setup scripts (`setup: false`), read-only shell allowlist | Strict `type:*` / `block:*` / `needs-human` labels and info requests; never closes or edits |
 
@@ -77,7 +77,7 @@ Three design decisions make these archetypes practical across real repositories:
 
 - **Pre-fetched failed-run context keeps strict integrity intact:** Instead of dropping `agent-ci-fix` or `agent-bot-fix` to `min-integrity: none`, a pre-sandbox step runs `gh run view` on the triggering same-repo `workflow_run` and stages the final 400 failed log lines under `/tmp/gh-aw/agent/`. The agent diagnoses CI or dependency failures without exposing PR edits to untrusted issue comments.
 - **Same-repo `check` gates keep `agent-review` safe with local checks (`setup: true`):** Allowing `agent-review` to run `mise run setup` lets the reviewer execute targeted verification commands alongside reading CI results, rather than guessing statically. Because maintainer `/review` comments or labels on a fork PR would otherwise run untrusted checkout code inside the `agents` environment, a lightweight `ubuntu-slim` `check` job queries the GitHub API across all review trigger modes and blocks fork pull requests before `agent` or toolchain setup starts.
-- **Quiet-week skipping and automated docs previews on `agent-docs-sync`:** Enabled by default every Wednesday (`37 7 * * 3`), `agent-docs-sync` runs a read-only `check` job scanning for commits over the last 7 days so dormant repositories spend zero AI credits. When real documentation drift produces a draft PR on a Pages-enabled repository, safe outputs automatically apply the `preview` label so the preview workflow builds a live `/pr-<n>/` site for reviewers.
+- **Quiet-week skipping and automated docs previews on `agent-docs-sync`:** Scheduled weekly (`schedule: weekly on wednesday`), `agent-docs-sync` runs a read-only `check` job scanning for commits over the last 7 days so dormant repositories spend zero AI credits. When real documentation drift produces a draft PR on a Pages-enabled repository, safe outputs automatically apply the `preview` label so the preview workflow builds a live `/pr-<n>/` site for reviewers.
 
 ## Authentication, Loop Prevention, and Pipeline Wiring
 
@@ -99,7 +99,7 @@ Direct inspection of `.github/workflows/` across active open-source projects—s
 | **[GitHub Copilot Coding Agent](https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent)** | Turnkey cloud delegation billed through Copilot with zero repository API keys (`copilot-setup-steps.yml`). | Tied to Copilot licensing; less flexible for custom `workflow_run` failure repair, `release/next` changelog rewrites, or shared per-workflow AIC budgets across `claude`/`codex`. |
 | **Cloud OIDC WIF vs. `[environments.agents]`** | Zero stored LLM keys when fronting inference behind an internal proxy. | Requires external cloud IAM federation (`aws`/`gcp`/`azure`); per-repo spend-capped environment keys plus keyless Copilot work identically on any GitHub repository from day one. |
 
-Fixed cron minutes (`37 7 * * 3`, `23 7 * * 1`, `17 6 * * *`) are used deliberately instead of `gh-aw`'s repository-hashed [Fuzzy Schedule Syntax](https://github.github.com/gh-aw/specs/fuzzy-schedule-specification/) so newly rendered templates and forks keep deterministic schedules.
+`agent-docs-sync` uses `gh-aw`'s fuzzy weekly schedule (`weekly on wednesday`) to spread scheduled runs across the day, while `agent-health` (`23 7 * * 1`) and `agent-triage` (`17 6 * * *`) keep fixed cron minutes so newly rendered templates and forks retain deterministic schedules without remote-hash drift.
 
 ## Adopting or Extending This Architecture
 
@@ -116,7 +116,7 @@ Repositories adopting autonomous CI agents in standard GitHub Actions can reuse 
 Within repositories generated from `markurtz/template`:
 
 - **Toggle channels, models, or extra `agent:<engine>` labels:** Edit `[intake]` or `[ci] engines` in `.config/agents.toml`, set optional `GH_AW_MODEL_AGENT_<ENGINE>` repository variables, and run `mise run gen` to regenerate provider configs and recompile `.lock.yml` files.
-- **Customize repo-wide protected-file policy or custom scheduled jobs:** Adjust `[protected]` in `.config/agents.toml` (or `.github/workflows/aw.json` for `gh-aw` safe outputs), add new `.github/workflows/agent-<name>.md` schedules per [Scheduled Jobs](../../project/agents/scheduled.md), and verify with `mise run agents:verify` and `mise run check`.
+- **Customize repo-wide protected-file policy or custom scheduled jobs:** Adjust `[protected]` in `.config/agents.toml` (or add `.github/workflows/aw.json`, an optional upstream `gh-aw` repository-level config file not generated by default, for custom `gh-aw` safe-output defaults), add new `.github/workflows/agent-<name>.md` schedules per [Scheduled Jobs](../../project/agents/scheduled.md), and verify with `mise run agents:verify` and `mise run check`.
 
 ## See Also and References
 

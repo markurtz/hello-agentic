@@ -30,5 +30,11 @@ describe("package", () => {
       ],
     });
   });
+
+  test("rejects negative or non-integer top values", async () => {
+    await init();
+    expect(() => wasm.analyze("a", -1)).toThrow(/non-negative integer/);
+    expect(() => wasm.analyze("a", 1.5)).toThrow(/non-negative integer/);
+  });
   // <<< template:demo
 });

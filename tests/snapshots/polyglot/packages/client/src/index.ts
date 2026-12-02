@@ -10,19 +10,23 @@
  *
  * @packageDocumentation
  */
-import { type Client, createClient } from "./generated/client";
+import { type Client, type Config, createClient } from "./generated/client/index.js";
 
-export type { Client } from "./generated/client";
-export * from "./generated/sdk.gen";
-export type * from "./generated/types.gen";
-export * from "./generated/valibot.gen";
+export type { Client, Config } from "./generated/client/index.js";
+export * from "./generated/sdk.gen.js";
+export type * from "./generated/types.gen.js";
+export * from "./generated/valibot.gen.js";
 
 /**
  * A client for the API served at `baseUrl`.
  *
  * @param baseUrl - The API's origin, such as `http://127.0.0.1:8000`.
+ * @param options - Optional client configuration such as custom headers or fetch.
  * @returns A client to pass to each operation as `{ client }`.
  */
-export function createApiClient(baseUrl: string): Client {
-  return createClient({ baseUrl });
+export function createApiClient(
+  baseUrl: string,
+  options?: Omit<Config, "baseUrl">,
+): Client {
+  return createClient({ ...options, baseUrl });
 }

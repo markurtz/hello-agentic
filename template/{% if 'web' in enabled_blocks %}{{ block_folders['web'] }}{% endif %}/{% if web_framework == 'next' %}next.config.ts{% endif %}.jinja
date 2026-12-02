@@ -13,7 +13,7 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   output: "export",
-  basePath: process.env.WEB_BASE_PATH ?? "",
+  basePath: (process.env.WEB_BASE_PATH ?? "").replace(/\/+$/, ""),
   trailingSlash: true,
   images: { unoptimized: true },
   typedRoutes: true,

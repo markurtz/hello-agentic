@@ -9,62 +9,71 @@ set -euo pipefail
 
 out=dist/THIRD_PARTY_LICENSES.txt
 mkdir -p dist
-# Every section below writes to the file; fd 3 keeps the terminal for the last line.
-exec 3>&1 >"$out"
-printf '%s\n' {{ ("Third-party licenses for " ~ project_name) | shell_quote }}
-echo
-echo "The licenses of the dependencies the released packages install at run time."
+scratch=$(mktemp -d)
+tmp_out=$(mktemp "$out.XXXXXX")
+trap 'rm -rf "$scratch" "$tmp_out"' EXIT
+
+{
+	printf '%s\n' {{ ("Third-party licenses for " ~ project_name) | shell_quote }}
+	echo
+	echo "The licenses of the dependencies the released packages install at run time."
 {%- if 'python' in enabled_blocks %}
 {%- set all_pkg = ' --all-packages' if (block_folders['python'] != '.' or 'api' in enabled_blocks or 'python-ext' in enabled_blocks) else '' %}
 
-# Python: install the locked runtime dependencies (every extra, no dev groups) into
-# a scratch environment, then list their licenses with the full texts.
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
-# Hashes stay in, so the scratch install checks every file against uv.lock.
-uv export --quiet --frozen --no-dev --all-extras{{ all_pkg }} --no-emit-workspace \
-	--format requirements-txt --output-file "$scratch/requirements.txt"
+	# Python: install the locked runtime dependencies (every extra, no dev groups) into
+	# a scratch environment, then list their licenses with the full texts.
+	# Hashes stay in, so the scratch install checks every file against uv.lock.
+	uv export --quiet --frozen --no-dev --all-extras{{ all_pkg }} --no-emit-workspace \
+		--format requirements-txt --output-file "$scratch/requirements.txt" >&2
 {%- raw %}
-echo
-echo "## Python"
-echo
-if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
-	echo "None: the Python packages install no runtime dependencies."
-else
-	uv venv --quiet "$scratch/venv"
-	uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt"
-	python="$scratch/venv/bin/python"
-	[ -x "$python" ] || python="$scratch/venv/Scripts/python.exe"
-	pip-licenses --python "$python" --from=mixed --with-urls \
-		--with-license-file --no-license-path --format=plain-vertical
-fi
+	echo
+	echo "## Python"
+	echo
+	if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
+		echo "None: the Python packages install no runtime dependencies."
+	else
+		uv venv --quiet "$scratch/venv" >&2
+		uv pip install --quiet --python "$scratch/venv" -r "$scratch/requirements.txt" >&2
+		python="$scratch/venv/bin/python"
+		[ -x "$python" ] || python="$scratch/venv/Scripts/python.exe"
+		pip-licenses --python "$python" --from=mixed --with-urls \
+			--with-license-file --no-license-path --format=plain-vertical
+	fi
 {%- endraw %}{% endif %}
 {%- if 'rust' in enabled_blocks %}{% raw %}
 
-# Rust: the crates the published crates, binding and CLI link, with their texts.
-echo
-echo "## Rust"
-cargo about generate --workspace --locked --config .config/about.toml .config/about.hbs
+	# Rust: the crates the published crates, binding and CLI link, with their texts.
+	echo
+	echo "## Rust"
+	cargo about generate --workspace --locked --config .config/about.toml .config/about.hbs
 {%- endraw %}{% endif %}
 {%- if 'desktop' in enabled_blocks %}{% raw %}
 
-# The desktop app's own Cargo workspace, which its installers ship.
-echo
-echo "## Rust (desktop app)"
-cargo about generate --manifest-path apps/desktop/src-tauri/Cargo.toml --locked \
-	--config .config/about.toml .config/about.hbs
+	# The desktop app's own Cargo workspace, which its installers ship.
+	echo
+	echo "## Rust (desktop app)"
+	cargo about generate --manifest-path apps/desktop/src-tauri/Cargo.toml --locked \
+		--config .config/about.toml .config/about.hbs
 {%- endraw %}{% endif %}
 {%- if 'node' in enabled_blocks %}{% raw %}
 
-# JavaScript: runtime packages across the pnpm workspace.
-echo
-echo "## JavaScript"
-echo
-if [ ! -f pnpm-lock.yaml ] || [ ! -d node_modules ]; then
-	echo "Skipped: run mise run node:setup before release:notices."
-else
-	pnpm licenses list --prod --recursive --json | node -e '
+	# JavaScript: runtime packages across the pnpm workspace.
+	echo
+	echo "## JavaScript"
+	echo
+	if [ ! -f pnpm-lock.yaml ]; then
+		if [ -f pnpm-workspace.yaml ] || [ -f package.json ]; then
+			echo "release:notices: pnpm-lock.yaml is missing; run mise run node:setup before release:notices." >&2
+			exit 1
+		fi
+		echo "None: the JavaScript packages install no runtime dependencies."
+	elif [ ! -d node_modules ]; then
+		echo "release:notices: node_modules is missing; run mise run node:setup before release:notices." >&2
+		exit 1
+	else
+		pnpm licenses list --prod --recursive --json | node -e '
 const fs = require("fs");
+const path = require("path");
 const raw = fs.readFileSync(0, "utf8").trim() || "{}";
 const data = JSON.parse(raw);
 const keys = Object.keys(data).sort();
@@ -72,6 +81,7 @@ if (!keys.length) {
   console.log("None: the JavaScript packages install no runtime dependencies.");
   process.exit(0);
 }
+const licenseFilePattern = /^(licen[cs]e|copying|notice)(\.[^/]+)?$/i;
 for (const lic of keys) {
   for (const pkg of data[lic] || []) {
     const ver = Array.isArray(pkg.versions) ? pkg.versions.join(", ") : (pkg.version || "");
@@ -80,10 +90,37 @@ for (const lic of keys) {
     console.log(`License: ${lic}`);
     if (pkg.homepage) console.log(`URL: ${pkg.homepage}`);
     else if (pkg.author) console.log(`Author: ${pkg.author}`);
+    const dirs = Array.isArray(pkg.paths) ? pkg.paths : (pkg.path ? [pkg.path] : []);
+    const seenTexts = new Set();
+    for (const dir of dirs) {
+      let entries = [];
+      try {
+        entries = fs.readdirSync(dir).sort();
+      } catch {
+        continue;
+      }
+      for (const entry of entries) {
+        if (!licenseFilePattern.test(entry)) continue;
+        const full = path.join(dir, entry);
+        try {
+          if (!fs.statSync(full).isFile()) continue;
+          const text = fs.readFileSync(full, "utf8").trim();
+          if (text && !seenTexts.has(text)) {
+            seenTexts.add(text);
+            console.log("");
+            console.log(text);
+          }
+        } catch {
+          // ignore unreadable files
+        }
+      }
+    }
     console.log("");
   }
 }
 '
-fi
+	fi
 {%- endraw %}{% endif %}
-printf '%s\n' "-- release: wrote $out" >&3
+} >"$tmp_out"
+mv -f "$tmp_out" "$out"
+printf '%s\n' "-- release: wrote $out"

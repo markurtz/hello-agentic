@@ -23,8 +23,14 @@ from collections.abc import AsyncIterator
 from datetime import UTC, datetime  # template:demo
 from typing import Annotated, Any
 
-from sqlalchemy import JSON, DateTime, String  # template:demo
-from sqlalchemy import MetaData
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import (
+    JSON,  # template:demo
+    DateTime,  # template:demo
+    MetaData,
+    Text,  # template:demo
+)
 from sqlalchemy.engine import make_url
 from sqlalchemy.event import listen
 from sqlalchemy.ext.asyncio import (
@@ -33,8 +39,11 @@ from sqlalchemy.ext.asyncio import (
     async_sessionmaker,
     create_async_engine,
 )
-from sqlalchemy.orm import DeclarativeBase
-from sqlalchemy.orm import Mapped, mapped_column  # template:demo
+from sqlalchemy.orm import (
+    DeclarativeBase,
+    Mapped,  # template:demo
+    mapped_column,  # template:demo
+)
 
 __all__ = [
     "DEFAULT_URL",
@@ -70,13 +79,30 @@ class Base(DeclarativeBase):
     metadata = MetaData(naming_convention=NAMING_CONVENTION)
 
 
+class _DatabaseSettings(BaseSettings):
+    """Database URL read from the environment and ``.env``."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+        frozen=True,
+    )
+
+    database_url: Annotated[str, Field(validation_alias="DATABASE_URL")] = ""
+
+
 def database_url() -> str:
     """
     Return the raw database URL configured for the API.
 
     :returns: DATABASE_URL, or the SQLite default.
     """
-    return os.environ.get("DATABASE_URL") or DEFAULT_URL
+    return (
+        os.environ.get("DATABASE_URL")
+        or _DatabaseSettings().database_url
+        or DEFAULT_URL
+    )
 
 
 def async_database_url(url: str | None = None) -> str:
@@ -130,6 +156,7 @@ def create_db_engine(url: str | None = None, **options: Any) -> AsyncEngine:
 
 
 _engine: AsyncEngine | None = None
+_session_factory: async_sessionmaker[AsyncSession] | None = None
 _engine_lock = threading.Lock()
 
 
@@ -146,12 +173,24 @@ def get_engine() -> AsyncEngine:
         return _engine
 
 
+def _get_session_factory() -> async_sessionmaker[AsyncSession]:
+    """Return the cached async sessionmaker bound to the shared engine."""
+    global _engine, _session_factory  # noqa: PLW0603 - one factory per process
+    with _engine_lock:
+        if _engine is None:
+            _engine = create_db_engine()
+        if _session_factory is None:
+            _session_factory = async_sessionmaker(_engine, expire_on_commit=False)
+        return _session_factory
+
+
 async def dispose_engine() -> None:
     """Close the shared engine's pooled connections on application shutdown."""
-    global _engine  # noqa: PLW0603 - one engine per process
+    global _engine, _session_factory  # noqa: PLW0603 - one engine per process
     with _engine_lock:
         engine = _engine
         _engine = None
+        _session_factory = None
     if engine is not None:
         await engine.dispose()
 
@@ -162,14 +201,11 @@ async def get_session() -> AsyncIterator[AsyncSession]:
 
     :returns: An async iterator over one session, closed after the request.
     """
-    session_factory = async_sessionmaker(get_engine(), expire_on_commit=False)
-    async with session_factory() as session:
+    async with _get_session_factory()() as session:
         yield session
 
 
-def _sqlite_pragmas(
-    connection: Any, _record: Any, *, wal: bool = False
-) -> None:
+def _sqlite_pragmas(connection: Any, _record: Any, *, wal: bool = False) -> None:
     cursor = connection.cursor()
     try:
         cursor.execute("PRAGMA foreign_keys=ON")
@@ -187,7 +223,7 @@ class Analysis(Base):
     __tablename__ = "analyses"
 
     id: Mapped[int] = mapped_column(primary_key=True)
-    text: Mapped[str] = mapped_column(String, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
     top: Mapped[int] = mapped_column(nullable=False)
     words: Mapped[int] = mapped_column(nullable=False)
     chars: Mapped[int] = mapped_column(nullable=False)

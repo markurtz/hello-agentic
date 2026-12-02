@@ -9,9 +9,17 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {#- The newest final release: a pre-release has no stable image. #}
 {%- set py = ((supported | reject('in', PYTHON_PRERELEASES) | list) or supported) | sort_versions | last %}
 {%- set py_dir = block_folders['python'] %}
-{%- set members = ([] if py_dir == '.' else [py_dir]) + (["crates/python-ext"] if 'python-ext' in enabled_blocks else []) + ["apps/api"] %}
+{%- set members = ([] if py_dir == '.' else [py_dir]) + ([block_folders['python-ext']] if 'python-ext' in enabled_blocks else []) + [block_folders['api']] %}
+{%- set core_tools %}{% include 'blocks/core/tools.toml.jinja' %}{% endset -%}
+{%- set uv_ns = namespace(minor='0.13') -%}
+{%- for line in core_tools.splitlines() -%}
+  {%- if line.startswith('uv = "') -%}
+    {%- set uv_ns.minor = line.split('"')[1].split('.')[:2] | join('.') -%}
+  {%- endif -%}
+{%- endfor %}
 # The API image, built from the repo root: `mise run api:build`. Docker Hardened
-# Images from dhi.io, like the root Dockerfile.
+# Images from dhi.io, like the root Dockerfile; Renovate's pinDigests rule pins and
+# bumps base image digests (with Dependabot or none, pin @sha256:... digests by hand).
 #
 # build:   uv installs the API's locked dependencies, then the root package's and
 #          the API's wheels from dist/ (python:build and api:build), never the
@@ -23,7 +31,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endif %}
 
 # The uv minor matches the uv pin in .config/mise/conf.d/core.toml, which wrote uv.lock.
-FROM dhi.io/uv:0.13 AS uv
+FROM dhi.io/uv:{{ uv_ns.minor }} AS uv
 
 FROM dhi.io/python:{{ py }}-dev AS build
 COPY --from=uv /usr/local/bin/uv /usr/local/bin/uv
@@ -46,27 +54,36 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --python /app/.venv/bin/python --no-deps \
       /dist/{{ slug | replace('-', '_') }}-*.whl /dist/{{ (slug ~ '-api') | replace('-', '_') }}-*.whl
 {%- if 'python-ext' in enabled_blocks %}
-# The compiled core when dist/ holds a wheel for this platform: python-ext:build makes
-# this machine's, and a release downloads every platform's. Without one the package
-# runs in pure Python, so a missing wheel is a note, not a failure.
+{%- set core_dist = (slug ~ '-core') | replace('-', '_') %}
+# The compiled core when dist/ holds a Linux wheel for this architecture:
+# python-ext:build makes this machine's (macOS hosts produce macosx wheels, not Linux),
+# and a release downloads every platform's. Absent means pure Python; a broken
+# matching wheel fails the build instead of falling back silently.
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=dist,target=/dist \
-    uv pip install --python /app/.venv/bin/python --no-deps --no-index --find-links /dist \
-      {{ (slug ~ '-core') | replace('-', '_') }} \
-    || echo "No {{ slug }}-core wheel for this platform in dist/: pure Python" >&2
+    arch=$(uname -m); found=0; \
+    for w in /dist/{{ core_dist }}-*-manylinux_*"$arch"*.whl /dist/{{ core_dist }}-*-linux_"$arch"*.whl; do \
+      if [ -f "$w" ]; then found=1; break; fi; \
+    done; \
+    if [ "$found" -eq 1 ]; then \
+      uv pip install --python /app/.venv/bin/python --no-deps --no-index --find-links /dist \
+        {{ core_dist }}; \
+    else \
+      echo "No {{ slug }}-core wheel for linux/$arch in dist/: pure Python" >&2; \
+    fi
 {%- endif %}
 
 FROM dhi.io/python:{{ py }} AS runtime
-LABEL org.opencontainers.image.source={{ links.repo | tojson }} \
-      org.opencontainers.image.description={{ ("HTTP API of " ~ project_name) | tojson }} \
+LABEL org.opencontainers.image.source={{ links.repo | json_doc }} \
+      org.opencontainers.image.description={{ ("HTTP API of " ~ project_name) | json_doc }} \
       org.opencontainers.image.licenses="Apache-2.0"
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
 COPY LICENSE NOTICE /usr/share/doc/{{ slug }}-api/
 {%- if 'db' in enabled_blocks %}
 # The migrations, for {{ slug }}-api-migrate (compose's migrate service).
-COPY apps/api/alembic.ini /app/alembic.ini
-COPY apps/api/migrations /app/migrations
+COPY {{ block_folders['api'] }}/alembic.ini /app/alembic.ini
+COPY {{ block_folders['db'] }} /app/migrations
 {%- endif %}
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \

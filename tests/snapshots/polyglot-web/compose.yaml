@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-polyglot-web project
+# Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict
+# Shared services. Docker Compose reads compose.override.yaml (local builds) on its
+# own; the production-like stack is compose.yaml plus compose.deploy.yaml, as the
+# e2e tier runs it: docker compose -f compose.yaml -f compose.deploy.yaml up
+# Set IMAGE_TAG to an immutable release tag or @sha256: digest in deployments;
+# Renovate's pinDigests rule pins base images post-init.
+name: template-polyglot-web
+
+services:
+  api:
+    image: ghcr.io/markurtz/template-polyglot-web-api:${IMAGE_TAG:-dev}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot_web:${POSTGRES_PASSWORD:-local-only}@db:5432/template_polyglot_web
+    ports:
+      - '127.0.0.1:${API_PORT:-8000}:8000'
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+  app:
+    image: ghcr.io/markurtz/template-polyglot-web:${IMAGE_TAG:-dev}
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+
+  # Postgres for the API. Set POSTGRES_PASSWORD in .env for anything but local use.
+  # Renovate's pinDigests rule pins dhi.io/postgres:19 to its @sha256: digest post-init.
+  db:
+    image: dhi.io/postgres:19
+    volumes:
+      - db-data:/var/lib/postgresql
+    environment:
+      POSTGRES_DB: template_polyglot_web
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-only}
+      POSTGRES_USER: template_polyglot_web
+    healthcheck:
+      test:
+        - CMD
+        - pg_isready
+        - --username
+        - template_polyglot_web
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - SETGID
+      - SETUID
+    cap_drop:
+      - ALL
+    pids_limit: 200
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+      - /var/run/postgresql:rw,noexec,nosuid,nodev,size=16m
+
+  # Applies the migrations once the database is up, then exits; the API waits for it.
+  migrate:
+    image: ghcr.io/markurtz/template-polyglot-web-api:${IMAGE_TAG:-dev}
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://template_polyglot_web:${POSTGRES_PASSWORD:-local-only}@db:5432/template_polyglot_web
+    entrypoint:
+      - template-polyglot-web-api-migrate
+    restart: 'no'
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+
+volumes:
+  db-data:

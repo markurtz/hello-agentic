@@ -16,6 +16,8 @@ SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 ![template-polyglot](assets/logo-light.svg#only-light){ width="320" }
 ![template-polyglot](assets/logo-dark.svg#only-dark){ width="320" }
 
+# template-polyglot
+
 **Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site.**
 
 [Get started](getting-started/index.md){ .md-button .md-button--primary }

@@ -21,7 +21,7 @@ exclude_all_private = true
 # change is merged. rumdl checks relative links (MD057) instead.
 exclude = [
   "^https://github\\.com/markurtz/minimal-example([/#?]|$)",
-  "^https://markurtz\\.github\\.io/minimal-example",
+  "^https://markurtz\\.github\\.io/minimal-example([/#?]|$)",
   # Pages that need a login.
   "^https://github\\.com/[^/]+/[^/]+/(edit|new)/",
   # Badges for services that know the repo only after it is published.

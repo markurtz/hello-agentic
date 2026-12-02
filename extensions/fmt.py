@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Formatting helpers that keep included fragments valid TOML and YAML (A4.5).
+Formatting helpers that keep included fragments valid TOML and YAML.
 
 Shared files are thin shells that include one fragment per enabled block, so
 indentation and value quoting must be exact. These filters do that work in one
@@ -11,9 +11,9 @@ place instead of in every template.
 Example:
     .. code-block:: jinja
 
-        needs: {{ jobs | job_ids | tojson }}
+        {% raw %}needs: {{ jobs | job_ids | tojson }}
         {{ {"name": slug, "private": true} | json_doc }}
-        requires = {{ block.requires | toml_value }}
+        requires = {{ block.requires | toml_value }}{% endraw %}
 """
 
 from __future__ import annotations
@@ -32,6 +32,7 @@ __all__ = [
     "job_ids",
     "json_doc",
     "py_str",
+    "rust_str",
     "toml_key",
     "toml_value",
     "yaml_list",
@@ -44,7 +45,7 @@ BARE_KEY: Annotated[
 
 
 class FmtExtension(Extension):
-    """Add the TOML, YAML, Python, shell and job-id formatting filters."""
+    """Add the TOML, YAML, Python, Rust, shell and job-id formatting filters."""
 
     def __init__(self, environment: Any) -> None:
         super().__init__(environment)
@@ -53,6 +54,7 @@ class FmtExtension(Extension):
             job_ids=job_ids,
             json_doc=json_doc,
             py_str=py_str,
+            rust_str=rust_str,
             shell_quote=shlex.quote,
             toml_value=toml_value,
             yaml_list=yaml_list,
@@ -99,14 +101,60 @@ def py_str(value: str, indent: int = 0, lead: int = 0, width: int = 88) -> str:
         return literal
     room = max(width - indent - 4 - 3, 20)
     pieces: list[str] = []
-    for word in re.findall(r"\S+\s*", text):
-        if pieces and len(json.dumps(pieces[-1] + word, ensure_ascii=False)) <= room:
-            pieces[-1] += word
+    for token in re.findall(r"\S+\s*|\s+", text):
+        if len(json.dumps(token, ensure_ascii=False)) > room and not token.strip():
+            for ch in token:
+                if (
+                    pieces
+                    and len(json.dumps(pieces[-1] + ch, ensure_ascii=False)) <= room
+                ):
+                    pieces[-1] += ch
+                else:
+                    pieces.append(ch)
+        elif pieces and len(json.dumps(pieces[-1] + token, ensure_ascii=False)) <= room:
+            pieces[-1] += token
         else:
-            pieces.append(word)
+            pieces.append(token)
+    if not pieces:
+        return literal
     pad = " " * (indent + 4)
     body = "\n".join(pad + json.dumps(piece, ensure_ascii=False) for piece in pieces)
     return "(\n" + body + "\n" + " " * indent + ")"
+
+
+_ASCII_SPACE: Annotated[int, "First printable ASCII code point."] = 0x20
+_ASCII_DEL: Annotated[int, "ASCII DEL control character code point."] = 0x7F
+
+
+def rust_str(value: str) -> str:
+    """
+    Render a string as a double-quoted Rust string literal.
+
+    Escapes backslashes, double quotes, and ASCII control characters
+    (``< 0x20`` and ``0x7F``) while keeping valid UTF-8 characters intact.
+
+    :param value: The string.
+    :returns: A double-quoted Rust string literal.
+    """
+    out: list[str] = ['"']
+    for ch in str(value):
+        code = ord(ch)
+        if ch == "\\":
+            out.append("\\\\")
+        elif ch == '"':
+            out.append('\\"')
+        elif ch == "\n":
+            out.append("\\n")
+        elif ch == "\r":
+            out.append("\\r")
+        elif ch == "\t":
+            out.append("\\t")
+        elif code < _ASCII_SPACE or code == _ASCII_DEL:
+            out.append(f"\\u{{{code:04x}}}")
+        else:
+            out.append(ch)
+    out.append('"')
+    return "".join(out)
 
 
 def json_doc(value: Any, width: int = 100) -> str:
@@ -181,6 +229,8 @@ def toml_value(value: Any) -> str:
     if isinstance(value, list | tuple):
         return "[" + ", ".join(toml_value(item) for item in value) + "]"
     if isinstance(value, dict):
+        if not value:
+            return "{}"
         pairs = ", ".join(
             f"{toml_key(str(key))} = {toml_value(item)}" for key, item in value.items()
         )
@@ -212,6 +262,12 @@ def yaml_list(values: list[Any] | tuple[Any, ...], width: int = 0) -> str:
     return "\n".join(f"{pad}- {json.dumps(item)}" for item in values)
 
 
+_JOB_KEY_RE: Annotated[
+    re.Pattern[str],
+    "YAML job key at the expected indent, with optional trailing inline comment.",
+] = re.compile(r"([^#\s][^:]*?):(?:\s+(?:#.*)?)?\Z")
+
+
 def job_ids(text: str, width: int = 2) -> list[str]:
     """
     List the job ids in a rendered ``jobs:`` fragment.
@@ -226,12 +282,10 @@ def job_ids(text: str, width: int = 2) -> list[str]:
     pad = " " * width
     found: list[str] = []
     for line in str(text).splitlines():
-        if (
-            line.startswith(pad)
-            and not line.startswith(pad + " ")
-            and line.rstrip().endswith(":")
-        ):
-            key = line.strip()[:-1]
-            if key and not key.startswith("#"):
-                found.append(key)
+        if line.startswith(pad) and not line.startswith(pad + " "):
+            match = _JOB_KEY_RE.match(line[width:])
+            if match:
+                key = match.group(1).strip()
+                if key:
+                    found.append(key)
     return found

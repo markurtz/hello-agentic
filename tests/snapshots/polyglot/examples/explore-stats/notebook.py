@@ -3,7 +3,7 @@
 # template:demo-file: `mise run template:strip` removes this file.
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["marimo", "template-polyglot"]
+# dependencies = ["marimo"]
 # ///
 
 """Analyze a text cell by cell; the last cell checks the result."""

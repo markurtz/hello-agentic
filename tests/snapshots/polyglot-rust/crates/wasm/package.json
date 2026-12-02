@@ -1,0 +1,53 @@
+{
+  "name": "@markurtz/template-polyglot-rust",
+  "version": "0.0.0",
+  "description": "WebAssembly build of template-polyglot-rust, for browsers, bundlers and Node",
+  "license": "Apache-2.0",
+  "author": "Mark Kurtz",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/markurtz/template-polyglot-rust.git",
+    "directory": "crates/wasm"
+  },
+  "files": [
+    "pkg/index.js",
+    "pkg/index.d.ts",
+    "pkg/index_bg.wasm",
+    "pkg/index_bg.wasm.d.ts",
+    "pkg/node.js",
+    "pkg/node.d.ts",
+    "NOTICE"
+  ],
+  "type": "module",
+  "sideEffects": ["./pkg/node.js"],
+  "types": "./pkg/index.d.ts",
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./pkg/node.d.ts",
+        "default": "./pkg/node.js"
+      },
+      "default": {
+        "types": "./pkg/index.d.ts",
+        "default": "./pkg/index.js"
+      }
+    },
+    "./index_bg.wasm": "./pkg/index_bg.wasm"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@vitest/browser-playwright": "catalog:",
+    "playwright": "catalog:",
+    "publint": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

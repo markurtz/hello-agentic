@@ -6,6 +6,8 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 # An allowlist: the build context holds only what the Dockerfile reads, so secrets,
 # .git and local environments never reach the builder.
 *
+!LICENSE
+!NOTICE
 {%- if 'python' in enabled_blocks %}
 !pyproject.toml
 !uv.lock
@@ -25,6 +27,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {%- endif %}
 {%- else %}
 !README.md
-!LICENSE
-!NOTICE
 {%- endif %}

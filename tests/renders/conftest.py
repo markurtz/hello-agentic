@@ -31,16 +31,57 @@ EXAMPLES = sorted(path.parent.name for path in EXAMPLES_DIR.glob("*/answers.yml"
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+def pytest_addoption(parser: pytest.Parser) -> None:
+    """Register exact flavour filtering for CI matrix sharding."""
+    parser.addoption(
+        "--flavour",
+        action="store",
+        default="",
+        help=(
+            "Run only one showcase flavour (exact match) or 'lifecycle' for "
+            "lifecycle tests."
+        ),
+    )
+
+
+def pytest_collection_modifyitems(
+    config: pytest.Config, items: list[pytest.Item]
+) -> None:
     """
-    Keep each example's tests on one xdist worker.
+    Filter by ``--flavour`` and keep each example's tests on one xdist worker.
 
     With ``--dist loadgroup`` (the test-renders task's default), every test of an
     example lands on the same worker, so its render is set up once instead of
     once per worker.
 
+    :param config: The pytest config.
     :param items: The collected tests.
     """
+    flavour = str(config.getoption("--flavour") or "").strip()
+    if flavour:
+        valid = set(EXAMPLES) | {"lifecycle"}
+        if flavour not in valid:
+            choices = ", ".join(sorted(valid))
+            raise pytest.UsageError(
+                f"unknown --flavour {flavour!r}; expected one of: {choices}"
+            )
+        selected: list[pytest.Item] = []
+        deselected: list[pytest.Item] = []
+        for item in items:
+            callspec = getattr(item, "callspec", None)
+            project_param = (
+                callspec.params.get("project") if callspec is not None else None
+            )
+            match = (
+                project_param is None
+                if flavour == "lifecycle"
+                else project_param == flavour
+            )
+            (selected if match else deselected).append(item)
+        if deselected:
+            config.hook.pytest_deselected(items=deselected)
+        items[:] = selected
+
     for item in items:
         callspec = getattr(item, "callspec", None)
         if callspec is not None and "project" in callspec.params:
@@ -87,6 +128,7 @@ def run(project: Path, mise: str) -> Runner:
             capture_output=True,
             text=True,
             check=False,
+            timeout=900,
         )
 
     return runner

@@ -50,12 +50,12 @@ mod tests {
         .expect("valid IPC origin URL")
     }
 
-    fn ipc_request(cmd: &str) -> tauri::webview::InvokeRequest {
+    fn ipc_request(cmd: &str, url: tauri::Url) -> tauri::webview::InvokeRequest {
         tauri::webview::InvokeRequest {
             cmd: cmd.into(),
             callback: tauri::ipc::CallbackFn(0),
             error: tauri::ipc::CallbackFn(1),
-            url: ipc_url(),
+            url,
             body: tauri::ipc::InvokeBody::default(),
             headers: tauri::http::HeaderMap::default(),
             invoke_key: tauri::test::INVOKE_KEY.to_string(),
@@ -68,10 +68,10 @@ mod tests {
     }
 
     #[test]
-    fn mock_app_builds_main_window_and_denies_unauthorized_ipc() {
+    fn app_builds_with_real_capabilities_and_enforces_ipc_policy() {
         let app = configure(tauri::test::mock_builder())
-            .build(tauri::test::mock_context(tauri::test::noop_assets()))
-            .expect("mock Tauri app builds");
+            .build(tauri::generate_context!())
+            .expect("Tauri app builds with generated context");
         let webview = tauri::WebviewWindowBuilder::new(&app, "main", tauri::WebviewUrl::default())
             .build()
             .expect("main mock window builds");
@@ -79,10 +79,28 @@ mod tests {
         assert!(app.get_webview_window("main").is_some());
         webview.set_title(&title()).expect("window title updates");
 
-        let denied = tauri::test::get_ipc_response(&webview, ipc_request("plugin:window|close"));
+        let allowed =
+            tauri::test::get_ipc_response(&webview, ipc_request("plugin:window|title", ipc_url()));
+        assert!(
+            allowed.is_ok(),
+            "capabilities/default.json must allow core:default commands for local origin"
+        );
+
+        let denied =
+            tauri::test::get_ipc_response(&webview, ipc_request("plugin:window|close", ipc_url()));
         assert!(
             denied.is_err(),
-            "mock context must deny unpermitted IPC commands"
+            "capabilities/default.json must deny unpermitted IPC commands"
+        );
+
+        let remote_url: tauri::Url = "https://example.com".parse().expect("valid remote URL");
+        let remote_denied = tauri::test::get_ipc_response(
+            &webview,
+            ipc_request("plugin:window|title", remote_url),
+        );
+        assert!(
+            remote_denied.is_err(),
+            "capabilities/default.json (local: true) must deny remote origins"
         );
     }
 }

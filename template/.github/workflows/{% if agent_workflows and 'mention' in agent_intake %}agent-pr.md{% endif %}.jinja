@@ -18,10 +18,7 @@ concurrency:
   cancel-in-progress: false
 {{ agents.common() }}
 safe-outputs:
-  # gh-aw's threat detection reviews the agent's output before any of it is applied.
-  threat-detection:
-    continue-on-error: false
-{{ agents.safe_outputs_app() }}
+{{ agents.threat_detection() }}
   push-to-pull-request-branch:
     max: 1
     target: triggering

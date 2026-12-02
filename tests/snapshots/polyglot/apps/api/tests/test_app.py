@@ -18,7 +18,14 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from sqlalchemy.pool import NullPool, StaticPool
 
 from template_polyglot import __version__
-from template_polyglot_api import API_VERSION, ApiSettings, app, cors_origins, create_app
+from template_polyglot_api import (
+    API_VERSION,
+    ApiSettings,
+    app,
+    cors_origins,
+    create_app,
+    db,
+)
 from template_polyglot_api.db import Base, create_db_engine, get_session
 from template_polyglot_api.openapi import schema_json
 from template_polyglot_api.settings import API_ENV_PREFIX
@@ -30,19 +37,22 @@ SCHEMA = Path(__file__).parents[1] / "openapi.json"
 
 @pytest.fixture
 async def client() -> AsyncIterator[httpx2.AsyncClient]:
-    """An async ASGI client backed by Postgres (when TEST_DATABASE_URL is set) or SQLite."""
+    """An async ASGI client backed by Postgres (TEST_DATABASE_URL) or SQLite."""
     test_url = os.environ.get("TEST_DATABASE_URL")
     if test_url:
         engine = create_db_engine(test_url, poolclass=NullPool)
-        async with engine.begin() as conn:
-            for table in reversed(Base.metadata.sorted_tables):
-                await conn.execute(table.delete())
     else:
         engine = create_db_engine("sqlite://", poolclass=StaticPool)
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
+        async with engine.begin() as setup_conn:
+            await setup_conn.run_sync(Base.metadata.create_all)
 
-    session_factory = async_sessionmaker(engine, expire_on_commit=False)
+    conn = await engine.connect()
+    trans = await conn.begin()
+    session_factory = async_sessionmaker(
+        bind=conn,
+        expire_on_commit=False,
+        join_transaction_mode="create_savepoint",
+    )
 
     async def session() -> AsyncIterator[AsyncSession]:
         async with session_factory() as db_session:
@@ -60,6 +70,9 @@ async def client() -> AsyncIterator[httpx2.AsyncClient]:
             yield test_client
     finally:
         app.dependency_overrides.clear()
+        if trans.is_active:
+            await trans.rollback()
+        await conn.close()
         await engine.dispose()
 
 
@@ -72,6 +85,8 @@ class TestService:
         response = await client.get("/health")
         assert response.status_code == 200
         assert response.json() == {"status": "ok", "version": __version__}
+        assert response.headers["x-content-type-options"] == "nosniff"
+        assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
 
     @pytest.mark.smoke
     async def test_ready(self, client: httpx2.AsyncClient) -> None:
@@ -154,9 +169,7 @@ class TestApiSettings:
         assert settings.workers == 1
 
     @pytest.mark.sanity
-    def test_env_and_comma_cors_origins(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
+    def test_env_and_comma_cors_origins(self, monkeypatch: pytest.MonkeyPatch) -> None:
         """API_* and WEB_CONCURRENCY env vars configure server and guardrails."""
         monkeypatch.setenv("API_HOST", "127.0.0.2")
         monkeypatch.setenv("API_PORT", "9000")
@@ -195,6 +208,50 @@ class TestApiSettings:
         field_name = "port"
         with pytest.raises(ValidationError):
             setattr(settings, field_name, 8080)
+
+    @pytest.mark.regression
+    def test_rejects_null_cors_origin(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        """The opaque 'null' origin is rejected to prevent CWE-942 bypasses."""
+        monkeypatch.setenv("API_CORS_ORIGINS", "null")
+        with pytest.raises(ValidationError, match="null"):
+            ApiSettings(_env_file=None)
+        with pytest.raises(ValidationError, match="null"):
+            ApiSettings(_env_file=None, cors_origins=("https://example.com", "null"))
+
+
+class TestDatabase:
+    """Test suite for database URL discovery and cached session factory."""
+
+    @pytest.mark.regression
+    def test_database_url_reads_dotenv(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """database_url reads DATABASE_URL from .env when the environment omits it."""
+        monkeypatch.delenv("DATABASE_URL", raising=False)
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / ".env").write_text(
+            "DATABASE_URL=sqlite:///from_dotenv.db\n", encoding="utf-8"
+        )
+        assert db.database_url() == "sqlite:///from_dotenv.db"
+
+    @pytest.mark.regression
+    async def test_session_factory_is_cached_and_reset(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """get_session reuses one sessionmaker until dispose_engine clears it."""
+        await db.dispose_engine()
+        monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'cache.db'}")
+        try:
+            async with db._get_session_factory()() as first:
+                factory_before = db._session_factory
+                assert factory_before is not None
+                assert first is not None
+            async with db._get_session_factory()() as second:
+                assert db._session_factory is factory_before
+                assert second is not None
+        finally:
+            await db.dispose_engine()
+        assert db._session_factory is None
 
 
 # >>> template:demo
@@ -237,6 +294,12 @@ class TestAnalyses:
     async def test_unknown_id_is_404(self, client: httpx2.AsyncClient) -> None:
         """An id with no analysis answers 404."""
         assert (await client.get("/analyses/999")).status_code == 404
+
+    @pytest.mark.regression
+    async def test_out_of_range_id_is_422(self, client: httpx2.AsyncClient) -> None:
+        """IDs outside signed 32-bit integer bounds fail validation with 422."""
+        assert (await client.get("/analyses/0")).status_code == 422
+        assert (await client.get("/analyses/2147483648")).status_code == 422
 
 
 # <<< template:demo

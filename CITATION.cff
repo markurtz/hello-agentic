@@ -14,3 +14,5 @@ authors:
     family-names: "Kurtz"
 repository-code: "https://github.com/markurtz/template"
 url: "https://markurtz.github.io/template"
+version: "0.6.1"
+date-released: "2026-11-23"

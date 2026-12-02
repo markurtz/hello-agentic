@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: Copyright contributors to the template-rust project
+# Changes here will be overwritten by Copier; NEVER EDIT MANUALLY
+_commit: SNAPSHOT
+_src_path: SOURCE
+ack_days: 7
+agent_engine: claude
+agent_intake:
+- local
+- form
+- label
+- ci_failure
+- changelog
+- docs_sync
+agent_review: never
+author_email: ''
+author_name: Mark Kurtz
+benchmarks: true
+bestpractices_id: ''
+blocks:
+- docs
+- rust
+- oci
+conduct_contact: ''
+crates_dry_run: true
+dependency_updater: renovate
+description: Rust crate template with Cargo, clippy, nextest, criterion benchmarks,
+    cargo-fuzz, a Zensical docs site and a container image
+disclosure_days: 90
+docs_analytics: false
+docs_blog: false
+docs_errors_page: false
+funding: ''
+fuzzing: true
+github_discussions: false
+governance_model: single
+license_holder: Mark Kurtz
+maintainer: markurtz
+maintainers:
+-   access:
+    - admin
+    - release
+    - secrets
+    areas:
+    - all
+    github: markurtz
+    name: Mark Kurtz
+owner: markurtz
+pages: true
+preferred_citation: {}
+project_name: template-rust
+providers:
+- antigravity
+- claude
+- codex
+- copilot
+- cursor
+- gemini
+registries:
+- crates
+- ghcr
+repo_name: template-rust
+response_days: 7
+roadmap: false
+security_contact: ''
+size: rust
+slug: template-rust
+year: 2026

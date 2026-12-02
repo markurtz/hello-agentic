@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "Verify a Release"
-description: "Check that a downloaded {{ project_name }} release was built by this repository's CI."
+description: {{ ("Check that a downloaded " ~ project_name ~ " release was built by this repository's CI.") | json_doc }}
 ---
 
 {{ spdx_html() }}
@@ -38,7 +38,7 @@ gh attestation verify <file> --repo {{ owner }}/{{ repo_name }} \
 
 Wheels and source distributions are uploaded with trusted publishing, and {{ 'TestPyPI' if pypi_repository | default('pypi') == 'testpypi' else 'PyPI' }} stores a [PEP 740 attestation](https://docs.pypi.org/attestations/) for each file, shown under "Provenance" on the file's page. The same files are on the GitHub release, so the steps above verify them too.
 {%- endif %}
-{%- if 'npm' in registries | default([]) %}
+{%- if 'npm' in registries | default([]) and not npm_dry_run | default(false) %}
 
 ## npm Packages
 
@@ -48,17 +48,17 @@ npm packages are published with [provenance](https://docs.npmjs.com/generating-p
 npm audit signatures
 ```
 {%- endif %}
-{%- if 'crates' in registries | default([]) %}
+{%- if 'crates' in registries | default([]) and not crates_dry_run | default(false) %}
 
 ## Rust Crates
 
 crates.io has no provenance attestations yet. Each release's source archive is attested like any other asset, and `cargo` checks every downloaded crate against the checksum in `Cargo.lock`.
 {%- endif %}
-{%- if 'ghcr' in registries | default([]) %}
+{%- if 'oci' in enabled_blocks and 'ghcr' in registries | default([]) %}
 
 ## Container Images
 
-Images on `ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}` carry an SBOM, provenance and a GitHub attestation:
+Images on `ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}`{% if 'api' in enabled_blocks %} and `ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api`{% endif %} carry an SBOM, provenance and a GitHub attestation:
 
 ```bash
 gh attestation verify oci://ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:X.Y.Z \
@@ -66,6 +66,13 @@ gh attestation verify oci://ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}:
   --signer-workflow {{ owner }}/{{ repo_name }}/.github/workflows/release.yml \
   --source-ref refs/tags/vX.Y.Z \
   --deny-self-hosted-runners
+{%- if 'api' in enabled_blocks %}
+gh attestation verify oci://ghcr.io/{{ owner | lower }}/{{ repo_name | lower }}-api:X.Y.Z \
+  --repo {{ owner }}/{{ repo_name }} \
+  --signer-workflow {{ owner }}/{{ repo_name }}/.github/workflows/release.yml \
+  --source-ref refs/tags/vX.Y.Z \
+  --deny-self-hosted-runners
+{%- endif %}
 ```
 {%- endif %}
 

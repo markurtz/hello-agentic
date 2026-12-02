@@ -27,8 +27,11 @@ run = "uv run{{ all_pkg }} --quiet ty check"
 description = "Unit tests ({{ py_prefix }}tests/unit); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -45,8 +48,11 @@ uv run{{ all_pkg }} pytest {{ py_prefix }}tests/unit "$@" || rc=$?
 description = "Integration tests ({{ py_prefix }}tests/integration); TEST_CADENCE=pr|main|nightly|weekly filters by marker"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(not regression and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "(not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -63,9 +69,11 @@ uv run{{ all_pkg }} pytest {{ py_prefix }}tests/integration "$@" || rc=$?
 description = "End-to-end tests against the installed package ({{ py_prefix }}tests/e2e); PYTHON_WHEEL tests a built wheel"
 usage = 'arg "[args]..." help="Extra pytest arguments, such as -m smoke" var=#true'
 run = """
+#!/usr/bin/env bash
 set -eu
-# mise hands variadic args over shell-quoted in one string; eval splits them back.
-eval "set -- ${usage_args:-}"
+source .config/mise/tasks/core/_lib.sh
+core_split_words __args "${usage_args:-}"
+set -- ${__args[@]+"${__args[@]}"}
 case "${TEST_CADENCE:-}" in
   pr) set -- -m "(smoke and not on_main and not on_nightly and not on_weekly) or on_pr" "$@" ;;
   main) set -- -m "((smoke or not regression) and not on_nightly and not on_weekly) or on_pr or on_main" "$@" ;;
@@ -104,12 +112,12 @@ run = """
 set -e
 mkdir -p coverage
 rm -f coverage/python-diff.json coverage/python-diff.md
-uv run{{ all_pkg }} pytest {{ py_prefix }}tests/unit {{ py_prefix }}tests/integration{% if 'api' in enabled_blocks %} apps/api/tests{% endif %}{% if 'python-ext' in enabled_blocks %} crates/python-ext/tests{% endif %} --cov --cov-report=term \
-  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \
+uv run{{ all_pkg }} pytest {{ py_prefix }}tests/unit {{ py_prefix }}tests/integration{% if 'api' in enabled_blocks %} apps/api/tests{% endif %}{% if 'python-ext' in enabled_blocks %} crates/python-ext/tests{% endif %} --cov --cov-report=term \\
+  --cov-report=lcov:coverage/python.lcov --cov-report=xml:coverage/python.xml \\
   --cov-report=markdown:coverage/python.md
 if [ -n "${COVERAGE_BASE:-}" ]; then
   # Two dots: the changes on HEAD since COVERAGE_BASE, which on a PR's merge commit is HEAD^1.
-  uv run{{ all_pkg }} diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \
+  uv run{{ all_pkg }} diff-cover coverage/python.xml --compare-branch "$COVERAGE_BASE" --diff-range-notation .. \\
     --format json:coverage/python-diff.json,markdown:coverage/python-diff.md --quiet
 fi
 # Plain numbers for the PR report, which trusts nothing else from a PR run.
@@ -124,7 +132,7 @@ PY
 """
 
 [tasks."python:security"]
-description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist"
+description = "Warn on runtime Python dependency licenses outside the Apache-2.0 allowlist (SECURITY_LICENSE_STRICT=1 fails)"
 run = """
 #!/usr/bin/env bash
 set -eu
@@ -144,7 +152,7 @@ if [ ! -x "$py" ]; then
 fi
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
-uv export --quiet --frozen --no-dev --all-extras {{ all_pkg | trim }} {{ '--no-hashes ' if true }}--no-emit-workspace \\
+uv export --quiet --frozen --no-dev --all-extras {{ all_pkg | trim }} --no-hashes --no-emit-workspace \\
   --format requirements-txt --output-file "$scratch/requirements.txt"
 if ! grep -q '^[A-Za-z0-9]' "$scratch/requirements.txt"; then
   echo "-- python: checked 0 runtime packages (0 license warnings)"
@@ -180,27 +188,104 @@ ALLOWED = {
 def canon(name: str) -> str:
     return re.sub(r"[-_.]+", "-", name).lower()
 
-def allowed(expr: str) -> bool:
-    for part in (p.strip() for p in expr.split(";") if p.strip()):
-        # Split top-level OR branches; require at least one branch whose AND terms are all allowed.
-        branches = re.split(r"\\s+OR\\s+", part)
-        ok = False
-        for br in branches:
-            raw_terms = [t.strip(" \t") for t in re.split(r"\\s+AND\\s+", br) if t.strip(" \t")]
-            terms = []
-            for t in raw_terms:
-                if t.lower() in ALLOWED:
-                    terms.append(t)
-                    continue
-                while t.startswith("(") and t.endswith(")"):
-                    t = t[1:-1].strip()
-                terms.append(t)
-            if terms and all(t.lower() in ALLOWED for t in terms):
-                ok = True
-                break
-        if not ok:
+def _allowed_spdx(s: str) -> bool:
+    n = len(s)
+    pos = 0
+
+    def skip_ws() -> None:
+        nonlocal pos
+        while pos < n and s[pos].isspace():
+            pos += 1
+
+    def match_op(op: str) -> bool:
+        nonlocal pos
+        m = re.match(rf"{op}(?=\\s|\\(|\\)|$)", s[pos:])
+        if not m:
             return False
-    return bool(expr.strip())
+        pos += m.end()
+        return True
+
+    def parse_or() -> bool | None:
+        nonlocal pos
+        val = parse_and()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("OR"):
+                pos = saved
+                break
+            rhs = parse_and()
+            if rhs is None:
+                return None
+            val = val or rhs
+        return val
+
+    def parse_and() -> bool | None:
+        nonlocal pos
+        val = parse_primary()
+        if val is None:
+            return None
+        while True:
+            saved = pos
+            skip_ws()
+            if not match_op("AND"):
+                pos = saved
+                break
+            rhs = parse_primary()
+            if rhs is None:
+                return None
+            val = val and rhs
+        return val
+
+    def parse_primary() -> bool | None:
+        nonlocal pos
+        skip_ws()
+        if pos >= n:
+            return None
+        if s[pos] == "(":
+            pos += 1
+            val = parse_or()
+            if val is None:
+                return None
+            skip_ws()
+            if pos >= n or s[pos] != ")":
+                return None
+            pos += 1
+            return val
+        if match_op("OR") or match_op("AND"):
+            return None
+        start = pos
+        depth = 0
+        while pos < n:
+            ch = s[pos]
+            if ch == "(":
+                depth += 1
+                pos += 1
+            elif ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+                pos += 1
+            elif depth == 0 and re.match(r"\\s+(?:OR|AND)(?=\\s|\\(|\\)|$)", s[pos:]):
+                break
+            else:
+                pos += 1
+        if depth != 0:
+            return None
+        atom = s[start:pos].strip().lower()
+        return atom in ALLOWED if atom else None
+
+    res = parse_or()
+    skip_ws()
+    return res is True and pos == n
+
+def allowed(expr: str) -> bool:
+    parts = [p.strip() for p in expr.split(";") if p.strip()]
+    if not parts:
+        return False
+    return all(_allowed_spdx(part) for part in parts)
 
 runtime = set()
 for line in pathlib.Path(os.environ["REQ_FILE"]).read_text(encoding="utf-8").splitlines():
@@ -219,6 +304,9 @@ for p in warnings:
     if os.environ.get("CI") == "true":
         sys.stdout.write(f"::warning::{msg}\\n")
 print(f"-- python: checked {len(pkgs)} runtime packages ({len(warnings)} license warnings)")
+if warnings and os.environ.get("SECURITY_LICENSE_STRICT") == "1":
+    sys.stderr.write("python:security: failing because SECURITY_LICENSE_STRICT=1\\n")
+    sys.exit(1)
 PY
 """
 

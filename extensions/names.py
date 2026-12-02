@@ -2,7 +2,7 @@
 # SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 """
-Name derivation, validation and registry availability warnings (A4.5).
+Name derivation, validation and registry availability warnings.
 
 The ``slug``, ``package_name`` and ``npm_scope`` questions derive their defaults
 and run their validators through these helpers. Availability checks look the
@@ -25,6 +25,7 @@ import os
 import re
 import urllib.error
 import urllib.request
+from collections.abc import Mapping, Sequence
 from typing import Annotated, Any
 
 from jinja2.ext import Extension
@@ -39,6 +40,7 @@ __all__ = [
     "PACKAGE_PATTERN",
     "REGISTRY_URLS",
     "REPO_NAME_PATTERN",
+    "RUST_KEYWORDS",
     "SLUG_PATTERN",
     "TEXT_FORBIDDEN",
     "TIMEOUT_SECONDS",
@@ -46,6 +48,7 @@ __all__ = [
     "crate_name",
     "email_error",
     "handle_error",
+    "is_offline",
     "maintainers_error",
     "name_warnings",
     "npm_name",
@@ -68,32 +71,94 @@ MAX_RELEASE_REVIEWERS: Annotated[
     int,
     "GitHub deployment environment reviewer cap.",
 ] = 6
+RUST_KEYWORDS: Annotated[
+    frozenset[str],
+    "Strict and reserved Rust 2024 keywords that cannot be unescaped identifiers.",
+] = frozenset(
+    {
+        "as",
+        "async",
+        "await",
+        "break",
+        "const",
+        "continue",
+        "crate",
+        "dyn",
+        "else",
+        "enum",
+        "extern",
+        "false",
+        "fn",
+        "for",
+        "gen",
+        "if",
+        "impl",
+        "in",
+        "let",
+        "loop",
+        "match",
+        "mod",
+        "move",
+        "mut",
+        "pub",
+        "ref",
+        "return",
+        "self",
+        "static",
+        "struct",
+        "super",
+        "trait",
+        "true",
+        "type",
+        "unsafe",
+        "use",
+        "where",
+        "while",
+        "abstract",
+        "become",
+        "box",
+        "do",
+        "final",
+        "macro",
+        "override",
+        "priv",
+        "try",
+        "typeof",
+        "unsized",
+        "virtual",
+        "yield",
+    }
+)
 
+_LOGIN_BODY: Annotated[
+    str,
+    "GitHub login body: up to 39 letters, digits and single inner hyphens.",
+] = r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}"
 REPO_NAME_PATTERN: Annotated[
     re.Pattern[str],
     "Legal GitHub repository names.",
-] = re.compile(r"^[A-Za-z0-9._-]{1,100}$")
+] = re.compile(r"\A[A-Za-z0-9._-]{1,100}\Z")
 SLUG_PATTERN: Annotated[
     re.Pattern[str],
     "Repo slug: lowercase words of letters and digits joined by single hyphens.",
-] = re.compile(r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")
+] = re.compile(r"\A[a-z][a-z0-9]*(-[a-z0-9]+)*\Z")
 PACKAGE_PATTERN: Annotated[
     re.Pattern[str],
     "Python import name: lowercase letters, digits and underscores.",
-] = re.compile(r"^[a-z_][a-z0-9_]*$")
+] = re.compile(r"\A[a-z_][a-z0-9_]*\Z")
 NPM_SCOPE_PATTERN: Annotated[
     re.Pattern[str],
     "npm scope such as @owner.",
-] = re.compile(r"^@[a-z0-9][a-z0-9._~-]*$")
+] = re.compile(r"\A@[a-z0-9][a-z0-9._~-]*\Z")
 HANDLE_PATTERN: Annotated[
     re.Pattern[str],
     "A GitHub user login, or an organization's team as org/team.",
-] = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?")
+] = re.compile(rf"\A{_LOGIN_BODY}(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?\Z")
 LOGIN_PATTERN: Annotated[
     re.Pattern[str],
     "A GitHub user or organization login: up to 39 letters, digits and single "
     "inner hyphens.",
-] = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}")
+] = re.compile(rf"\A{_LOGIN_BODY}\Z")
 TEXT_FORBIDDEN: Annotated[
     tuple[str, ...],
     "Substrings a free-text answer may not hold: line breaks split TOML, YAML and "
@@ -103,7 +168,7 @@ TEXT_FORBIDDEN: Annotated[
 EMAIL_PATTERN: Annotated[
     re.Pattern[str],
     "A plausible email address: one @, no spaces, a dot in the domain.",
-] = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+] = re.compile(r"\A[^@\s]+@[^@\s]+\.[^@\s]+\Z")
 REGISTRY_URLS: Annotated[
     dict[str, str],
     "Lookup URL per registry; a 200 response means the name is taken.",
@@ -125,7 +190,8 @@ class NamesExtension(Extension):
     Filters: ``slugify``, ``package_name``, ``crate_name`` and ``npm_name``.
     Globals: ``slug_error``, ``repo_name_error``, ``package_error``,
     ``npm_scope_error``, ``email_error``, ``handle_error``, ``maintainers_error``,
-    ``owner_error``, ``text_error``, ``name_warnings`` and ``registry_names``.
+    ``owner_error``, ``text_error``, ``is_offline``, ``name_warnings`` and
+    ``registry_names``.
     """
 
     def __init__(self, environment: Any) -> None:
@@ -139,6 +205,7 @@ class NamesExtension(Extension):
         environment.globals.update(
             email_error=email_error,
             handle_error=handle_error,
+            is_offline=is_offline,
             maintainers_error=maintainers_error,
             name_warnings=name_warnings,
             registry_names=registry_names,
@@ -193,16 +260,22 @@ def npm_name(slug: str, scope: str) -> str:
     return f"{scope}/{slugify(slug)}"
 
 
-def slug_error(value: str) -> str:
+def slug_error(value: str, *, primary: str = "") -> str:
     """
     Validate a slug answer.
 
     :param value: The answer.
+    :param primary: Primary language; Rust rejects Rust keywords.
     :returns: An empty string when valid, otherwise the validator message.
     """
-    if SLUG_PATTERN.match(str(value)):
-        return ""
-    return "use lowercase letters, digits and single hyphens, starting with a letter"
+    text = str(value)
+    if not SLUG_PATTERN.fullmatch(text):
+        return (
+            "use lowercase letters, digits and single hyphens, starting with a letter"
+        )
+    if primary == "rust" and text in RUST_KEYWORDS:
+        return f"{text} is a Rust keyword; pick another slug"
+    return ""
 
 
 def repo_name_error(value: str) -> str:
@@ -216,7 +289,7 @@ def repo_name_error(value: str) -> str:
     :returns: An empty string when valid, otherwise the validator message.
     """
     text = str(value)
-    if REPO_NAME_PATTERN.match(text) and text not in {".", ".."}:
+    if REPO_NAME_PATTERN.fullmatch(text) and text not in {".", ".."}:
         return ""
     return "use letters, digits, '-', '_' or '.', at most 100 characters"
 
@@ -231,7 +304,7 @@ def package_error(value: str) -> str:
     text = str(value)
     if keyword.iskeyword(text) or keyword.issoftkeyword(text):
         return f"{text} is a Python keyword; pick another import name"
-    if PACKAGE_PATTERN.match(text):
+    if PACKAGE_PATTERN.fullmatch(text):
         return ""
     return "use a valid Python import name: lowercase letters, digits and underscores"
 
@@ -243,7 +316,7 @@ def npm_scope_error(value: str) -> str:
     :param value: The answer.
     :returns: An empty string when valid, otherwise the validator message.
     """
-    if NPM_SCOPE_PATTERN.match(str(value)):
+    if NPM_SCOPE_PATTERN.fullmatch(str(value)):
         return ""
     return "use an npm scope such as @owner"
 
@@ -255,8 +328,12 @@ def email_error(value: str) -> str:
     :param value: The answer; empty means no email.
     :returns: An empty string when empty or valid, otherwise the validator message.
     """
-    text = str(value or "").strip()
-    if not text or EMAIL_PATTERN.match(text):
+    text = str(value or "")
+    if not text:
+        return ""
+    if problem := text_error(text):
+        return problem
+    if EMAIL_PATTERN.fullmatch(text):
         return ""
     return "use an address such as name@example.com, or leave it empty"
 
@@ -271,7 +348,7 @@ def handle_error(value: str) -> str:
     :param value: The answer, without a leading ``@``.
     :returns: An empty string when valid, otherwise the validator message.
     """
-    text = str(value or "").strip()
+    text = str(value or "")
     if HANDLE_PATTERN.fullmatch(text):
         return ""
     return "use a GitHub login such as octocat, or org/team for an organization's team"
@@ -309,20 +386,35 @@ def _single_maintainer_error(entry: object, index: int, seen: set[str]) -> str:
     """Validate one maintainer mapping and update seen lowercase handles."""
     if not isinstance(entry, dict):
         return f"maintainer {index} must be a mapping with name and github"
-    if not str(entry.get("name") or "").strip():
+    if problem := _maintainer_identity_error(entry, index, seen):
+        return problem
+    return (
+        _areas_error(entry, index)
+        or _access_error(entry.get("access", []), index)
+        or _affiliation_error(entry.get("affiliation"), index)
+    )
+
+
+def _maintainer_identity_error(
+    entry: dict[str, Any], index: int, seen: set[str]
+) -> str:
+    """Validate maintainer ``name`` and unique ``github`` handle."""
+    name = entry.get("name")
+    if not isinstance(name, str) or not name.strip():
         return f"maintainer {index} needs a name"
-    github = str(entry.get("github") or "").strip().lstrip("@")
+    if problem := text_error(name):
+        return f"maintainer {index}: name {problem}"
+    raw_github = entry.get("github")
+    if not isinstance(raw_github, str):
+        return f"maintainer {index}: github handle must be a string"
+    github = raw_github.removeprefix("@")
     lowered = github.lower()
     if problem := handle_error(github):
         return f"maintainer {index}: {problem}"
     if lowered in seen:
         return f"maintainer {index}: duplicate github handle {github!r}"
     seen.add(lowered)
-    return (
-        _areas_error(entry, index)
-        or _access_error(entry.get("access", []), index)
-        or _affiliation_error(entry.get("affiliation"), index)
-    )
+    return ""
 
 
 def _access_error(access: object, index: int) -> str:
@@ -347,6 +439,9 @@ def _areas_error(entry: dict[str, Any], index: int) -> str:
         or not all(isinstance(item, str) and item.strip() for item in areas)
     ):
         return f"maintainer {index}: areas must be a non-empty list of strings"
+    for item in areas:
+        if problem := text_error(item):
+            return f"maintainer {index}: areas {problem}"
     return ""
 
 
@@ -368,7 +463,7 @@ def owner_error(value: str) -> str:
     :param value: The answer.
     :returns: An empty string when valid, otherwise the validator message.
     """
-    if LOGIN_PATTERN.fullmatch(str(value or "").strip()):
+    if LOGIN_PATTERN.fullmatch(str(value or "")):
         return ""
     return "use a GitHub user or organization login, such as octocat"
 
@@ -389,42 +484,99 @@ def text_error(value: str, *, required: bool = False) -> str:
     return ""
 
 
-def name_warnings(names: dict[str, str]) -> list[str]:
+def is_offline() -> bool:
+    """
+    Return whether ``TEMPLATE_OFFLINE`` requests offline mode.
+
+    Empty values and ``0``, ``false``, ``no``, ``off`` (case-insensitive) mean
+    online; any other non-empty value enables offline mode.
+
+    :returns: ``True`` when offline mode is enabled.
+    """
+    val = os.environ.get("TEMPLATE_OFFLINE", "").strip().lower()
+    return bool(val) and val not in {"0", "false", "no", "off"}
+
+
+def name_warnings(names: Mapping[str, str | Sequence[str]]) -> list[str]:
     """
     Warn about registry names that are already taken. Never fatal.
 
-    :param names: Name to check per registry key (``pypi``, ``crates``, ``npm``).
+    :param names: Name or list of names to check per registry key (``pypi``,
+        ``crates``, ``npm``).
     :returns: One message per taken name; empty when offline, on any network
-        error, or when ``TEMPLATE_OFFLINE`` is set.
+        error, or when ``TEMPLATE_OFFLINE`` is truthy.
     """
-    if os.environ.get("TEMPLATE_OFFLINE"):
+    if is_offline():
         return []
     warnings: list[str] = []
-    for registry, name in names.items():
+    for registry, value in names.items():
         url = REGISTRY_URLS.get(registry)
-        if url and _is_taken(url.format(name=name)):
-            warnings.append(f"{registry}: {name} is already taken")
+        if not url:
+            continue
+        candidates = [value] if isinstance(value, str) else value
+        for name in candidates:
+            if _is_taken(url.format(name=name)):
+                warnings.append(f"{registry}: {name} is already taken")
     return warnings
 
 
 def registry_names(
-    registries: list[str] | None, slug: str, npm_scope: str = ""
-) -> dict[str, str]:
+    registries: list[str] | None,
+    slug: str,
+    npm_scope: str = "",
+    *,
+    enabled_blocks: Sequence[str] | None = None,
+    size: str = "general",
+    primary: str | None = None,
+) -> dict[str, str | list[str]]:
     """
-    Map each chosen publish registry to the name the repo would publish under.
+    Map each chosen publish registry to the name(s) the repo would publish under.
+
+    When ``enabled_blocks`` is omitted, maps each registry to a single default
+    package name for backwards compatibility. When ``enabled_blocks`` is given,
+    derives the actual PyPI, crates.io and npm names published by those blocks.
 
     :param registries: The ``registries`` answer (``pypi``, ``crates``, ``npm``, ...).
     :param slug: The repo slug.
     :param npm_scope: The npm scope, used for the npm package name.
-    :returns: Registry key to package name, for :func:`name_warnings`. Registries
-        without a name lookup (such as ``ghcr``) are left out.
+    :param enabled_blocks: Enabled block names, or ``None`` for legacy mode.
+    :param size: The ``size`` answer.
+    :param primary: The ``primary`` answer for ``polyglot`` repos.
+    :returns: Registry key to one name or list of names, for :func:`name_warnings`.
+        Registries without a name lookup (such as ``ghcr``) are left out.
     """
-    names = {
-        "pypi": slug,
-        "crates": crate_name(slug),
-        "npm": npm_name(slug, npm_scope) if npm_scope else slug,
-    }
-    return {key: names[key] for key in registries or () if key in names}
+    npm_pkg = npm_name(slug, npm_scope) if npm_scope else slug
+    if enabled_blocks is None:
+        legacy: dict[str, str | list[str]] = {
+            "pypi": slug,
+            "crates": crate_name(slug),
+            "npm": npm_pkg,
+        }
+        return {key: legacy[key] for key in registries or () if key in legacy}
+    on = set(enabled_blocks)
+    base = crate_name(slug)
+    rooted = (size == "rust") or (
+        size == "polyglot" and (primary or "python") == "rust"
+    )
+    pypi = ([slug] if "python" in on else []) + (
+        [f"{slug}-core"] if "python-ext" in on else []
+    )
+    crates = (
+        [base if rooted else f"{base}-core"]
+        + ([f"{base}-cli" if rooted else base] if "cli" in on else [])
+        if "rust" in on
+        else []
+    )
+    npm = [npm_pkg] if "wasm" in on else []
+    candidates = {"pypi": pypi, "crates": crates, "npm": npm}
+    result: dict[str, str | list[str]] = {}
+    for key in registries or ():
+        names = list(dict.fromkeys(candidates.get(key, ())))
+        if len(names) == 1:
+            result[key] = names[0]
+        elif names:
+            result[key] = names
+    return result
 
 
 def _is_taken(url: str) -> bool | None:

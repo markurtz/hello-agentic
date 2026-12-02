@@ -40,8 +40,10 @@ for ``--dry-run``. Standard library only.
 from __future__ import annotations
 
 import base64
+import binascii
 import json
 import os
+import re
 import subprocess
 import sys
 import tomllib
@@ -97,6 +99,14 @@ class Call:
     api_version: Annotated[str, "X-GitHub-Api-Version header for this call."] = DEFAULT_API_VERSION
 
 
+class ApiError(SystemExit):
+    """GitHub API error carrying the HTTP status code."""
+
+    def __init__(self, status: int, message: str) -> None:
+        self.status = status
+        super().__init__(message)
+
+
 class Gh:
     """Thin ``gh api`` wrapper; with ``offline=True`` it never runs gh."""
 
@@ -105,6 +115,7 @@ class Gh:
         :param offline: True for --dry-run: lookups return placeholders.
         """
         self.offline = offline
+        self.last_status: int = 0
 
     def api(self, method: str, endpoint: str, payload: Any = None, *, api_version: str = DEFAULT_API_VERSION) -> tuple[int, Any]:
         """
@@ -131,8 +142,9 @@ class Gh:
         while body.startswith("HTTP/"):
             head, _, body = body.partition("\n\n")
         status = int(head.split()[1]) if head.startswith("HTTP/") else 0
+        self.last_status = status
         if status == 0:
-            raise SystemExit(f"repo:apply: gh api {method} {endpoint} failed: {result.stderr.strip()}")
+            raise ApiError(0, f"repo:apply: gh api {method} {endpoint} failed: {result.stderr.strip()}")
         try:
             return status, json.loads(body) if body.strip() else None
         except json.JSONDecodeError:
@@ -142,13 +154,13 @@ class Gh:
         """
         GET a resource, or None when it does not exist.
 
-        :raises SystemExit: On 401 or 403, which means the token cannot read it;
+        :raises ApiError: On 401 or 403, which means the token cannot read it;
             treating that as "missing" would plan wrong creates.
         """
         status, body = self.api("GET", endpoint, api_version=api_version)
         if status in (401, 403):
             message = body.get("message", body) if isinstance(body, dict) else body
-            raise SystemExit(f"repo:apply: GET /{endpoint} was refused ({status}: {message}); the token needs admin rights on the repo")
+            raise ApiError(status, f"repo:apply: GET /{endpoint} was refused ({status}: {message}); the token needs admin rights on the repo")
         return body if status < 300 else None
 
     def pages(self, endpoint: str, *, api_version: str = DEFAULT_API_VERSION) -> list[Any]:
@@ -279,16 +291,32 @@ def plan(settings: dict[str, Any], gh: Gh, *, enforce: bool = False) -> list[Cal
         endpoint = f"{base}/actions/permissions/artifact-and-log-retention"
         calls.append(Call("actions", "PUT", endpoint, retention, read=endpoint, want=retention))
     if execution:
-        existing_policies = (
-            {}
-            if gh.offline
-            else {
-                item["name"]: item["id"]
-                for item in gh.pages(f"{base}/actions/policies?has_parents=false", api_version=ACTIONS_POLICY_API_VERSION)
-                if item.get("source_type", "Repository") == "Repository"
-            }
-        )
-        calls.append(execution_policy_call(base, execution, existing_policies.get(ACTIONS_POLICY_NAME), enforce, gh))
+        existing_policies: dict[str, int] = {}
+        policy_note = ""
+        if not gh.offline:
+            try:
+                policies = gh.pages(
+                    f"{base}/actions/policies?has_parents=false",
+                    api_version=ACTIONS_POLICY_API_VERSION,
+                )
+                if getattr(gh, "last_status", 0) == 404:
+                    policy_note = "actions policies API returned 404 (unavailable on this repository/plan)"
+                else:
+                    existing_policies = {
+                        item["name"]: item["id"]
+                        for item in policies
+                        if item.get("source_type", "Repository") == "Repository"
+                    }
+            except ApiError as error:
+                if error.status == 403:
+                    policy_note = "actions policies API returned 403 (token lacks permission or feature unavailable)"
+                else:
+                    raise
+        policy_call = execution_policy_call(base, execution, existing_policies.get(ACTIONS_POLICY_NAME), enforce, gh)
+        if policy_note:
+            policy_call.skip = True
+            policy_call.note = policy_note
+        calls.append(policy_call)
 
     if "pages" in settings:
         calls.append(pages_call(base, settings["pages"], gh))
@@ -507,6 +535,19 @@ FORBIDDEN_SECRETS: Annotated[
 ] = ("NPM_TOKEN", "PYPI_", "CARGO_REGISTRY_TOKEN")
 OLDEST_NODE: Annotated[int, "Oldest Node runtime a pinned JavaScript action may use (node20 and older fail)."] = 24
 MANAGED: Annotated[str, "The header line of every file the template writes."] = "Managed by markurtz/template"
+KNOWN_AGENT_WORKFLOWS: Annotated[frozenset[str], "Agent workflow filenames generated by the template."] = frozenset(
+    {
+        "agent-bot-fix.md",
+        "agent-changelog.md",
+        "agent-ci-fix.md",
+        "agent-docs-sync.md",
+        "agent-health.md",
+        "agent-issue.md",
+        "agent-pr.md",
+        "agent-review.md",
+        "agent-triage.md",
+    }
+)
 
 
 def hygiene(gh: Gh, repo: str, settings: dict[str, Any]) -> list[str]:
@@ -557,10 +598,17 @@ def _generated_workflow(path: Path) -> bool:
     if path.name == "actions.lock":
         return True
     if path.name.endswith(".lock.yml"):
-        return path.with_name(path.name.removesuffix(".lock.yml") + ".md").exists()
-    if path.name.startswith("agent-") and path.suffix == ".md":
+        md = path.with_name(path.name.removesuffix(".lock.yml") + ".md")
+        return md.is_file() and _generated_workflow(md)
+    if MANAGED in path.read_text(encoding="utf-8", errors="replace")[:1000]:
         return True
-    return MANAGED in path.read_text(encoding="utf-8", errors="replace")[:1000]
+    if path.name in KNOWN_AGENT_WORKFLOWS:
+        return True
+    if path.name.startswith("agent-issue-") and path.suffix == ".md":
+        engine = path.stem.removeprefix("agent-issue-")
+        engines = _toml(ROOT / ".config/agents.toml").get("ci", {}).get("engines", [])
+        return isinstance(engines, list) and engine in engines
+    return False
 
 
 def _pinned_actions(workflows: Path) -> set[str]:
@@ -578,18 +626,33 @@ def _pinned_actions(workflows: Path) -> set[str]:
 def _action_node(gh: Gh, action: str) -> int | None:
     """The Node major an action runs on, or None for composite, Docker or unreadable actions."""
     name, _, ref = action.partition("@")
-    owner, repo, *sub = name.split("/")
+    parts = name.split("/")
+    if not ref or len(parts) < 2 or not parts[0] or not parts[1]:  # noqa: PLR2004
+        return None
+    owner, repo, *sub = parts
     for file in ("action.yml", "action.yaml"):
-        path = "/".join([*sub, file])
+        path = "/".join(quote(segment, safe="") for segment in [*sub, file])
         # The bots token reaches only this repo, and other repos' contents may be
         # refused: an action that cannot be read is skipped, not fatal.
-        status, body = gh.api("GET", f"repos/{owner}/{repo}/contents/{path}?ref={ref}")
-        if status == 200 and isinstance(body, dict) and body.get("content"):
-            text = base64.b64decode(body["content"]).decode("utf-8", "replace")
+        try:
+            status, body = gh.api(
+                "GET",
+                f"repos/{quote(owner, safe='')}/{quote(repo, safe='')}/contents/{path}?ref={quote(ref, safe='')}",
+            )
+        except SystemExit:
+            return None
+        if status == 200 and isinstance(body, dict) and body.get("content"):  # noqa: PLR2004
+            try:
+                text = base64.b64decode(body["content"]).decode("utf-8", "replace")
+            except (ValueError, binascii.Error):
+                return None
             for line in text.splitlines():
-                value = line.strip().removeprefix("using:").strip().strip("'\"")
-                if line.strip().startswith("using:") and value.startswith("node"):
-                    return int(value.removeprefix("node"))
+                stripped = line.strip()
+                if stripped.startswith("using:"):
+                    raw_val = stripped.removeprefix("using:").strip()
+                    match = re.match(r"""^['"]?node(\d+)(?:['"]|\s|#|$)""", raw_val)
+                    if match:
+                        return int(match.group(1))
             return None
     return None
 
@@ -668,6 +731,8 @@ def check_calls(gh: Gh, calls: list[Call]) -> list[str]:
             continue
         if status == 404 and call.want == {"enabled": False}:
             continue  # a switch that is off reads as missing
+        if call.api_version == ACTIONS_POLICY_API_VERSION and status in (403, 404):
+            continue
         if status >= 300:
             if not call.skip:
                 problems.append(f"{call.area}: /{call.read} is missing")

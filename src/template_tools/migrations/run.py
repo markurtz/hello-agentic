@@ -25,6 +25,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
+__all__ = ["main"]
+
 # Loaded by path: copier runs this file directly, outside any installed package.
 _spec = importlib.util.spec_from_file_location(
     "template_migration_steps", Path(__file__).resolve().with_name("steps.py")
@@ -32,12 +34,17 @@ _spec = importlib.util.spec_from_file_location(
 if _spec is None or _spec.loader is None:
     raise ImportError("steps.py is missing next to run.py")
 steps = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(steps)
+_previous_dont_write_bytecode = sys.dont_write_bytecode
+sys.dont_write_bytecode = True
+try:
+    _spec.loader.exec_module(steps)
+finally:
+    sys.dont_write_bytecode = _previous_dont_write_bytecode
 
 
 def main(argv: list[str] | None = None) -> int:
     """
-    Run the named migration steps in the current directory.
+    Run the named migration steps in the target repo (current directory by default).
 
     :param argv: Arguments, ``sys.argv[1:]`` by default.
     :returns: The exit code, 0 on success.

@@ -25,9 +25,9 @@ run = "git rev-parse --git-dir >/dev/null 2>&1 && mise generate git-pre-commit -
 description = "Run the .pre-commit-config.yaml hooks on the staged files with prek (CORE_HOOKS_ALL=1 checks all files)"
 run = """
 if [ "${CORE_HOOKS_ALL:-0}" = "1" ]; then
-  prek run --all-files "$@"
+  prek run -c .pre-commit-config.yaml --all-files "$@"
 else
-  prek run "$@"
+  prek run -c .pre-commit-config.yaml "$@"
 fi
 """
 

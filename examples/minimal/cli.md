@@ -5,9 +5,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 
 # Render the minimal example
 
-Render the answers in `answers.yml` from the working tree into `.renders/minimal/`, then look at the agent instructions the render got:
+Render the answers in `answers.yml` from the working tree into `.renders/minimal/` (with `--skip-tasks` so the example stays fast and offline), then check the block manifest the render got:
 
 ```console
-$ uv run --quiet template-tools render minimal > /dev/null && ls .renders/minimal/AGENTS.md
-.renders/minimal/AGENTS.md
+$ uv run --quiet template-tools render minimal --skip-tasks > /dev/null && ls .renders/minimal/.config/blocks.toml
+.renders/minimal/.config/blocks.toml
 ```

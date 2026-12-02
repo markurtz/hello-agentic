@@ -4,7 +4,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 -#}
 {% from 'includes/managed.jinja' import spdx_html with context %}{% import 'includes/links.jinja' as links with context %}---
 title: "AI Policy"
-description: "Rules and disclosure requirements for AI-assisted contributions to {{ project_name }}."
+description: {{ ("Rules and disclosure requirements for AI-assisted contributions to " ~ project_name ~ ".") | json_doc }}
 ---
 
 {{ spdx_html() }}

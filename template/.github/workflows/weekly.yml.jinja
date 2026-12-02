@@ -76,8 +76,8 @@ jobs:
         env:
           GITHUB_TOKEN: {{ ci.gh("github.token") }}
 {%- if 'docs' in enabled_blocks %}
-{{ ci.docs_setup() }}
-{{ ci.main_cache("link check cache", ".cache/lychee-site.cache", "lychee-site-" ~ ci.gh("github.run_id"), "lychee-site-") }}
+{{ ci.docs_setup(cache="write") }}
+{{ ci.main_cache("link check cache", ".cache/lychee-site.cache", "lychee-site-" ~ ci.gh("github.run_id"), "lychee-site-", cache="write") }}
       # The built site's external links: results stay cached for 7 days, and only
       # 404 and 410 fail. A failure opens or updates the ci-failure issue.
       - run: |
@@ -100,7 +100,7 @@ jobs:
 {{ ci.harden() }}
 {{ ci.checkout() }}
 {{ ci.setup() }}
-{{ ci.examples_setup(wheel=false) }}
+{{ ci.examples_setup(wheel=false, cache="write") }}
       # Every example, the network = true ones too. An example whose env keys
       # (from .env.example) have no repo variable or secret here is skipped.
       - run: |
@@ -122,7 +122,7 @@ jobs:
 {{ ci.checkout() }}
 {{ ci.setup(tools="github:rust-fuzz/cargo-fuzz") }}
 {{ ci.rust_setup(cache=false) }}
-{{ ci.main_cache("fuzz corpus", ((block_folders['rust'] ~ '/') if block_folders['rust'] != '.' else '') ~ "fuzz/corpus", "fuzz-corpus-" ~ ci.gh("github.run_id"), "fuzz-corpus-") }}
+{{ ci.main_cache("fuzz corpus", ((block_folders['rust'] ~ '/') if block_folders['rust'] != '.' else '') ~ "fuzz/corpus", "fuzz-corpus-" ~ ci.gh("github.run_id"), "fuzz-corpus-", cache="write") }}
       # Five minutes per target; a crash fails the job and uploads its input.
       - run: mise run rust:fuzz
         env:
@@ -155,13 +155,13 @@ jobs:
 {{ ci.checkout() }}
 {{ ci.setup() }}
 {%- if 'rust' in enabled_blocks and 'python-ext' not in enabled_blocks %}
-{{ ci.rust_setup() }}
+{{ ci.rust_setup(cache="write") }}
 {%- endif %}
 {%- if enabled_blocks | select('in', ['python', 'api', 'python-ext']) | list %}
-{{ ci.python_setup() }}
+{{ ci.python_setup(cache="write") }}
 {%- endif %}
 {%- if enabled_blocks | select('in', ['web', 'contract']) | list %}
-{{ ci.pnpm_cache() }}
+{{ ci.pnpm_cache(cache="write") }}
       - run: mise run node:setup
 {%- endif %}
       # Full weekly superset including tests marked on_weekly; links are verified by the links job.
@@ -207,7 +207,7 @@ jobs:
     steps:
 {{ ci.harden(block=true, endpoints=ci.setup_endpoints, disable_sudo=true) }}
 {{ ci.checkout() }}
-{{ ci.setup(cache="none") }}
+{{ ci.setup(tools="uv", cache="none") }}
 {{ ci.bots_token({'actions': 'read', 'administration': 'read', 'contents': 'read', 'environments': 'read', 'secrets': 'read', 'pages': 'read', 'issues': 'write'}) }}
       # Opens or updates the settings-drift issue, and closes it once nothing differs.
       # It also flags registry tokens, self-hosted runners, workflow files the

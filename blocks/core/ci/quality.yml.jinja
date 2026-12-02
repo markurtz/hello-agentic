@@ -18,7 +18,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
 {{ ci.ci_setup() }}
       - run: mise run core:format --check
       - run: mise run core:lint
-      - run: SKIP=format,check-fast,gitleaks prek run --all-files
+      - run: SKIP=format,check-fast,gitleaks prek run -c .pre-commit-config.yaml --all-files
 {{ ci.report_step("quality", "core-quality") }}
 
   # Secret and vulnerability scans run on every PR, whatever it changed.

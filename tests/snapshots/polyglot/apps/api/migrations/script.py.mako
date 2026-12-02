@@ -1,11 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 # SPDX-FileCopyrightText: Copyright contributors to the template-polyglot project
 
-<% summary = (message or "schema change").strip() %>\
-"""${summary[:1].upper() + summary[1:].rstrip(".")}.
+<%
+summary = " ".join((message or "schema change").replace('"""', "'''").split())
+summary = summary[:1].upper() + summary[1:].rstrip(".")
+revises = (
+    ", ".join(down_revision)
+    if isinstance(down_revision, (list, tuple))
+    else (down_revision or "(none)")
+)
+%>\
+"""${summary}.
 
 Revision ID: ${up_revision}
-Revises: ${down_revision | comma,n}
+Revises: ${revises}
 """
 
 from __future__ import annotations
