@@ -59,7 +59,7 @@ core_split_words() {
 		else
 			uv run --no-project --quiet python - "$__raw"
 		fi
-	} >"$__tmp" <<'PY'; then
+	} >"$__tmp" <<'PY'
 import shlex
 import sys
 
@@ -71,6 +71,7 @@ except ValueError as error:
 for token in tokens:
     sys.stdout.buffer.write(token.encode("utf-8", "surrogateescape") + b"\0")
 PY
+	then
 		rm -f "$__tmp"
 		return 2
 	fi
