@@ -223,9 +223,9 @@ class TestAnswersSchema:
 
     @pytest.mark.sanity
     def test_rejects_unknown_keys(self) -> None:
-        """A misspelled answer is reported instead of silently ignored."""
-        problems = validate_answers({"project_name": "x", "projct_name": "y"}, "data")
-        assert any("projct_name" in problem for problem in problems)
+        """An answer copier does not ask is reported instead of silently ignored."""
+        problems = validate_answers({"project_name": "x", "unknown_answer": "y"}, "data")
+        assert any("unknown_answer" in problem for problem in problems)
 
     @pytest.mark.sanity
     def test_data_requires_project_name(self) -> None:
