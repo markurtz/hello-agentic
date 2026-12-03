@@ -36,8 +36,29 @@ _SCRATCH_PRUNE = (
     "coverage",
     "dist",
 )
-GENERATOR_IGNORED = shutil.ignore_patterns(*_SCRATCH_PRUNE, "node_modules", "target")
-_KEEP_NODE_IGNORED = shutil.ignore_patterns(*_SCRATCH_PRUNE, "target")
+_PRUNE_ANYWHERE = frozenset({"__pycache__", ".pytest_cache", "target"})
+
+
+def _scratch_ignore(
+    root: Path, *, keep_node_modules: bool
+) -> Callable[[str, list[str]], set[str]]:
+    """Prune _SCRATCH_PRUNE at the top level only, like the reflink copy does.
+
+    A name such as ``dist`` deeper down is package content (typedoc's
+    ``node_modules/.pnpm/.../typedoc/dist``), not build output to drop.
+    """
+    anywhere = (
+        _PRUNE_ANYWHERE if keep_node_modules else _PRUNE_ANYWHERE | {"node_modules"}
+    )
+
+    def ignore(directory: str, names: list[str]) -> set[str]:
+        dropped = {name for name in names if name in anywhere}
+        if Path(directory) == root:
+            dropped |= {name for name in names if name in _SCRATCH_PRUNE}
+        return dropped
+
+    return ignore
+
 
 Runner = Callable[..., subprocess.CompletedProcess[str]]
 
@@ -86,7 +107,7 @@ def _scratch_copy(
         for name in _SCRATCH_PRUNE:
             shutil.rmtree(repo / name, ignore_errors=True)
     else:
-        ignore = _KEEP_NODE_IGNORED if keep_node_modules else GENERATOR_IGNORED
+        ignore = _scratch_ignore(project, keep_node_modules=keep_node_modules)
         shutil.copytree(project, repo, symlinks=True, ignore=ignore)
     env = render_env()
     subprocess.run(

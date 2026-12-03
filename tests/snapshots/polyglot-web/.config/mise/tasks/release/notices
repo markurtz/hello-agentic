@@ -60,6 +60,8 @@ trap 'rm -rf "$scratch" "$tmp_out"' EXIT
 		echo "release:notices: node_modules is missing; run mise run node:setup before release:notices." >&2
 		exit 1
 	else
+		# The node script is JavaScript in single quotes: nothing in it is for the shell.
+		# shellcheck disable=SC2016
 		pnpm licenses list --prod --recursive --json | node -e '
 const fs = require("fs");
 const path = require("path");

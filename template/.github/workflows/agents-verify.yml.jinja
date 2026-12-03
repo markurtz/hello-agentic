@@ -63,6 +63,7 @@ jobs:
       - run: mise install uv
 {%- if 'rust' in enabled_blocks %}
       - name: Install rustup (AGENTS.md setup section)
+        shell: bash
         run: |
           curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --default-toolchain none --profile minimal
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"

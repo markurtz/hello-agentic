@@ -129,8 +129,10 @@ jobs:
           FUZZ_SECONDS: "300"
       - if: always()
         shell: bash
+        env:
+          JOB_STATUS: ${{ '{{' }} job.status {{ '}}' }}
         run: |
-          echo "- \`mise run rust:fuzz\` (\`FUZZ_SECONDS=300\`): ${{ '{{' }} job.status {{ '}}' }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "- \`mise run rust:fuzz\` (\`FUZZ_SECONDS=300\`): $JOB_STATUS" >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the crashing inputs
         if: failure()
         uses: {{ ci.uses.upload_artifact }}

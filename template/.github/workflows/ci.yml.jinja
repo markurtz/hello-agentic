@@ -44,11 +44,16 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+{#- Only outputs a job gates on: core jobs always run, so `core` is read only by
+    the docs and Python jobs, and `shared` only when another block has jobs. #}
+{%- set gated = enabled_blocks | reject('equalto', 'core') | list %}
+{%- set change_outputs = (['shared'] if gated else []) + (enabled_blocks | select('in', gated + (['core'] if gated | select('in', ['docs', 'python']) | list else [])) | list) %}
+{%- if change_outputs %}
     outputs:
-      shared: {{ ci.gh("steps.filter.outputs.shared") }}
-{%- for b in enabled_blocks %}
+{%- for b in change_outputs %}
       {{ b }}: {{ ci.gh("steps.filter.outputs." ~ b) }}
 {%- endfor %}
+{%- endif %}
     steps:
 {{ ci.harden() }}
 {{ ci.checkout() }}

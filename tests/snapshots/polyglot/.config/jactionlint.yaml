@@ -24,6 +24,11 @@ ignores:
   - rule: concurrency-limits
     file: .github/workflows/maintenance.yml
     reason: Cleanup, stale, and yearly reset jobs must not share or cancel a single workflow-wide concurrency group.
+  # agent-ready's verify job follows the setup a person reads in AGENTS.md, which
+  # installs rustup with the official rustup.rs script; the job runs read-only.
+  - rule: unverified-download
+    file: .github/workflows/agents-verify.yml
+    reason: The job replays AGENTS.md's documented rustup.rs install in a read-only container.
   # gh-aw's compiled agent jobs start on comments (issue_comment), pull requests
   # or another workflow's run (workflow_run). Comment jobs let only admin,
   # maintainer and write roles through; workflow_run jobs take only this repo's runs.

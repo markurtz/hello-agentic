@@ -293,4 +293,4 @@ Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md"]
 Examples = ["examples/*.md"]
 # Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md essays and project/* under Optional.
-Optional = ["concepts/*/*.md", "project/**/*.md"]
+Optional = ["concepts/*/*.md", "project/*.md", "project/**/*.md"]

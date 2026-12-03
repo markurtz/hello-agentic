@@ -227,9 +227,11 @@ Guides = ["guides/*.md"]
 Concepts = ["concepts/index.md"]
 Reference = ["reference/*.md", "reference/python/**/*.md", "reference/packages/*.md"]
 Examples = ["examples/*.md"]
-# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
+# Keep concepts/index.md concise in Concepts. Optional exports nested concepts, project/ (top
+# level too, since the **/ glob needs a folder) and blog/.
 Optional = [
   "concepts/*/*.md",
   "concepts/text-statistics.md", # hello-agentic:demo
+  "project/*.md",
   "project/**/*.md",
 ]

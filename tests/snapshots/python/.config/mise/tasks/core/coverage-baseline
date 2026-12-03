@@ -115,4 +115,3 @@ def _total(block: str) -> float | None:
 
 if __name__ == "__main__":
     sys.exit(main())
-

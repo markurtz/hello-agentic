@@ -308,12 +308,14 @@ Reference = ["reference/*.md"{% if 'python' in enabled_blocks %}, "reference/pyt
 {%- if topics %}
 Examples = ["examples/*.md"]
 {%- endif %}
-# Keep concepts/index.md concise in Concepts while exporting nested concepts/*/*.md, project/*, and blog/ under Optional.
+# Keep concepts/index.md concise in Concepts. Optional exports nested concepts, project/ (top
+# level too, since the **/ glob needs a folder) and blog/.
 Optional = [
   "concepts/*/*.md",
 {%- if demo %}
   "concepts/text-statistics.md", # hello-agentic:demo
 {%- endif %}
+  "project/*.md",
   "project/**/*.md",
 {%- if docs_blog | default(false) %}
   "blog/*.md",

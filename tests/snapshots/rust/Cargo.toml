@@ -53,6 +53,11 @@ authors.workspace = true
 # The workspace root holds more than the crate; publish only what builds it.
 include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
 
+[package.metadata.cargo-machete]
+# `mise run hello-agentic:strip` removes the demo benchmark and property tests that
+# use these; they stay for your own.
+ignored = ["criterion", "proptest"]
+
 [lib]
 name = "hello_agentic_rust"
 
