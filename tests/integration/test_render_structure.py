@@ -1048,14 +1048,24 @@ class TestWorkflows:
 
     @pytest.mark.regression
     def test_filters_cover_every_block(self, rendered: Path) -> None:
-        """The changes job outputs a filter for every enabled block plus shared."""
-        enabled = tomllib.loads(
-            (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+        """The changes job outputs every block a job gates on, plus shared.
+
+        Core jobs always run, so `core` is an output only where the docs or
+        Python jobs also gate on it; a core-only repo has no outputs at all.
+        """
+        enabled = set(
+            tomllib.loads(
+                (rendered / ".config/blocks.toml").read_text(encoding="utf-8")
+            )
         )
-        outputs = self._load(rendered / ".github/workflows/ci.yml")["jobs"]["changes"][
-            "outputs"
-        ]
-        assert set(outputs) == {"shared", *enabled}
+        outputs = self._load(rendered / ".github/workflows/ci.yml")["jobs"][
+            "changes"
+        ].get("outputs", {})
+        gated = enabled - {"core"}
+        expected = {"shared", *gated} if gated else set()
+        if gated & {"docs", "python"}:
+            expected.add("core")
+        assert set(outputs) == expected
 
 
 class TestOciBlock:
@@ -1874,9 +1884,9 @@ class TestWasmBlock:
         )
         wasm_lib = f"{answers['slug'].replace('-', '_')}_wasm"
         assert crate_toml["lib"]["name"] == wasm_lib
-        assert f"{wasm_lib}::analyze(" in (wasm / "crates/wasm/tests/web.rs").read_text(
-            encoding="utf-8"
-        )
+        web_rs = (wasm / "crates/wasm/tests/web.rs").read_text(encoding="utf-8")
+        assert f"use {wasm_lib} as lib;" in web_rs
+        assert "lib::analyze(" in web_rs
         assert "top: Option<f64>" in (wasm / "crates/wasm/src/lib.rs").read_text(
             encoding="utf-8"
         )
