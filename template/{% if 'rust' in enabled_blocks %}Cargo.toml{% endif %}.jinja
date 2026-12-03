@@ -54,6 +54,9 @@ authors = [{{ (author_name ~ (" <" ~ author_email ~ ">" if author_email else "")
 # `name.workspace = true`. Renovate bumps them (cargo manager).
 
 [workspace.dependencies]
+{%- if not (wrappers or not rooted or fuzzing | default(false) or benchmarks | default(false) or enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list) %}
+# None yet.
+{%- endif %}
 {%- if wrappers or not rooted %}
 # >>> hello-agentic:demo
 {%- if wrappers %}
