@@ -66,8 +66,8 @@ A maintainer who finds such a contribution replies with a link to this policy, a
 
 ## 8. Exceptions
 
-{%- set updater = dependency_updater | default('renovate') -%}
-{%- if updater != 'none' or agent_workflows | default(false) -%}
+{% set updater = dependency_updater | default('renovate') -%}
+{% if updater != 'none' or agent_workflows | default(false) -%}
 Maintainers follow the same rules as everyone else: no exemptions. The only automated contributors are the ones this repository runs itself: {{ 'Renovate' if updater == 'renovate' else ('Dependabot' if updater == 'dependabot' else '') }}{{ ' and ' if updater != 'none' and agent_workflows | default(false) else '' }}{{ 'the bots app that commits for the CI agent jobs' if agent_workflows | default(false) else '' }}. {{ 'Both' if updater != 'none' and agent_workflows | default(false) else 'They' }} open pull requests that pass `ci-ok` and wait for a maintainer.
 {%- else -%}
 Maintainers follow the same rules as everyone else: no exemptions.

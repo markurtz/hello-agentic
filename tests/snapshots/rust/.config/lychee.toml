@@ -29,6 +29,9 @@ exclude = [
   # Pages docs:gen, the block generators and api-autonav write at build time (gitignored).
   "/docs/(api|examples|reference/packages|reference/python)/",
   "/docs/reference/(api|cli|configuration|rust)\\.md",
+  # docs/project pages pull in root files with a macro, so their anchors exist only
+  # in the built site, where docs:links checks them.
+  "/docs/project/[^/#]+\\.md#",
   # crates.io and docs.rs pages and badges 404 until the first release reaches crates.io.
   "^https://crates\\.io/crates/hello-agentic-rust([/#?]|$)",
   "^https://docs\\.rs/hello-agentic-rust([/#?]|$)",

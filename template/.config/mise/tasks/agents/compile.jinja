@@ -45,9 +45,9 @@ version=$(run_gh_aw version | sed -n 's/.*version \(v[0-9][^[:space:],)]*\).*/\1
 refs=""
 offline_lc=$(printf '%s' "${HELLO_AGENTIC_OFFLINE:-}" | tr '[:upper:]' '[:lower:]')
 case "$offline_lc" in
-"" | 0 | false | no | off)
-	refs=$(GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)
-	;;
+	"" | 0 | false | no | off)
+		refs=$(GIT_TERMINAL_PROMPT=0 git -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=10 ls-remote https://github.com/github/gh-aw-actions "refs/tags/$version" "refs/tags/$version^{}" 2>/dev/null || true)
+		;;
 esac
 # An annotated tag lists its commit as ^{}; a lightweight one names the commit itself.
 sha=$(printf '%s\n' "$refs" | awk -v peeled="refs/tags/$version^{}" '$2 == peeled { print $1 }')
@@ -65,13 +65,25 @@ if [ -z "$sha" ]; then
 	echo "agents:compile: cannot resolve github/gh-aw-actions $version to a commit (offline, and no lock file pins it)" >&2
 	exit 1
 fi
+# Both modes compile a scratch copy of .github in a new git repo with no remote.
+# gh-aw scatters fuzzy schedules by repository when it can find one, so compiling
+# in the checkout would make the result depend on the machine and its remote, and
+# `gen`, `gen --check` and CI would disagree about the same source.
+scratch=$(mktemp -d)
+trap 'rm -rf "$scratch"' EXIT
+cp -R .github "$scratch/"
 if [ "${usage_check:-false}" != "true" ]; then
-	run_gh_aw compile --strict --action-mode action --action-tag "$sha"
+	(cd "$scratch" && git init --quiet && run_gh_aw compile --strict --action-mode action --action-tag "$sha")
+	for source in "$@"; do
+		lock="${source%.md}.lock.yml"
+		cp "$scratch/$lock" "$lock"
+	done
 	exit 0
 fi
-# --check compiles a scratch copy of .github and compares it with the committed
-# files, so the checkout is never touched (lint may be reading it in parallel);
-# every source needs a committed .lock.yml.
+(cd "$scratch" && git init --quiet && run_gh_aw compile --strict --action-mode action --action-tag "$sha" >/dev/null)
+# --check compares the scratch output with the committed files, so the checkout
+# is never touched (lint may be reading it in parallel); every source needs a
+# committed .lock.yml.
 status=0
 for source in "$@"; do
 	lock="${source%.md}.lock.yml"
@@ -80,10 +92,6 @@ for source in "$@"; do
 		status=1
 	fi
 done
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
-cp -R .github "$scratch/"
-(cd "$scratch" && git init --quiet && run_gh_aw compile --strict --action-mode action --action-tag "$sha" >/dev/null)
 for source in "$@"; do
 	lock="${source%.md}.lock.yml"
 	if ! cmp -s "$lock" "$scratch/$lock"; then

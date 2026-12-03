@@ -262,9 +262,9 @@ def _path_candidates(
         for anchor in lexical_roots:
             with contextlib.suppress(ValueError):
                 candidates.append(norm_path.relative_to(anchor).as_posix())
-        for anc in norm_path.parents:
-            if _safe_resolve(anc) == resolved_root:
-                candidates.append(norm_path.relative_to(anc).as_posix())
+        for parent_dir in norm_path.parents:
+            if _safe_resolve(parent_dir) == resolved_root:
+                candidates.append(norm_path.relative_to(parent_dir).as_posix())
         if norm_path.name:
             resolved_parent = _safe_resolve(norm_path.parent)
             if resolved_parent is not None:

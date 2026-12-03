@@ -40,6 +40,9 @@ exclude = [
   # Pages docs:gen, the block generators and api-autonav write at build time (gitignored).
   "/docs/(api|examples|reference/packages|reference/python)/",
   "/docs/reference/(api|cli|configuration|rust)\\.md",
+  # docs/project pages pull in root files with a macro, so their anchors exist only
+  # in the built site, where docs:links checks them.
+  "/docs/project/[^/#]+\\.md#",
 {%- endif %}
 {%- if 'rust' in enabled_blocks and 'crates' in registries | default([]) %}
   # crates.io and docs.rs pages and badges 404 until the first release reaches crates.io.

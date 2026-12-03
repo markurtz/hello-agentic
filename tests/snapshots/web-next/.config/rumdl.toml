@@ -30,7 +30,7 @@ front-matter-title = ""
 # GitHub issue and PR templates start with front matter or a comment, not a heading.
 ".github/**/*.md" = ["MD041"]
 # Docs pages that include a root file get their H1 from that file.
-"docs/project/*.md" = ["MD041"]
+"docs/project/*.md" = ["MD041", "MD051"] # pages include root files, whose anchors rumdl cannot see
 # The home page hero and grid cards use div layout blocks, and its H1 lives inside the hero div.
 "docs/index.md" = ["MD033", "MD041"]
 # Docs pages link to pages docs:gen writes (gitignored, absent before it runs);
