@@ -121,7 +121,11 @@ nav = [
   { "Reference" = [
     "reference/index.md",
     "reference/questions.md",
+    "reference/composition.md",
+    "reference/structure.md",
+    "reference/schemas.md",
     "reference/blocks.md",
+    "reference/block-manifest.md",
     "reference/verbs.md",
     "reference/configuration.md",
     "reference/cli.md",
@@ -216,7 +220,7 @@ toggle.name = "Switch to light mode"
 # ==============================================================================
 
 [project.plugins.macros]
-# The render's macros plus the generator's reference pages (questions, blocks, verbs).
+# The render's macros plus the generator's reference pages (questions, blocks, verbs, schemas, structure).
 module_name = "docs/.scripts/generator_macros"
 
 # "Last updated" on every page. Generated pages have no history and use the build date.

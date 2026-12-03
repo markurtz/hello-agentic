@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markurtz.github.io/hello-agentic/schema/block.schema.json",
+  "$comment": "Apache-2.0 (REUSE.toml). The contract of blocks/<name>/block.toml, read by extensions/blocks.py (load_blocks). Hand-written: change it with the loader, and the tests check every block against it.",
+  "title": "markurtz/hello-agentic block manifest (blocks/<name>/block.toml)",
+  "description": "One block's metadata: what it is, where it lives, what it needs, the verbs it implements and the files, hosts, secrets and editor settings it brings. The loader fills every optional list with [] and every optional table with {}. A render copies the resolved manifests of its enabled blocks into .config/blocks.toml.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["name", "description", "kind", "folder", "requires", "ecosystems", "verbs", "paths", "owners"],
+  "properties": {
+    "name": {
+      "description": "The block's name. Must equal its folder name under blocks/.",
+      "$ref": "#/$defs/blockName"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "description": "One sentence on what the block adds. Shown in the block catalog, AGENTS.md and .config/blocks.toml."
+    },
+    "kind": {
+      "description": "What the block contributes: core (the always-on base), root (a workspace root with no package of its own), lib (an importable package), crate (a Rust crate), app (a deployable application or image) or site (the docs site).",
+      "enum": ["app", "core", "crate", "lib", "root", "site"]
+    },
+    "folder": {
+      "type": "string",
+      "description": "Where the block's files live, relative to the repo root; \".\" for the root. {name} expands to the block name. The polyglot primary block always sits at \".\" whatever this says.",
+      "examples": [".", "apps/api", "crates/core", "packages/{name}"]
+    },
+    "internal": {
+      "type": "boolean",
+      "default": false,
+      "description": "Never offered by the blocks question: the blocks that require it turn it on (node, for the JavaScript workspace)."
+    },
+    "requires": {
+      "description": "Blocks this one cannot work without. They are ordered first, and the blocks validator refuses a selection that lacks one (internal blocks are added instead).",
+      "$ref": "#/$defs/blockList"
+    },
+    "uses": {
+      "description": "Blocks whose code this one imports or packages, when they are enabled: the package graph in AGENTS.md. Unlike requires, a used block may be off.",
+      "$ref": "#/$defs/blockList"
+    },
+    "ecosystems": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Dependabot/Renovate package ecosystems the block's manifests use. ecosystem@subfolder points an ecosystem at a folder inside the block (cargo@src-tauri).",
+      "items": { "type": "string", "pattern": "^[a-z][a-z-]*(@[A-Za-z0-9._/-]+)?$" },
+      "examples": [["uv"], ["docker", "docker-compose"], ["cargo@src-tauri"]]
+    },
+    "verbs": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Verbs the block implements as .mise/tasks/<block>/<verb>. A root verb (setup, format, lint, types, security, test-unit, test-int, test-e2e, test-docs, cov, build, docs, compat) runs it in every enabled block that lists it; other verbs (serve, deploy, hooks) are run as <block>:<verb>.",
+      "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+    },
+    "paths": {
+      "description": "Glob patterns of the files the block owns, relative to the repo root: CODEOWNERS entries, path filters for CI jobs and the labeler.",
+      "$ref": "#/$defs/globList"
+    },
+    "watch": {
+      "description": "Extra globs whose changes run this block's CI jobs without making the block own them (the rust workspace jobs watch crates/**).",
+      "$ref": "#/$defs/globList"
+    },
+    "hosts": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Network hosts setup and the checks download from. Listed for cloud agent sandboxes (docs/community/agents/cloud.md) and the agent workflows' network allow lists.",
+      "items": { "type": "string", "format": "hostname", "pattern": "^[a-z0-9.-]+$" }
+    },
+    "system": {
+      "type": "array",
+      "uniqueItems": true,
+      "description": "Debian/Ubuntu packages a bare container needs before mise run setup (the devcontainer and agent setup steps install them).",
+      "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9.+-]*$" }
+    },
+    "owners": {
+      "type": "string",
+      "description": "CODEOWNERS owner for the block's paths. {owner} expands to the maintainer answer (or owner).",
+      "examples": ["@{owner}"]
+    },
+    "swap": {
+      "type": "object",
+      "description": "Supported tool swaps, default tool to its alternative (ty to mypy, oxfmt to prettier). Informational: the swap itself is a mise env variable the block's tasks read.",
+      "additionalProperties": { "type": "string" }
+    },
+    "ignore": {
+      "description": "Generated paths never committed; repo:gen writes them into .gitignore.",
+      "$ref": "#/$defs/globList"
+    },
+    "secrets": {
+      "type": "array",
+      "description": "Secrets and variables the block's workflows read; repo:gen lists them in SECRETS.md.",
+      "items": { "$ref": "#/$defs/secret" }
+    },
+    "editor": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Editor recommendations merged across enabled blocks into .vscode/ and the devcontainer (extensions keep first-seen order; settings merge one level deep).",
+      "properties": {
+        "extensions": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "VS Code extension ids.",
+          "items": { "type": "string", "pattern": "^[A-Za-z0-9-]+\\.[A-Za-z0-9.-]+$" }
+        },
+        "settings": {
+          "type": "object",
+          "description": "VS Code settings; a table value (such as \"[python]\") merges with other blocks' keys."
+        }
+      }
+    },
+    "root": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "paths and ignore to use instead when the block is the polyglot primary and sits at the repo root.",
+      "properties": {
+        "paths": { "$ref": "#/$defs/globList" },
+        "ignore": { "$ref": "#/$defs/globList" }
+      }
+    }
+  },
+  "$defs": {
+    "blockName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "blockList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/blockName" }
+    },
+    "globList": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "secret": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "environment", "used_by", "how", "optional"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "description": "The secret or variable name."
+        },
+        "kind": {
+          "enum": ["secret", "variable"],
+          "description": "A GitHub Actions secret or a configuration variable."
+        },
+        "environment": {
+          "type": "string",
+          "description": "The deployment environment that holds it; empty for a repository-level one."
+        },
+        "used_by": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The jobs that read it."
+        },
+        "how": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How to create it."
+        },
+        "optional": {
+          "type": "boolean",
+          "description": "True when the jobs skip cleanly without it."
+        }
+      }
+    }
+  }
+}

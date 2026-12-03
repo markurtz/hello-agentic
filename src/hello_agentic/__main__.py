@@ -29,8 +29,10 @@ from hello_agentic.adopt import apply_adoption, plan_adoption
 from hello_agentic.defaults import render_defaults
 from hello_agentic.matrix import matrix_cases
 from hello_agentic.render import EXAMPLES_DIR, RENDERS_DIR, ROOT_DIR, render_example
+from hello_agentic.schema import validate_answers, write_schemas
 from hello_agentic.selfhost import self_host
 from hello_agentic.snapshots import update_snapshot
+from hello_agentic.structure import write_structure
 from hello_agentic.version import __version__
 
 __all__ = [
@@ -42,8 +44,10 @@ __all__ = [
     "main_callback",
     "matrix",
     "render",
+    "schema",
     "self_command",
     "snapshots",
+    "validate",
 ]
 
 app: Annotated[
@@ -335,6 +339,69 @@ def snapshots(
         console.print(
             f"updated snapshot [bold]{escape(name)}[/] in {escape(str(target))}"
         )
+
+
+@app.command()
+def schema(
+    *,
+    check: Annotated[
+        bool, typer.Option("--check", help="Report drift instead of writing.")
+    ] = False,
+) -> None:
+    """
+    Write the answers schemas and the structure manifest into docs/schema/.
+
+    Both are built from copier.yml, extensions/ and template/, so they change
+    whenever a question, block rule or template path does.
+
+    :param check: Fail on drift instead of writing.
+    :raises typer.Exit: With code 1 when --check finds drift.
+    """
+    changed = write_schemas(check=check) + write_structure(check=check)
+    for path in changed:
+        verb = "out of date" if check else "wrote"
+        console.print(f"schema: {verb} {path.relative_to(ROOT_DIR)}")
+    if check and changed:
+        console.print("run `mise run schema` and commit the result")
+        raise typer.Exit(1)
+    if not changed:
+        console.print("schemas and structure manifest are current")
+
+
+@app.command()
+def validate(
+    answers: Annotated[
+        Path,
+        typer.Argument(help="An answers file (.copier-answers.yml or a --data-file)."),
+    ],
+    kind: Annotated[
+        str | None,
+        typer.Option(
+            "--kind",
+            help="answers or data (default: answers when the file records _src_path).",
+        ),
+    ] = None,
+) -> None:
+    """
+    Check an answers file against the generated schema.
+
+    :param answers: The YAML file.
+    :param kind: ``answers`` (recorded, strict) or ``data`` (input subset).
+    :raises typer.BadParameter: For an unknown kind or a missing file.
+    :raises typer.Exit: With code 1 when the file is invalid.
+    """
+    if not answers.is_file():
+        raise typer.BadParameter(f"{answers} is not a file", param_hint="ANSWERS")
+    data = yaml.safe_load(answers.read_text(encoding="utf-8")) or {}
+    chosen = kind or ("answers" if "_src_path" in data else "data")
+    if chosen not in {"answers", "data"}:
+        raise typer.BadParameter("use answers or data", param_hint="--kind")
+    problems = validate_answers(data, chosen)  # type: ignore[arg-type]
+    for problem in problems:
+        console.print(f"[red]{problem}[/]")
+    if problems:
+        raise typer.Exit(1)
+    console.print(f"{answers}: valid {chosen} file")
 
 
 if __name__ == "__main__":

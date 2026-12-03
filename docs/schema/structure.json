@@ -1,0 +1,5608 @@
+{
+  "$schema": "https://markurtz.github.io/hello-agentic/schema/structure.schema.json",
+  "$comment": "Generated from template/ by `mise run schema`; do not edit. Apache-2.0, as REUSE.toml records for every JSON file.",
+  "folders": [
+    {
+      "path": ".agents",
+      "purpose": "Provider-neutral agent assets: hooks and skills every provider shares"
+    },
+    {
+      "path": ".agents/hooks",
+      "purpose": "Agent hook scripts (guard risky commands, format edits, check before stop)"
+    },
+    {
+      "path": ".agents/skills",
+      "purpose": "Agent skills, one folder per skill with its SKILL.md; providers link here"
+    },
+    {
+      "path": ".agents/skills/add-example",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/add-package",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/adopt-hello-agentic-update",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/api-db",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/desktop",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/fix-ci",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/python",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/release",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/run-checks",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/rust",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/update-docs",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/web",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".agents/skills/write-tests",
+      "purpose": "One agent skill: SKILL.md with its trigger description and steps"
+    },
+    {
+      "path": ".config",
+      "purpose": "Every tool's config file, out of the root (linters, scanners, agents, community, blocks)"
+    },
+    {
+      "path": ".config/mise",
+      "purpose": "mise configuration fragments"
+    },
+    {
+      "path": ".config/mise/conf.d",
+      "purpose": "Tool pins and tasks per block, one file each; written once, then owned by Renovate's mise bumps"
+    },
+    {
+      "path": ".config/vale",
+      "purpose": "Vale prose-lint styles and the project vocabulary (docs block)"
+    },
+    {
+      "path": ".config/vale/styles",
+      "purpose": "Vale prose-lint styles and the project vocabulary (docs block)"
+    },
+    {
+      "path": ".config/vale/styles/config",
+      "purpose": "Vale prose-lint styles and the project vocabulary (docs block)"
+    },
+    {
+      "path": ".config/vale/styles/config/vocabularies",
+      "purpose": "Vale prose-lint styles and the project vocabulary (docs block)"
+    },
+    {
+      "path": ".config/vale/styles/config/vocabularies/Project",
+      "purpose": "Vale prose-lint styles and the project vocabulary (docs block)"
+    },
+    {
+      "path": ".devcontainer",
+      "purpose": "Dev container: image, features and setup command"
+    },
+    {
+      "path": ".github",
+      "purpose": "GitHub settings, templates, actions and workflows"
+    },
+    {
+      "path": ".github/ISSUE_TEMPLATE",
+      "purpose": "Issue forms: bug, feature, question and the agent task form"
+    },
+    {
+      "path": ".github/actions",
+      "purpose": "Composite actions the workflows share"
+    },
+    {
+      "path": ".github/actions/ci-failure",
+      "purpose": "One composite action (setup with mise, PR info, CI failure report)"
+    },
+    {
+      "path": ".github/actions/pr-info",
+      "purpose": "One composite action (setup with mise, PR info, CI failure report)"
+    },
+    {
+      "path": ".github/actions/setup",
+      "purpose": "One composite action (setup with mise, PR info, CI failure report)"
+    },
+    {
+      "path": ".github/workflows",
+      "purpose": "CI/CD pipelines (pr, main, nightly, weekly, release, security) and agent workflows"
+    },
+    {
+      "path": ".mise",
+      "purpose": "File tasks for mise"
+    },
+    {
+      "path": ".mise/tasks",
+      "purpose": "File tasks: one folder per block (block:verb), plus shared tasks"
+    },
+    {
+      "path": ".mise/tasks/agents",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/core",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/desktop",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/docs",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/examples",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/node",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/python",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/release",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/repo",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".mise/tasks/hello-agentic",
+      "purpose": "One block's or one area's file tasks, run as <folder>:<task>"
+    },
+    {
+      "path": ".vscode",
+      "purpose": "Recommended extensions and settings, merged from the enabled blocks"
+    },
+    {
+      "path": "<rust>",
+      "purpose": "The core Rust crate (crates/core, or the root in a Rust-first repo)"
+    },
+    {
+      "path": "<rust>/benches",
+      "purpose": "criterion benchmarks (benchmarks answer)"
+    },
+    {
+      "path": "<rust>/fuzz",
+      "purpose": "cargo-fuzz targets (fuzzing answer)"
+    },
+    {
+      "path": "<rust>/fuzz/fuzz_targets",
+      "purpose": "Fuzz targets"
+    },
+    {
+      "path": "<rust>/src",
+      "purpose": "Core crate source"
+    },
+    {
+      "path": "<rust>/tests",
+      "purpose": "Core crate integration tests"
+    },
+    {
+      "path": "<web>",
+      "purpose": "The web app (apps/web, or the root in a web-first repo): Next.js or Astro"
+    },
+    {
+      "path": "<web>/e2e",
+      "purpose": "Playwright end-to-end tests with axe accessibility checks"
+    },
+    {
+      "path": "<web>/src",
+      "purpose": "Web app source"
+    },
+    {
+      "path": "<web>/src/app",
+      "purpose": "Next.js app router pages (web_framework next)"
+    },
+    {
+      "path": "<web>/src/components",
+      "purpose": "Web app components and helpers"
+    },
+    {
+      "path": "<web>/src/lib",
+      "purpose": "Web app components and helpers"
+    },
+    {
+      "path": "<web>/src/pages",
+      "purpose": "Astro pages (web_framework astro)"
+    },
+    {
+      "path": "<web>/src/styles",
+      "purpose": "Astro global styles (web_framework astro)"
+    },
+    {
+      "path": "<web>/tests",
+      "purpose": "Vitest unit tests with Testing Library"
+    },
+    {
+      "path": "LICENSES",
+      "purpose": "License texts in REUSE layout"
+    },
+    {
+      "path": "apps",
+      "purpose": "Deployable applications (web, api, desktop)"
+    },
+    {
+      "path": "apps/api",
+      "purpose": "FastAPI service over the root package, shipped as its own image"
+    },
+    {
+      "path": "apps/api/migrations",
+      "purpose": "Alembic migrations, checked against the models (db block)"
+    },
+    {
+      "path": "apps/api/migrations/versions",
+      "purpose": "Alembic migrations, checked against the models (db block)"
+    },
+    {
+      "path": "apps/api/src",
+      "purpose": "The API package"
+    },
+    {
+      "path": "apps/api/src/<package_name>_api",
+      "purpose": "The API package"
+    },
+    {
+      "path": "apps/api/tests",
+      "purpose": "API tests"
+    },
+    {
+      "path": "apps/desktop",
+      "purpose": "Tauri desktop app around the web app's static build"
+    },
+    {
+      "path": "apps/desktop/src-tauri",
+      "purpose": "The desktop shell crate (its own Cargo workspace), icons and capabilities"
+    },
+    {
+      "path": "apps/desktop/src-tauri/capabilities",
+      "purpose": "The desktop shell crate (its own Cargo workspace), icons and capabilities"
+    },
+    {
+      "path": "apps/desktop/src-tauri/icons",
+      "purpose": "The desktop shell crate (its own Cargo workspace), icons and capabilities"
+    },
+    {
+      "path": "apps/desktop/src-tauri/src",
+      "purpose": "The desktop shell crate (its own Cargo workspace), icons and capabilities"
+    },
+    {
+      "path": "crates",
+      "purpose": "Rust crates other than the root one"
+    },
+    {
+      "path": "crates/cli",
+      "purpose": "Rust command line over the core crate (clap), released with dist"
+    },
+    {
+      "path": "crates/cli/src",
+      "purpose": "Rust command line over the core crate (clap), released with dist"
+    },
+    {
+      "path": "crates/cli/tests",
+      "purpose": "Rust command line over the core crate (clap), released with dist"
+    },
+    {
+      "path": "crates/python-ext",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/python",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/python/<package_name>_core",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/python/<package_name>_core/_native",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/src",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/src/bin",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/python-ext/tests",
+      "purpose": "Python binding of the core crate (PyO3 and maturin), with committed stubs"
+    },
+    {
+      "path": "crates/wasm",
+      "purpose": "WebAssembly binding of the core crate (wasm-bindgen), published to npm"
+    },
+    {
+      "path": "crates/wasm/src",
+      "purpose": "WebAssembly binding of the core crate (wasm-bindgen), published to npm"
+    },
+    {
+      "path": "crates/wasm/tests",
+      "purpose": "WebAssembly binding of the core crate (wasm-bindgen), published to npm"
+    },
+    {
+      "path": "docs",
+      "purpose": "The Zensical docs site: getting started, guides, concepts, reference, project, community"
+    },
+    {
+      "path": "docs/.scripts",
+      "purpose": "Docs build macros (managed by the template)"
+    },
+    {
+      "path": "docs/assets",
+      "purpose": "Logos and images"
+    },
+    {
+      "path": "docs/blog",
+      "purpose": "The blog (docs_blog answer)"
+    },
+    {
+      "path": "docs/blog/posts",
+      "purpose": "The blog (docs_blog answer)"
+    },
+    {
+      "path": "docs/community",
+      "purpose": "Community pages; most include the root files"
+    },
+    {
+      "path": "docs/concepts",
+      "purpose": "Explanations of the ideas behind the project"
+    },
+    {
+      "path": "docs/deploy",
+      "purpose": "Deployment guide for the API (api block)"
+    },
+    {
+      "path": "docs/getting-started",
+      "purpose": "Installation and quickstart"
+    },
+    {
+      "path": "docs/guides",
+      "purpose": "Task-oriented how-to guides"
+    },
+    {
+      "path": "docs/project",
+      "purpose": "Changelog, roadmap, versioning, upgrade and security baseline"
+    },
+    {
+      "path": "docs/reference",
+      "purpose": "Reference pages; most are generated at build time"
+    },
+    {
+      "path": "examples",
+      "purpose": "Runnable examples, indexed by examples/manifest.toml and tested by mise run test-examples"
+    },
+    {
+      "path": "examples/cli-stats",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/compare-texts",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/compare-texts/python",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/explore-stats",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/served-text",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/served-text/data",
+      "purpose": "Example input data"
+    },
+    {
+      "path": "examples/served-text/python",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/text-stats",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/text-stats/python",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/text-stats/rust",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/text-stats/rust/src",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/text-stats/ts",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/text-stats/web",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/top-words",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/top-words/python",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/top-words/rust",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/top-words/rust/src",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "examples/url-stats",
+      "purpose": "One example topic: README.md plus one entry point per surface"
+    },
+    {
+      "path": "examples/url-stats/python",
+      "purpose": "One surface (language) of a multi-surface example"
+    },
+    {
+      "path": "notebooks",
+      "purpose": "marimo notebooks, plain Python files run headless as integration tests"
+    },
+    {
+      "path": "packages",
+      "purpose": "Libraries other than the root package"
+    },
+    {
+      "path": "packages/client",
+      "purpose": "Typed TypeScript API client generated from apps/api/openapi.json"
+    },
+    {
+      "path": "packages/client/src",
+      "purpose": "Typed TypeScript API client generated from apps/api/openapi.json"
+    },
+    {
+      "path": "packages/client/tests",
+      "purpose": "Typed TypeScript API client generated from apps/api/openapi.json"
+    },
+    {
+      "path": "src",
+      "purpose": "The root Python package (src layout)"
+    },
+    {
+      "path": "src/<package_name>",
+      "purpose": "The import package"
+    },
+    {
+      "path": "tests",
+      "purpose": "Python tests, by tier"
+    },
+    {
+      "path": "tests/e2e",
+      "purpose": "End-to-end tests against the built wheel"
+    },
+    {
+      "path": "tests/integration",
+      "purpose": "Integration tests"
+    },
+    {
+      "path": "tests/unit",
+      "purpose": "Unit tests: fast, isolated"
+    }
+  ],
+  "files": [
+    {
+      "source": ".agents/hooks/check-before-stop.py.jinja",
+      "path": ".agents/hooks/check-before-stop.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Agent hook: run ``mise run check:fast`` when an agent stops, and report (check_before_stop)."
+    },
+    {
+      "source": ".agents/hooks/format-edited.py.jinja",
+      "path": ".agents/hooks/format-edited.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Agent hook: format the file an agent just edited (format_on_edit)."
+    },
+    {
+      "source": ".agents/hooks/guard.py.jinja",
+      "path": ".agents/hooks/guard.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Agent hook: block agent writes to protected paths before they happen (guard)."
+    },
+    {
+      "source": ".agents/skills/README.md.jinja",
+      "path": ".agents/skills/README.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "What the skill does and when to use it, in one or two sentences."
+    },
+    {
+      "source": ".agents/skills/add-example/SKILL.md.jinja",
+      "path": ".agents/skills/add-example/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Add, change or retire a runnable example under examples/. Use when a task asks for an example or changes the public API an example uses."
+    },
+    {
+      "source": ".agents/skills/add-package/SKILL.md.jinja",
+      "path": ".agents/skills/add-package/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Add a block or package to the repository the supported way. Use when a task needs a new language, app or site."
+    },
+    {
+      "source": ".agents/skills/adopt-hello-agentic-update/SKILL.md.jinja",
+      "path": ".agents/skills/adopt-hello-agentic-update/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Resolve a copier update from the template, including conflicts and migrations. Use on copier update pull requests."
+    },
+    {
+      "source": ".agents/skills/{% if 'api' in enabled_blocks %}api-db{% endif %}/SKILL.md.jinja",
+      "path": ".agents/skills/api-db/SKILL.md",
+      "conditions": [
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Conventions for the FastAPI service in apps/api/. Use when you change a route, a model."
+    },
+    {
+      "source": ".agents/skills/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/SKILL.md.jinja",
+      "path": ".agents/skills/desktop/SKILL.md",
+      "conditions": [
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "desktop"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Conventions for the Tauri desktop app in apps/desktop/. Use when you change the desktop shell, its config or its capabilities."
+    },
+    {
+      "source": ".agents/skills/fix-ci/SKILL.md.jinja",
+      "path": ".agents/skills/fix-ci/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Diagnose and fix a failing CI job by reproducing it locally with the same mise task. Use when a pull request check or a ci-failure issue is red."
+    },
+    {
+      "source": ".agents/skills/{% if 'python' in enabled_blocks %}python{% endif %}/SKILL.md.jinja",
+      "path": ".agents/skills/python/SKILL.md",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Conventions for the Python package in src/<package_name>/ and its tests. Use when you change Python code, its settings or its dependencies."
+    },
+    {
+      "source": ".agents/skills/release/SKILL.md.jinja",
+      "path": ".agents/skills/release/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "How releases work and what agents must never do during one. Use when a task mentions versions, tags, the changelog or publishing."
+    },
+    {
+      "source": ".agents/skills/run-checks/SKILL.md.jinja",
+      "path": ".agents/skills/run-checks/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Run the repository's checks in the right order and read each tool's failures. Use before every commit and as the last step before opening a pull request."
+    },
+    {
+      "source": ".agents/skills/{% if 'rust' in enabled_blocks %}rust{% endif %}/SKILL.md.jinja",
+      "path": ".agents/skills/rust/SKILL.md",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Conventions for the Cargo workspace and the MSRV. Use when you change Rust code or a Cargo.toml."
+    },
+    {
+      "source": ".agents/skills/update-docs/SKILL.md.jinja",
+      "path": ".agents/skills/update-docs/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Update the documentation site and its generated pages. Use when behavior, settings or commands change."
+    },
+    {
+      "source": ".agents/skills/{% if 'web' in enabled_blocks %}web{% endif %}/SKILL.md.jinja",
+      "path": ".agents/skills/web/SKILL.md",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Conventions for the  web app. Use when you change the app, its components or its tests."
+    },
+    {
+      "source": ".agents/skills/write-tests/SKILL.md.jinja",
+      "path": ".agents/skills/write-tests/SKILL.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Add or change tests in the right tier, folder and pathway. Use whenever you change behavior."
+    },
+    {
+      "source": ".config/{% if 'rust' in enabled_blocks %}about.hbs{% endif %}.jinja",
+      "path": ".config/about.hbs",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "cargo-about template for the Rust third-party license list"
+    },
+    {
+      "source": ".config/{% if 'rust' in enabled_blocks %}about.toml{% endif %}.jinja",
+      "path": ".config/about.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "cargo-about: the Rust half of THIRD_PARTY_LICENSES.txt (release:notices)."
+    },
+    {
+      "source": ".config/actionlint.yaml.jinja",
+      "path": ".config/actionlint.yaml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "actionlint: GitHub Actions linter (mise run lint)."
+    },
+    {
+      "source": ".config/agents.toml.jinja",
+      "path": ".config/agents.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Agents: the single source for every agent file"
+    },
+    {
+      "source": ".config/agnix.toml.jinja",
+      "path": ".config/agnix.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "agnix: the agent-file linter agents-verify.yml runs, with its findings in code scanning. Options: https://github.com/agent-sh/agnix"
+    },
+    {
+      "source": ".config/blocks.toml.jinja",
+      "path": ".config/blocks.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Enabled blocks, resolved for this repo. Input to `mise run gen`."
+    },
+    {
+      "source": ".config/community.toml.jinja",
+      "path": ".config/community.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Community: who maintains the project and the promises its policies make"
+    },
+    {
+      "source": ".config/{% if 'oci' in enabled_blocks %}cst.yaml{% endif %}.jinja",
+      "path": ".config/cst.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "container-structure-test: checks on the built image (mise run oci:test-e2e)."
+    },
+    {
+      "source": ".config/{% if 'oci' in enabled_blocks %}dclint.yaml{% endif %}.jinja",
+      "path": ".config/dclint.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "dclint: compose file linter and formatter (mise run lint, mise run format)."
+    },
+    {
+      "source": ".config/gitleaks.toml.jinja",
+      "path": ".config/gitleaks.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "gitleaks: secret scanner (mise run security, and a prek hook on staged changes)."
+    },
+    {
+      "source": ".config/{% if 'oci' in enabled_blocks %}hadolint.yaml{% endif %}.jinja",
+      "path": ".config/hadolint.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "hadolint: Dockerfile linter (mise run lint). Docs: https://github.com/hadolint/hadolint"
+    },
+    {
+      "source": ".config/lychee.toml.jinja",
+      "path": ".config/lychee.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "lychee: link checker (mise run test-int). Options: https://lychee.cli.rs/usage/config/ Results are cached in .lycheecache (gitignored) for a day."
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'api' in enabled_blocks %}api.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/api.toml",
+      "conditions": [
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the api block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'cli' in enabled_blocks %}cli.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/cli.toml",
+      "conditions": [
+        "'cli' in enabled_blocks"
+      ],
+      "blocks": [
+        "cli"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the cli block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'contract' in enabled_blocks %}contract.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/contract.toml",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the contract block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/core.toml.jinja",
+      "path": ".config/mise/conf.d/core.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the core block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'db' in enabled_blocks %}db.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/db.toml",
+      "conditions": [
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "db"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the db block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'desktop' in enabled_blocks %}desktop.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/desktop.toml",
+      "conditions": [
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "desktop"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the desktop block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'docs' in enabled_blocks %}docs.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/docs.toml",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the docs block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'node' in enabled_blocks %}node.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/node.toml",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the node block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'notebooks' in enabled_blocks %}notebooks.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/notebooks.toml",
+      "conditions": [
+        "'notebooks' in enabled_blocks"
+      ],
+      "blocks": [
+        "notebooks"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the notebooks block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'oci' in enabled_blocks %}oci.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/oci.toml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the oci block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'python-ext' in enabled_blocks %}python-ext.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/python-ext.toml",
+      "conditions": [
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the python-ext block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'python' in enabled_blocks %}python.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/python.toml",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the python block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'rust' in enabled_blocks %}rust.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/rust.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the rust block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'wasm' in enabled_blocks %}wasm.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/wasm.toml",
+      "conditions": [
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the wasm block, bumped by Renovate"
+    },
+    {
+      "source": ".config/mise/conf.d/{% if 'web' in enabled_blocks %}web.toml{% endif %}.jinja",
+      "path": ".config/mise/conf.d/web.toml",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool pins and tasks of the web block, bumped by Renovate"
+    },
+    {
+      "source": ".config/{% if 'rust' in enabled_blocks %}nextest.toml{% endif %}.jinja",
+      "path": ".config/nextest.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "cargo-nextest reads this file from .config/ at the workspace root."
+    },
+    {
+      "source": ".config/osv-scanner.toml.jinja",
+      "path": ".config/osv-scanner.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "osv-scanner: dependency vulnerability scan over every lockfile (mise run security)."
+    },
+    {
+      "source": ".config/{% if 'node' in enabled_blocks %}oxfmtrc.json{% endif %}.jinja",
+      "path": ".config/oxfmtrc.json",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "oxfmt formatter settings for the JavaScript and TypeScript files"
+    },
+    {
+      "source": ".config/{% if 'node' in enabled_blocks %}oxlintrc.json{% endif %}.jinja",
+      "path": ".config/oxlintrc.json",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "oxlint linter rules for the JavaScript and TypeScript files"
+    },
+    {
+      "source": ".config/readme.toml.jinja",
+      "path": ".config/readme.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "README: the inputs of README.md's managed regions"
+    },
+    {
+      "source": ".config/rumdl.toml.jinja",
+      "path": ".config/rumdl.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "rumdl: Markdown formatter and linter (mise run format / lint). Rules: https://rumdl.dev/rules/"
+    },
+    {
+      "source": ".config/taplo.toml.jinja",
+      "path": ".config/taplo.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "taplo: TOML formatter and schema linter (mise run format / lint)."
+    },
+    {
+      "source": ".config/trivy.yaml.jinja",
+      "path": ".config/trivy.yaml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "trivy: config scanning for Dockerfiles, compose files and IaC (mise run security)."
+    },
+    {
+      "source": ".config/typos.toml.jinja",
+      "path": ".config/typos.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "typos: spell checker for code and prose (mise run lint)."
+    },
+    {
+      "source": ".config/{% if 'docs' in enabled_blocks %}vale.ini{% endif %}.jinja",
+      "path": ".config/vale.ini",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vale prose checks for `mise run docs:prose` (warnings only for now)."
+    },
+    {
+      "source": ".config/{% if 'docs' in enabled_blocks %}vale{% endif %}/styles/config/vocabularies/Project/accept.txt.jinja",
+      "path": ".config/vale/styles/config/vocabularies/Project/accept.txt",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The project's own words Vale accepts; written once, then owned by the repo"
+    },
+    {
+      "source": ".config/yamlfmt.yaml.jinja",
+      "path": ".config/yamlfmt.yaml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "yamlfmt: YAML formatter (mise run format)."
+    },
+    {
+      "source": ".config/yamllint.yaml.jinja",
+      "path": ".config/yamllint.yaml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "yamllint: YAML linter (mise run lint). Formatting is yamlfmt's job, so the layout rules here agree with .config/yamlfmt.yaml."
+    },
+    {
+      "source": ".config/zizmor.yml.jinja",
+      "path": ".config/zizmor.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "zizmor: security audits for GitHub Actions workflows (mise run security)."
+    },
+    {
+      "source": ".copier-answers.yml.jinja",
+      "path": ".copier-answers.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The answers this repo was rendered with; `copier update` reads it (schema: copier-answers.schema.json)"
+    },
+    {
+      "source": ".devcontainer/devcontainer.json.jinja",
+      "path": ".devcontainer/devcontainer.json",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Dev container: image, features, extensions and the setup command"
+    },
+    {
+      "source": "{% if 'oci' in enabled_blocks %}.dockerignore{% endif %}.jinja",
+      "path": ".dockerignore",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Keeps the image build context small and free of secrets"
+    },
+    {
+      "source": ".editorconfig.jinja",
+      "path": ".editorconfig",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Editor basics: charset, line endings, indentation"
+    },
+    {
+      "source": ".env.example.jinja",
+      "path": ".env.example",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Every environment variable the repo reads, with safe defaults; copy to .env"
+    },
+    {
+      "source": ".git-blame-ignore-revs.jinja",
+      "path": ".git-blame-ignore-revs",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Formatting commits git blame skips"
+    },
+    {
+      "source": ".git_archival.txt.jinja",
+      "path": ".git_archival.txt",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Version data for source archives (git archive), read by the version tooling"
+    },
+    {
+      "source": ".gitattributes.jinja",
+      "path": ".gitattributes",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Line endings, diff drivers, generated-file and linguist markers"
+    },
+    {
+      "source": ".github/{% if funding | default('') %}FUNDING.yml{% endif %}.jinja",
+      "path": ".github/FUNDING.yml",
+      "conditions": [
+        "funding | default('')"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "funding"
+      ],
+      "templated": true,
+      "purpose": "The Sponsor button on the repository page (the funding answer)."
+    },
+    {
+      "source": ".github/ISSUE_TEMPLATE/agent-task.yml.jinja",
+      "path": ".github/ISSUE_TEMPLATE/agent-task.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Agent-task form: a well-scoped task an AI coding agent can pick up."
+    },
+    {
+      "source": ".github/ISSUE_TEMPLATE/bug_report.yml.jinja",
+      "path": ".github/ISSUE_TEMPLATE/bug_report.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Issue form: bug report"
+    },
+    {
+      "source": ".github/ISSUE_TEMPLATE/config.yml.jinja",
+      "path": ".github/ISSUE_TEMPLATE/config.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Issue chooser: forms only, plus links for questions and private reports."
+    },
+    {
+      "source": ".github/ISSUE_TEMPLATE/feature_request.yml.jinja",
+      "path": ".github/ISSUE_TEMPLATE/feature_request.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Issue form: feature request"
+    },
+    {
+      "source": ".github/ISSUE_TEMPLATE/{% if not github_discussions %}question.yml{% endif %}.jinja",
+      "path": ".github/ISSUE_TEMPLATE/question.yml",
+      "conditions": [
+        "not github_discussions"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "github_discussions"
+      ],
+      "templated": true,
+      "purpose": "Questions go here while GitHub Discussions is off (github_discussions = false)."
+    },
+    {
+      "source": ".github/PULL_REQUEST_TEMPLATE.md.jinja",
+      "path": ".github/PULL_REQUEST_TEMPLATE.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Pull request template: summary, checks, DCO and AI disclosure"
+    },
+    {
+      "source": ".github/VULNERABILITY_REPORT.yml.jinja",
+      "path": ".github/VULNERABILITY_REPORT.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The private vulnerability report form (issue form syntax)."
+    },
+    {
+      "source": ".github/actions/ci-failure/action.yml.jinja",
+      "path": ".github/actions/ci-failure/action.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Failure notice: one open `ci-failure` issue per workflow. A failed run opens it or adds a comment with the failed jobs; the next green run closes it."
+    },
+    {
+      "source": ".github/actions/pr-info/action.yml.jinja",
+      "path": ".github/actions/pr-info/action.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Trusted facts about the PR behind a finished pr.yml run, for workflow_run jobs (pr-report.yml, previews.yml)."
+    },
+    {
+      "source": ".github/actions/setup/action.yml.jinja",
+      "path": ".github/actions/setup/action.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Every job's first step after checkout: installs the pinned tools with mise and restores the uv cache."
+    },
+    {
+      "source": ".github/settings.toml.jinja",
+      "path": ".github/settings.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Repository settings as code"
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and 'bot_prs' in agent_intake %}agent-bot-fix.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-bot-fix.md",
+      "conditions": [
+        "agent_workflows and 'bot_prs' in agent_intake"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-bot-fix: one attempt on a Renovate pull request (dependencies, mise pins, template updates) whose pr workflow failed, pushed to the bot's branch."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows %}agent-changelog.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-changelog.md",
+      "conditions": [
+        "agent_workflows"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "agent-changelog: when release-pr.yml opens or updates the release pull request (branch release/next), or a maintainer adds `agent:changelog` to it, the agent rewrites that release's CHANGELOG.md ..."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and 'ci_failure' in agent_intake %}agent-ci-fix.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-ci-fix.md",
+      "conditions": [
+        "agent_workflows and 'ci_failure' in agent_intake"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-ci-fix: one fix attempt as a draft pull request when a scheduled or main-branch workflow fails."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and 'health_report' in agent_intake %}agent-health.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-health.md",
+      "conditions": [
+        "agent_workflows and 'health_report' in agent_intake"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-health: weekly, one issue summarizing the repository's health."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and ('mention' in agent_intake or 'label' in agent_intake) %}agent-issue.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-issue.md",
+      "conditions": [
+        "agent_workflows and ('mention' in agent_intake or 'label' in agent_intake)"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-issue: implements an issue and opens a draft pull request. A maintainer starts it with ."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and 'mention' in agent_intake %}agent-pr.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-pr.md",
+      "conditions": [
+        "agent_workflows and 'mention' in agent_intake"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-pr: a maintainer's `/agent <request>` on a pull request pushes follow-up commits to that pull request's branch (same-repository pull requests only)."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and agent_review != 'never' %}agent-review.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-review.md",
+      "conditions": [
+        "agent_workflows and agent_review != 'never'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_review"
+      ],
+      "templated": true,
+      "purpose": "agent-review: inline review comments on a pull request, never an approval."
+    },
+    {
+      "source": ".github/workflows/{% if agent_workflows and 'triage' in agent_intake %}agent-triage.md{% endif %}.jinja",
+      "path": ".github/workflows/agent-triage.md",
+      "conditions": [
+        "agent_workflows and 'triage' in agent_intake"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "agent_intake"
+      ],
+      "templated": true,
+      "purpose": "agent-triage: daily, labels new issues and asks for missing information."
+    },
+    {
+      "source": ".github/workflows/agents-verify.yml.jinja",
+      "path": ".github/workflows/agents-verify.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The agent-ready check (README badge): in a bare Ubuntu container, follow AGENTS.md's setup section, run every documented verb and check the agent files are current (mise run agents:verify), and lint ..."
+    },
+    {
+      "source": ".github/workflows/ci.yml.jinja",
+      "path": ".github/workflows/ci.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The stage pipeline, called by pr, main and nightly so every event runs the same jobs."
+    },
+    {
+      "source": ".github/workflows/{% if 'copilot' in providers %}copilot-setup-steps.yml{% endif %}.jinja",
+      "path": ".github/workflows/copilot-setup-steps.yml",
+      "conditions": [
+        "'copilot' in providers"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "providers"
+      ],
+      "templated": true,
+      "purpose": "The Copilot cloud agent's environment: GitHub runs this job's steps before the agent starts, so it works on a set-up repo."
+    },
+    {
+      "source": ".github/workflows/main.yml.jinja",
+      "path": ".github/workflows/main.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "After each merge to main: the full stage set once, then the /dev/ docs."
+    },
+    {
+      "source": ".github/workflows/maintenance.yml.jinja",
+      "path": ".github/workflows/maintenance.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Maintenance automation: cleanup when a PR closes and daily, stale issues and PRs, and the yearly policy review."
+    },
+    {
+      "source": ".github/workflows/nightly.yml.jinja",
+      "path": ".github/workflows/nightly.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Nightly: the full stage set and a full-history secret scan, skipped when main has not changed since the last successful nightly."
+    },
+    {
+      "source": ".github/workflows/pr-report.yml.jinja",
+      "path": ".github/workflows/pr-report.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "PR report: after each pr.yml run, labels the PR by path, labels protected-path changes needs-human and upserts one report comment."
+    },
+    {
+      "source": ".github/workflows/pr-title.yml.jinja",
+      "path": ".github/workflows/pr-title.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "PR title check on every title edit, apart from pr.yml so an edit never restarts (or cancels) the stage pipeline."
+    },
+    {
+      "source": ".github/workflows/pr.yml.jinja",
+      "path": ".github/workflows/pr.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "PR pipeline: the PR checks (title included) plus the stage pipeline in ci.yml, then `ci-ok`, the only required check."
+    },
+    {
+      "source": ".github/workflows/{% if 'docs' in enabled_blocks and pages %}previews.yml{% endif %}.jinja",
+      "path": ".github/workflows/previews.yml",
+      "conditions": [
+        "'docs' in enabled_blocks and pages"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "pages"
+      ],
+      "templated": true,
+      "purpose": "Docs previews: after a green pr.yml run on a same-repo PR by a person, publishes the built site at /pr-<n>/ on gh-pages and the web app at /pr-<n>/app/, then scores the app with Lighthouse CI."
+    },
+    {
+      "source": ".github/workflows/release-manual.yml.jinja",
+      "path": ".github/workflows/release-manual.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Interim release path: the owner enters a version, the job checks that CHANGELOG.md has its section, and tags main with the bots app token, which starts release.yml."
+    },
+    {
+      "source": ".github/workflows/release-pr.yml.jinja",
+      "path": ".github/workflows/release-pr.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Release PR: keeps one `release: vX.Y.Z` PR up to date from the Conventional Commits since the last tag, and pushes the tag when that PR merges."
+    },
+    {
+      "source": ".github/workflows/release.yml.jinja",
+      "path": ".github/workflows/release.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Release: verify, build, one owner approval in the `release` environment, then the package registries, a draft GitHub release with assets and attestations, published at the end (works with immutable ..."
+    },
+    {
+      "source": ".github/workflows/renovate.yml.jinja",
+      "path": ".github/workflows/renovate.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Renovate, run here on GitHub's runners with the bots app token: no hosted app, no new account and no personal token."
+    },
+    {
+      "source": ".github/workflows/security.yml.jinja",
+      "path": ".github/workflows/security.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Security: CodeQL for the workflows, OpenSSF Scorecard, and the core security verb (zizmor online, gitleaks over the full history) on main and weekly."
+    },
+    {
+      "source": ".github/workflows/weekly.yml.jinja",
+      "path": ".github/workflows/weekly.yml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Weekly: each swap tool through its verb, the full link check (root Markdown without the cache, plus the built site's external links with the docs block), the fuzz targets (rust block with fuzzing), ..."
+    },
+    {
+      "source": ".gitignore.jinja",
+      "path": ".gitignore",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Ignored files, sectioned; repo:gen appends each block's ignore list"
+    },
+    {
+      "source": ".mise/tasks/agents/compile.jinja",
+      "path": ".mise/tasks/agents/compile",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Compile the agent workflows (.github/workflows/agent-*.md) into their .lock.yml files with gh-aw (--check: fail when one was stale)"
+    },
+    {
+      "source": ".mise/tasks/agents/gen.jinja",
+      "path": ".mise/tasks/agents/gen",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Generate AGENTS.md, the agent provider files, docs/community/agents/ and DEVELOPING.md's tables (--check: fail on drift)"
+    },
+    {
+      "source": ".mise/tasks/agents/hook.jinja",
+      "path": ".mise/tasks/agents/hook",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Run an agent hook: every provider's hook line is `mise run agents:hook <name>`"
+    },
+    {
+      "source": ".mise/tasks/agents/links.jinja",
+      "path": ".mise/tasks/agents/links",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Replace skills links that git checked out as plain files with local copies git ignores"
+    },
+    {
+      "source": ".mise/tasks/agents/verify.jinja",
+      "path": ".mise/tasks/agents/verify",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Check the repo is agent-ready: CONTRIBUTING's setup without prompts in under 5 minutes, every documented verb passes, agent files current"
+    },
+    {
+      "source": ".mise/tasks/core/_lib.sh.jinja",
+      "path": ".mise/tasks/core/_lib.sh",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Shared helpers for the core file tasks. Sourced, never run: mise only runs executable files, and this one is not."
+    },
+    {
+      "source": ".mise/tasks/core/{% if 'python' in enabled_blocks or 'rust' in enabled_blocks %}coverage-baseline{% endif %}.jinja",
+      "path": ".mise/tasks/core/coverage-baseline",
+      "conditions": [
+        "'python' in enabled_blocks or 'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "python",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Compare coverage/<block>.json with .coverage-baseline.json (--write: record it as the new baseline)"
+    },
+    {
+      "source": ".mise/tasks/core/format.jinja",
+      "path": ".mise/tasks/core/format",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Format Markdown, YAML, TOML and shell files (--check only reports)"
+    },
+    {
+      "source": ".mise/tasks/core/lint.jinja",
+      "path": ".mise/tasks/core/lint",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Lint Markdown, YAML, TOML, shell, spelling, workflows, license headers, the READMEs and local links"
+    },
+    {
+      "source": ".mise/tasks/core/readme.jinja",
+      "path": ".mise/tasks/core/readme",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Check the READMEs against the README standard: publish-safe links, tagline parity and the length budget"
+    },
+    {
+      "source": ".mise/tasks/core/security.jinja",
+      "path": ".mise/tasks/core/security",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Scan for secrets, vulnerable dependencies, risky configs and workflow issues"
+    },
+    {
+      "source": ".mise/tasks/core/test-int.jinja",
+      "path": ".mise/tasks/core/test-int",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Check every link in the Markdown files, external ones included (LINKS_OFFLINE=1 checks local links only)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/_cargo.sh.jinja",
+      "path": ".mise/tasks/desktop/_cargo.sh",
+      "conditions": [
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "desktop"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Sourced by the desktop tasks, never run. Sets cargo_args for the desktop crate's own workspace: its manifest, and --locked once its Cargo.lock exists (a fresh render writes the lockfile on its first ..."
+    },
+    {
+      "source": ".mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/_pages.sh.jinja",
+      "path": ".mise/tasks/docs/_pages.sh",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Shared helpers for the gh-pages tasks. Sourced, never run. Bash 3.2 compatible."
+    },
+    {
+      "source": ".mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/gen.jinja",
+      "path": ".mise/tasks/docs/gen",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write the generated docs pages (reference, packages, examples) before a build; never committed"
+    },
+    {
+      "source": ".mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/preview.jinja",
+      "path": ".mise/tasks/docs/preview",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Publish the built site as a PR preview at /pr-<number>/ on gh-pages (--push publishes it)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'docs' in enabled_blocks %}docs{% endif %}/prune.jinja",
+      "path": ".mise/tasks/docs/prune",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Remove PR previews from gh-pages: one PR's (--pr), closed PRs' (--open) or stale ones (--days); --push publishes"
+    },
+    {
+      "source": ".mise/tasks/example.jinja",
+      "path": ".mise/tasks/example",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Run one example from examples/manifest.toml, starting its services first"
+    },
+    {
+      "source": ".mise/tasks/examples/_examples.py.jinja",
+      "path": ".mise/tasks/examples/_examples.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The examples manifest and runner, shared by ``examples:gen``, ``example`` and ``test-examples``."
+    },
+    {
+      "source": ".mise/tasks/examples/gen.jinja",
+      "path": ".mise/tasks/examples/gen",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Check examples/manifest.toml against the folders and write the examples/README.md index (--check: fail on drift)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/format.jinja",
+      "path": ".mise/tasks/node/format",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Format JavaScript, TypeScript and package JSON files with oxfmt (--check only reports)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'node' in enabled_blocks %}node{% endif %}/lint.jinja",
+      "path": ".mise/tasks/node/lint",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Lint JavaScript and TypeScript files with oxlint (warnings fail)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'python' in enabled_blocks %}python{% endif %}/docs.jinja",
+      "path": ".mise/tasks/python/docs",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write the command-line reference into docs/reference/cli.md (api-autonav builds the Python API pages)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'python' in enabled_blocks %}python{% endif %}/format.jinja",
+      "path": ".mise/tasks/python/format",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Format Python files with ruff and sort imports (--check only reports)"
+    },
+    {
+      "source": ".mise/tasks/{% if 'python' in enabled_blocks %}python{% endif %}/lint.jinja",
+      "path": ".mise/tasks/python/lint",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Lint Python files with ruff (security rules included) and validate pyproject.toml"
+    },
+    {
+      "source": ".mise/tasks/release/_lib.sh.jinja",
+      "path": ".mise/tasks/release/_lib.sh",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Shared helpers for the release tasks. Sourced, never run."
+    },
+    {
+      "source": ".mise/tasks/release/build.jinja",
+      "path": ".mise/tasks/release/build",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Build the release assets into dist/: every package, the license notices, the source archive, its SBOM and SHA256SUMS"
+    },
+    {
+      "source": ".mise/tasks/release/notices.jinja",
+      "path": ".mise/tasks/release/notices",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write the licenses of the runtime dependencies to dist/THIRD_PARTY_LICENSES.txt"
+    },
+    {
+      "source": ".mise/tasks/release/pr.jinja",
+      "path": ".mise/tasks/release/pr",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Open or update the release PR, and tag the release when it merges (needs gitversioned release-pr)"
+    },
+    {
+      "source": ".mise/tasks/release/publish.jinja",
+      "path": ".mise/tasks/release/publish",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Create the GitHub release as a draft, upload dist/, then publish it (needs GH_TOKEN)"
+    },
+    {
+      "source": ".mise/tasks/release/{% if 'rust' in enabled_blocks %}stamp{% endif %}.jinja",
+      "path": ".mise/tasks/release/stamp",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write a release tag's version into the Cargo workspace (Cargo.toml and Cargo.lock) and the npm packages, in the working tree only"
+    },
+    {
+      "source": ".mise/tasks/release/verify.jinja",
+      "path": ".mise/tasks/release/verify",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Check a release tag: its format, its CHANGELOG.md section, and that it is new (or, with --tagged, at HEAD)"
+    },
+    {
+      "source": ".mise/tasks/repo/_community.py.jinja",
+      "path": ".mise/tasks/repo/_community.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The community files: MAINTAINERS.md and the data-backed regions of the policies."
+    },
+    {
+      "source": ".mise/tasks/repo/_metadata.py.jinja",
+      "path": ".mise/tasks/repo/_metadata.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The project metadata files: Security Insights, CodeMeta, publiccode.yml and NOTICE."
+    },
+    {
+      "source": ".mise/tasks/repo/_readme.py.jinja",
+      "path": ".mise/tasks/repo/_readme.py",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The README standard: the managed regions of README.md and the README checks."
+    },
+    {
+      "source": ".mise/tasks/repo/apply.jinja",
+      "path": ".mise/tasks/repo/apply",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Apply .github/settings.toml to the GitHub repo (--dry-run: print the plan; --check: report drift)"
+    },
+    {
+      "source": ".mise/tasks/repo/gen.jinja",
+      "path": ".mise/tasks/repo/gen",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Generate CODEOWNERS, Renovate, labeler, path filters, SECRETS.md, labels, .gitignore entries, NOTICE, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, ..."
+    },
+    {
+      "source": ".mise/tasks/repo/lock-actions.jinja",
+      "path": ".mise/tasks/repo/lock-actions",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write .github/workflows/actions.lock: every action the workflows use, pinned to a verified commit (needs gh signed in)"
+    },
+    {
+      "source": ".mise/tasks/repo/pr.jinja",
+      "path": ".mise/tasks/repo/pr",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Commit the working tree to a bot branch and open or update its PR (CI helper; needs GH_TOKEN)"
+    },
+    {
+      "source": ".mise/tasks/hello-agentic/blocks.jinja",
+      "path": ".mise/tasks/hello-agentic/blocks",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "List, add or remove template blocks: copier update with a new blocks answer, at the current template version"
+    },
+    {
+      "source": ".mise/tasks/hello-agentic/init.jinja",
+      "path": ".mise/tasks/hello-agentic/init",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Make a repo created with \"Use this template\" your own: answer the questions, re-render, replace the showcase files"
+    },
+    {
+      "source": ".mise/tasks/hello-agentic/{% if size != 'general' %}strip{% endif %}.jinja",
+      "path": ".mise/tasks/hello-agentic/strip",
+      "conditions": [
+        "size != 'general'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "size"
+      ],
+      "templated": true,
+      "purpose": "Remove the text-stats demo: its modules, tests, examples and marked lines"
+    },
+    {
+      "source": ".mise/tasks/hello-agentic/update.jinja",
+      "path": ".mise/tasks/hello-agentic/update",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Take the latest markurtz/hello-agentic release with copier update; conflicts stay as inline markers"
+    },
+    {
+      "source": ".mise/tasks/test-examples.jinja",
+      "path": ".mise/tasks/test-examples",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Run every example (end-to-end tier and weekly); --network adds the ones that need it"
+    },
+    {
+      "source": "{% if 'node' in enabled_blocks %}.npmrc{% endif %}.jinja",
+      "path": ".npmrc",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "pnpm settings for the JavaScript workspace"
+    },
+    {
+      "source": ".pre-commit-config.yaml.jinja",
+      "path": ".pre-commit-config.yaml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Git hooks (run by prek): format and fast checks on commit"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}.python-version{% endif %}.jinja",
+      "path": ".python-version",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The Python version uv and mise use for development"
+    },
+    {
+      "source": ".vscode/extensions.json.jinja",
+      "path": ".vscode/extensions.json",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Recommended VS Code extensions, merged from the enabled blocks"
+    },
+    {
+      "source": ".vscode/settings.json.jinja",
+      "path": ".vscode/settings.json",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "VS Code settings, merged from the enabled blocks"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/{% if block_folders['rust'] != '.' %}Cargo.toml{% endif %}.jinja",
+      "path": "<rust>/Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "block_folders['rust'] != '.'"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The core crate: the logic every other surface (CLI, Python binding, WASM) wraps."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/{% if block_folders['rust'] != '.' %}README.md{% endif %}.jinja",
+      "path": "<rust>/README.md",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "block_folders['rust'] != '.'"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <core_crate>"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/{% if benchmarks | default(false) %}benches{% endif %}/analyze.rs.jinja",
+      "path": "<rust>/benches/analyze.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "benchmarks | default(false)"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [
+        "benchmarks"
+      ],
+      "templated": true,
+      "purpose": "Benchmarks of `analyze` on a short and a long text (`mise run rust:bench`)."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/{% if fuzzing | default(false) %}fuzz{% endif %}/Cargo.toml.jinja",
+      "path": "<rust>/fuzz/Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "fuzzing | default(false)"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [
+        "fuzzing"
+      ],
+      "templated": true,
+      "purpose": "Fuzz targets for the core crate (cargo-fuzz, libFuzzer). `mise run rust:fuzz` runs them on nightly; they sit outside the workspace, so stable builds skip them."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/{% if fuzzing | default(false) %}fuzz{% endif %}/fuzz_targets/analyze.rs.jinja",
+      "path": "<rust>/fuzz/fuzz_targets/analyze.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "fuzzing | default(false)"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [
+        "fuzzing"
+      ],
+      "templated": true,
+      "purpose": "Fuzz `analyze` with arbitrary UTF-8: it must not panic, and its counts must agree."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/src/lib.rs.jinja",
+      "path": "<rust>/src/lib.rs",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Core library of <project_name>."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}{{ block_folders['rust'] }}{% endif %}/tests/analyze.rs.jinja",
+      "path": "<rust>/tests/analyze.rs",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Integration tests: the crate's public API, as a dependent crate sees it."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{% if block_folders['web'] != '.' %}README.md{% endif %}.jinja",
+      "path": "<web>/README.md",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "block_folders['web'] != '.'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <slug>-web"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{% if web_framework == 'astro' %}astro.config.mjs{% endif %}.jinja",
+      "path": "<web>/astro.config.mjs",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'astro'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "A static site in out/, like Next.js's export, so a web app at the repo root never empties the root dist/ (packages and release files)."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/e2e/home.spec.ts.jinja",
+      "path": "<web>/e2e/home.spec.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Playwright end-to-end test"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/e2e/serve.mjs.jinja",
+      "path": "<web>/e2e/serve.mjs",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Serves the built site the way GitHub Pages does: static files, index.html for a folder and 404.html for anything missing. Playwright starts it (webServer)."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/lighthouserc.json.jinja",
+      "path": "<web>/lighthouserc.json",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Lighthouse CI budgets and assertions"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/{% if web_framework == 'next' %}next.config.ts{% endif %}.jinja",
+      "path": "<web>/next.config.ts",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'next'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "A static export in out/: no server at runtime. WEB_BASE_PATH is the folder it is served from (web:deploy sets /<repo_name>/app for GitHub Pages)."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/package.json.jinja",
+      "path": "<web>/package.json",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/playwright.config.ts.jinja",
+      "path": "<web>/playwright.config.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Browser tests on the built site (web:build), served like GitHub Pages serves it."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'next' %}app{% endif %}/globals.css.jinja",
+      "path": "<web>/src/app/globals.css",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'next'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "Global styles of the web app"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'next' %}app{% endif %}/layout.tsx.jinja",
+      "path": "<web>/src/app/layout.tsx",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'next'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "Next.js root layout"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'next' %}app{% endif %}/page.tsx.jinja",
+      "path": "<web>/src/app/page.tsx",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'next'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "Next.js home page (web_framework next)"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/components/TextStats.tsx.jinja",
+      "path": "<web>/src/components/TextStats.tsx",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "React component"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/lib/{% if 'contract' in enabled_blocks %}api.ts{% endif %}.jinja",
+      "path": "<web>/src/lib/api.ts",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The API the site calls, fixed when it is built."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/lib/site.ts.jinja",
+      "path": "<web>/src/lib/site.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The site's name and description, shared by the page metadata and the heading."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/lib/stats.ts.jinja",
+      "path": "<web>/src/lib/stats.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Text statistics, the demo every surface shares."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'astro' %}pages{% endif %}/404.astro.jinja",
+      "path": "<web>/src/pages/404.astro",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'astro'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "The page for any missing path: Astro writes it as 404.html, which GitHub Pages serves."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'astro' %}pages{% endif %}/index.astro.jinja",
+      "path": "<web>/src/pages/index.astro",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'astro'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "The home page. React components render as islands: client:load hydrates one."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/site.json.jinja",
+      "path": "<web>/src/site.json",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Site metadata shared by the web app's pages"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/src/{% if web_framework == 'astro' %}styles{% endif %}/globals.css.jinja",
+      "path": "<web>/src/styles/globals.css",
+      "conditions": [
+        "'web' in enabled_blocks",
+        "web_framework == 'astro'"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [
+        "web_framework"
+      ],
+      "templated": true,
+      "purpose": "Global styles of the web app"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/TextStats.test.tsx.jinja",
+      "path": "<web>/tests/TextStats.test.tsx",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest test"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/setup.test.ts.jinja",
+      "path": "<web>/tests/setup.test.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest test"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/setup.ts.jinja",
+      "path": "<web>/tests/setup.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Shared test setup: DOM matchers, cleanup after each test and the MSW server."
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tests/stats.test.ts.jinja",
+      "path": "<web>/tests/stats.test.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest test"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/tsconfig.json.jinja",
+      "path": "<web>/tsconfig.json",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "TypeScript compiler settings"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/typedoc.json.jinja",
+      "path": "<web>/typedoc.json",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "TypeDoc settings for the TypeScript API reference"
+    },
+    {
+      "source": "{% if 'web' in enabled_blocks %}{{ block_folders['web'] }}{% endif %}/vitest.config.ts.jinja",
+      "path": "<web>/vitest.config.ts",
+      "conditions": [
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit and component tests in jsdom. MSW answers every request a test makes and fails the test on any request without a handler, so no test reaches the network."
+    },
+    {
+      "source": "ACCESSIBILITY.md.jinja",
+      "path": "ACCESSIBILITY.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Accessibility commitments and how to report a barrier"
+    },
+    {
+      "source": "{% if roadmap | default(false) %}ADOPTERS.md{% endif %}.jinja",
+      "path": "ADOPTERS.md",
+      "conditions": [
+        "roadmap | default(false)"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "roadmap"
+      ],
+      "templated": true,
+      "purpose": "Who uses the project (roadmap answer)"
+    },
+    {
+      "source": "AI_POLICY.md.jinja",
+      "path": "AI_POLICY.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Rules for AI-assisted contributions"
+    },
+    {
+      "source": "CHANGELOG.md.jinja",
+      "path": "CHANGELOG.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Release notes, written by the release tooling"
+    },
+    {
+      "source": "CITATION.cff.jinja",
+      "path": "CITATION.cff",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "How to cite the project"
+    },
+    {
+      "source": "CODE_OF_CONDUCT.md.jinja",
+      "path": "CODE_OF_CONDUCT.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Contributor Covenant and how to report"
+    },
+    {
+      "source": "CONTRIBUTING.md.jinja",
+      "path": "CONTRIBUTING.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "How to contribute: DCO, PR flow, review"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}Cargo.toml{% endif %}.jinja",
+      "path": "Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The Cargo workspace (members, shared dependencies, lints, profiles)"
+    },
+    {
+      "source": "DEVELOPING.md.jinja",
+      "path": "DEVELOPING.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Developer guide: setup, verbs, layout, testing, releasing"
+    },
+    {
+      "source": "{% if 'oci' in enabled_blocks %}Dockerfile{% endif %}.jinja",
+      "path": "Dockerfile",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The root image on Docker Hardened Images"
+    },
+    {
+      "source": "GOVERNANCE.md.jinja",
+      "path": "GOVERNANCE.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "How decisions are made (governance_model)"
+    },
+    {
+      "source": "LICENSE",
+      "path": "LICENSE",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Apache-2.0 license text"
+    },
+    {
+      "source": "LICENSES/Apache-2.0.txt",
+      "path": "LICENSES/Apache-2.0.txt",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "License text in REUSE layout (Apache-2)"
+    },
+    {
+      "source": "LICENSES/CC-BY-SA-4.0.txt",
+      "path": "LICENSES/CC-BY-SA-4.0.txt",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "License text in REUSE layout (CC-BY-SA-4)"
+    },
+    {
+      "source": "MAINTAINERS.md.jinja",
+      "path": "MAINTAINERS.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Maintainers, their areas and access"
+    },
+    {
+      "source": "NOTICE.jinja",
+      "path": "NOTICE",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Attribution notice, including the lockfiles' components"
+    },
+    {
+      "source": "README.md.jinja",
+      "path": "README.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Project front page"
+    },
+    {
+      "source": "REUSE.toml.jinja",
+      "path": "REUSE.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Licensing for files that cannot carry an SPDX header"
+    },
+    {
+      "source": "{% if roadmap | default(false) %}ROADMAP.md{% endif %}.jinja",
+      "path": "ROADMAP.md",
+      "conditions": [
+        "roadmap | default(false)"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [
+        "roadmap"
+      ],
+      "templated": true,
+      "purpose": "Planned work (roadmap answer)"
+    },
+    {
+      "source": "SECURITY.md.jinja",
+      "path": "SECURITY.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Supported versions and how to report a vulnerability"
+    },
+    {
+      "source": "SUPPORT.md.jinja",
+      "path": "SUPPORT.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Where to get help"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/Dockerfile.jinja",
+      "path": "apps/api/Dockerfile",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The API image, built from the repo root: `mise run api:build`. Docker Hardened Images from dhi.io, like the root Dockerfile."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/README.md.jinja",
+      "path": "apps/api/README.md",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <project_name> API"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{% if 'db' in enabled_blocks %}alembic.ini{% endif %}.jinja",
+      "path": "apps/api/alembic.ini",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Alembic, run from apps/api (the db:* tasks). The database URL comes from DATABASE_URL in migrations/env.py, never from this file."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{% if 'db' in enabled_blocks %}migrations{% endif %}/env.py.jinja",
+      "path": "apps/api/migrations/env.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Alembic environment: the API's SQLModel tables, against DATABASE_URL."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{% if 'db' in enabled_blocks %}migrations{% endif %}/script.py.mako.jinja",
+      "path": "apps/api/migrations/script.py.mako",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Alembic template for new migrations"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{% if 'db' in enabled_blocks %}migrations{% endif %}/versions/0001_create_analyses.py.jinja",
+      "path": "apps/api/migrations/versions/0001_create_analyses.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Create the analyses table."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/{% if 'db' in enabled_blocks %}migrations{% endif %}/versions/README.md.jinja",
+      "path": "apps/api/migrations/versions/README.md",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: Migrations"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/pyproject.toml.jinja",
+      "path": "apps/api/pyproject.toml",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The HTTP API over the root package, a uv workspace member. It is never published to PyPI: api:build builds its wheel into the image (apps/api/Dockerfile)."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/__init__.py.jinja",
+      "path": "apps/api/src/<package_name>_api/__init__.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "HTTP API of <project_name>."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/__main__.py.jinja",
+      "path": "apps/api/src/<package_name>_api/__main__.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Run the API server."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/{% if 'db' in enabled_blocks %}db.py{% endif %}.jinja",
+      "path": "apps/api/src/<package_name>_api/db.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "SQLModel tables and the database session (db block)"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/{% if 'db' in enabled_blocks %}migrate.py{% endif %}.jinja",
+      "path": "apps/api/src/<package_name>_api/migrate.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks",
+        "'db' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "db",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Runs the Alembic migrations at startup (db block)"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/openapi.py.jinja",
+      "path": "apps/api/src/<package_name>_api/openapi.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Print the API's OpenAPI schema as stable JSON (``mise run api:openapi``)."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/src/{{ package_name }}_api/py.typed",
+      "path": "apps/api/src/<package_name>_api/py.typed",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "PEP 561 marker: the package ships type hints"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'api' in enabled_blocks %}api{% endif %}/tests/test_app.py.jinja",
+      "path": "apps/api/tests/test_app.py",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tests of the API through its ASGI app, with no server."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/README.md.jinja",
+      "path": "apps/desktop/README.md",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <project_name> desktop"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/package.json.jinja",
+      "path": "apps/desktop/package.json",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/Cargo.toml.jinja",
+      "path": "apps/desktop/src-tauri/Cargo.toml",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The desktop shell: its own Cargo workspace and lockfile, apart from the root one, so the rust block's jobs never build Tauri or need the system webview libraries."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/build.rs.jinja",
+      "path": "apps/desktop/src-tauri/build.rs",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tauri's build step: reads tauri.conf.json and the capabilities."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/capabilities/default.json.jinja",
+      "path": "apps/desktop/src-tauri/capabilities/default.json",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tauri capabilities: what the window may call"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/128x128.png",
+      "path": "apps/desktop/src-tauri/icons/128x128.png",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/128x128@2x.png",
+      "path": "apps/desktop/src-tauri/icons/128x128@2x.png",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/32x32.png",
+      "path": "apps/desktop/src-tauri/icons/32x32.png",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/icon.icns",
+      "path": "apps/desktop/src-tauri/icons/icon.icns",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/icon.ico",
+      "path": "apps/desktop/src-tauri/icons/icon.ico",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/icons/icon.png",
+      "path": "apps/desktop/src-tauri/icons/icon.png",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "Desktop app icon"
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/src/lib.rs.jinja",
+      "path": "apps/desktop/src-tauri/src/lib.rs",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Desktop app of <project_name>: the web app's static build in a native window, through the system webview (Tauri)."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/src/main.rs.jinja",
+      "path": "apps/desktop/src-tauri/src/main.rs",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Starts the desktop app."
+    },
+    {
+      "source": "{% if enabled_blocks | select('in', ['web', 'api', 'desktop']) | list %}apps{% endif %}/{% if 'desktop' in enabled_blocks %}desktop{% endif %}/src-tauri/tauri.conf.json.jinja",
+      "path": "apps/desktop/src-tauri/tauri.conf.json",
+      "conditions": [
+        "enabled_blocks | select('in', ['web', 'api', 'desktop']) | list",
+        "'desktop' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "desktop",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tauri app settings: window, bundle targets and the web build it loads"
+    },
+    {
+      "source": "{% if 'oci' in enabled_blocks %}compose.deploy.yaml{% endif %}.jinja",
+      "path": "compose.deploy.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Compose overrides for a deployment (published images, no source mounts)"
+    },
+    {
+      "source": "{% if 'oci' in enabled_blocks %}compose.override.yaml{% endif %}.jinja",
+      "path": "compose.override.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Compose overrides for local development"
+    },
+    {
+      "source": "{% if 'oci' in enabled_blocks %}compose.yaml{% endif %}.jinja",
+      "path": "compose.yaml",
+      "conditions": [
+        "'oci' in enabled_blocks"
+      ],
+      "blocks": [
+        "oci"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Compose services: the app image and, with db, Postgres"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}conftest.py{% endif %}.jinja",
+      "path": "conftest.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Root pytest configuration shared by the tests and the doc samples (Sybil)"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'cli' in enabled_blocks %}cli{% endif %}/Cargo.toml.jinja",
+      "path": "crates/cli/Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'cli' in enabled_blocks"
+      ],
+      "blocks": [
+        "cli",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The command line: a thin layer over the core crate."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'cli' in enabled_blocks %}cli{% endif %}/README.md.jinja",
+      "path": "crates/cli/README.md",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'cli' in enabled_blocks"
+      ],
+      "blocks": [
+        "cli",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <cli_crate>"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'cli' in enabled_blocks %}cli{% endif %}/src/main.rs.jinja",
+      "path": "crates/cli/src/main.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'cli' in enabled_blocks"
+      ],
+      "blocks": [
+        "cli",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "`<slug>`: the command line of <project_name>."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'cli' in enabled_blocks %}cli{% endif %}/tests/cli.rs.jinja",
+      "path": "crates/cli/tests/cli.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'cli' in enabled_blocks"
+      ],
+      "blocks": [
+        "cli",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Runs the built `<slug>` binary like a user would."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/Cargo.toml.jinja",
+      "path": "crates/python-ext/Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The Python binding: a PyO3 extension module over the core crate, built by maturin (pyproject.toml) and published to PyPI as <slug>-core, never to crates.io."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/README.md.jinja",
+      "path": "crates/python-ext/README.md",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <slug>-core"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/pyproject.toml.jinja",
+      "path": "crates/python-ext/pyproject.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The binding's Python package. maturin compiles src/ into <package_name>_core._native and ships it with python/<package_name>_core/."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/python/{{ package_name }}_core/__init__.py.jinja",
+      "path": "crates/python-ext/python/<package_name>_core/__init__.py",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The compiled core of <project_name>."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/python/{{ package_name }}_core/_native/__init__.pyi",
+      "path": "crates/python-ext/python/<package_name>_core/_native/__init__.pyi",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "This file is automatically generated by pyo3_stub_gen ruff: noqa: E501, F401, F403, F405"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/python/{{ package_name }}_core/py.typed",
+      "path": "crates/python-ext/python/<package_name>_core/py.typed",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "PEP 561 marker: the package ships type hints"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/src/bin/stub_gen.rs.jinja",
+      "path": "crates/python-ext/src/bin/stub_gen.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Write `_native/__init__.pyi` into the Python package (`mise run python-ext:stubs`)."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/src/lib.rs.jinja",
+      "path": "crates/python-ext/src/lib.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Python binding of the core crate, imported as `<package_name>_core._native`."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/tests/test_native.py.jinja",
+      "path": "crates/python-ext/tests/test_native.py",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python-ext",
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tests of the compiled binding, called from Python."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/Cargo.toml.jinja",
+      "path": "crates/wasm/Cargo.toml",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The WebAssembly binding: wasm-bindgen exports over the core crate, built by wasm-pack (mise run wasm:build) and published to npm as /<slug> (package.json), never to crates.io."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/README.md.jinja",
+      "path": "crates/wasm/README.md",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: <npm_name>"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/package.json.jinja",
+      "path": "crates/wasm/package.json",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/src/lib.rs.jinja",
+      "path": "crates/wasm/src/lib.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "WebAssembly binding of the core crate, published to npm as `/<slug>`."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/tests/package.test.ts.jinja",
+      "path": "crates/wasm/tests/package.test.ts",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The built npm package in a real browser: it loads its .wasm file and its exports return what the TypeScript types say."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/tests/web.rs.jinja",
+      "path": "crates/wasm/tests/web.rs",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The binding's exports, run on wasm32 by wasm-bindgen-test: in Node (`mise run wasm:test-unit`) and in headless Chrome (`mise run wasm:test-int`)."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}crates{% endif %}/{% if 'wasm' in enabled_blocks %}wasm{% endif %}/vitest.config.ts.jinja",
+      "path": "crates/wasm/vitest.config.ts",
+      "conditions": [
+        "'rust' in enabled_blocks",
+        "'wasm' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust",
+        "wasm"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest browser mode: the tests import the built package (pkg/, from `mise run wasm:pkg`) and run in Playwright's headless Chromium."
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}deny.toml{% endif %}.jinja",
+      "path": "deny.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "cargo-deny policy: licenses, advisories, bans, sources"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/.scripts/{% if 'python' in enabled_blocks %}griffe_code_blocks.py{% endif %}.jinja",
+      "path": "docs/.scripts/griffe_code_blocks.py",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs",
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs build helper (managed by the template)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/.scripts/macros.py.jinja",
+      "path": "docs/.scripts/macros.py",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Macros for the docs site, loaded by Zensical's macros extension."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/assets/logo-dark.svg.jinja",
+      "path": "docs/assets/logo-dark.svg",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Logo for the docs site (logo-dark)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/assets/logo-light.svg.jinja",
+      "path": "docs/assets/logo-light.svg",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Logo for the docs site (logo-light)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/{% if docs_blog | default(false) %}blog{% endif %}/index.md.jinja",
+      "path": "docs/blog/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "docs_blog | default(false)"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "docs_blog"
+      ],
+      "templated": true,
+      "purpose": "Docs page: News and release announcements from the <project_name> project."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/{% if docs_blog | default(false) %}blog{% endif %}/posts/introducing.md.jinja",
+      "path": "docs/blog/posts/introducing.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "docs_blog | default(false)"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "docs_blog"
+      ],
+      "templated": true,
+      "purpose": "Docs page: The first release announcement of <project_name>."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/accessibility.md.jinja",
+      "path": "docs/community/accessibility.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/{% if roadmap | default(false) %}adopters.md{% endif %}.jinja",
+      "path": "docs/community/adopters.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "roadmap | default(false)"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "roadmap"
+      ],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/ai-policy.md.jinja",
+      "path": "docs/community/ai-policy.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/architecture.md.jinja",
+      "path": "docs/community/architecture.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "How the <project_name> repository is laid out and how a change flows through it."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/code-of-conduct.md.jinja",
+      "path": "docs/community/code-of-conduct.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/contributing.md.jinja",
+      "path": "docs/community/contributing.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/developing.md.jinja",
+      "path": "docs/community/developing.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/governance.md.jinja",
+      "path": "docs/community/governance.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/index.md.jinja",
+      "path": "docs/community/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: the community section's overview"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/maintainers.md.jinja",
+      "path": "docs/community/maintainers.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/security.md.jinja",
+      "path": "docs/community/security.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/community/support.md.jinja",
+      "path": "docs/community/support.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes the matching root community file"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/concepts/index.md.jinja",
+      "path": "docs/concepts/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: The ideas behind <project_name>: how it works and why."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/concepts/{% if 'python' in enabled_blocks %}text-statistics.md{% endif %}.jinja",
+      "path": "docs/concepts/text-statistics.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs",
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: text-statistics"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/{% if 'api' in enabled_blocks %}deploy{% endif %}/index.md.jinja",
+      "path": "docs/deploy/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "'api' in enabled_blocks"
+      ],
+      "blocks": [
+        "api",
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: Run the <project_name> API in production from its container image."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/getting-started/index.md.jinja",
+      "path": "docs/getting-started/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: What <project_name> is, who it is for, and the path through these docs."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/getting-started/{% if size != 'general' %}installation.md{% endif %}.jinja",
+      "path": "docs/getting-started/installation.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "size != 'general'"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "size"
+      ],
+      "templated": true,
+      "purpose": "Docs page: installation"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/getting-started/quickstart.md.jinja",
+      "path": "docs/getting-started/quickstart.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: Use <project_name> for the first time, in five minutes."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/guides/{% if 'python' in enabled_blocks %}count-words.md{% endif %}.jinja",
+      "path": "docs/guides/count-words.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs",
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: count-words"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/guides/index.md.jinja",
+      "path": "docs/guides/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: How-to guides for <project_name>, one task per page."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/guides/verifying-releases.md.jinja",
+      "path": "docs/guides/verifying-releases.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: Check that a downloaded <project_name> release was built by this repository's CI."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/index.md.jinja",
+      "path": "docs/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs site home page"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/project/changelog.md.jinja",
+      "path": "docs/project/changelog.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page that includes CHANGELOG.md"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/project/{% if roadmap | default(false) %}roadmap.md{% endif %}.jinja",
+      "path": "docs/project/roadmap.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "roadmap | default(false)"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "roadmap"
+      ],
+      "templated": true,
+      "purpose": "Docs page that includes ROADMAP.md (roadmap answer)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/project/security-baseline.md.jinja",
+      "path": "docs/project/security-baseline.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: How <project_name> meets the OpenSSF OSPS Baseline, Levels 1 and 2, control by control."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/project/upgrade.md.jinja",
+      "path": "docs/project/upgrade.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: What changes when you move to a new major version of <project_name>."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/project/versioning.md.jinja",
+      "path": "docs/project/versioning.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: How <project_name> numbers its releases, how long each is supported, and what it runs on."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/reference/{% if docs_errors_page | default(false) %}errors.md{% endif %}.jinja",
+      "path": "docs/reference/errors.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "docs_errors_page | default(false)"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [
+        "docs_errors_page"
+      ],
+      "templated": true,
+      "purpose": "Error reference page (docs_errors_page answer)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/reference/index.md.jinja",
+      "path": "docs/reference/index.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Docs page: Settings, commands and APIs of <project_name>."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/reference/{% if 'web' in enabled_blocks %}ts.md{% endif %}.jinja",
+      "path": "docs/reference/ts.md",
+      "conditions": [
+        "'docs' in enabled_blocks",
+        "'web' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs",
+        "web"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "TypeScript API reference page (TypeDoc output)"
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}docs{% endif %}/use-with-ai.md.jinja",
+      "path": "docs/use-with-ai.md",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Point a coding agent or chat assistant at the <project_name> docs."
+    },
+    {
+      "source": "examples/CONTRIBUTING.md.jinja",
+      "path": "examples/CONTRIBUTING.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Contributing an Example"
+    },
+    {
+      "source": "examples/README.md.jinja",
+      "path": "examples/README.md",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: Examples"
+    },
+    {
+      "source": "examples/{% if example_surfaces['cli-stats'] %}cli-stats{% endif %}/README.md.jinja",
+      "path": "examples/cli-stats/README.md",
+      "conditions": [
+        "example_surfaces['cli-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Statistics from the Command Line"
+    },
+    {
+      "source": "examples/{% if example_surfaces['cli-stats'] %}cli-stats{% endif %}/cli.md.jinja",
+      "path": "examples/cli-stats/cli.md",
+      "conditions": [
+        "example_surfaces['cli-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Transcript"
+    },
+    {
+      "source": "examples/{% if example_surfaces['cli-stats'] %}cli-stats{% endif %}/sample.txt.jinja",
+      "path": "examples/cli-stats/sample.txt",
+      "conditions": [
+        "example_surfaces['cli-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example input text"
+    },
+    {
+      "source": "examples/{% if example_surfaces['compare-texts'] %}compare-texts{% endif %}/README.md.jinja",
+      "path": "examples/compare-texts/README.md",
+      "conditions": [
+        "example_surfaces['compare-texts']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Compare Two Texts"
+    },
+    {
+      "source": "examples/{% if example_surfaces['compare-texts'] %}compare-texts{% endif %}/{% if example_surfaces['compare-texts'] == ['python'] %}main.py{% endif %}.jinja",
+      "path": "examples/compare-texts/main.py",
+      "conditions": [
+        "example_surfaces['compare-texts']",
+        "example_surfaces['compare-texts'] == ['python']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['compare-texts'] %}compare-texts{% endif %}/{% if 'python' in example_surfaces['compare-texts'] and example_surfaces['compare-texts'] | length > 1 %}python{% endif %}/main.py.jinja",
+      "path": "examples/compare-texts/python/main.py",
+      "conditions": [
+        "example_surfaces['compare-texts']",
+        "'python' in example_surfaces['compare-texts'] and example_surfaces['compare-texts'] | length > 1"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['served-text'] %}compose.yaml{% endif %}.jinja",
+      "path": "examples/compose.yaml",
+      "conditions": [
+        "example_surfaces['served-text']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Services the examples start first (`services` in manifest.toml)."
+    },
+    {
+      "source": "examples/{% if example_surfaces['explore-stats'] %}explore-stats{% endif %}/README.md.jinja",
+      "path": "examples/explore-stats/README.md",
+      "conditions": [
+        "example_surfaces['explore-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Explore Statistics in a Notebook"
+    },
+    {
+      "source": "examples/{% if example_surfaces['explore-stats'] %}explore-stats{% endif %}/notebook.py.jinja",
+      "path": "examples/explore-stats/notebook.py",
+      "conditions": [
+        "example_surfaces['explore-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Analyze a text cell by cell; the last cell checks the result."
+    },
+    {
+      "source": "examples/manifest.toml.jinja",
+      "path": "examples/manifest.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The examples, one [example.<topic>] table per folder under examples/: the single source of truth for the index (examples/README.md), the docs pages, AGENTS.md and the runner (`mise run example ..."
+    },
+    {
+      "source": "examples/{% if example_surfaces['served-text'] %}served-text{% endif %}/README.md.jinja",
+      "path": "examples/served-text/README.md",
+      "conditions": [
+        "example_surfaces['served-text']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Read from a Running Service"
+    },
+    {
+      "source": "examples/{% if example_surfaces['served-text'] %}served-text{% endif %}/data/poem.txt.jinja",
+      "path": "examples/served-text/data/poem.txt",
+      "conditions": [
+        "example_surfaces['served-text']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example input text"
+    },
+    {
+      "source": "examples/{% if example_surfaces['served-text'] %}served-text{% endif %}/{% if example_surfaces['served-text'] == ['python'] %}main.py{% endif %}.jinja",
+      "path": "examples/served-text/main.py",
+      "conditions": [
+        "example_surfaces['served-text']",
+        "example_surfaces['served-text'] == ['python']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['served-text'] %}served-text{% endif %}/{% if 'python' in example_surfaces['served-text'] and example_surfaces['served-text'] | length > 1 %}python{% endif %}/main.py.jinja",
+      "path": "examples/served-text/python/main.py",
+      "conditions": [
+        "example_surfaces['served-text']",
+        "'python' in example_surfaces['served-text'] and example_surfaces['served-text'] | length > 1"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/README.md.jinja",
+      "path": "examples/text-stats/README.md",
+      "conditions": [
+        "example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Text Statistics"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if example_surfaces['text-stats'] == ['python'] %}main.py{% endif %}.jinja",
+      "path": "examples/text-stats/main.py",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "example_surfaces['text-stats'] == ['python']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if example_surfaces['text-stats'] == ['rust'] and block_folders.get('rust') == '.' %}main.rs{% endif %}.jinja",
+      "path": "examples/text-stats/main.rs",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "example_surfaces['text-stats'] == ['rust'] and block_folders.get('rust') == '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'python' in example_surfaces['text-stats'] and example_surfaces['text-stats'] | length > 1 %}python{% endif %}/main.py.jinja",
+      "path": "examples/text-stats/python/main.py",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'python' in example_surfaces['text-stats'] and example_surfaces['text-stats'] | length > 1"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'rust' in example_surfaces['text-stats'] and block_folders.get('rust') != '.' %}rust{% endif %}/Cargo.toml.jinja",
+      "path": "examples/text-stats/rust/Cargo.toml",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'rust' in example_surfaces['text-stats'] and block_folders.get('rust') != '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The Rust leg of examples/text-stats/: a member of the root workspace, never published."
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'rust' in example_surfaces['text-stats'] and example_surfaces['text-stats'] | length > 1 and block_folders.get('rust') == '.' %}rust{% endif %}/main.rs.jinja",
+      "path": "examples/text-stats/rust/main.rs",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'rust' in example_surfaces['text-stats'] and example_surfaces['text-stats'] | length > 1 and block_folders.get('rust') == '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'rust' in example_surfaces['text-stats'] and block_folders.get('rust') != '.' %}rust{% endif %}/src/main.rs.jinja",
+      "path": "examples/text-stats/rust/src/main.rs",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'rust' in example_surfaces['text-stats'] and block_folders.get('rust') != '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'ts' in example_surfaces['text-stats'] %}ts{% endif %}/main.ts.jinja",
+      "path": "examples/text-stats/ts/main.ts",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'ts' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Count a text with the WebAssembly package in Node, and check the counts."
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'ts' in example_surfaces['text-stats'] %}ts{% endif %}/package.json.jinja",
+      "path": "examples/text-stats/ts/package.json",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'ts' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'web' in example_surfaces['text-stats'] %}web{% endif %}/main.test.ts.jinja",
+      "path": "examples/text-stats/web/main.test.ts",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'web' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The check: render into a real Chromium page (Vitest browser mode, Playwright)."
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'web' in example_surfaces['text-stats'] %}web{% endif %}/main.ts.jinja",
+      "path": "examples/text-stats/web/main.ts",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'web' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Show a text's statistics in a page with the WebAssembly package."
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'web' in example_surfaces['text-stats'] %}web{% endif %}/package.json.jinja",
+      "path": "examples/text-stats/web/package.json",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'web' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "examples/{% if example_surfaces['text-stats'] %}text-stats{% endif %}/{% if 'web' in example_surfaces['text-stats'] %}web{% endif %}/vitest.config.ts.jinja",
+      "path": "examples/text-stats/web/vitest.config.ts",
+      "conditions": [
+        "example_surfaces['text-stats']",
+        "'web' in example_surfaces['text-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest settings"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/README.md.jinja",
+      "path": "examples/top-words/README.md",
+      "conditions": [
+        "example_surfaces['top-words']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Top Words of a File"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if example_surfaces['top-words'] == ['python'] %}main.py{% endif %}.jinja",
+      "path": "examples/top-words/main.py",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "example_surfaces['top-words'] == ['python']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if example_surfaces['top-words'] == ['rust'] and block_folders.get('rust') == '.' %}main.rs{% endif %}.jinja",
+      "path": "examples/top-words/main.rs",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "example_surfaces['top-words'] == ['rust'] and block_folders.get('rust') == '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if 'python' in example_surfaces['top-words'] and example_surfaces['top-words'] | length > 1 %}python{% endif %}/main.py.jinja",
+      "path": "examples/top-words/python/main.py",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "'python' in example_surfaces['top-words'] and example_surfaces['top-words'] | length > 1"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if 'rust' in example_surfaces['top-words'] and block_folders.get('rust') != '.' %}rust{% endif %}/Cargo.toml.jinja",
+      "path": "examples/top-words/rust/Cargo.toml",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "'rust' in example_surfaces['top-words'] and block_folders.get('rust') != '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The Rust leg of examples/top-words/: a member of the root workspace, never published."
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if 'rust' in example_surfaces['top-words'] and example_surfaces['top-words'] | length > 1 and block_folders.get('rust') == '.' %}rust{% endif %}/main.rs.jinja",
+      "path": "examples/top-words/rust/main.rs",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "'rust' in example_surfaces['top-words'] and example_surfaces['top-words'] | length > 1 and block_folders.get('rust') == '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/{% if 'rust' in example_surfaces['top-words'] and block_folders.get('rust') != '.' %}rust{% endif %}/src/main.rs.jinja",
+      "path": "examples/top-words/rust/src/main.rs",
+      "conditions": [
+        "example_surfaces['top-words']",
+        "'rust' in example_surfaces['top-words'] and block_folders.get('rust') != '.'"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['top-words'] %}top-words{% endif %}/sample.txt.jinja",
+      "path": "examples/top-words/sample.txt",
+      "conditions": [
+        "example_surfaces['top-words']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example input text"
+    },
+    {
+      "source": "examples/{% if example_surfaces['url-stats'] %}url-stats{% endif %}/README.md.jinja",
+      "path": "examples/url-stats/README.md",
+      "conditions": [
+        "example_surfaces['url-stats']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example page: Statistics of a Web Page"
+    },
+    {
+      "source": "examples/{% if example_surfaces['url-stats'] %}url-stats{% endif %}/{% if example_surfaces['url-stats'] == ['python'] %}main.py{% endif %}.jinja",
+      "path": "examples/url-stats/main.py",
+      "conditions": [
+        "example_surfaces['url-stats']",
+        "example_surfaces['url-stats'] == ['python']"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "examples/{% if example_surfaces['url-stats'] %}url-stats{% endif %}/{% if 'python' in example_surfaces['url-stats'] and example_surfaces['url-stats'] | length > 1 %}python{% endif %}/main.py.jinja",
+      "path": "examples/url-stats/python/main.py",
+      "conditions": [
+        "example_surfaces['url-stats']",
+        "'python' in example_surfaces['url-stats'] and example_surfaces['url-stats'] | length > 1"
+      ],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Example entry point for one surface"
+    },
+    {
+      "source": "mise.toml.jinja",
+      "path": "mise.toml",
+      "conditions": [],
+      "blocks": [
+        "core"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Tool settings, env and the verb registry (mise run <verb>)"
+    },
+    {
+      "source": "{% if 'notebooks' in enabled_blocks %}notebooks{% endif %}/README.md.jinja",
+      "path": "notebooks/README.md",
+      "conditions": [
+        "'notebooks' in enabled_blocks"
+      ],
+      "blocks": [
+        "notebooks"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: Notebooks"
+    },
+    {
+      "source": "{% if 'notebooks' in enabled_blocks %}notebooks{% endif %}/explore.py.jinja",
+      "path": "notebooks/explore.py",
+      "conditions": [
+        "'notebooks' in enabled_blocks"
+      ],
+      "blocks": [
+        "notebooks"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "A starting notebook: the package and its version (mise run notebooks:serve)."
+    },
+    {
+      "source": "{% if 'notebooks' in enabled_blocks %}notebooks{% endif %}/stats.py.jinja",
+      "path": "notebooks/stats.py",
+      "conditions": [
+        "'notebooks' in enabled_blocks"
+      ],
+      "blocks": [
+        "notebooks"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The most common words of a text, as a chart."
+    },
+    {
+      "source": "{% if 'node' in enabled_blocks and block_folders.get('web') != '.' %}package.json{% endif %}.jinja",
+      "path": "package.json",
+      "conditions": [
+        "'node' in enabled_blocks and block_folders.get('web') != '.'"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Root of the pnpm workspace: scripts and shared dev tools"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/README.md.jinja",
+      "path": "packages/client/README.md",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: /<slug>-client"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/openapi-ts.config.ts.jinja",
+      "path": "packages/client/openapi-ts.config.ts",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Hey API writes src/generated/ from the API's committed schema: request and response types, a fetch client and one function per operation (contract:gen)."
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/package.json.jinja",
+      "path": "packages/client/package.json",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "npm package manifest: scripts and dependencies"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/src/index.ts.jinja",
+      "path": "packages/client/src/index.ts",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Typed client for the <project_name> API."
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tests/client.test.ts.jinja",
+      "path": "packages/client/tests/client.test.ts",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Vitest test"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.build.json.jinja",
+      "path": "packages/client/tsconfig.build.json",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "TypeScript compiler settings"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/tsconfig.json.jinja",
+      "path": "packages/client/tsconfig.json",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "TypeScript compiler settings"
+    },
+    {
+      "source": "{% if 'contract' in enabled_blocks %}packages{% endif %}/client/vitest.config.ts.jinja",
+      "path": "packages/client/vitest.config.ts",
+      "conditions": [
+        "'contract' in enabled_blocks"
+      ],
+      "blocks": [
+        "contract"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests in Node. MSW answers every request and fails a test on any request without a handler, so no test reaches a real API."
+    },
+    {
+      "source": "{% if 'node' in enabled_blocks %}pnpm-workspace.yaml{% endif %}.jinja",
+      "path": "pnpm-workspace.yaml",
+      "conditions": [
+        "'node' in enabled_blocks"
+      ],
+      "blocks": [
+        "node"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "pnpm workspace members and dependency catalogs"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}pyproject.toml{% endif %}.jinja",
+      "path": "pyproject.toml",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The root Python package: metadata, dependencies, groups and every Python tool's settings"
+    },
+    {
+      "source": "{% if 'rust' in enabled_blocks %}rust-toolchain.toml{% endif %}.jinja",
+      "path": "rust-toolchain.toml",
+      "conditions": [
+        "'rust' in enabled_blocks"
+      ],
+      "blocks": [
+        "rust"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The pinned Rust toolchain and components"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/__init__.py.jinja",
+      "path": "src/<package_name>/__init__.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The <project_name> package."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/__main__.py.jinja",
+      "path": "src/<package_name>/__main__.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Command-line interface: ``<slug>`` or ``python -m <package_name>``."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/py.typed",
+      "path": "src/<package_name>/py.typed",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": false,
+      "purpose": "PEP 561 marker: the package ships type hints"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/settings.py.jinja",
+      "path": "src/<package_name>/settings.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Settings for <project_name>, read from the environment and ``.env``."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/sources.py.jinja",
+      "path": "src/<package_name>/sources.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Read text from a local file or an http(s) URL."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}src{% endif %}/{{ package_name }}/stats.py.jinja",
+      "path": "src/<package_name>/stats.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Text statistics: the demo feature every showcase shares."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/README.md.jinja",
+      "path": "tests/README.md",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Package README, published with the package: Tests"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/conftest.py.jinja",
+      "path": "tests/conftest.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Fixtures shared by every test tier."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/e2e/test_installed.py.jinja",
+      "path": "tests/e2e/test_installed.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "End-to-end tests: the installed console script runs as users run it."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/integration/test_cli.py.jinja",
+      "path": "tests/integration/test_cli.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Integration tests for the CLI (src/<package_name>/__main__.py)."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/test_logging.py.jinja",
+      "path": "tests/unit/test_logging.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests for the CLI's logging setup (src/<package_name>/__main__.py)."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/{% if 'python-ext' in enabled_blocks %}test_native.py{% endif %}.jinja",
+      "path": "tests/unit/test_native.py",
+      "conditions": [
+        "'python' in enabled_blocks",
+        "'python-ext' in enabled_blocks"
+      ],
+      "blocks": [
+        "python",
+        "python-ext"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "pytest tests"
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/test_package.py.jinja",
+      "path": "tests/unit/test_package.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests for the package root (src/<package_name>/__init__.py)."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/test_settings.py.jinja",
+      "path": "tests/unit/test_settings.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests for settings (src/<package_name>/settings.py)."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/test_sources.py.jinja",
+      "path": "tests/unit/test_sources.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests for reading sources (src/<package_name>/sources.py)."
+    },
+    {
+      "source": "{% if 'python' in enabled_blocks %}tests{% endif %}/unit/test_stats.py.jinja",
+      "path": "tests/unit/test_stats.py",
+      "conditions": [
+        "'python' in enabled_blocks"
+      ],
+      "blocks": [
+        "python"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "Unit tests for text statistics (src/<package_name>/stats.py)."
+    },
+    {
+      "source": "{% if 'docs' in enabled_blocks %}zensical.toml{% endif %}.jinja",
+      "path": "zensical.toml",
+      "conditions": [
+        "'docs' in enabled_blocks"
+      ],
+      "blocks": [
+        "docs"
+      ],
+      "answers": [],
+      "templated": true,
+      "purpose": "The docs site: navigation, theme, plugins"
+    }
+  ],
+  "derived": [
+    {
+      "path": "AGENTS.md",
+      "task": "agents:gen",
+      "source": ".config/agents.toml, blocks.toml, mise tasks",
+      "when": "always",
+      "purpose": "Instructions every coding agent reads first: verbs, layout, package graph, rules"
+    },
+    {
+      "path": "<block>/AGENTS.md",
+      "task": "agents:gen",
+      "source": ".config/blocks.toml",
+      "when": "each enabled lib, app or crate block outside the root",
+      "purpose": "Per-package agent instructions: the package's verbs, layout and rules"
+    },
+    {
+      "path": "CLAUDE.md",
+      "task": "agents:gen",
+      "source": "AGENTS.md",
+      "when": "claude in providers",
+      "purpose": "Claude Code entry point; points at AGENTS.md"
+    },
+    {
+      "path": "GEMINI.md",
+      "task": "agents:gen",
+      "source": "AGENTS.md",
+      "when": "gemini in providers",
+      "purpose": "Gemini CLI entry point; points at AGENTS.md"
+    },
+    {
+      "path": ".github/copilot-instructions.md",
+      "task": "agents:gen",
+      "source": "AGENTS.md",
+      "when": "copilot in providers",
+      "purpose": "GitHub Copilot repository instructions"
+    },
+    {
+      "path": ".agents/hooks.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "always",
+      "purpose": "Provider-neutral hook table the per-provider hook files are built from"
+    },
+    {
+      "path": ".claude/settings.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "claude in providers",
+      "purpose": "Claude Code permissions and hooks"
+    },
+    {
+      "path": ".claude/skills",
+      "task": "agents:gen",
+      "source": ".agents/skills/",
+      "when": "claude in providers",
+      "purpose": "Symlink to the shared skills folder"
+    },
+    {
+      "path": ".codex/config.toml",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "codex in providers",
+      "purpose": "Codex CLI settings"
+    },
+    {
+      "path": ".codex/hooks.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "codex in providers",
+      "purpose": "Codex CLI hooks"
+    },
+    {
+      "path": ".cursor/cli.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "cursor in providers",
+      "purpose": "Cursor CLI permissions"
+    },
+    {
+      "path": ".cursor/environment.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "cursor in providers",
+      "purpose": "Cursor background-agent environment (setup command)"
+    },
+    {
+      "path": ".cursor/hooks.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "cursor in providers",
+      "purpose": "Cursor hooks"
+    },
+    {
+      "path": ".gemini/settings.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "gemini or antigravity in providers",
+      "purpose": "Gemini CLI and Antigravity settings and hooks"
+    },
+    {
+      "path": ".github/hooks/agents.json",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "copilot in providers",
+      "purpose": "Copilot coding agent hooks"
+    },
+    {
+      "path": "docs/community/agents/index.md",
+      "task": "agents:gen",
+      "source": ".config/agents.toml",
+      "when": "docs block",
+      "purpose": "Docs page: how agents work in this repo"
+    },
+    {
+      "path": "docs/community/agents/cloud.md",
+      "task": "agents:gen",
+      "source": "blocks.toml hosts and system packages",
+      "when": "docs block",
+      "purpose": "Docs page: cloud agent sandbox setup (hosts, packages)"
+    },
+    {
+      "path": "docs/community/agents/scheduled.md",
+      "task": "agents:gen",
+      "source": "agent_intake",
+      "when": "docs block",
+      "purpose": "Docs page: the scheduled and event-driven CI agent jobs"
+    },
+    {
+      "path": ".github/workflows/agent-*.lock.yml",
+      "task": "agents:compile",
+      "source": ".github/workflows/agent-*.md",
+      "when": "one per agent workflow source",
+      "purpose": "GitHub Agentic Workflows compiled from each agent-*.md (gh aw compile)"
+    },
+    {
+      "path": ".github/CODEOWNERS",
+      "task": "repo:gen",
+      "source": ".config/community.toml, blocks.toml paths and owners",
+      "when": "always",
+      "purpose": "Review owners per block path"
+    },
+    {
+      "path": ".github/filters.yml",
+      "task": "repo:gen",
+      "source": "blocks.toml paths and watch",
+      "when": "always",
+      "purpose": "Path filters that decide which CI jobs a change runs"
+    },
+    {
+      "path": ".github/labeler.yml",
+      "task": "repo:gen",
+      "source": "blocks.toml paths",
+      "when": "always",
+      "purpose": "PR labels per block"
+    },
+    {
+      "path": ".github/renovate.json5",
+      "task": "repo:gen",
+      "source": "blocks.toml ecosystems",
+      "when": "always",
+      "purpose": "Renovate config: managers, groups, schedules"
+    },
+    {
+      "path": ".github/security-insights.yml",
+      "task": "repo:gen",
+      "source": "answers and community.toml",
+      "when": "always",
+      "purpose": "OpenSSF Security Insights manifest"
+    },
+    {
+      "path": "crates/*/LICENSE",
+      "task": "repo:gen",
+      "source": "LICENSE",
+      "when": "each crate under crates/",
+      "purpose": "Copy of the root license, packaged with the crate"
+    },
+    {
+      "path": "crates/*/NOTICE",
+      "task": "repo:gen",
+      "source": "NOTICE",
+      "when": "each crate under crates/",
+      "purpose": "Copy of the root notice, packaged with the crate"
+    },
+    {
+      "path": "SECRETS.md",
+      "task": "repo:gen",
+      "source": "blocks.toml secrets",
+      "when": "always",
+      "purpose": "Every secret and variable the workflows read, and how to create it"
+    },
+    {
+      "path": "codemeta.json",
+      "task": "repo:gen",
+      "source": "answers and package metadata",
+      "when": "always",
+      "purpose": "CodeMeta software metadata"
+    },
+    {
+      "path": "publiccode.yml",
+      "task": "repo:gen",
+      "source": "answers and package metadata",
+      "when": "always",
+      "purpose": "publiccode.yml software catalog metadata"
+    },
+    {
+      "path": "examples/README.md",
+      "task": "examples:gen",
+      "source": "examples/manifest.toml",
+      "when": "always",
+      "purpose": "Index table of the examples"
+    },
+    {
+      "path": "uv.lock",
+      "task": "post-render task (uv lock)",
+      "source": "pyproject.toml",
+      "when": "python block",
+      "purpose": "Locked Python dependencies; owned by the repo after the first render"
+    },
+    {
+      "path": "Cargo.lock",
+      "task": "post-render task (cargo generate-lockfile)",
+      "source": "Cargo.toml",
+      "when": "rust block (cargo installed)",
+      "purpose": "Locked Rust dependencies"
+    },
+    {
+      "path": "apps/desktop/src-tauri/Cargo.lock",
+      "task": "post-render task (cargo generate-lockfile)",
+      "source": "apps/desktop/src-tauri/Cargo.toml",
+      "when": "desktop block (cargo installed)",
+      "purpose": "Locked dependencies of the desktop shell's own workspace"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "task": "post-render task (pnpm install --lockfile-only)",
+      "source": "package.json files",
+      "when": "node block (wasm, web or contract)",
+      "purpose": "Locked JavaScript dependencies"
+    }
+  ]
+}

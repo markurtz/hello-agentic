@@ -40,6 +40,7 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 | `mise run lint` | Static checks that do not need types |
 | `mise run matrix` | List the render matrix cases (pairwise or full) and what each changes |
 | `mise run render` | Render an example into .renders/<example> from the working tree |
+| `mise run schema` | Write docs/schema/ (answers schemas and structure manifest) from copier.yml and template/ (--check: fail on drift) |
 | `mise run security` | Secret, dependency, config and license scans |
 | `mise run self` | Keep the generator's managed files equal to its own render (--check: fail on drift) |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts |
@@ -52,6 +53,7 @@ Root verbs fan out to every enabled block. Run one block's task with `mise run <
 | `mise run test-renders` | Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle) |
 | `mise run test-unit` | Unit tests |
 | `mise run types` | Type checking |
+| `mise run validate` | Check an answers file against docs/schema/ (a .copier-answers.yml, or a --data-file) |
 
 ## Boundaries
 

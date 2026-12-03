@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://markurtz.github.io/hello-agentic/schema/structure.schema.json",
+  "$comment": "Apache-2.0 (REUSE.toml). The shape of structure.json, which `mise run schema` writes from template/ (src/hello_agentic/structure.py).",
+  "title": "markurtz/hello-agentic structure manifest (structure.json)",
+  "description": "Every file a render can contain: the template files with the conditions that turn each on, the files the gen tasks derive after the render, and the purpose of every folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["$schema", "folders", "files", "derived"],
+  "properties": {
+    "$schema": { "type": "string", "format": "uri" },
+    "$comment": { "type": "string" },
+    "folders": {
+      "type": "array",
+      "description": "Every folder a template path renders into, with its purpose.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "purpose"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "purpose": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "files": {
+      "type": "array",
+      "description": "Every file under template/, sorted by rendered path.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["source", "path", "conditions", "blocks", "answers", "templated", "purpose"],
+        "properties": {
+          "source": { "type": "string", "description": "Path under template/, as committed (with its Jinja)." },
+          "path": { "$ref": "#/$defs/path" },
+          "conditions": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Jinja tests from the path's conditional segments; all must hold. Empty: every render has the file."
+          },
+          "blocks": {
+            "type": "array",
+            "items": { "type": "string" },
+            "minItems": 1,
+            "description": "Blocks the conditions or folder placeholders name; [\"core\"] when none."
+          },
+          "answers": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "Questions the conditions read."
+          },
+          "templated": { "type": "boolean", "description": "copier renders the content (.jinja source)." },
+          "purpose": { "type": "string", "description": "What the file is for: its own first comment, docstring or heading, or a curated line." }
+        }
+      }
+    },
+    "derived": {
+      "type": "array",
+      "description": "Files the gen tasks (or copier's post-render tasks) write from the repo's config.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["path", "task", "source", "when", "purpose"],
+        "properties": {
+          "path": { "$ref": "#/$defs/path" },
+          "task": { "type": "string" },
+          "source": { "type": "string" },
+          "when": { "type": "string" },
+          "purpose": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "path": {
+      "type": "string",
+      "description": "A rendered path relative to the repo root. <block> stands for that block's folder (it moves to the root for the polyglot primary); <name> for an answer such as package_name; * for any.",
+      "pattern": "^[^/].*[^/]$"
+    }
+  }
+}

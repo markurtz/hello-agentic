@@ -28,6 +28,16 @@ else
 fi
 """
 
+[tasks.schema]
+description = "Write docs/schema/ (answers schemas and structure manifest) from copier.yml and template/ (--check: fail on drift)"
+usage = 'flag "--check" help="Fail on drift instead of writing"'
+run = "uv run hello-agentic schema ${usage_check:+--check}"
+
+[tasks.validate]
+description = "Check an answers file against docs/schema/ (a .copier-answers.yml, or a --data-file)"
+usage = 'arg "<file>" help="The answers file"'
+run = 'uv run hello-agentic validate "$usage_file"'
+
 [tasks.snapshots]
 description = "Refresh tests/snapshots/ from the examples after changing rendered output"
 usage = 'arg "[examples]..." help="Examples to refresh (default: all)" var=#true'
