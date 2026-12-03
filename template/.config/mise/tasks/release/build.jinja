@@ -21,11 +21,24 @@ if [ -z "$tag_commit" ] || [ -z "$head_commit" ] || [ "$tag_commit" != "$head_co
 fi
 rm -rf dist && mkdir dist
 {%- endraw %}{% if 'rust' in enabled_blocks %}
+{%- if 'python' in enabled_blocks and block_folders['python'] != '.' %}
+# gitversioned 0.3 reads `git status` paths from the package folder, so it cannot
+# match the root manifests the stamp edits: it ignores the whole tree instead, and
+# this check keeps that honest by refusing a tree that is dirty before the stamp.
+if [ -n "$(git status --porcelain)" ]; then
+	echo "release:build: the working tree has uncommitted changes; build from a clean $tag" >&2
+	exit 1
+fi
+{%- endif %}
 mise run --quiet release:stamp "$tag"
 {%- if 'python' in enabled_blocks %}
 # The stamp edits only the version manifests listed here; gitversioned must
 # still see a clean tag, or the wheel would get a dev version.
+{%- if block_folders['python'] != '.' %}
+export GITVERSIONED__DIRTY_IGNORE='["."]'
+{%- else %}
 export GITVERSIONED__DIRTY_IGNORE='["target", "build", "dist", "__pycache__", "Cargo.toml", "Cargo.lock"{% if 'wasm' in enabled_blocks %}, "crates/wasm/package.json"{% endif %}{% if 'desktop' in enabled_blocks %}, "apps/desktop/src-tauri/Cargo.toml", "apps/desktop/src-tauri/Cargo.lock"{% endif %}]'
+{%- endif %}
 {%- endif %}
 {%- endif %}{% raw %}
 # Every block's packages (`mise run build`), then their license notices. Images are

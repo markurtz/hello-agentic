@@ -50,8 +50,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 authors.workspace = true
-# The workspace root holds more than the crate; publish only what builds it.
-include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+# The workspace root holds more than the crate; publish only what builds it. The
+# leading / anchors each pattern to the root (unanchored, README.md matches at any depth).
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 
 [package.metadata.cargo-machete]
 # `mise run hello-agentic:strip` removes the demo benchmark and property tests that

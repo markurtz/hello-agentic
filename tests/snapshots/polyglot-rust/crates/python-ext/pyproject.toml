@@ -33,8 +33,12 @@ Repository = "https://github.com/markurtz/hello-agentic-polyglot-rust.git"
 [tool.maturin]
 python-source = "python"
 module-name = "hello_agentic_polyglot_rust_core._native"
+# Strip symbols from the compiled module (pydistcheck rejects debug symbols in wheels).
+strip = true
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
-exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
+# The root crate's LICENSE and NOTICE (the same files as license-files) land at the
+# sdist root too: keep one copy.
+exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }, { path = "/LICENSE", format = "sdist" }, { path = "/NOTICE", format = "sdist" }]
 
 # Rebuild the editable install when the Rust sources or workspace lockfile change.
 [tool.uv]

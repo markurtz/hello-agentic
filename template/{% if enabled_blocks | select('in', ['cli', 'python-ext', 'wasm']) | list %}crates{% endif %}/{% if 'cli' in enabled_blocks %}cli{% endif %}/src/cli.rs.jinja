@@ -12,6 +12,8 @@ use std::path::PathBuf;
 // <<< hello-agentic:demo
 
 /// {{ description }}
+// The doc line is --help's about text (the project description), so it stays prose.
+#[allow(clippy::doc_markdown)]
 #[derive(Debug, Parser)]
 // The binary name is always {{ slug }}, even when the crate is {{ cli_crate }}.
 #[command(name = "{{ slug }}")]

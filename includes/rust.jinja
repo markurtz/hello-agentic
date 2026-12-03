@@ -35,8 +35,9 @@ license.workspace = true
 repository.workspace = true
 authors.workspace = true
 {%- if block_folders['rust'] == '.' %}
-# The workspace root holds more than the crate; publish only what builds it.
-include = ["src/**", "Cargo.toml", "README.md", "LICENSE", "NOTICE"]
+# The workspace root holds more than the crate; publish only what builds it. The
+# leading / anchors each pattern to the root (unanchored, README.md matches at any depth).
+include = ["/src/**", "/Cargo.toml", "/README.md", "/LICENSE", "/NOTICE"]
 {%- endif %}
 {%- set kept_dev = (['criterion'] if benchmarks | default(false) else []) + (['proptest'] if fuzzing | default(false) else []) %}
 {%- if kept_dev %}

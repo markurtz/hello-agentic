@@ -33,6 +33,8 @@ Repository = "https://github.com/markurtz/hello-agentic-polyglot.git"
 [tool.maturin]
 python-source = "python"
 module-name = "hello_agentic_polyglot_core._native"
+# Strip symbols from the compiled module (pydistcheck rejects debug symbols in wheels).
+strip = true
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
 exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
 

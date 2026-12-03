@@ -465,7 +465,7 @@ Grouped by top folder. A file whose name ends in `.jinja` in `template/` is rend
 | `crates/python-ext/python/<package_name>_core/py.typed` | the `rust` block; the `python-ext` block |  | no | PEP 561 marker: the package ships type hints |
 | `crates/python-ext/src/bin/stub_gen.rs` | the `rust` block; the `python-ext` block |  | yes | Write `_native/__init__.pyi` into the Python package (`mise run python-ext:stubs`). |
 | `crates/python-ext/src/lib.rs` | the `rust` block; the `python-ext` block |  | yes | Python binding of the core crate, imported as `<package_name>_core._native`. |
-| `crates/python-ext/tests/test_native.py` | the `rust` block; the `python-ext` block |  | yes | Tests of the compiled binding, called from Python. |
+| `crates/python-ext/tests/test_binding.py` | the `rust` block; the `python-ext` block |  | yes | Tests of the compiled binding, called from Python. |
 | `crates/wasm/Cargo.toml` | the `rust` block; the `wasm` block |  | yes | The WebAssembly binding: wasm-bindgen exports over the core crate, built by wasm-pack (mise run wasm:build) and published to npm as /<slug> (package.json), never to crates.io. |
 | `crates/wasm/README.md` | the `rust` block; the `wasm` block |  | yes | Package README, published with the package: <npm_name> |
 | `crates/wasm/package.json` | the `rust` block; the `wasm` block |  | yes | npm package manifest: scripts and dependencies |

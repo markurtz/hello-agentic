@@ -9,6 +9,8 @@ use std::path::PathBuf;
 // <<< hello-agentic:demo
 
 /// Polyglot template with a Python root package, Rust crates, WebAssembly, a web app, an API, notebooks, a desktop app and a Zensical docs site
+// The doc line is --help's about text (the project description), so it stays prose.
+#[allow(clippy::doc_markdown)]
 #[derive(Debug, Parser)]
 // The binary name is always hello-agentic-polyglot, even when the crate is hello-agentic-polyglot.
 #[command(name = "hello-agentic-polyglot")]

@@ -3174,8 +3174,8 @@
       "purpose": "Python binding of the core crate, imported as `<package_name>_core._native`."
     },
     {
-      "source": "{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/tests/test_native.py.jinja",
-      "path": "crates/python-ext/tests/test_native.py",
+      "source": "{% if enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list %}crates{% endif %}/{% if 'python-ext' in enabled_blocks %}python-ext{% endif %}/tests/test_binding.py.jinja",
+      "path": "crates/python-ext/tests/test_binding.py",
       "conditions": [
         "enabled_blocks | select('in', ['cli', 'python-ext', 'wasm']) | list",
         "'python-ext' in enabled_blocks"

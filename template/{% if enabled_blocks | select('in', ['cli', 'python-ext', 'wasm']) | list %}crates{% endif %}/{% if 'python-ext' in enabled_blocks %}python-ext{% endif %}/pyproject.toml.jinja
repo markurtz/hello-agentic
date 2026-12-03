@@ -39,8 +39,16 @@ Repository = "https://github.com/{{ owner }}/{{ repo_name }}.git"
 [tool.maturin]
 python-source = "python"
 module-name = "{{ package_name }}_core._native"
+# Strip symbols from the compiled module (pydistcheck rejects debug symbols in wheels).
+strip = true
 # Leftovers of the editable install (python:setup) never reach a wheel or sdist.
+{%- if block_folders['rust'] == '.' %}
+# The root crate's LICENSE and NOTICE (the same files as license-files) land at the
+# sdist root too: keep one copy.
+exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }, { path = "/LICENSE", format = "sdist" }, { path = "/NOTICE", format = "sdist" }]
+{%- else %}
 exclude = ["python/**/__pycache__/**", { path = "python/**/*.so", format = "sdist" }, { path = "python/**/*.pyd", format = "sdist" }]
+{%- endif %}
 
 # Rebuild the editable install when the Rust sources or workspace lockfile change.
 [tool.uv]

@@ -5,9 +5,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
 {% from 'includes/managed.jinja' import spdx with context %}{{ spdx('//') }}
 
 // hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 {%- if 'contract' in enabled_blocks and 'db' in enabled_blocks %}
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createApiClient } from "{{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}-client";
 import { http, HttpResponse } from "msw";
 import { afterEach, describe, expect, test } from "vitest";
@@ -15,6 +15,8 @@ import { afterEach, describe, expect, test } from "vitest";
 import { TextStats } from "../src/components/TextStats";
 import { server } from "./setup";
 {%- else %}
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, test } from "vitest";
 
 import { TextStats } from "../src/components/TextStats";
@@ -124,9 +126,14 @@ describe("TextStats with an API", () => {
     const loadGate = new Promise<void>((resolve) => {
       releaseLoad = resolve;
     });
+    let loadStarted!: () => void;
+    const loadRequested = new Promise<void>((resolve) => {
+      loadStarted = resolve;
+    });
 
     server.use(
       http.get(`${base}/analyses/5`, async ({ request }) => {
+        loadStarted();
         request.signal.addEventListener("abort", () => {
           aborted = true;
           releaseLoad();
@@ -143,8 +150,10 @@ describe("TextStats with an API", () => {
 
     window.history.replaceState(null, "", "/?analysis=5");
     const loaded = render(<TextStats client={createApiClient(base)} />);
+    // Unmount only once the load is in flight, so there is a request to abort.
+    await loadRequested;
     loaded.unmount();
-    expect(aborted).toBe(true);
+    await waitFor(() => expect(aborted).toBe(true));
 
     window.history.replaceState(null, "", "/");
     const user = userEvent.setup();

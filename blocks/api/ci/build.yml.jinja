@@ -20,7 +20,7 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
 {{ ci.checkout(fetch_depth=0) }}
 {{ ci.ci_setup() }}
 {%- if 'python-ext' in enabled_blocks %}
-{{ ci.rust_setup(key="python-ext") }}
+{{ ci.rust_setup(key="python-ext", unpublished="The API image this job builds is loaded for its tests, never pushed") }}
 {%- endif %}
       # The root package's and the API's wheels, which the image installs.
       - run: mise run api:build

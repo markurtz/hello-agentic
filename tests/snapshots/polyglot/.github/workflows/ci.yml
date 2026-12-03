@@ -2189,8 +2189,11 @@ jobs:
       - name: Create the Python environment pyo3 builds against
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
+      # The image this job builds is loaded for its tests, never pushed.
+      # release.yml publishes from cache-free builds, so this cache never reaches a release.
+      # jactionlint ignore=cache-poisoning
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: inputs.cache != 'none'
+        if: inputs.cache != 'none' # zizmor: ignore[cache-poisoning]
         with:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
@@ -2334,8 +2337,11 @@ jobs:
       - name: Create the Python environment pyo3 builds against
         shell: bash
         run: mise exec uv -- uv venv --quiet --allow-existing
+      # The API image this job builds is loaded for its tests, never pushed.
+      # release.yml publishes from cache-free builds, so this cache never reaches a release.
+      # jactionlint ignore=cache-poisoning
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: inputs.cache != 'none'
+        if: inputs.cache != 'none' # zizmor: ignore[cache-poisoning]
         with:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}
@@ -2860,8 +2866,11 @@ jobs:
       - name: Install the Rust toolchain from rust-toolchain.toml
         shell: bash
         run: rustup toolchain install --no-self-update
+      # The npm tarball this job builds only goes through npm publish --dry-run.
+      # release.yml publishes from cache-free builds, so this cache never reaches a release.
+      # jactionlint ignore=cache-poisoning
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        if: inputs.cache != 'none'
+        if: inputs.cache != 'none' # zizmor: ignore[cache-poisoning]
         with:
           key: wasm
           save-if: ${{ github.ref == 'refs/heads/main' && inputs.cache != 'read' && inputs.cache != 'none' }}

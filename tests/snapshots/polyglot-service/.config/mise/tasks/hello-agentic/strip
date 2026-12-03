@@ -203,12 +203,19 @@ def _example_readme(name: str) -> bool:
 
 
 def _prune_empty(repo: Path, deleted: list[str]) -> None:
-    """Remove the folders that deleting files left empty, deepest first."""
+    """Remove the folders that deleting files left empty, deepest first.
+
+    A folder holding only git-ignored files (such as fuzz/Cargo.lock or a target/
+    build) counts as empty: nothing in it is part of the project any more.
+    """
+    kept = [Path(name) for name in _files(repo)]
     folders = {parent for name in deleted for parent in Path(name).parents}
     for folder in sorted(folders, key=lambda path: len(path.parts), reverse=True):
         path = repo / folder
-        if folder.parts and path.is_dir() and not any(path.iterdir()):
-            path.rmdir()
+        if not folder.parts or not path.is_dir():
+            continue
+        if not any(name.is_relative_to(folder) for name in kept):
+            shutil.rmtree(path)
 
 
 if __name__ == "__main__":

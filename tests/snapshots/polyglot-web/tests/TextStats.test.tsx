@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: Copyright contributors to the hello-agentic-polyglot-web project
 
 // hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createApiClient } from "@markurtz/hello-agentic-polyglot-web-client";
 import { http, HttpResponse } from "msw";
@@ -114,9 +114,14 @@ describe("TextStats with an API", () => {
     const loadGate = new Promise<void>((resolve) => {
       releaseLoad = resolve;
     });
+    let loadStarted!: () => void;
+    const loadRequested = new Promise<void>((resolve) => {
+      loadStarted = resolve;
+    });
 
     server.use(
       http.get(`${base}/analyses/5`, async ({ request }) => {
+        loadStarted();
         request.signal.addEventListener("abort", () => {
           aborted = true;
           releaseLoad();
@@ -133,8 +138,10 @@ describe("TextStats with an API", () => {
 
     window.history.replaceState(null, "", "/?analysis=5");
     const loaded = render(<TextStats client={createApiClient(base)} />);
+    // Unmount only once the load is in flight, so there is a request to abort.
+    await loadRequested;
     loaded.unmount();
-    expect(aborted).toBe(true);
+    await waitFor(() => expect(aborted).toBe(true));
 
     window.history.replaceState(null, "", "/");
     const user = userEvent.setup();

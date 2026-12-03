@@ -35,7 +35,7 @@ class Stats:
         The most common words with their counts.
         """
 
-def analyze(text: builtins.str, top: builtins.int = ...) -> Stats:
+def analyze(text: str, top: builtins.int = ...) -> Stats:
     r"""
     Count the words, characters and lines of a text, and rank its `top` most
     common words.
