@@ -41,7 +41,10 @@ impl Stats {
 #[gen_stub_pyfunction(module = "hello_agentic_polyglot_rust_core._native")]
 #[pyfunction]
 #[pyo3(signature = (text, top = 10))]
-#[allow(clippy::needless_pass_by_value, reason = "PyO3 hands over an owned PyBackedStr")]
+#[allow(
+    clippy::needless_pass_by_value,
+    reason = "PyO3 hands over an owned PyBackedStr"
+)]
 fn analyze(py: Python<'_>, text: PyBackedStr, top: usize) -> Stats {
     // The work needs no Python objects, so other threads run meanwhile.
     let stats = py.detach(|| hello_agentic_polyglot_rust::analyze(&text, top));

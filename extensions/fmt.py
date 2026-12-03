@@ -157,22 +157,27 @@ def rust_str(value: str) -> str:
     return "".join(out)
 
 
-def json_doc(value: Any, width: int = 100) -> str:
+def json_doc(value: Any, width: int = 100, *, expand: bool = False) -> str:
     """
     Render a value as a JSON document laid out the way oxfmt and Prettier write it.
 
     Unlike Jinja's ``tojson``, keys keep their order and nothing is HTML-escaped.
     Objects always break onto one line per key; an array of plain values stays on
     one line when it fits in ``width``, so node:format leaves the file unchanged.
+    ``package.json`` is the exception: oxfmt lays it out like ``JSON.stringify``,
+    one item per line, so pass ``expand=True`` for it.
 
     :param value: Any JSON-serializable value.
     :param width: The line width (oxfmt's printWidth).
+    :param expand: Break every non-empty array, one item per line.
     :returns: Two-space indented JSON, without a trailing newline.
     """
-    return _json_layout(value, 0, 0, width)
+    return _json_layout(value, 0, 0, width, expand=expand)
 
 
-def _json_layout(value: Any, indent: int, lead: int, width: int) -> str:
+def _json_layout(
+    value: Any, indent: int, lead: int, width: int, *, expand: bool = False
+) -> str:
     """
     Lay out one JSON value for :func:`json_doc`.
 
@@ -180,6 +185,7 @@ def _json_layout(value: Any, indent: int, lead: int, width: int) -> str:
     :param indent: The indentation of the value's line.
     :param lead: Characters before the value on its line (indent, key, colon).
     :param width: The line width.
+    :param expand: Break every non-empty array, one item per line.
     :returns: The value's JSON text, its first line unindented.
     """
     pad = " " * (indent + 2)
@@ -189,12 +195,16 @@ def _json_layout(value: Any, indent: int, lead: int, width: int) -> str:
         items = []
         for key, item in value.items():
             head = f"{pad}{json.dumps(str(key), ensure_ascii=False)}: "
-            items.append(head + _json_layout(item, indent + 2, len(head), width))
+            items.append(
+                head + _json_layout(item, indent + 2, len(head), width, expand=expand)
+            )
         return "{\n" + ",\n".join(items) + "\n" + " " * indent + "}"
     if isinstance(value, list | tuple):
         if not value:
             return "[]"
-        if not any(isinstance(item, dict | list | tuple) for item in value):
+        if not expand and not any(
+            isinstance(item, dict | list | tuple) for item in value
+        ):
             flat = (
                 "["
                 + ", ".join(json.dumps(item, ensure_ascii=False) for item in value)
@@ -204,7 +214,8 @@ def _json_layout(value: Any, indent: int, lead: int, width: int) -> str:
             if lead + len(flat) + 1 <= width:
                 return flat
         items = [
-            pad + _json_layout(item, indent + 2, len(pad), width) for item in value
+            pad + _json_layout(item, indent + 2, len(pad), width, expand=expand)
+            for item in value
         ]
         return "[\n" + ",\n".join(items) + "\n" + " " * indent + "]"
     return json.dumps(value, ensure_ascii=False)

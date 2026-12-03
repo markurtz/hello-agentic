@@ -1433,7 +1433,6 @@ fi
 pnpm exec "$@"
 """
 
-
 [tasks."web:docs"]
 description = "Write the TypeDoc HTML of src/lib/ into docs/api/ts/, which the docs site serves at /api/ts/"
 # The app imports the API client's compiled dist/.

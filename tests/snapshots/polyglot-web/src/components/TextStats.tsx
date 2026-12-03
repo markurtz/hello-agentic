@@ -4,7 +4,11 @@
 // hello-agentic:demo-file: `mise run hello-agentic:strip` removes this file.
 "use client";
 
-import { type Client, createAnalysis, readAnalysis } from "@markurtz/hello-agentic-polyglot-web-client";
+import {
+  type Client,
+  createAnalysis,
+  readAnalysis,
+} from "@markurtz/hello-agentic-polyglot-web-client";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { apiClient } from "../lib/api";

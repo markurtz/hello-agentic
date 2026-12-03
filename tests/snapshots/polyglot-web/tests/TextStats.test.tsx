@@ -78,9 +78,13 @@ describe("TextStats with an API", () => {
 
   test("reports distinct status messages for 404, 413, and 500 API errors", async () => {
     server.use(
-      http.get(`${base}/analyses/9`, () => HttpResponse.json({ detail: "not found" }, { status: 404 })),
+      http.get(`${base}/analyses/9`, () =>
+        HttpResponse.json({ detail: "not found" }, { status: 404 }),
+      ),
       http.get(`${base}/analyses/10`, () => HttpResponse.json({ detail: "boom" }, { status: 500 })),
-      http.post(`${base}/analyses`, () => HttpResponse.json({ detail: "too large" }, { status: 413 })),
+      http.post(`${base}/analyses`, () =>
+        HttpResponse.json({ detail: "too large" }, { status: 413 }),
+      ),
     );
     window.history.replaceState(null, "", "/?analysis=9");
     const first = render(<TextStats client={createApiClient(base)} />);

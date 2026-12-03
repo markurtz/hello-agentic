@@ -43,11 +43,11 @@ classifiers = [
 ]
 # Runtime libraries of the package; other workspace members do not inherit them.
 dependencies = [
-  "httpx2>=2.16,<3",          # HTTP client, mocked with MockTransport in tests
-  "pydantic>=2.14",          # data models
+  "httpx2>=2.16,<3", # HTTP client, mocked with MockTransport in tests
+  "pydantic>=2.14", # data models
   "pydantic-settings>=2.16", # one BaseSettings class, env prefix from the package name
-  "rich>=15.0",              # CLI output and the RichHandler log handler
-  "typer>=0.29",             # the CLI in __main__.py
+  "rich>=15.0", # CLI output and the RichHandler log handler
+  "typer>=0.29", # the CLI in __main__.py
 ]
 
 [project.optional-dependencies]
@@ -124,7 +124,7 @@ lint = [
   "ty>=0.0.107",
 ]
 docs = [
-  "zensical>=0.1.2",             # the docs site (docs:build runs it with uv)
+  "zensical>=0.1.2", # the docs site (docs:build runs it with uv)
   "mkdocstrings-python>=2.0.11", # Python API reference pages
 ]
 dev = [{ include-group = "test" }, { include-group = "lint" }, { include-group = "docs" }]
@@ -156,23 +156,23 @@ select = [
   # Rules reference: https://docs.astral.sh/ruff/rules/
 
   # Code Style / Formatting
-  "E",   # pycodestyle errors: PEP 8 spacing, indentation and line length
-  "W",   # pycodestyle warnings: whitespace and blank-line conventions
-  "A",   # flake8-builtins: no shadowing of Python built-in names
+  "E", # pycodestyle errors: PEP 8 spacing, indentation and line length
+  "W", # pycodestyle warnings: whitespace and blank-line conventions
+  "A", # flake8-builtins: no shadowing of Python built-in names
   "COM", # flake8-commas: consistent trailing commas
   "ERA", # eradicate: no commented-out code
-  "I",   # isort: sorted, grouped imports
+  "I", # isort: sorted, grouped imports
   "ICN", # flake8-import-conventions: standard import aliases
-  "N",   # pep8-naming: PEP 8 names for classes, functions and variables
-  "PT",  # flake8-pytest-style: pytest best practices
+  "N", # pep8-naming: PEP 8 names for classes, functions and variables
+  "PT", # flake8-pytest-style: pytest best practices
   "PTH", # flake8-use-pathlib: pathlib over os.path
-  "Q",   # flake8-quotes: consistent quotes
-  "TC",  # flake8-type-checking: type-only imports under TYPE_CHECKING
+  "Q", # flake8-quotes: consistent quotes
+  "TC", # flake8-type-checking: type-only imports under TYPE_CHECKING
   "TID", # flake8-tidy-imports: no relative parent imports
   "RUF", # Ruff-specific rules, including sorted __all__ (RUF022)
 
   # Code Structure / Complexity
-  "C4",  # flake8-comprehensions: simpler list, set and dict comprehensions
+  "C4", # flake8-comprehensions: simpler list, set and dict comprehensions
   "C90", # mccabe: cyclomatic complexity limit
   "ISC", # flake8-implicit-str-concat: no accidental string concatenation
   "PIE", # flake8-pie: misc. unnecessary code
@@ -180,55 +180,55 @@ select = [
   "SIM", # flake8-simplify: simpler expressions
 
   # Code Security / Bug Prevention
-  "ARG",   # flake8-unused-arguments: no unused arguments
+  "ARG", # flake8-unused-arguments: no unused arguments
   "ASYNC", # flake8-async: correct async patterns
-  "B",     # flake8-bugbear: likely bugs and design problems
-  "BLE",   # flake8-blind-except: no bare `except Exception`
-  "F",     # Pyflakes: unused imports, undefined names
-  "INP",   # flake8-no-pep420: packages need __init__.py
-  "PGH",   # pygrep-hooks: no blanket type: ignore / noqa
-  "PL",    # Pylint: broad correctness and convention checks
-  "RSE",   # flake8-raise: correct raise statements
-  "S",     # flake8-bandit: security issues
-  "SLF",   # flake8-self: no private member access across objects
-  "T10",   # flake8-debugger: no debugger calls
-  "T20",   # flake8-print: no print statements
-  "TRY",   # tryceratops: exception-handling best practices
-  "UP",    # pyupgrade: modern syntax for the minimum Python
-  "YTT",   # flake8-2020: sys.version misuse
+  "B", # flake8-bugbear: likely bugs and design problems
+  "BLE", # flake8-blind-except: no bare `except Exception`
+  "F", # Pyflakes: unused imports, undefined names
+  "INP", # flake8-no-pep420: packages need __init__.py
+  "PGH", # pygrep-hooks: no blanket type: ignore / noqa
+  "PL", # Pylint: broad correctness and convention checks
+  "RSE", # flake8-raise: correct raise statements
+  "S", # flake8-bandit: security issues
+  "SLF", # flake8-self: no private member access across objects
+  "T10", # flake8-debugger: no debugger calls
+  "T20", # flake8-print: no print statements
+  "TRY", # tryceratops: exception-handling best practices
+  "UP", # pyupgrade: modern syntax for the minimum Python
+  "YTT", # flake8-2020: sys.version misuse
 
   # Code Documentation
-  "D",   # pydocstyle: module, class and function docstrings
+  "D", # pydocstyle: module, class and function docstrings
   "FIX", # flake8-fixme: no FIXME/XXX left behind (TODO allowed, see ignore)
 ]
 ignore = [
-  "COM812",  # conflicts with the formatter's trailing-comma handling
-  "ISC001",  # conflicts with the formatter's string handling
-  "D105",    # magic methods are documented by their protocol
-  "D107",    # __init__ is documented on the class
-  "FIX002",  # TODO comments are allowed; they track deferred work
+  "COM812", # conflicts with the formatter's trailing-comma handling
+  "ISC001", # conflicts with the formatter's string handling
+  "D105", # magic methods are documented by their protocol
+  "D107", # __init__ is documented on the class
+  "FIX002", # TODO comments are allowed; they track deferred work
   "PLR0913", # explicit keyword-only parameters are preferred over option objects
-  "RET505",  # allow `else` after `return` for readability
-  "TC001",   # keep first-party imports at module level even when only used in hints
-  "TC002",   # same for third-party imports (pydantic and typer read hints at runtime)
-  "TC003",   # same for standard-library imports
-  "TRY003",  # short messages at the raise site read better than exception subclasses
+  "RET505", # allow `else` after `return` for readability
+  "TC001", # keep first-party imports at module level even when only used in hints
+  "TC002", # same for third-party imports (pydantic and typer read hints at runtime)
+  "TC003", # same for standard-library imports
+  "TRY003", # short messages at the raise site read better than exception subclasses
 ]
 
 [tool.ruff.lint.extend-per-file-ignores]
 "**/tests/**/*.py" = [
-  "S101",    # asserts are the point of tests
-  "S603",    # tests run fixed argument lists, never a shell
-  "ARG",     # fixtures are often requested only for their side effects
-  "D",       # test names and class docstrings carry the documentation
+  "S101", # asserts are the point of tests
+  "S603", # tests run fixed argument lists, never a shell
+  "ARG", # fixtures are often requested only for their side effects
+  "D", # test names and class docstrings carry the documentation
   "PLR2004", # magic values are expected in assertions
-  "SLF001",  # tests may reach into private helpers
-  "INP001",  # test folders are not packages
+  "SLF001", # tests may reach into private helpers
+  "INP001", # test folders are not packages
 ]
 "examples/**/*.py" = [
-  "INP001",  # each example is a standalone script
-  "T201",    # examples print their results
-  "S101",    # each example asserts its own output, so test-examples catches drift
+  "INP001", # each example is a standalone script
+  "T201", # examples print their results
+  "S101", # each example asserts its own output, so test-examples catches drift
   "PLR2004", # the expected counts are the example's data
 ]
 # Files the template manages, whose long header line keeps E501 off: the root
@@ -241,26 +241,26 @@ ignore = [
 ]
 # The examples runner the example, test-examples and examples:gen tasks load.
 ".config/mise/tasks/examples/_*.py" = [
-  "INP001",  # loaded by path from the tasks beside it, not a package
+  "INP001", # loaded by path from the tasks beside it, not a package
   "E501",
-  "T201",    # the tasks report on stdout
-  "S602",    # cli.md transcripts are shell commands from the repo itself
-  "S603",    # fixed tool commands, never user input
-  "S607",    # uv, cargo, pnpm and docker come from mise and PATH
-  "SIM112",  # mise passes usage flags as lowercase usage_* variables
-  "C901",    # one branch per surface
+  "T201", # the tasks report on stdout
+  "S602", # cli.md transcripts are shell commands from the repo itself
+  "S603", # fixed tool commands, never user input
+  "S607", # uv, cargo, pnpm and docker come from mise and PATH
+  "SIM112", # mise passes usage flags as lowercase usage_* variables
+  "C901", # one branch per surface
   "PLR0911",
   "PLR0912",
 ]
 ".agents/hooks/*.py" = [
   "INP001", # hook scripts, not a package
   "E501",
-  "S603",   # runs fixed formatter commands, never a shell
-  "S607",   # formatters are resolved from PATH (mise)
+  "S603", # runs fixed formatter commands, never a shell
+  "S607", # formatters are resolved from PATH (mise)
 ]
 "docs/.scripts/*.py" = [
   "INP001", # build scripts loaded by the docs plugins, not a package
-  "T201",   # build scripts may print progress
+  "T201", # build scripts may print progress
   "E501",
 ]
 
@@ -272,7 +272,6 @@ known-first-party = ["hello_agentic_python"]
 
 [tool.ruff.lint.mccabe]
 max-complexity = 12
-
 
 # ==============================================================================
 # ty: Type Checking

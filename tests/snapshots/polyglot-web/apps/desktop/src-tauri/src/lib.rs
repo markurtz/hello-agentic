@@ -94,10 +94,8 @@ mod tests {
         );
 
         let remote_url: tauri::Url = "https://example.com".parse().expect("valid remote URL");
-        let remote_denied = tauri::test::get_ipc_response(
-            &webview,
-            ipc_request("plugin:window|title", remote_url),
-        );
+        let remote_denied =
+            tauri::test::get_ipc_response(&webview, ipc_request("plugin:window|title", remote_url));
         assert!(
             remote_denied.is_err(),
             "capabilities/default.json (local: true) must deny remote origins"

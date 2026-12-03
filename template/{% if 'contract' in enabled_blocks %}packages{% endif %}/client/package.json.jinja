@@ -25,4 +25,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
     "vitest": "catalog:",
   },
 } -%}
-{{ manifest | json_doc }}
+{{ manifest | json_doc(expand=true) }}

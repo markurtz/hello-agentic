@@ -56,7 +56,6 @@ jobs:
           key: python-ext
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash

@@ -24,8 +24,9 @@ fn main() -> Result<()> {
     std::fs::create_dir_all(&man_dir).with_context(|| format!("creating {}", man_dir.display()))?;
 
     let mut command = cli::Cli::command();
+    let bin = "hello-agentic-polyglot-rust";
     for shell in [Shell::Bash, Shell::Zsh, Shell::Fish, Shell::PowerShell] {
-        generate_to(shell, &mut command, "hello-agentic-polyglot-rust", &completions_dir)
+        generate_to(shell, &mut command, bin, &completions_dir)
             .with_context(|| format!("generating {shell} completion"))?;
     }
 

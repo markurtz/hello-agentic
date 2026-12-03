@@ -51,7 +51,6 @@ jobs:
           key: docs
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
-
       - name: Find the pnpm store
         id: pnpm-store
         shell: bash

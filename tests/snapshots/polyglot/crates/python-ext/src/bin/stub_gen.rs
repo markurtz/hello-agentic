@@ -15,7 +15,8 @@ fn main() -> pyo3_stub_gen::Result<()> {
         .values()
         .all(pyo3_stub_gen::generate::Module::is_empty)
     {
-        let dest = info.python_root.join("hello_agentic_polyglot_core/_native/__init__.pyi");
+        let stub = "hello_agentic_polyglot_core/_native/__init__.pyi";
+        let dest = info.python_root.join(stub);
         if let Some(parent) = dest.parent() {
             std::fs::create_dir_all(parent)?;
         }

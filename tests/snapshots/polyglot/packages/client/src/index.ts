@@ -24,9 +24,6 @@ export * from "./generated/valibot.gen.js";
  * @param options - Optional client configuration such as custom headers or fetch.
  * @returns A client to pass to each operation as `{ client }`.
  */
-export function createApiClient(
-  baseUrl: string,
-  options?: Omit<Config, "baseUrl">,
-): Client {
+export function createApiClient(baseUrl: string, options?: Omit<Config, "baseUrl">): Client {
   return createClient({ ...options, baseUrl });
 }

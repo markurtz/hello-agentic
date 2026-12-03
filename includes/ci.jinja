@@ -368,8 +368,7 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {{- rust_setup(key="docs", cache=cache) }}
 {% endif -%}
 {%- if 'web' in enabled_blocks %}
-{%- if cache %}
-{{ pnpm_cache(cache=cache) }}
+{%- if cache %}{{ pnpm_cache(cache=cache) }}
 {%- endif %}
 {{ '' }}      - run: mise run node:setup
 {%- endif %}

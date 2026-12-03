@@ -89,6 +89,7 @@ name = "hello_agentic_polyglot_rust"
 name = "text-stats"
 path = "examples/text-stats/rust/main.rs"
 doc-scrape-examples = true
+
 [[example]]
 name = "top-words"
 path = "examples/top-words/rust/main.rs"

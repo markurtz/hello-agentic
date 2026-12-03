@@ -45,11 +45,11 @@ classifiers = [
 ]
 # Runtime libraries of the package; other workspace members do not inherit them.
 dependencies = [
-  "httpx2>=2.16,<3",          # HTTP client, mocked with MockTransport in tests
-  "pydantic>=2.14",          # data models
+  "httpx2>=2.16,<3", # HTTP client, mocked with MockTransport in tests
+  "pydantic>=2.14", # data models
   "pydantic-settings>=2.16", # one BaseSettings class, env prefix from the package name
-  "rich>=15.0",              # CLI output and the RichHandler log handler
-  "typer>=0.29",             # the CLI in __main__.py
+  "rich>=15.0", # CLI output and the RichHandler log handler
+  "typer>=0.29", # the CLI in __main__.py
 ]
 
 [project.optional-dependencies]

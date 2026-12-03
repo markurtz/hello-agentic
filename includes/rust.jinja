@@ -70,7 +70,8 @@ harness = false
 # The Rust legs of examples/ (examples/manifest.toml): `mise run example <topic>`
 # runs one; docs.rs scrapes them into the API docs as usage examples.
 # >>> hello-agentic:demo
-{%- for topic in legs %}
+{%- for topic in legs %}{% if not loop.first %}
+{% endif %}
 [[example]]
 name = "{{ topic }}"
 path = "examples/{{ topic }}/{{ 'rust/' if example_surfaces[topic] | length > 1 else '' }}main.rs"

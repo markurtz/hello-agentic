@@ -8,8 +8,18 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
 "use client";
 {%- set saves = 'contract' in enabled_blocks and 'db' in enabled_blocks %}
 {%- if saves %}
+{%- set client_module = (npm_scope | default('@' ~ (owner | lower))) ~ '/' ~ slug ~ '-client' %}
+{%- set client_import = 'import { type Client, createAnalysis, readAnalysis } from "' ~ client_module ~ '";' %}
 
-import { type Client, createAnalysis, readAnalysis } from "{{ npm_scope | default('@' ~ (owner | lower)) }}/{{ slug }}-client";
+{% if client_import | length <= 100 -%}
+{{ client_import }}
+{%- else -%}
+import {
+  type Client,
+  createAnalysis,
+  readAnalysis,
+} from "{{ client_module }}";
+{%- endif %}
 import { useEffect, useId, useRef, useState } from "react";
 
 import { apiClient } from "../lib/api";

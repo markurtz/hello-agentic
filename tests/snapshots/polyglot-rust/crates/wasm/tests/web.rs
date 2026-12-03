@@ -7,15 +7,17 @@
 
 use wasm_bindgen_test::wasm_bindgen_test;
 
+use hello_agentic_polyglot_rust_wasm as lib;
+
 #[wasm_bindgen_test]
 fn reports_the_crate_version() {
-    assert_eq!(hello_agentic_polyglot_rust_wasm::version(), env!("CARGO_PKG_VERSION"));
+    assert_eq!(lib::version(), env!("CARGO_PKG_VERSION"));
 }
 // >>> hello-agentic:demo
 
 #[wasm_bindgen_test]
 fn analyze_returns_a_stats_object() {
-    let stats = hello_agentic_polyglot_rust_wasm::analyze("the cat and the hat", Some(1.0))
+    let stats = lib::analyze("the cat and the hat", Some(1.0))
         .unwrap()
         .to_rust()
         .unwrap();
@@ -25,9 +27,9 @@ fn analyze_returns_a_stats_object() {
 
 #[wasm_bindgen_test]
 fn analyze_rejects_invalid_top() {
-    assert!(hello_agentic_polyglot_rust_wasm::analyze("a", Some(-1.0)).is_err());
-    assert!(hello_agentic_polyglot_rust_wasm::analyze("a", Some(1.5)).is_err());
-    assert!(hello_agentic_polyglot_rust_wasm::analyze("a", Some(f64::NAN)).is_err());
-    assert!(hello_agentic_polyglot_rust_wasm::analyze("a", Some(f64::from(u32::MAX) + 1.0)).is_err());
+    assert!(lib::analyze("a", Some(-1.0)).is_err());
+    assert!(lib::analyze("a", Some(1.5)).is_err());
+    assert!(lib::analyze("a", Some(f64::NAN)).is_err());
+    assert!(lib::analyze("a", Some(f64::from(u32::MAX) + 1.0)).is_err());
 }
 // <<< hello-agentic:demo

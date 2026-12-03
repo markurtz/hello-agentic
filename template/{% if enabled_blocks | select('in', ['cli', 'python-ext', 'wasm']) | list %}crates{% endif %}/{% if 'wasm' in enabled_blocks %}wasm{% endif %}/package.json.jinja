@@ -13,7 +13,9 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
   "repository": {"type": "git", "url": "git+" ~ links.repo ~ ".git", "directory": "crates/wasm"},
   "files": ["pkg/index.js", "pkg/index.d.ts", "pkg/index_bg.wasm", "pkg/index_bg.wasm.d.ts", "pkg/node.js", "pkg/node.d.ts", "NOTICE"],
   "type": "module",
-  "sideEffects": ["./pkg/node.js"],
+  "sideEffects": [
+    "./pkg/node.js"
+  ],
   "types": types,
   "exports": {
     ".": {
@@ -33,4 +35,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
   },
   "engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)},
 } -%}
-{{ manifest | json_doc }}
+{{ manifest | json_doc(expand=true) }}

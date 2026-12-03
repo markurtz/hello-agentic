@@ -75,6 +75,7 @@ harness = false
 name = "text-stats"
 path = "examples/text-stats/main.rs"
 doc-scrape-examples = true
+
 [[example]]
 name = "top-words"
 path = "examples/top-words/main.rs"

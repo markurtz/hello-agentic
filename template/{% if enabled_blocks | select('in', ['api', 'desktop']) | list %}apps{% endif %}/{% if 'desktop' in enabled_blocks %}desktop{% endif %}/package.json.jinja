@@ -12,4 +12,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
   "scripts": {"tauri": "tauri"},
   "devDependencies": {"@tauri-apps/cli": "catalog:"},
 } -%}
-{{ manifest | json_doc }}
+{{ manifest | json_doc(expand=true) }}

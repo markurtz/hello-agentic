@@ -33,7 +33,7 @@ nav = [
   ] },
   { "Guides" = [
     "guides/index.md",
-    "guides/count-words.md",        # hello-agentic:demo
+    "guides/count-words.md", # hello-agentic:demo
     "guides/verifying-releases.md",
   ] },
   { "Concepts" = [

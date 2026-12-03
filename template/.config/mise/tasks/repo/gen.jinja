@@ -511,6 +511,14 @@ def renovate(name: str, blocks: dict[str, Any]) -> str:
 _JS_IDENT_RE = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
 
 
+def _json5_scalar(value: Any) -> str:
+    """Write one JSON5 scalar; a string holding double quotes takes single ones, as oxfmt does."""
+    text = json.dumps(value, ensure_ascii=False)
+    if isinstance(value, str) and '"' in value and "'" not in value:
+        return "'" + text[1:-1].replace('\\"', '"') + "'"
+    return text
+
+
 def _json5_layout(value: Any, indent: int = 0, lead: int = 0, width: int = 100) -> str:
     """Format JSON5 using the same layout rules as oxfmt (printWidth: 100)."""
     pad = " " * (indent + 2)
@@ -528,12 +536,12 @@ def _json5_layout(value: Any, indent: int = 0, lead: int = 0, width: int = 100) 
         if not value:
             return "[]"
         if not any(isinstance(item, (dict, list, tuple)) for item in value):
-            flat = "[" + ", ".join(json.dumps(item, ensure_ascii=False) for item in value) + "]"
+            flat = "[" + ", ".join(_json5_scalar(item) for item in value) + "]"
             if lead + len(flat) + 1 <= width:
                 return flat
         items = [pad + _json5_layout(item, indent + 2, len(pad), width) for item in value]
         return "[\n" + ",\n".join(items) + ",\n" + " " * indent + "]"
-    return json.dumps(value, ensure_ascii=False)
+    return _json5_scalar(value)
 
 
 def dependabot(name: str, blocks: dict[str, Any]) -> str:

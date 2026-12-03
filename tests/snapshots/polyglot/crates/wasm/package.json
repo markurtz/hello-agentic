@@ -19,7 +19,9 @@
     "NOTICE"
   ],
   "type": "module",
-  "sideEffects": ["./pkg/node.js"],
+  "sideEffects": [
+    "./pkg/node.js"
+  ],
   "types": "./pkg/index.d.ts",
   "exports": {
     ".": {

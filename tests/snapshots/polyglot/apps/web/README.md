@@ -36,11 +36,14 @@ Rendered HTML sets `<meta name="referrer" content="strict-origin-when-cross-orig
 The universal Rust/WASM package is not wired into the web app by default. Import it from `@markurtz/hello-agentic-polyglot` in either environment:
 
 - **Browser / client components**:
+
   ```ts
   import init, { analyze } from "@markurtz/hello-agentic-polyglot";
   await init();
   ```
+
 - **Server / Node scripts and tests** (resolved automatically via the `"node"` export condition):
+
   ```ts
   import { analyze } from "@markurtz/hello-agentic-polyglot";
   ```

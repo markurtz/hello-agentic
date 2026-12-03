@@ -10,4 +10,4 @@ SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic pro
   "type": "module",
   "engines": {"node": ">=" ~ (node_lts | default(NODE_LTS) | sort_versions | first)},
 } -%}
-{{ manifest | json_doc }}
+{{ manifest | json_doc(expand=true) }}
