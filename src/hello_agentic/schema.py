@@ -50,7 +50,7 @@ from jsonschema import Draft202012Validator
 from extensions import blocks as blocks_ext
 from extensions import names as names_ext
 from extensions.blocks import BlocksExtension
-from extensions.fmt import FmtExtension
+from extensions.fmt import FmtExtension, json_doc
 from extensions.names import NamesExtension
 from extensions.versions import VersionsExtension
 from hello_agentic.render import ROOT_DIR
@@ -65,6 +65,7 @@ __all__ = [
     "SCHEMA_FILES",
     "SCHEMA_URL",
     "STATIC_GLOBALS",
+    "VALIDATOR_RULES",
     "SchemaError",
     "SchemaKind",
     "answers_schema",
@@ -123,6 +124,9 @@ STATIC_GLOBALS: Annotated[
         "NODE_RELEASES",
         "RUST_MSRV",
         "RUST_STABLE",
+        "CI_AGENT_PROVIDERS",
+        "CI_AGENT_CHANNELS",
+        "DEFAULT_AGENT_INTAKE",
     }
 )
 TEXT_PATTERN: Annotated[
@@ -174,6 +178,29 @@ def _pattern(compiled: re.Pattern[str], *, full: bool = False) -> str:
     return f"^(?:{text})$" if full else text
 
 
+VALIDATOR_RULES: Annotated[
+    dict[str, dict[str, Any]],
+    "Value schemas for validators too procedural to translate (a {% set %} or "
+    "string methods); a test checks each against copier's own validator.",
+] = {
+    "bestpractices_id": {"type": "string", "pattern": "^[0-9]*$"},
+    "preferred_citation": {
+        "anyOf": [
+            {"enum": [None, False, 0, ""]},
+            {"type": "array", "maxItems": 0},
+            {"type": "object", "maxProperties": 0},
+            {
+                "type": "object",
+                "required": ["type", "title", "authors"],
+                "properties": {
+                    "type": {"minLength": 1},
+                    "title": {"minLength": 1},
+                    "authors": {"type": "array", "minItems": 1},
+                },
+            },
+        ]
+    },
+}
 FUNCTION_RULES: Annotated[
     dict[str, Callable[..., dict[str, Any]]],
     "Value schema per validator function from the extensions, called with the "
@@ -186,7 +213,15 @@ FUNCTION_RULES: Annotated[
         "pattern": TEXT_PATTERN,
         **({"minLength": 1, "allOf": [{"pattern": r"\S"}]} if required else {}),
     },
-    "slug_error": lambda: {"type": "string", "pattern": names_ext.SLUG_PATTERN.pattern},
+    "slug_error": lambda primary="": {
+        "type": "string",
+        "pattern": names_ext.SLUG_PATTERN.pattern,
+        **(
+            {"not": {"enum": sorted(names_ext.RUST_KEYWORDS)}}
+            if primary == "rust"
+            else {}
+        ),
+    },
     "repo_name_error": lambda: {
         "type": "string",
         "pattern": names_ext.REPO_NAME_PATTERN.pattern,
@@ -202,7 +237,7 @@ FUNCTION_RULES: Annotated[
     },
     "email_error": lambda: {
         "type": "string",
-        "anyOf": [{"pattern": r"^\s*$"}, {"pattern": names_ext.EMAIL_PATTERN.pattern}],
+        "anyOf": [{"maxLength": 0}, {"pattern": names_ext.EMAIL_PATTERN.pattern}],
     },
     "npm_scope_error": lambda: {
         "type": "string",
@@ -280,9 +315,9 @@ def answers_schema(kind: SchemaKind = "answers") -> dict[str, Any]:
             else "markurtz/hello-agentic input answers (copier --data-file)"
         ),
         "description": (
-            "The answers copier recorded for a repo rendered from markurtz/hello-agentic. "
-            "A question is present exactly when it was asked (its `when` held), and "
-            "the cross-field rules of the template hold."
+            "The answers copier recorded for a repo rendered from "
+            "markurtz/hello-agentic. A question is present exactly when it was asked "
+            "(its `when` held), and the cross-field rules of the template hold."
             if kind == "answers"
             else "Answers to pass to `copier copy --data-file`. Every key is optional "
             "except project_name; each value is checked on its own, and copier checks "
@@ -337,10 +372,38 @@ def resolve_answers(
             if isinstance(value, str):
                 value = env.from_string(value).render(context)
         value = _cast(spec, value)
+        if spec.get("multiselect") and isinstance(value, list):
+            value = _choice_order(spec, value, env, context)
         context[name] = value
         if asked:
             recorded[name] = value
     return context, recorded
+
+
+def _choice_order(
+    spec: Mapping[str, Any], value: list[Any], env: Environment, context: dict[str, Any]
+) -> list[Any]:
+    """
+    Order a multiselect answer as copier records it: in the order of its choices.
+
+    :param spec: The question's copier.yml settings.
+    :param value: The selected values.
+    :param env: The Jinja environment, for choices written in Jinja.
+    :param context: The answers so far, for those choices.
+    :returns: The values in choice order; values that are not choices go last.
+    """
+    choices = spec.get("choices")
+    if isinstance(choices, str):
+        choices = yaml.safe_load(env.from_string(choices).render(context))
+    if isinstance(choices, dict):
+        choices = list(choices.values())
+    order = [
+        item.get("value", item) if isinstance(item, dict) else item
+        for item in choices or []
+    ]
+    return [item for item in order if item in value] + [
+        item for item in value if item not in order
+    ]
 
 
 def cast_to_bool(value: Any) -> bool:
@@ -399,13 +462,11 @@ def schema_texts() -> dict[Path, str]:
     """
     Render each generated schema as the text committed under ``docs/schema/``.
 
-    :returns: File path to its JSON text (two-space indent, final newline).
+    :returns: File path to its JSON text, laid out as oxfmt writes it (so
+        ``mise run format`` leaves it alone), with a final newline.
     """
     return {
-        SCHEMA_DIR / file: json.dumps(
-            answers_schema(kind), indent=2, ensure_ascii=False
-        )
-        + "\n"
+        SCHEMA_DIR / file: json_doc(answers_schema(kind)) + "\n"
         for kind, file in SCHEMA_FILES.items()
     }
 
@@ -666,6 +727,8 @@ class _Builder:
         :raises SchemaError: If the text is neither one call of a validator
             function nor one Jinja ``if`` tag around a message.
         """
+        if name in VALIDATOR_RULES:
+            return dict(VALIDATOR_RULES[name]), set()
         body = [
             node
             for node in _environment().parse(source).body
@@ -680,6 +743,12 @@ class _Builder:
         if len(body) != 1:
             raise SchemaError(f"{name}: validator is not one expression: {source}")
         node = body[0]
+        if (
+            isinstance(node, nodes.Output)
+            and len(node.nodes) == 1
+            and isinstance(node.nodes[0], nodes.Or)
+        ):
+            return self._or_validator(name, node.nodes[0], source)
         if isinstance(node, nodes.Output) and len(node.nodes) == 1:
             return self._function(name, node.nodes[0], source), set()
         if isinstance(node, nodes.If) and not node.elif_ and not node.else_:
@@ -708,14 +777,77 @@ class _Builder:
             return rule, translator.others
         raise SchemaError(f"{name}: unsupported validator: {source}")
 
-    def _function(self, name: str, call: nodes.Node, source: str) -> dict[str, Any]:
+    def _or_validator(
+        self, name: str, node: nodes.Or, source: str
+    ) -> tuple[dict[str, Any], set[str]]:
+        """
+        Translate ``own(x) or (check(y) if test else '')`` into a document rule.
+
+        The left call checks this answer; the right one checks another answer
+        when ``test`` (over the other answers) holds, such as the slug being
+        no Rust keyword when the size is ``rust``.
+
+        :param name: The question the validator belongs to.
+        :param node: The ``or`` expression.
+        :param source: The validator's Jinja text, for errors.
+        :returns: ``(schema, others)`` as :meth:`validator` returns them.
+        :raises SchemaError: If the expression has another shape.
+        """
+        right = node.right
+        if not (
+            isinstance(right, nodes.CondExpr)
+            and isinstance(right.expr1, nodes.Call)
+            and right.expr1.args
+            and isinstance(right.expr1.args[0], nodes.Name)
+            and isinstance(right.expr2, nodes.Const)
+            and not right.expr2.value
+        ):
+            raise SchemaError(f"{name}: unsupported validator: {source}")
+        target = right.expr1.args[0].name
+        test = _Conditions(self.questions).translate(right.test)
+        others = {target} | {
+            ref.name for ref in right.test.find_all(nodes.Name) if ref.name != name
+        }
+        rule = {
+            "allOf": [
+                {"properties": {name: self._function(name, node.left, source)}},
+                {
+                    "if": test,
+                    "then": {
+                        "properties": {
+                            target: self._function(
+                                target,
+                                right.expr1,
+                                source,
+                                known=_equalities(right.test),
+                            )
+                        }
+                    },
+                },
+            ]
+        }
+        return rule, others
+
+    def _function(
+        self,
+        name: str,
+        call: nodes.Node,
+        source: str,
+        *,
+        known: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
         if not (isinstance(call, nodes.Call) and isinstance(call.node, nodes.Name)):
             raise SchemaError(f"{name}: unsupported validator: {source}")
         rule = FUNCTION_RULES.get(call.node.name)
         if rule is None:
             function = call.node.name
             raise SchemaError(f"{name}: {function} has no FUNCTION_RULES entry")
-        kwargs = {kw.key: kw.value.as_const() for kw in call.kwargs}
+        kwargs = {}
+        for kw in call.kwargs:
+            if isinstance(kw.value, nodes.Name) and kw.value.name in (known or {}):
+                kwargs[kw.key] = (known or {})[kw.value.name]
+            else:
+                kwargs[kw.key] = kw.value.as_const()
         return rule(**kwargs)
 
     # ------------------------------------------------------------ document
@@ -923,6 +1055,12 @@ class _Conditions:
         """
         if isinstance(node, nodes.Compare | nodes.Not | nodes.Test):
             return "bool"
+        if (
+            isinstance(node, nodes.Call)
+            and isinstance(node.node, nodes.Name)
+            and node.node.name == "has_agent_workflows"
+        ):
+            return "bool"
         if isinstance(node, nodes.Or | nodes.And):
             kinds = {self.value_kind(node.left), self.value_kind(node.right)}
             return kinds.pop() if len(kinds) == 1 else "other"
@@ -999,6 +1137,12 @@ class _Conditions:
             return self._on(name, {"type": "object"})
         if isinstance(node, nodes.Call) and isinstance(node.node, nodes.Getattr):
             return self._method(node)
+        if (
+            isinstance(node, nodes.Call)
+            and isinstance(node.node, nodes.Name)
+            and node.node.name == "has_agent_workflows"
+        ):
+            return self._agent_workflows(node)
         if isinstance(node, nodes.Filter) and node.name == "regex_search":
             name = self._name(node.node)
             return self._on(
@@ -1120,9 +1264,13 @@ class _Conditions:
                 raise SchemaError(f"unsupported filter {node.name}")
             node = node.node
         if answer is not None:
-            if not isinstance(node, nodes.Const | nodes.List):
+            if isinstance(node, nodes.Name) and node.name in STATIC_GLOBALS:
+                values = list(getattr(blocks_ext, node.name))
+            elif isinstance(node, nodes.Const | nodes.List):
+                values = list(node.as_const())
+            else:
                 raise SchemaError(f"select('in', {answer}) over {node}")
-            return self._name(answer), {"enum": list(node.as_const())}
+            return self._name(answer), {"enum": values}
         return self._name(node), item
 
     def _name(self, node: nodes.Node | None) -> str:
@@ -1145,6 +1293,35 @@ class _Conditions:
             "str": {"type": "string", "minLength": 1},
             "int": {"not": {"const": 0}},
         }.get(kind, {"not": {"enum": FALSY}})
+
+    def _agent_workflows(self, node: nodes.Call) -> dict[str, Any]:
+        """
+        Translate ``has_agent_workflows(providers, agent_intake, agent_review)``.
+
+        :param node: The call.
+        :returns: A CI-capable provider is picked, and either PR review is on or
+            a CI intake channel is picked.
+        :raises SchemaError: If the arguments are not three answer names.
+        """
+        names = [self._name(arg) for arg in node.args]
+        if len(names) != 3:  # noqa: PLR2004 - providers, intake and review
+            raise SchemaError(f"has_agent_workflows needs three answers: {node}")
+        providers, intake, review = names
+
+        def any_of(values: tuple[str, ...]) -> dict[str, Any]:
+            return {"type": "array", "contains": {"enum": list(values)}}
+
+        return {
+            "allOf": [
+                self._on(providers, any_of(blocks_ext.CI_AGENT_PROVIDERS)),
+                {
+                    "anyOf": [
+                        self._on(review, {"not": {"const": "never"}}),
+                        self._on(intake, any_of(blocks_ext.CI_AGENT_CHANNELS)),
+                    ]
+                },
+            ]
+        }
 
     def _on(self, name: str, atom: dict[str, Any]) -> dict[str, Any]:
         """
@@ -1186,10 +1363,12 @@ def _composition_rules() -> list[dict[str, Any]]:
         )
         for primary in primaries:
             offered = always + blocks_ext.size_choices(size, primary)
-            rooted = size == "polyglot" and primary in blocks_ext.PRIMARY_BLOCKS
-            needed = (
-                [primary] if rooted else list(blocks_ext.SIZE_REQUIRED.get(size, ()))
-            )
+            needed = [primary] if primary else []
+            needed += [
+                name
+                for name in blocks_ext.SIZE_REQUIRED.get(size, ())
+                if name not in needed
+            ]
             condition: dict[str, Any] = {
                 "required": ["size"],
                 "properties": {"size": {"const": size}},
@@ -1354,6 +1533,24 @@ def _message(error: Any, schema: Mapping[str, Any]) -> str:
         if text:
             return f"{where}: {text}"
     return f"{where}: {error.message}"
+
+
+def _equalities(test: nodes.Node) -> dict[str, Any]:
+    """
+    Read the ``name == 'value'`` facts a test guarantees when it holds.
+
+    :param test: A Jinja test expression.
+    :returns: Answer names mapped to the constants they equal.
+    """
+    if (
+        isinstance(test, nodes.Compare)
+        and isinstance(test.expr, nodes.Name)
+        and len(test.ops) == 1
+        and test.ops[0].op == "eq"
+        and isinstance(test.ops[0].expr, nodes.Const)
+    ):
+        return {test.expr.name: test.ops[0].expr.value}
+    return {}
 
 
 def _blank(node: nodes.Node) -> bool:

@@ -374,7 +374,7 @@ ${{ '{{' }} {{ base_expr }} {{ '}}' }}
 {{ '' }}      - run: mise run node:setup
 {%- endif %}
 {%- if cache %}
-{#- The privacy plugin's downloaded fonts and scripts, and the social cards. #}
+{#- The privacy plugin's downloaded fonts and scripts, and the social cards. -#}
 {{ main_cache("docs build cache", ".cache", "zensical-" ~ gh("runner.os") ~ "-" ~ gh("hashFiles('zensical.toml', 'docs/**/*.md')"), "zensical-" ~ gh("runner.os") ~ "-", cache=cache) }}
 {%- endif %}
 {%- endmacro -%}

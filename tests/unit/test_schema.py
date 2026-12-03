@@ -224,7 +224,9 @@ class TestAnswersSchema:
     @pytest.mark.sanity
     def test_rejects_unknown_keys(self) -> None:
         """An answer copier does not ask is reported instead of silently ignored."""
-        problems = validate_answers({"project_name": "x", "unknown_answer": "y"}, "data")
+        problems = validate_answers(
+            {"project_name": "x", "unknown_answer": "y"}, "data"
+        )
         assert any("unknown_answer" in problem for problem in problems)
 
     @pytest.mark.sanity

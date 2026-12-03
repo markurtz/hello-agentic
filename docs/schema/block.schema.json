@@ -6,7 +6,17 @@
   "description": "One block's metadata: what it is, where it lives, what it needs, the verbs it implements and the files, hosts, secrets and editor settings it brings. The loader fills every optional list with [] and every optional table with {}. A render copies the resolved manifests of its enabled blocks into .config/blocks.toml.",
   "type": "object",
   "additionalProperties": false,
-  "required": ["name", "description", "kind", "folder", "requires", "ecosystems", "verbs", "paths", "owners"],
+  "required": [
+    "name",
+    "description",
+    "kind",
+    "folder",
+    "requires",
+    "ecosystems",
+    "verbs",
+    "paths",
+    "owners"
+  ],
   "properties": {
     "name": {
       "description": "The block's name. Must equal its folder name under blocks/.",

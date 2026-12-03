@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 02 Architecture
@@ -11,7 +11,7 @@ This document describes how the generator is built and how a rendered repo works
 
 ```mermaid
 flowchart LR
-    gen["markurtz/template<br/>(copier source)"]
+    gen["markurtz/hello-agentic<br/>(copier source)"]
     copier["copier + copier-template-extensions"]
     repo["Rendered repo"]
     mise["mise<br/>(tools + verbs)"]
@@ -49,8 +49,8 @@ flowchart LR
 | Block fragments | `blocks/<block>/*.jinja`, `blocks/<block>/ci/<stage>.yml.jinja` | Text a shared template includes once per enabled block |
 | Shared macros | `includes/*.jinja` | Header macros (`managed.jinja`), workflow helpers and action pins (`ci.jinja`), agent, link, example, package-README and Rust helpers |
 | Jinja extensions | `extensions/*.py` | `blocks`, `names`, `versions`, `fmt` ([§5](#5-jinja-extensions)). Each module is self-contained because copier loads it by file path |
-| Tooling | `src/template_tools/` | The `template-tools` CLI: render, snapshots, matrix, self-hosting, adoption, migrations, defaults, schema and structure ([08](08-generator-engineering.md)) |
-| Migrations | `src/template_tools/migrations/` | Standard-library scripts copier runs on update when a release crosses their version |
+| Tooling | `src/hello_agentic/` | The `hello-agentic` CLI: render, snapshots, matrix, self-hosting, adoption, migrations, defaults, schema and structure ([08](08-generator-engineering.md)) |
+| Migrations | `src/hello_agentic/migrations/` | Standard-library scripts copier runs on update when a release crosses their version |
 | Examples | `examples/<name>/answers.yml` | Answer sets for the showcases and test renders |
 | Snapshots | `tests/snapshots/<example>/` | The full committed render of each example, the review surface for output changes |
 | Defaults | `defaults/` | The owner's `.github` defaults repository (community files GitHub shows for repos without their own) |
@@ -74,7 +74,7 @@ flowchart TD
 | 3 Context | `BlocksContext` (a copier-template-extensions `ContextHook`) adds `enabled_blocks` (selected plus `core`, plus internal blocks pulled in by `requires`, in dependency order), `block_folders` (each block's folder for the chosen primary), `core_crate`, `core_lib`, `cli_crate` and `example_surfaces` |
 | 4 Paths | Every path segment renders. Conditional names such as `{% if 'rust' in enabled_blocks %}crates{% endif %}` drop whole subtrees. Folders that move with the primary use `{{ block_folders['web'] }}` |
 | 5 Files | Shared files are thin shells that loop over `enabled_blocks` and include `blocks/<b>/<fragment>.jinja` with `ignore missing`. Composition is on text; there is no post-render merge |
-| 6 Tasks | On `copy` only: `git init --initial-branch=main`; `mise trust`, `mise install uv`, `mise run gen`; `uv lock`, `cargo generate-lockfile` (root and desktop), `pnpm install --lockfile-only` for enabled ecosystems; `mise lock` (skipped with `TEMPLATE_OFFLINE=1`); `mise run repo:gen` again so NOTICE sees the lockfiles; `git add --all`. Each task degrades to a printed hint when its tool is missing |
+| 6 Tasks | On `copy` only: `git init --initial-branch=main`; `mise trust`, `mise install uv`, `mise run gen`; `uv lock`, `cargo generate-lockfile` (root and desktop), `pnpm install --lockfile-only` for enabled ecosystems; `mise lock` (skipped with `HELLO_AGENTIC_OFFLINE=1`); `mise run repo:gen` again so NOTICE sees the lockfiles; `git add --all`. Each task degrades to a printed hint when its tool is missing |
 | 7 Message | Next steps (`mise run setup`, `mise run check`) and any registry name warnings |
 
 Trust: the extensions, `_tasks` and `_migrations` run code, so every `copier copy` and `copier update` passes `--trust`.
@@ -139,7 +139,7 @@ The contract is published as `docs/schema/block.schema.json`.
 | A root verb fans out | `mise.toml` writes `depends = ["<b>:<verb>", ...]` from `verb_blocks(verb)`; a verb no block has prints a skip line |
 | A CI stage gets each block's jobs | `ci.yml` includes `blocks/<b>/ci/<stage>.yml.jinja` for stages quality, functional, integrity, build, e2e |
 | Editor settings | `editor_config(blocks)` merges every enabled block's `[editor]` table |
-| Demo code | Marked with `template:demo-file:`, `>>> template:demo` / `<<< template:demo` regions, or a trailing `template:demo` comment, so `template:strip` can remove it |
+| Demo code | Marked with `hello-agentic:demo-file:`, `>>> hello-agentic:demo` / `<<< hello-agentic:demo` regions, or a trailing `hello-agentic:demo` comment, so `hello-agentic:strip` can remove it |
 
 Fragment files must not end in a newline (the render's end-of-file fixer would rewrite the join on the first commit).
 
@@ -176,7 +176,7 @@ A non-Python primary moves its block to `.`: a Rust-first root's `Cargo.toml` is
 | `versions.py` `VersionsExtension` | `PYTHON_VERSIONS`, `NODE_LTS`, `RUST_STABLE` and the other version constants, `current_year()` | `sort_versions`, `python_min`, `python_classifiers`, `pr_matrix` |
 | `fmt.py` `FmtExtension` | | `indent_block`, `py_str`, `json_doc`, `toml_value`, `toml_key`, `yaml_list`, `job_ids` |
 
-Every validator returns an empty string or the error text. Registry checks never fail a render: they are skipped offline, on any network error, and with `TEMPLATE_OFFLINE` set.
+Every validator returns an empty string or the error text. Registry checks never fail a render: they are skipped offline, on any network error, and with `HELLO_AGENTIC_OFFLINE` set.
 
 ## 6. Rendered Repo Run Time
 
@@ -240,7 +240,7 @@ flowchart LR
 | Lockfiles | `uv.lock`, `Cargo.lock`, `pnpm-lock.yaml`, `mise.lock` | The repo and Renovate | Written once after the first render |
 | Answers | `.copier-answers.yml` | copier only | Never edited by hand |
 
-Vendored files carry the header line `Managed by markurtz/template (version in .copier-answers.yml) — local edits are kept by copier update but may conflict`.
+Vendored files carry the header line `Managed by markurtz/hello-agentic (version in .copier-answers.yml) — local edits are kept by copier update but may conflict`.
 
 ### 6.4 Update Lifecycle
 
@@ -261,15 +261,15 @@ sequenceDiagram
 
 | Tool | Purpose |
 | :-- | :-- |
-| `mise run template:update` | Take the latest release by hand; conflicts stay inline |
-| `mise run template:blocks --add <b> / --remove <b>` | `copier update` with a new `blocks` answer at the current version, then gen |
-| `mise run template:init` | Make a repo created with "Use this template" from a showcase into a new project: ask the questions, re-render, optionally strip the demo |
-| `mise run template:strip` | Remove the demo: demo files, demo regions and lines, demo example folders; then gen and format. Idempotent |
+| `mise run hello-agentic:update` | Take the latest release by hand; conflicts stay inline |
+| `mise run hello-agentic:blocks --add <b> / --remove <b>` | `copier update` with a new `blocks` answer at the current version, then gen |
+| `mise run hello-agentic:init` | Make a repo created with "Use this template" from a showcase into a new project: ask the questions, re-render, optionally strip the demo |
+| `mise run hello-agentic:strip` | Remove the demo: demo files, demo regions and lines, demo example folders; then gen and format. Idempotent |
 | `_migrations` | Idempotent standard-library steps for renders older than a release (for example raising tool pins, moving tests) |
 
 ### 6.5 Self-Hosting
 
-The generator is a python-size render of its own template, described by `.config/self.yml`. `mise run self` renders that answer set, strips the demo as `template:strip` would, applies a small generator overlay (ignore and REUSE entries for the template sources and snapshots), and makes every managed file in the repo equal to the render. Files a render owns after its first copy (README, CHANGELOG, `pyproject.toml`, `zensical.toml`, docs pages, code and tests) are seeded once and then edited in the generator. Managed regions are ignored in the comparison and kept on write. `mise run self --check` fails on drift and runs in the integration tier. The rule for contributors: change the template, never the copy, then run `mise run self`.
+The generator is a python-size render of its own template, described by `.config/self.yml`. `mise run self` renders that answer set, strips the demo as `hello-agentic:strip` would, applies a small generator overlay (ignore and REUSE entries for the template sources and snapshots), and makes every managed file in the repo equal to the render. Files a render owns after its first copy (README, CHANGELOG, `pyproject.toml`, `zensical.toml`, docs pages, code and tests) are seeded once and then edited in the generator. Managed regions are ignored in the comparison and kept on write. `mise run self --check` fails on drift and runs in the integration tier. The rule for contributors: change the template, never the copy, then run `mise run self`.
 
 ## 7. Package Graph (Polyglot, Python Primary)
 

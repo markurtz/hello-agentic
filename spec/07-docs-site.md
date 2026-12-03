@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 07 Docs Site
@@ -23,7 +23,7 @@ The docs block renders a Zensical site under `docs/`, configured by `zensical.to
 
 ## 2. Information Architecture
 
-`nav` in `zensical.toml` is explicit. Lines marked `# template:demo` are the demo's pages, which `template:strip` removes.
+`nav` in `zensical.toml` is explicit. Lines marked `# hello-agentic:demo` are the demo's pages, which `hello-agentic:strip` removes.
 
 | Section | Pages | Source |
 | :-- | :-- | :-- |

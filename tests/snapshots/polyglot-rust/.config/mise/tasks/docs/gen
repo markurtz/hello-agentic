@@ -32,7 +32,6 @@ from __future__ import annotations
 
 import json
 import re
-import shutil
 import subprocess
 import sys
 import tomllib
@@ -74,15 +73,28 @@ def main() -> int:
     """
     pages = {"reference/configuration.md": configuration_page()}
     pages.update(extra_reference_pages())
-    for folder in ("reference/packages", "packages", "examples", "project/reports"):
-        shutil.rmtree(DOCS / folder, ignore_errors=True)
     pages.update(packages_pages())
     pages.update(examples_pages())
     pages["project/reports/index.md"] = reports_page()
+    # Pages are replaced in place and stale ones removed after, so a link check
+    # running alongside (mise run check) never sees a generated page missing.
     for name, text in pages.items():
         path = DOCS / name
+        if path.is_file() and path.read_text(encoding="utf-8") == text:
+            continue
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text, encoding="utf-8")
+        temporary = path.with_name(f".{path.name}.tmp")
+        temporary.write_text(text, encoding="utf-8")
+        temporary.replace(path)
+    for folder in ("reference/packages", "packages", "examples", "project/reports"):
+        root = DOCS / folder
+        if not root.is_dir():
+            continue
+        for path in sorted(root.rglob("*"), reverse=True):
+            if path.is_file() and path.relative_to(DOCS).as_posix() not in pages:
+                path.unlink()
+            elif path.is_dir() and not any(path.iterdir()):
+                path.rmdir()
     print(f"-- docs: wrote {len(pages)} generated pages")
     return 0
 

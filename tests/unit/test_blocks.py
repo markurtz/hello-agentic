@@ -870,3 +870,22 @@ class TestCiToolAndHostParity:
             # Every egress-blocking job calling setup or mise install must allow
             # every host required by the tools that step installs.
             _assert_blocking_job_hosts(env, root, ctx, declared)
+
+
+class TestGhAwPin:
+    """Test suite for the gh-aw pin that agents:compile falls back to offline."""
+
+    @pytest.mark.regression
+    def test_compile_pair_matches_the_tool_pin(self) -> None:
+        """agents:compile's offline pair names the gh-aw version core pins."""
+        root = Path(__file__).resolve().parents[2]
+        tools = (root / "blocks/core/tools.toml.jinja").read_text(encoding="utf-8")
+        pinned = re.search(r'"github:github/gh-aw" = \{ version = "([^"]+)"', tools)
+        task = root / "template/.config/mise/tasks/agents/compile.jinja"
+        compile_task = task.read_text(encoding="utf-8")
+        pair = re.search(r'^pinned_version="v([^"]+)"$', compile_task, re.MULTILINE)
+        sha = re.search(r'^pinned_sha="([0-9a-f]{40})"$', compile_task, re.MULTILINE)
+        assert pinned is not None
+        assert pair is not None
+        assert sha is not None
+        assert pair.group(1) == pinned.group(1)

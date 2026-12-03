@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 09 Questions and Composition Reference
@@ -29,7 +29,7 @@ Types: `str`, `bool`, `int` and `yaml`. "(multi)" marks a multiselect, recorded 
 | :-- | :-- | :-- | :-- | :-- | :-- | :-- |
 | `project_name` | str | (empty) | always |  | `text_error` | Project name, shown in docs and the README |
 | `slug` | str | `{{ project_name \| slugify }}` | always |  | `slug_error` | Repo and package slug |
-| `repo_name` | str | `{{ slug }}` | always |  | `repo_name_error` | GitHub repository name (may differ from the slug, e.g. template-apache2.0) |
+| `repo_name` | str | `{{ slug }}` | always |  | `repo_name_error` | GitHub repository name (may differ from the slug, e.g. hello-agentic-apache2.0) |
 | `description` | str | `{{ project_name }}` | always |  | `text_error` | One-line description |
 | `owner` | str | `markurtz` | always |  | `owner_error` | GitHub owner (user or organization) |
 | `maintainer` | str | `{{ owner }}` | always |  | `handle_error` | GitHub user, or org/team for an organization, that owns reviews (CODEOWNERS) and approves releases |
@@ -191,8 +191,8 @@ The render context adds these to the answers (`extensions/blocks.py`, `BlocksCon
 | Example | Size | Blocks | Notes |
 | :-- | :-- | :-- | :-- |
 | `minimal` | general | none (core only) | Guards that core never leans on another block |
-| `general` | general | docs | The `template-apache2.0` showcase |
-| `python` | python | docs, python, oci | The `template-python` showcase. TestPyPI, GHCR |
-| `polyglot` | polyglot (python primary) | every polyglot block | The `template-polyglot` showcase. Dry-run crates and npm |
+| `general` | general | docs | The `hello-agentic-apache2.0` showcase |
+| `python` | python | docs, python, oci | The `hello-agentic-python` showcase. TestPyPI, GHCR |
+| `polyglot` | polyglot (python primary) | every polyglot block | The `hello-agentic-polyglot` showcase. Dry-run crates and npm |
 
 The exact answers are in `examples/<name>/answers.yml`.

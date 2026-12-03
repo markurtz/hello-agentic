@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 03 Rendered Repo Specification
@@ -96,7 +96,7 @@ General plus the python and oci blocks (both on by default; notebooks offered):
 ├─ Dockerfile  .dockerignore  compose.yaml  compose.override.yaml  compose.deploy.yaml
 ├─ .config/{cst.yaml, dclint.yaml, hadolint.yaml}
 ├─ .config/mise/conf.d/{python,oci}.toml
-├─ .mise/tasks/python/{docs,format,lint}  .mise/tasks/core/coverage-baseline  .mise/tasks/template/strip
+├─ .mise/tasks/python/{docs,format,lint}  .mise/tasks/core/coverage-baseline  .mise/tasks/hello-agentic/strip
 ├─ examples/<topic>/...      # demo topics: text-stats, top-words, compare-texts, cli-stats, url-stats, served-text
 ├─ examples/compose.yaml     # services the examples start
 └─ docs/.scripts/griffe_code_blocks.py  docs/getting-started/installation.md  + demo pages
@@ -181,7 +181,7 @@ Package READMEs and copies of `LICENSE` and `NOTICE` sit in each publishable cra
 
 ### 3.1 README
 
-Sections in this order. Managed sections sit between `<!-- >>> template:<id> -->` and `<!-- <<< template:<id> -->` and are rewritten by `repo:gen` from `.config/readme.toml`, the manifests and CITATION.cff. User sections are never rewritten.
+Sections in this order. Managed sections sit between `<!-- >>> hello-agentic:<id> -->` and `<!-- <<< hello-agentic:<id> -->` and are rewritten by `repo:gen` from `.config/readme.toml`, the manifests and CITATION.cff. User sections are never rewritten.
 
 | # | Section | Kind | When | Content |
 | :-: | :-- | :-- | :-- | :-- |
@@ -210,7 +210,7 @@ Rules: no hand-written table of contents; 120 to 220 rendered lines; warn past 3
 | :-- | :-- |
 | `mise/conf.d/<block>.toml` | The block's tool pins. Written once (`_skip_if_exists`); Renovate's mise manager updates them |
 | `mise/mise.lock` | Tool lockfile for four platforms; written by the first render's `mise lock` |
-| `blocks.toml` | The enabled blocks' resolved block.toml data (folder for this primary, owners expanded). Input to `mise run gen`; changed only by `template:blocks` |
+| `blocks.toml` | The enabled blocks' resolved block.toml data (folder for this primary, owners expanded). Input to `mise run gen`; changed only by `hello-agentic:blocks` |
 | `agents.toml` | The agent layer's single source ([06](06-agent-layer.md)) |
 | `community.toml` | Maintainers, governance model, response, security and conduct contacts, funding. Seeded from the answers; input to `repo:gen` for MAINTAINERS, CODEOWNERS and the community regions. Edit this file, not the answers |
 | `readme.toml` | Inputs of the README's managed regions (tagline, logo, extra badges and links) |
@@ -330,7 +330,7 @@ No `examples/_shared/` and no `__init__.py`; each example is standalone. Example
 
 ## 8. Demo Feature: Text Statistics
 
-Showcases carry one small feature on every surface, so every tool has real code to check from the first commit. All of it is marked for `template:strip`.
+Showcases carry one small feature on every surface, so every tool has real code to check from the first commit. All of it is marked for `hello-agentic:strip`.
 
 | Surface | Provides | Topic(s) |
 | :-- | :-- | :-- |

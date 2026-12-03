@@ -14,7 +14,9 @@ The tests for `hello_agentic_polyglot_rust` are split into tiers by folder. Each
 | `unit/` | `mise run test-unit` | `unit` | One module or function in isolation; no network, no files outside `tmp_path` |
 | `integration/` | `mise run test-int` | `integration` | Modules working together, such as the CLI calling the library |
 | `e2e/` | `mise run test-e2e` | `e2e` | The installed package, run the way users run it |
-| `README.md`, `docs/` | `mise run test-docs` | | The Python code samples in the docs, collected by Sybil from the root `conftest.py` |`mise run cov` runs unit and integration suites with coverage and writes reports to `coverage/`. Pull requests show advisory changed-line coverage (`diff-cover`) in the job summary on Linux; nightly builds check full coverage against `.coverage-baseline.json` (0.5-point tolerance across rust, python blocks).
+| `README.md`, `docs/` | `mise run test-docs` | | The Python code samples in the docs, collected by Sybil from the root `conftest.py` |
+
+`mise run cov` runs unit and integration suites with coverage and writes reports to `coverage/`. Pull requests show advisory changed-line coverage (`diff-cover`) in the job summary on Linux; nightly builds check full coverage against `.coverage-baseline.json` (0.5-point tolerance across rust, python blocks).
 
 ## Intent markers and cadence
 

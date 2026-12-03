@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
-# markurtz/template: Build Specification
+# markurtz/hello-agentic: Build Specification
 
-This folder is the complete written specification of the `markurtz/template` generator and of the repos it renders. It covers what the product is for, how it is put together, and the exact structure, contents and behaviour of every part. Someone who reads only these documents, starting from an empty repository, should be able to build a generator that renders the same repos as this one.
+This folder is the complete written specification of the `markurtz/hello-agentic` generator and of the repos it renders. It covers what the product is for, how it is put together, and the exact structure, contents and behaviour of every part. Someone who reads only these documents, starting from an empty repository, should be able to build a generator that renders the same repos as this one.
 
 The specification describes the generator as built (release 0.6.x). It is not a plan. Where an earlier plan or research decision was changed during the build, these documents state the result, and [11 Decisions and Rationale](11-decisions.md) records why.
 
@@ -23,7 +23,7 @@ Read them in order the first time. Each one stands alone after that.
 | 05 | [CI/CD, Release and Repo Settings](05-ci-cd-release.md) | Workflows, jobs, gates, release flow, publishing, Renovate, security posture and settings as code |
 | 06 | [Agent Layer](06-agent-layer.md) | `.config/agents.toml`, provider files, skills, hooks, agentic workflows, protected paths and policy |
 | 07 | [Docs Site](07-docs-site.md) | The Zensical site: information architecture, generated pages, macros, quality gates and deployment |
-| 08 | [Generator Engineering](08-generator-engineering.md) | The generator repo itself: layout, `template-tools` CLI, Jinja extensions, test tiers, snapshots, matrix, releases and migrations |
+| 08 | [Generator Engineering](08-generator-engineering.md) | The generator repo itself: layout, `hello-agentic` CLI, Jinja extensions, test tiers, snapshots, matrix, releases and migrations |
 | 09 | [Questions and Composition Reference](09-questions-and-composition.md) | Every copier question with its type, default, condition and validator, and every rule between answers |
 | 10 | [Engineering Standards](10-engineering-standards.md) | Code, docs, test and file standards that every generated and generator file follows |
 | 11 | [Decisions and Rationale](11-decisions.md) | Every locked decision, the alternatives rejected and why, and the deviations found while building |
@@ -52,7 +52,7 @@ Where a document and a generated companion disagree, the companion is correct fo
 
 | Term | Meaning |
 | :-- | :-- |
-| Generator | The `markurtz/template` repository: a [copier](https://copier.readthedocs.io/) template source plus its tooling |
+| Generator | The `markurtz/hello-agentic` repository: a [copier](https://copier.readthedocs.io/) template source plus its tooling |
 | Render | A repository produced by `copier copy` from the generator, or the act of producing one |
 | Size | The shape of a render: `general` (no language code), `python` (a root Python package) or `polyglot` (several languages) |
 | Block | A unit a render can turn on: `core`, `docs`, `python`, `oci`, `rust`, `cli`, `python-ext`, `wasm`, `web`, `api`, `db`, `contract`, `notebooks`, `desktop`, plus the internal `node` block. One name is used for its folder, verb prefix, label, commit scope and CODEOWNERS entry |
@@ -62,10 +62,10 @@ Where a document and a generated companion disagree, the companion is correct fo
 | Block task | A mise task named `<block>:<verb>` or `<block>:<name>` |
 | Fragment | A Jinja file under `blocks/<block>/` that a shared template includes for each enabled block |
 | Derived file | A file a rendered repo regenerates itself with `mise run gen` (AGENTS.md, CODEOWNERS, Renovate config, ...), drift-checked in CI |
-| Managed region | Text between `<!-- >>> template:<id> -->` and `<!-- <<< template:<id> -->` (or `# >>> template:<id>` / `# <<< template:<id>`) that a gen task rewrites. Text outside it belongs to the project |
-| Managed file | A file whose first lines say it is managed by markurtz/template. Changes reach it through `copier update` |
-| Demo | The text-statistics example feature that showcases carry, marked so `mise run template:strip` can remove it |
-| Showcase | A published render that demonstrates one size: `template-apache2.0` (general), `template-python` (python), `template-polyglot` (polyglot) |
+| Managed region | Text between `<!-- >>> hello-agentic:<id> -->` and `<!-- <<< hello-agentic:<id> -->` (or `# >>> hello-agentic:<id>` / `# <<< hello-agentic:<id>`) that a gen task rewrites. Text outside it belongs to the project |
+| Managed file | A file whose first lines say it is managed by markurtz/hello-agentic. Changes reach it through `copier update` |
+| Demo | The text-statistics example feature that showcases carry, marked so `mise run hello-agentic:strip` can remove it |
+| Showcase | A published render that demonstrates one size: `hello-agentic-apache2.0` (general), `hello-agentic-python` (python), `hello-agentic-polyglot` (polyglot) |
 | Bots app | The GitHub App whose short-lived token lets automation open PRs and push tags that trigger CI |
 | Engine | The model provider that runs a CI agent job: `claude`, `codex` or `copilot` |
 | Provider | An agent tool that gets generated config files: Antigravity, Claude, Codex, Copilot, Cursor, Gemini |

@@ -31,7 +31,10 @@
         "additionalProperties": false,
         "required": ["source", "path", "conditions", "blocks", "answers", "templated", "purpose"],
         "properties": {
-          "source": { "type": "string", "description": "Path under template/, as committed (with its Jinja)." },
+          "source": {
+            "type": "string",
+            "description": "Path under template/, as committed (with its Jinja)."
+          },
           "path": { "$ref": "#/$defs/path" },
           "conditions": {
             "type": "array",
@@ -49,8 +52,14 @@
             "items": { "type": "string" },
             "description": "Questions the conditions read."
           },
-          "templated": { "type": "boolean", "description": "copier renders the content (.jinja source)." },
-          "purpose": { "type": "string", "description": "What the file is for: its own first comment, docstring or heading, or a curated line." }
+          "templated": {
+            "type": "boolean",
+            "description": "copier renders the content (.jinja source)."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What the file is for: its own first comment, docstring or heading, or a curated line."
+          }
         }
       }
     },

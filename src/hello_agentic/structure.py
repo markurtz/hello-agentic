@@ -36,7 +36,6 @@ Example:
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
@@ -47,6 +46,7 @@ from typing import Annotated, Any
 from jinja2 import Environment, meta
 
 from extensions.blocks import BlocksContext, load_blocks
+from extensions.fmt import json_doc
 from hello_agentic.render import ROOT_DIR
 from hello_agentic.schema import (
     SCHEMA_DIR,
@@ -187,25 +187,11 @@ DERIVED_FILES: Annotated[
         "Per-package agent instructions: the package's verbs, layout and rules",
     ),
     DerivedFile(
-        "CLAUDE.md",
-        "agents:gen",
-        "AGENTS.md",
-        "claude in providers",
-        "Claude Code entry point; points at AGENTS.md",
-    ),
-    DerivedFile(
         "GEMINI.md",
         "agents:gen",
         "AGENTS.md",
         "gemini in providers",
         "Gemini CLI entry point; points at AGENTS.md",
-    ),
-    DerivedFile(
-        ".github/copilot-instructions.md",
-        "agents:gen",
-        "AGENTS.md",
-        "copilot in providers",
-        "GitHub Copilot repository instructions",
     ),
     DerivedFile(
         ".agents/hooks.json",
@@ -477,6 +463,13 @@ FILE_PURPOSES: Annotated[
         "Pull request template: summary, checks, DCO and AI disclosure"
     ),
     "<web>/src/app/page.tsx": "Next.js home page (web_framework next)",
+    "<web>/src/app/not-found.tsx": "Next.js 404 page (web_framework next)",
+    "dist-workspace.toml": (
+        "cargo-dist settings: the CLI's standalone binaries and installers (cli block)"
+    ),
+    "docs/overrides/partials/integrations/analytics/custom.html": (
+        "Custom analytics snippet for the docs site (docs_analytics_provider custom)"
+    ),
     "docs/index.md": "Docs site home page",
     "docs/community/index.md": "Docs page: the community section's overview",
 }
@@ -594,12 +587,14 @@ FOLDER_PURPOSES: Annotated[
         ),
     ),
     (".config/vale*", "Vale prose-lint styles and the project vocabulary (docs block)"),
+    (".cargo", "Cargo settings for the workspace (rust block)"),
     (".devcontainer", "Dev container: image, features and setup command"),
     (".github", "GitHub settings, templates, actions and workflows"),
     (
         ".github/ISSUE_TEMPLATE",
         "Issue forms: bug, feature, question and the agent task form",
     ),
+    (".github/DISCUSSION_TEMPLATE", "GitHub Discussions forms"),
     (".github/actions", "Composite actions the workflows share"),
     (
         ".github/actions/*",
@@ -612,9 +607,14 @@ FOLDER_PURPOSES: Annotated[
             "workflows"
         ),
     ),
-    (".mise", "File tasks for mise"),
-    (".mise/tasks", "File tasks: one folder per block (block:verb), plus shared tasks"),
-    (".mise/tasks/*", "One block's or one area's file tasks, run as <folder>:<task>"),
+    (
+        ".config/mise/tasks",
+        "File tasks: one folder per block (block:verb), plus shared tasks",
+    ),
+    (
+        ".config/mise/tasks/*",
+        "One block's or one area's file tasks, run as <folder>:<task>",
+    ),
     (".vscode", "Recommended extensions and settings, merged from the enabled blocks"),
     ("LICENSES", "License texts in REUSE layout"),
     ("<rust>", "The core Rust crate (crates/core, or the root in a Rust-first repo)"),
@@ -665,6 +665,10 @@ FOLDER_PURPOSES: Annotated[
         ),
     ),
     ("docs/.scripts", "Docs build macros (managed by the template)"),
+    (
+        "docs/overrides*",
+        "Theme overrides: the analytics partial (docs_analytics answer)",
+    ),
     ("docs/assets", "Logos and images"),
     ("docs/blog*", "The blog (docs_blog answer)"),
     ("docs/community", "Community pages; most include the root files"),
@@ -693,12 +697,16 @@ FOLDER_PURPOSES: Annotated[
         "packages/client*",
         "Typed TypeScript API client generated from apps/api/openapi.json",
     ),
-    ("src", "The root Python package (src layout)"),
-    ("src/*", "The import package"),
-    ("tests", "Python tests, by tier"),
-    ("tests/unit", "Unit tests: fast, isolated"),
-    ("tests/integration", "Integration tests"),
-    ("tests/e2e", "End-to-end tests against the built wheel"),
+    (
+        "<python>",
+        "The Python package (the root, or packages/python beside another primary)",
+    ),
+    ("<python>/src", "The Python package's sources (src layout)"),
+    ("<python>/src/*", "The import package"),
+    ("<python>/tests", "Python tests, by tier"),
+    ("<python>/tests/unit", "Unit tests: fast, isolated"),
+    ("<python>/tests/integration", "Integration tests"),
+    ("<python>/tests/e2e", "End-to-end tests against the built wheel"),
 )
 
 
@@ -881,6 +889,8 @@ def render_context(data: Mapping[str, Any]) -> dict[str, Any]:
     """
     context, _ = resolve_answers(data)
     BlocksContext(Environment()).hook(context)  # noqa: S701 - no rendering
+    # copier's own settings, as far as rendered paths read them.
+    context.setdefault("_copier_conf", {"answers_file": ".copier-answers.yml"})
     return context
 
 
@@ -905,7 +915,8 @@ def rendered_files(data: Mapping[str, Any]) -> list[str]:
         parts = [env.from_string(part).render(context) for part in source.split("/")]
         if any(not part for part in parts):
             continue
-        files.append("/".join(parts))
+        # A block folder of "." (the package at the root) drops out of the path.
+        files.append("/".join(part for part in parts if part != "."))
     return sorted(files)
 
 
@@ -995,11 +1006,11 @@ def structure_manifest() -> dict[str, Any]:
 
 def structure_text() -> str:
     """
-    Render the structure manifest as committed (two-space JSON, final newline).
+    Render the structure manifest as committed (oxfmt's layout, final newline).
 
     :returns: The JSON text.
     """
-    return json.dumps(structure_manifest(), indent=2, ensure_ascii=False) + "\n"
+    return json_doc(structure_manifest()) + "\n"
 
 
 def write_structure(*, check: bool = False) -> list[Path]:

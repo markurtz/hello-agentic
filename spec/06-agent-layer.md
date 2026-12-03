@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 06 Agent Layer
@@ -98,7 +98,7 @@ Skills live in `.agents/skills/<name>/SKILL.md`, following the agentskills.io fo
 | `add-example` | always | Add an example to `examples/` and its manifest |
 | `add-package` | always | Add a package under `packages/` (or `crates/`) |
 | `release` | always | How a release is cut and what agents may not do |
-| `adopt-template-update` | always | Resolve a `copier update` with conflicts |
+| `adopt-hello-agentic-update` | always | Resolve a `copier update` with conflicts |
 | `python` | python block | Python conventions |
 | `rust` | rust block | Rust conventions |
 | `web` | web block | Web app conventions |

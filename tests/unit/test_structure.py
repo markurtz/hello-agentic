@@ -31,10 +31,10 @@ pytestmark = pytest.mark.unit
 SNAPSHOTS_DIR = ROOT_DIR / "tests" / "snapshots"
 EXAMPLE_NAMES = sorted(path.name for path in SNAPSHOTS_DIR.iterdir() if path.is_dir())
 TASK_SOURCES = {
-    "agents:gen": "template/.mise/tasks/agents",
-    "agents:compile": "template/.mise/tasks/agents",
-    "repo:gen": "template/.mise/tasks/repo",
-    "examples:gen": "template/.mise/tasks/examples",
+    "agents:gen": "template/.config/mise/tasks/agents",
+    "agents:compile": "template/.config/mise/tasks/agents",
+    "repo:gen": "template/.config/mise/tasks/repo",
+    "examples:gen": "template/.config/mise/tasks/examples",
 }
 
 

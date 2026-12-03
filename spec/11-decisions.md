@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 11 Decisions and Rationale
@@ -130,7 +130,7 @@ These are known gaps at 0.6.x. A rebuild may leave them out.
 | Web | Tauri content security policy. Client ESM imports. TypeDoc without the docs block |
 | Containers | oci for rust and web primaries. trivy severity split |
 | Agents | Verifying the Copilot, Codex, Gemini and Antigravity hook formats in the real tools. Prompt trimming. `AGENTS.md` size in large polyglot renders |
-| Developer experience | devcontainer features for Rust and Docker. copier `_tasks` on Windows. `template:init` ordering |
+| Developer experience | devcontainer features for Rust and Docker. copier `_tasks` on Windows. `hello-agentic:init` ordering |
 | Docs | A reviewed information architecture for polyglot packages. Pinning the mike fork and its fallback |
 | Generator | Restructuring snapshots. `db_engine` is asked but unused |
 | Comments | `weekly.yml` and `copier.yml` comments still mention the retired mise bump PR |

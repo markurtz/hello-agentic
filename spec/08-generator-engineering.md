@@ -1,11 +1,11 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 08 Generator Engineering
 
-This document describes the generator repository itself: its layout, the copier settings, the Jinja extensions, the `template-tools` CLI, the test tiers, snapshots, the render matrix, self-hosting, migrations, adoption and releases. [02 Architecture](02-architecture.md) explains how these parts fit together. This document gives the detail needed to build each one.
+This document describes the generator repository itself: its layout, the copier settings, the Jinja extensions, the `hello-agentic` CLI, the test tiers, snapshots, the render matrix, self-hosting, migrations, adoption and releases. [02 Architecture](02-architecture.md) explains how these parts fit together. This document gives the detail needed to build each one.
 
 ## 1. Repository Layout
 
@@ -17,14 +17,14 @@ This document describes the generator repository itself: its layout, the copier 
 | `includes/` | generator | Shared Jinja macros: `agents.jinja` (agent workflow parts), `ci.jinja` (pinned `uses`, expressions, block conditions), `examples.jinja` (demo surfaces per block), `links.jinja` (shared URLs), `managed.jinja` (SPDX and managed-file headers), `package_readme.jinja` (registry README parts), `rust.jinja` (core crate manifest sections), and `examples/` (shared demo sources) |
 | `extensions/` | generator | Jinja extensions loaded by copier (§3) |
 | `defaults/` | generator | Templates for the owner's `.github` defaults repository |
-| `src/template_tools/` | generator | The `template-tools` package and CLI (§4) |
+| `src/hello_agentic/` | generator | The `hello-agentic` package and CLI (§4) |
 | `tests/` | generator | Unit, integration, e2e, renders and matrix tiers, plus `tests/snapshots/` (§5) |
 | `examples/` | generator | One folder per example answer set (`minimal`, `general`, `python`, `polyglot`), each with `answers.yml`, `README.md` and `cli.md`, plus `manifest.toml` |
 | `docs/` | generator | The generator's own docs site, including `docs/schema/` (generated JSON Schemas and the structure manifest) and generator reference pages |
 | `spec/` | generator | This specification |
 | `.config/self.yml` | generator | The answers the generator renders itself with |
 | `.config/defaults.yml` | generator | The answers for the defaults repository |
-| `.config/mise/conf.d/generator.toml` | generator | Generator-only tasks and `TEMPLATE_OFFLINE=1` |
+| `.config/mise/conf.d/generator.toml` | generator | Generator-only tasks and `HELLO_AGENTIC_OFFLINE=1` |
 | `.github/workflows/generator.yml` | generator | The heavy tiers (renders and matrix) |
 | Every other root file | self-hosted render | Managed by `mise run self` (§7) |
 | `.renders/` | gitignored | Output of `mise run render` |
@@ -58,7 +58,7 @@ Each task degrades to a printed instruction when its tool is missing, so a rende
 | 4 | `cargo generate-lockfile` | rust block |
 | 5 | `cargo generate-lockfile` for `apps/desktop/src-tauri` | desktop block |
 | 6 | `pnpm install --lockfile-only` | node block |
-| 7 | `mise lock` (skipped with `TEMPLATE_OFFLINE=1`) | always |
+| 7 | `mise lock` (skipped with `HELLO_AGENTIC_OFFLINE=1`) | always |
 | 8 | `mise run repo:gen` (NOTICE lists the lockfiles' components) | mise present |
 | 9 | `git add --all` (so git and REUSE can tell generated files from new ones) | always |
 
@@ -68,15 +68,15 @@ Each task degrades to a printed instruction when its tool is missing, so a rende
 | :-- | :-- |
 | `BlocksExtension` (`blocks.py`) | Constants `SIZE_CHOICES`, `SIZE_REQUIRED`, `SIZE_DEFAULTS`, `PRIMARY_BLOCKS`, `ALWAYS_ON`, `ROOT_VERBS`, `KINDS`, `AGENT_WORKFLOWS` (true). Filters `enabled_blocks` (adds always-on and internal blocks, orders by dependency), `block_folder`. Globals `block(name)` (the parsed `block.toml`), `all_blocks()`, `block_errors(...)`, `primary_error(...)`, `editor_config` |
 | `BlocksContext` (`blocks.py`) | A context hook that adds `enabled_blocks`, `block_folders` (block to folder, which depends on the primary), `core_crate`, `core_lib`, `cli_crate` and `example_surfaces` to every template |
-| `NamesExtension` (`names.py`) | Derivations `slugify`, `package_name`, `crate_name`, `npm_name`, and validators `text_error`, `slug_error`, `repo_name_error`, `package_error`, `owner_error`, `handle_error`, `email_error`, `maintainers_error`, `npm_scope_error`. `registry_names` and `name_warnings` look names up on PyPI, crates.io and npm and only ever warn (skipped offline, on error or with `TEMPLATE_OFFLINE`) |
+| `NamesExtension` (`names.py`) | Derivations `slugify`, `package_name`, `crate_name`, `npm_name`, and validators `text_error`, `slug_error`, `repo_name_error`, `package_error`, `owner_error`, `handle_error`, `email_error`, `maintainers_error`, `npm_scope_error`. `registry_names` and `name_warnings` look names up on PyPI, crates.io and npm and only ever warn (skipped offline, on error or with `HELLO_AGENTIC_OFFLINE`) |
 | `VersionsExtension` (`versions.py`) | `PYTHON_VERSIONS`, `PYTHON_PRERELEASES`, `NODE_LTS`, `NODE_RELEASES`, `RUST_MSRV`, `RUST_STABLE`, `current_year`. Filters `sort_versions`, `python_min`, `python_classifiers`, `pr_matrix` (oldest and newest) |
 | `FmtExtension` (`fmt.py`) | Filters that keep included fragments valid: `toml_value`, `json_doc`, `yaml_list`, `py_str`, `shell_quote`, `indent_block` and `job_ids` (the `needs:` list of a stage gate) |
 
 Rule: every helper is a typed, documented function with unit tests. Templates never compute anything an extension could compute.
 
-## 4. `template-tools` CLI
+## 4. `hello-agentic` CLI
 
-`src/template_tools/` is a Typer app installed as `template-tools` (and run as `uv run template-tools`). The mise tasks in `generator.toml` wrap each command.
+`src/hello_agentic/` is a Typer app installed as `hello-agentic` (and run as `uv run hello-agentic`). The mise tasks in `generator.toml` wrap each command.
 
 | Command | Task | Module | Behaviour |
 | :-- | :-- | :-- | :-- |
@@ -87,16 +87,16 @@ Rule: every helper is a typed, documented function with unit tests. Templates ne
 | `schema [--check]` | `schema` | `schema.py`, `structure.py` | Writes `docs/schema/copier-answers.schema.json`, `copier-data.schema.json`, `block.schema.json` and `structure.json` from `copier.yml`, `extensions/` and `template/` |
 | `validate <file>` | `validate` | `schema.py` | Checks an answers file or a `--data-file` against the schemas |
 | `defaults` | `defaults` | `defaults.py` | Renders `defaults/` with `.config/defaults.yml` into `.renders/github-defaults`, ready to commit as `<owner>/.github` |
-| `adopt <repo> [--apply]` | `template:adopt` | `adopt.py`, `codemods.py` | Plans and optionally applies adopting an existing repo (§9) |
+| `adopt <repo> [--apply]` | `hello-agentic:adopt` | `adopt.py`, `codemods.py` | Plans and optionally applies adopting an existing repo (§9) |
 | `--version` | | `version.py` | |
 
 ## 5. Test Tiers
 
 | Tier | Folder | Marker | Covers | Runs in |
 | :-- | :-- | :-- | :-- | :-- |
-| Unit | `tests/unit/` | `unit` | Extensions and `template_tools` in isolation: blocks, names, versions, fmt, matrix, migrations, codemods, render, snapshots, selfhost, schema, structure, the README standard, the CLI. No renders, no network | `check`, every PR |
+| Unit | `tests/unit/` | `unit` | Extensions and `hello_agentic` in isolation: blocks, names, versions, fmt, matrix, migrations, codemods, render, snapshots, selfhost, schema, structure, the README standard, the CLI. No renders, no network | `check`, every PR |
 | Integration | `tests/integration/` | `integration` | Renders every example, variant and pairwise case and checks the trees: questions, render structure, GitHub files, root files, docs site, examples structure, rendered scripts, adoption, `copier update`, self-hosting, and snapshot equality | every PR |
-| End-to-end | `tests/e2e/` | `e2e` | The installed `template-tools` command (CI installs the built wheel through `PYTHON_WHEEL`) | every PR |
+| End-to-end | `tests/e2e/` | `e2e` | The installed `hello-agentic` command (CI installs the built wheel through `PYTHON_WHEEL`) | every PR |
 | Renders | `tests/renders/` | `renders` | Renders each example and runs the render's own verbs: `setup`, `check`, builds, hooks, `copier update` (the lifecycle). Needs network. `--dist loadgroup` keeps one example per worker | `generator.yml` |
 | Matrix | `tests/matrix/` | `matrix` | Each matrix case runs its own `mise run setup` and `mise run check` (`MATRIX=pairwise`, `full` or `none`) | `generator.yml` |
 
@@ -107,7 +107,7 @@ Rules for every test:
 | Layout | One `Test<Name>` class per function or class under test. Each test has a one-line docstring |
 | Markers | The tier marker from `pytestmark`, plus exactly one intent marker: `smoke`, `sanity` or `regression`. Markers are strict |
 | Environment | Renders and subprocesses use `render_env()`, so the generator's virtual environment never leaks into a render |
-| Coverage | `extensions/` and `src/template_tools/` with branch coverage, failing under 80% |
+| Coverage | `extensions/` and `src/hello_agentic/` with branch coverage, failing under 80% |
 | Disk | Renders and the matrix fill a small disk. Run them one flavour at a time (`-k minimal`, `general`, `python`, `polyglot`, `lifecycle`) and delete temp folders between runs |
 
 `generator.yml` runs the renders tier (one job per flavour) and the pairwise matrix on main, weekly (with the full matrix), on dispatch and on PRs labelled `ci:full`. It is listed in `[drift].local_workflows` so settings drift does not report it.
@@ -144,11 +144,11 @@ At 0.6.x the pairwise set is 36 cases.
 
 ## 7. Self-Hosting
 
-The generator is a python-size render of its own template with the docs block, using `.config/self.yml` (project `markurtz/template`, slug `template-tools`, package `template_tools`, no registries).
+The generator is a python-size render of its own template with the docs block, using `.config/self.yml` (project `markurtz/hello-agentic`, slug `hello-agentic`, package `hello_agentic`, no registries).
 
 | Step | Behaviour |
 | :-- | :-- |
-| Render | Renders the template with `.config/self.yml` into a scratch folder and strips the demo with the render's own `template:strip` module |
+| Render | Renders the template with `.config/self.yml` into a scratch folder and strips the demo with the render's own `hello-agentic:strip` module |
 | Managed files | Every managed file in the repo must equal the render. `--check` fails on any difference |
 | Project-owned files | Seeded once and then left alone: README, CHANGELOG, CONTRIBUTING, DEVELOPING, `pyproject.toml`, `zensical.toml`, `docs/**`, `src/**`, `tests/**`, `examples/**`, `.config/agents.toml`, `community.toml`, `readme.toml`, `conf.d/generator.toml`, `.github/settings.toml`, NOTICE. `src`, `tests` and `examples` are never seeded |
 | Always managed | `docs/.scripts/macros.py` and `griffe_code_blocks.py`, even though they sit under `docs/` |
@@ -161,7 +161,7 @@ CI runs `mise run self --check` in `core-derived`. A template change that touche
 
 ## 8. Migrations
 
-`_migrations` entries run `src/template_tools/migrations/run.py <step> ...` with copier's own Python, standard library only. Each step is idempotent and runs once, when an update crosses its version.
+`_migrations` entries run `src/hello_agentic/migrations/run.py <step> ...` with copier's own Python, standard library only. Each step is idempotent and runs once, when an update crosses its version.
 
 | Version | Step | Effect |
 | :-- | :-- | :-- |
@@ -172,7 +172,7 @@ A new migration needs a `steps.py` function, a `run.py` entry, a `_migrations` e
 
 ## 9. Adoption
 
-`template:adopt` brings an existing repo under the template, because copier cannot update a repo it did not create.
+`hello-agentic:adopt` brings an existing repo under the template, because copier cannot update a repo it did not create.
 
 | Phase | Behaviour |
 | :-- | :-- |
@@ -187,10 +187,10 @@ The loguru codemod (`codemods.convert_loguru`) rewrites `from loguru import logg
 
 | Output | How it is kept current |
 | :-- | :-- |
-| `template-apache2.0` (general), `template-python` (python), `template-polyglot` (polyglot) | Each is a render with the matching example answers. A release of the generator reaches them through Renovate's copier manager or `mise run template:update`. Each showcase must pass the acceptance checks in [README](README.md) |
+| `hello-agentic-apache2.0` (general), `hello-agentic-python` (python), `hello-agentic-polyglot` (polyglot) | Each is a render with the matching example answers. A release of the generator reaches them through Renovate's copier manager or `mise run hello-agentic:update`. Each showcase must pass the acceptance checks in [README](README.md) |
 | `<owner>/.github` | `mise run defaults`, then commit `.renders/github-defaults` |
 
-`template:init` turns a repo created with GitHub's "Use this template" from a showcase into the user's own: it asks the questions, re-renders and replaces the showcase files.
+`hello-agentic:init` turns a repo created with GitHub's "Use this template" from a showcase into the user's own: it asks the questions, re-renders and replaces the showcase files.
 
 ## 11. Releasing the Generator
 

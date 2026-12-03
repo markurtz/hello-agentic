@@ -28,7 +28,7 @@
       "title": "Slug",
       "description": "Repo and package slug",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "pattern": "\\A[a-z][a-z0-9]*(-[a-z0-9]+)*\\Z",
       "x-copier": {
         "group": "Identity",
         "type": "str",
@@ -40,12 +40,9 @@
       "title": "Repo name",
       "description": "GitHub repository name (may differ from the slug, e.g. hello-agentic-apache2.0)",
       "type": "string",
-      "pattern": "^[A-Za-z0-9._-]{1,100}$",
+      "pattern": "\\A[A-Za-z0-9._-]{1,100}\\Z",
       "not": {
-        "enum": [
-          ".",
-          ".."
-        ]
+        "enum": [".", ".."]
       },
       "x-copier": {
         "group": "Identity",
@@ -70,7 +67,7 @@
       "title": "Owner",
       "description": "GitHub owner (user or organization)",
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})$",
+      "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\\Z)$",
       "default": "markurtz",
       "x-copier": {
         "group": "Identity",
@@ -82,7 +79,7 @@
       "title": "Maintainer",
       "description": "GitHub user, or org/team for an organization, that owns reviews (CODEOWNERS) and approves releases",
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?)$",
+      "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?\\Z)$",
       "x-copier": {
         "group": "Identity",
         "type": "str",
@@ -108,10 +105,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "default": "",
@@ -125,20 +122,33 @@
       "title": "License holder",
       "description": "Copyright holder named in NOTICE (file headers credit the project's contributors)",
       "type": "string",
+      "pattern": "^(?:(?!-->|\\{\\{|\\{%)[^\\r\\n])*$",
       "x-copier": {
         "group": "Identity",
         "type": "str",
-        "default": "{{ author_name }}"
+        "default": "{{ author_name }}",
+        "validator": "{{ text_error(license_holder) }}"
       }
     },
     "year": {
       "title": "Year",
       "description": "Copyright year of first publication",
       "type": "integer",
+      "not": {
+        "anyOf": [
+          {
+            "exclusiveMaximum": 1970
+          },
+          {
+            "exclusiveMinimum": 2100
+          }
+        ]
+      },
       "default": 2026,
       "x-copier": {
         "group": "Identity",
-        "type": "int"
+        "type": "int",
+        "validator": "{% if year < 1970 or year > 2100 %}must be between 1970 and 2100{% endif %}"
       }
     },
     "size": {
@@ -155,6 +165,14 @@
           "title": "python"
         },
         {
+          "const": "rust",
+          "title": "rust"
+        },
+        {
+          "const": "web",
+          "title": "web"
+        },
+        {
           "const": "polyglot",
           "title": "polyglot"
         }
@@ -163,24 +181,20 @@
       "x-copier": {
         "group": "Shape",
         "type": "str",
-        "validator": "{{ size_error(size) }}"
+        "validator": "{{ size_error(size) or (slug_error(slug, primary='rust') if size == 'rust' else '') }}"
       }
     },
     "primary": {
       "title": "Primary",
-      "description": "Block at the repo root (rust and web leave out the Python package and the blocks on it)",
+      "description": "Primary language, placed at the repo root (non-primary packages live in workspace folders)",
       "type": "string",
-      "enum": [
-        "python",
-        "rust",
-        "web"
-      ],
+      "enum": ["python", "rust", "web"],
       "default": "python",
       "x-copier": {
         "group": "Shape",
         "type": "str",
         "when": "{{ size == 'polyglot' }}",
-        "validator": "{{ primary_error(primary) }}"
+        "validator": "{{ primary_error(primary) or (slug_error(slug, primary=primary) if primary == 'rust' else '') }}"
       }
     },
     "blocks": {
@@ -219,7 +233,7 @@
       "title": "Package name",
       "description": "Python import name",
       "type": "string",
-      "pattern": "^[a-z_][a-z0-9_]*$",
+      "pattern": "\\A[a-z_][a-z0-9_]*\\Z",
       "not": {
         "enum": [
           "False",
@@ -274,10 +288,7 @@
       "title": "Web framework",
       "description": "Web framework",
       "type": "string",
-      "enum": [
-        "next",
-        "astro"
-      ],
+      "enum": ["next", "astro"],
       "default": "next",
       "x-copier": {
         "group": "Block options",
@@ -311,9 +322,7 @@
       "title": "Db engine",
       "description": "Database engine (SQLite is used in unit tests)",
       "type": "string",
-      "enum": [
-        "postgres"
-      ],
+      "enum": ["postgres"],
       "default": "postgres",
       "x-copier": {
         "group": "Block options",
@@ -327,13 +336,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "3.11",
-          "3.12",
-          "3.13",
-          "3.14",
-          "3.15"
-        ]
+        "enum": ["3.11", "3.12", "3.13", "3.14", "3.15"]
       },
       "uniqueItems": true,
       "not": {
@@ -342,13 +345,7 @@
           "minItems": 1
         }
       },
-      "default": [
-        "3.11",
-        "3.12",
-        "3.13",
-        "3.14",
-        "3.15"
-      ],
+      "default": ["3.11", "3.12", "3.13", "3.14", "3.15"],
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -361,7 +358,7 @@
       "title": "Npm scope",
       "description": "npm scope for published packages",
       "type": "string",
-      "pattern": "^@[a-z0-9][a-z0-9._~-]*$",
+      "pattern": "\\A@[a-z0-9][a-z0-9._~-]*\\Z",
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -376,10 +373,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "26",
-          "24"
-        ]
+        "enum": ["26", "24"]
       },
       "uniqueItems": true,
       "not": {
@@ -388,10 +382,7 @@
           "minItems": 1
         }
       },
-      "default": [
-        "26",
-        "24"
-      ],
+      "default": ["26", "24"],
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -431,7 +422,7 @@
         "group": "Release",
         "type": "str",
         "multiselect": true,
-        "when": "{{ size != 'general' or 'oci' in blocks }}",
+        "when": "{{ (blocks | enabled_blocks | select('in', ['python', 'rust', 'wasm', 'oci']) | list | length) > 0 }}",
         "choice_validators": {
           "pypi": "{% if 'python' not in blocks %}needs the python block{% endif %}",
           "crates": "{% if 'rust' not in blocks %}needs the rust block{% endif %}",
@@ -528,13 +519,25 @@
     },
     "docs_analytics": {
       "title": "Docs analytics",
-      "description": "Count page views on the docs site with Google Analytics (the only provider Zensical supports)",
+      "description": "Turn on page-view analytics on the docs site (Google Analytics 4 with consent banner, or a custom zero-SaaS override hook)",
       "type": "boolean",
       "default": false,
       "x-copier": {
         "group": "Release",
         "type": "bool",
         "when": "{{ 'docs' in blocks }}"
+      }
+    },
+    "docs_analytics_provider": {
+      "title": "Docs analytics provider",
+      "description": "Analytics provider (\"google\" for GA4 with a consent banner, or \"custom\" for a self-hosted override hook)",
+      "type": "string",
+      "enum": ["google", "custom"],
+      "default": "google",
+      "x-copier": {
+        "group": "Release",
+        "type": "str",
+        "when": "{{ 'docs' in blocks and docs_analytics }}"
       }
     },
     "docs_analytics_property": {
@@ -544,18 +547,16 @@
       "not": {
         "not": {
           "type": "string",
-          "pattern": "^G-[A-Z0-9]+$"
+          "pattern": "\\AG-[A-Z0-9]+\\Z"
         }
       },
       "default": "",
-      "examples": [
-        "G-XXXXXXXXXX"
-      ],
+      "examples": ["G-XXXXXXXXXX"],
       "x-copier": {
         "group": "Release",
         "type": "str",
-        "when": "{{ 'docs' in blocks and docs_analytics }}",
-        "validator": "{% if not (docs_analytics_property | regex_search('^G-[A-Z0-9]+$')) %}must be a measurement ID such as G-ABC123{% endif %}"
+        "when": "{{ 'docs' in blocks and docs_analytics and docs_analytics_provider == 'google' }}",
+        "validator": "{% if not (docs_analytics_property | regex_search('\\\\AG-[A-Z0-9]+\\\\Z')) %}must be a measurement ID such as G-ABC123{% endif %}"
       }
     },
     "github_discussions": {
@@ -568,40 +569,51 @@
         "type": "bool"
       }
     },
+    "dependency_updater": {
+      "title": "Dependency updater",
+      "description": "Automated dependency updater",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "renovate",
+          "title": "Self-hosted Renovate (mise, copier, derived-file tasks and cooldowns)"
+        },
+        {
+          "const": "dependabot",
+          "title": "GitHub Dependabot (native GitHub service, cooldowns and grouped PRs)"
+        },
+        {
+          "const": "none",
+          "title": "None (manage dependency updates manually)"
+        }
+      ],
+      "default": "renovate",
+      "x-copier": {
+        "group": "Release",
+        "type": "str"
+      }
+    },
     "bestpractices_id": {
       "title": "Bestpractices id",
       "description": "OpenSSF Best Practices project id, after registering at bestpractices.dev (empty hides the badge)",
       "type": "string",
-      "not": {
-        "allOf": [
-          {
-            "type": "string",
-            "minLength": 1
-          },
-          {
-            "not": {
-              "type": "string",
-              "pattern": "^[0-9]+$"
-            }
-          }
-        ]
-      },
+      "pattern": "^[0-9]*$",
       "default": "",
       "x-copier": {
         "group": "Release",
         "type": "str",
         "when": "{{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}",
-        "validator": "{% if bestpractices_id and not (bestpractices_id | string).isdigit() %}must be the numeric project id from bestpractices.dev{% endif %}"
+        "validator": "{% set _id = bestpractices_id | string %}{% if bestpractices_id and not (_id.isascii() and _id.isdigit()) %}must be the numeric project id from bestpractices.dev{% endif %}"
       }
     },
     "maintainers": {
       "title": "Maintainers",
-      "description": "Maintainers, lead first: a list of {name, github, areas, access}. areas are block names or \"all\"; access lists the sensitive resources each one holds (admin, release, secrets)",
+      "description": "Maintainers, lead first: a list of {name, github, areas, access, affiliation}. areas are block names or \"all\"; access lists the sensitive resources each one holds (admin, release, secrets); affiliation is optional.",
       "$ref": "#/$defs/maintainers",
       "x-copier": {
         "group": "Community",
         "type": "yaml",
-        "default": "- name: {{ author_name | tojson }}\n  github: {{ maintainer | tojson }}\n  areas: [all]\n  access: [admin, release, secrets]\n",
+        "default": "- name: {{ author_name | json_doc }}\n  github: {{ maintainer | tojson }}\n  areas: [all]\n  access: [admin, release, secrets]\n",
         "validator": "{{ maintainers_error(maintainers) }}"
       }
     },
@@ -645,10 +657,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "default": "",
@@ -699,10 +711,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "x-copier": {
@@ -722,7 +734,7 @@
       },
       "then": {
         "type": "string",
-        "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})$"
+        "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\\Z)$"
       },
       "default": "",
       "x-copier": {
@@ -734,80 +746,40 @@
     "preferred_citation": {
       "title": "Preferred citation",
       "description": "A paper to cite instead of the software, as a CITATION.cff preferred-citation mapping (type, title, authors, doi, year, ...); empty for none",
-      "not": {
-        "allOf": [
-          {
-            "not": {
-              "enum": [
-                null,
-                false,
-                0,
-                "",
-                [],
-                {}
-              ]
-            }
-          },
-          {
-            "not": {
-              "allOf": [
-                {
-                  "allOf": [
-                    {
-                      "type": "object"
-                    },
-                    {
-                      "type": "object",
-                      "required": [
-                        "type"
-                      ],
-                      "properties": {
-                        "type": {
-                          "not": {
-                            "enum": [
-                              null,
-                              false,
-                              0,
-                              "",
-                              [],
-                              {}
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "type": "object",
-                  "required": [
-                    "title"
-                  ],
-                  "properties": {
-                    "title": {
-                      "not": {
-                        "enum": [
-                          null,
-                          false,
-                          0,
-                          "",
-                          [],
-                          {}
-                        ]
-                      }
-                    }
-                  }
-                }
-              ]
+      "anyOf": [
+        {
+          "enum": [null, false, 0, ""]
+        },
+        {
+          "type": "array",
+          "maxItems": 0
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        },
+        {
+          "type": "object",
+          "required": ["type", "title", "authors"],
+          "properties": {
+            "type": {
+              "minLength": 1
+            },
+            "title": {
+              "minLength": 1
+            },
+            "authors": {
+              "type": "array",
+              "minItems": 1
             }
           }
-        ]
-      },
+        }
+      ],
       "default": {},
       "x-copier": {
         "group": "Community",
         "type": "yaml",
-        "validator": "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title')) %}must be a mapping with at least type and title{% endif %}"
+        "validator": "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title') and preferred_citation.get('authors') is sequence and preferred_citation.get('authors') is not string and preferred_citation.get('authors') | length > 0) %}must be a mapping with at least type, title, and a non-empty authors list{% endif %}"
       }
     },
     "providers": {
@@ -844,14 +816,7 @@
         ]
       },
       "uniqueItems": true,
-      "default": [
-        "antigravity",
-        "claude",
-        "codex",
-        "copilot",
-        "cursor",
-        "gemini"
-      ],
+      "default": ["antigravity", "claude", "codex", "copilot", "cursor", "gemini"],
       "x-copier": {
         "group": "Agents",
         "type": "str",
@@ -886,8 +851,16 @@
             "title": "CI failure issues"
           },
           {
+            "const": "changelog",
+            "title": "Release changelog"
+          },
+          {
             "const": "bot_prs",
-            "title": "Bot PRs (Renovate)"
+            "title": "Bot PRs (Renovate or Dependabot)"
+          },
+          {
+            "const": "docs_sync",
+            "title": "Docs sync"
           },
           {
             "const": "triage",
@@ -900,12 +873,7 @@
         ]
       },
       "uniqueItems": true,
-      "default": [
-        "local",
-        "form",
-        "label",
-        "ci_failure"
-      ],
+      "default": ["local", "form", "label", "ci_failure", "changelog", "docs_sync"],
       "x-copier": {
         "group": "Agents",
         "type": "str",
@@ -957,20 +925,18 @@
       "x-copier": {
         "group": "Agents",
         "type": "str",
-        "default": "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}",
-        "when": "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list | length > 0)) }}",
+        "default": "{{ ((CI_AGENT_PROVIDERS | select('in', providers) | list) + ['claude']) | first }}",
+        "when": "{{ has_agent_workflows(providers, agent_intake, agent_review) }}",
         "choice_validators": {
-          "claude": "{% if 'claude' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Claude provider{% endif %}",
-          "codex": "{% if 'codex' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Codex provider{% endif %}",
-          "copilot": "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
+          "claude": "{% if 'claude' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Claude provider{% endif %}",
+          "codex": "{% if 'codex' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Codex provider{% endif %}",
+          "copilot": "{% if 'copilot' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
         }
       }
     }
   },
   "additionalProperties": false,
-  "required": [
-    "project_name"
-  ],
+  "required": ["project_name"],
   "$defs": {
     "block": {
       "title": "Block name",
@@ -1003,10 +969,7 @@
     "maintainer": {
       "type": "object",
       "title": "Maintainer",
-      "required": [
-        "name",
-        "github"
-      ],
+      "required": ["name", "github"],
       "properties": {
         "name": {
           "type": "string",
@@ -1014,7 +977,7 @@
         },
         "github": {
           "type": "string",
-          "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?)$",
+          "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?\\Z)$",
           "description": "GitHub login, or org/team for a team"
         },
         "areas": {

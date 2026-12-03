@@ -9,9 +9,9 @@
 [defaults]
 status = "current" # current | legacy | deprecated (agents never copy from legacy or deprecated)
 level = "beginner" # beginner | intermediate | advanced
-timeout = 60       # seconds per surface
-services = []      # services in examples/compose.yaml, started first
-env = []           # keys from .env.example the example needs (unset: skipped)
-network = false    # true: runs weekly only, never in the end-to-end tier
+timeout = 60 # seconds per surface
+services = [] # services in examples/compose.yaml, started first
+env = [] # keys from .env.example the example needs (unset: skipped)
+network = false # true: runs weekly only, never in the end-to-end tier
 # Valid surfaces: python | rust | ts | web | cli | notebook
 surfaces = ["web"]

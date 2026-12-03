@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 12 Rebuild Plan
@@ -25,7 +25,7 @@ This document gives the order to build the generator in, from an empty repositor
 
 | # | Build | Specs | Done when |
 | :-- | :-- | :-- | :-- |
-| M0 | Generator repo bootstrap: `pyproject.toml`, `template_tools` package, `extensions/`, uv, mise, test tiers, SPDX headers | [08](08-generator-engineering.md) §1, §5 | `uv run pytest tests/unit` passes and `reuse lint` is clean |
+| M0 | Generator repo bootstrap: `pyproject.toml`, `hello_agentic` package, `extensions/`, uv, mise, test tiers, SPDX headers | [08](08-generator-engineering.md) §1, §5 | `uv run pytest tests/unit` passes and `reuse lint` is clean |
 | M1 | `copier.yml` identity, shape and community questions with validators. `NamesExtension`, `VersionsExtension`, `FmtExtension` | [09](09-questions-and-composition.md), [08](08-generator-engineering.md) §3 | `copier copy --trust --defaults --data project_name=x` renders an empty tree with every answer recorded. Unit tests cover every validator |
 | M2 | Block system: `block.toml` schema, `BlocksExtension`, `BlocksContext`, `enabled_blocks`, shared shells that include fragments | [02](02-architecture.md) §4, [09](09-questions-and-composition.md) §3 | A render with any legal `blocks` answer includes exactly the enabled blocks' fragments, and an illegal answer fails with `block_errors` |
 | M3 | Core block: root files, `.config/` tool configs, `mise.toml` verb registry, core tasks, pre-commit hooks, `.editorconfig`, `.gitignore`, REUSE | [03](03-rendered-repo.md), [04](04-stack.md) §3, §10 | The `minimal` render passes `mise run setup` and `mise run check` |
@@ -39,12 +39,12 @@ This document gives the order to build the generator in, from an empty repositor
 | # | Build | Specs | Done when |
 | :-- | :-- | :-- | :-- |
 | M8 | Python block: root package, uv groups, ruff, ty, pytest tiers, Sybil, coverage, the docs API reference | [04](04-stack.md) §5, [03](03-rendered-repo.md) | The `python` render passes `check`, `test-int`, `test-docs` and `cov` |
-| M9 | The text-statistics demo and `template:strip` | [03](03-rendered-repo.md) §8 | `template:strip` leaves a render that still passes `check`, with no demo markers left |
+| M9 | The text-statistics demo and `hello-agentic:strip` | [03](03-rendered-repo.md) §8 | `hello-agentic:strip` leaves a render that still passes `check`, with no demo markers left |
 | M10 | Build and release tasks: `python:build`, `release:verify`, `release:build`, `release:notices`, `release:publish`, SBOMs, attestations, trusted publishing jobs | [05](05-ci-cd-release.md) §5 | `release:build` produces every asset, and `release:verify` accepts a valid tag and rejects a bad one |
 | M11 | Docs block, full form: generated pages, API reference, versioning with mike, previews, prune, llms.txt | [07](07-docs-site.md) | `docs:build` strict passes, and `docs:deploy dev` works against a local bare repo |
 | M12 | oci block: Docker Hardened Images Dockerfile, hadolint, dclint, container-structure-test, trivy, compose files | [04](04-stack.md) §6 | `oci:build` and `oci:test-e2e` pass |
 | M13 | Render matrix: factors, rules, pairwise and full cases, the matrix tier | [08](08-generator-engineering.md) §6 | Every pairwise case passes its own `setup` and `check` |
-| M14 | `template:adopt`, the loguru codemod and migrations | [08](08-generator-engineering.md) §8, §9 | Adoption dry runs on sample repos produce a plan, and the migration test updates from v0.1.0 |
+| M14 | `hello-agentic:adopt`, the loguru codemod and migrations | [08](08-generator-engineering.md) §8, §9 | Adoption dry runs on sample repos produce a plan, and the migration test updates from v0.1.0 |
 | M15 | The python showcase answers, tag v0.2.0 | [09](09-questions-and-composition.md) §5 | The python showcase passes on Python 3.11 to 3.15 |
 
 ### Phase 3: Polyglot Size (v0.3.0)

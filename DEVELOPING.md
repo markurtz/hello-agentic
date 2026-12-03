@@ -63,6 +63,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run lint` | Static checks that do not need types | `core:lint`, `docs:lint`, `python:lint` |
 | `mise run matrix` | List the render matrix cases (pairwise or full) and what each changes | - |
 | `mise run render` | Render an example into .renders/<example> from the working tree | - |
+| `mise run schema` | Write docs/schema/ (answers schemas and structure manifest) from copier.yml and template/ (--check: fail on drift) | - |
 | `mise run security` | Secret, dependency, config and license scans | `core:security`, `python:security` |
 | `mise run self` | Keep the generator's managed files equal to its own render (--check: fail on drift) | - |
 | `mise run setup` | Install tools, dependencies and git hooks. Never prompts | `core:setup`, `python:setup` |
@@ -75,6 +76,7 @@ All commands are mise tasks. Root verbs fan out to every enabled block that impl
 | `mise run test-renders` | Render each example and run the render's own verbs (-- --flavour minimal, general, python, rust, web-next, web-astro, polyglot, polyglot-rust, polyglot-web, polyglot-service or lifecycle) | - |
 | `mise run test-unit` | Unit tests | `python:test-unit` |
 | `mise run types` | Type checking | `python:types` |
+| `mise run validate` | Check an answers file against docs/schema/ (a .copier-answers.yml, or a --data-file) | - |
 <!-- <<< hello-agentic:verbs -->
 
 ## Repository Layout

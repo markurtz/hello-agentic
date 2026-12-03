@@ -10,18 +10,13 @@
       "type": "string",
       "title": "Template commit",
       "description": "The template version (tag, or tag plus distance and sha) the repo was last rendered or updated from. `copier update` starts here.",
-      "examples": [
-        "v0.6.0",
-        "v0.6.0-3-g1a2b3c4"
-      ]
+      "examples": ["v0.6.0", "v0.6.0-3-g1a2b3c4"]
     },
     "_src_path": {
       "type": "string",
       "title": "Template source",
       "description": "Where copier fetches the template from: a git URL such as gh:markurtz/hello-agentic, or a local path.",
-      "examples": [
-        "gh:markurtz/hello-agentic"
-      ]
+      "examples": ["gh:markurtz/hello-agentic"]
     },
     "project_name": {
       "title": "Project name",
@@ -45,7 +40,7 @@
       "title": "Slug",
       "description": "Repo and package slug",
       "type": "string",
-      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$",
+      "pattern": "\\A[a-z][a-z0-9]*(-[a-z0-9]+)*\\Z",
       "x-copier": {
         "group": "Identity",
         "type": "str",
@@ -57,12 +52,9 @@
       "title": "Repo name",
       "description": "GitHub repository name (may differ from the slug, e.g. hello-agentic-apache2.0)",
       "type": "string",
-      "pattern": "^[A-Za-z0-9._-]{1,100}$",
+      "pattern": "\\A[A-Za-z0-9._-]{1,100}\\Z",
       "not": {
-        "enum": [
-          ".",
-          ".."
-        ]
+        "enum": [".", ".."]
       },
       "x-copier": {
         "group": "Identity",
@@ -87,7 +79,7 @@
       "title": "Owner",
       "description": "GitHub owner (user or organization)",
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})$",
+      "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\\Z)$",
       "default": "markurtz",
       "x-copier": {
         "group": "Identity",
@@ -99,7 +91,7 @@
       "title": "Maintainer",
       "description": "GitHub user, or org/team for an organization, that owns reviews (CODEOWNERS) and approves releases",
       "type": "string",
-      "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?)$",
+      "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?\\Z)$",
       "x-copier": {
         "group": "Identity",
         "type": "str",
@@ -125,10 +117,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "default": "",
@@ -142,20 +134,33 @@
       "title": "License holder",
       "description": "Copyright holder named in NOTICE (file headers credit the project's contributors)",
       "type": "string",
+      "pattern": "^(?:(?!-->|\\{\\{|\\{%)[^\\r\\n])*$",
       "x-copier": {
         "group": "Identity",
         "type": "str",
-        "default": "{{ author_name }}"
+        "default": "{{ author_name }}",
+        "validator": "{{ text_error(license_holder) }}"
       }
     },
     "year": {
       "title": "Year",
       "description": "Copyright year of first publication",
       "type": "integer",
+      "not": {
+        "anyOf": [
+          {
+            "exclusiveMaximum": 1970
+          },
+          {
+            "exclusiveMinimum": 2100
+          }
+        ]
+      },
       "default": 2026,
       "x-copier": {
         "group": "Identity",
-        "type": "int"
+        "type": "int",
+        "validator": "{% if year < 1970 or year > 2100 %}must be between 1970 and 2100{% endif %}"
       }
     },
     "size": {
@@ -172,6 +177,14 @@
           "title": "python"
         },
         {
+          "const": "rust",
+          "title": "rust"
+        },
+        {
+          "const": "web",
+          "title": "web"
+        },
+        {
           "const": "polyglot",
           "title": "polyglot"
         }
@@ -180,24 +193,20 @@
       "x-copier": {
         "group": "Shape",
         "type": "str",
-        "validator": "{{ size_error(size) }}"
+        "validator": "{{ size_error(size) or (slug_error(slug, primary='rust') if size == 'rust' else '') }}"
       }
     },
     "primary": {
       "title": "Primary",
-      "description": "Block at the repo root (rust and web leave out the Python package and the blocks on it)",
+      "description": "Primary language, placed at the repo root (non-primary packages live in workspace folders)",
       "type": "string",
-      "enum": [
-        "python",
-        "rust",
-        "web"
-      ],
+      "enum": ["python", "rust", "web"],
       "default": "python",
       "x-copier": {
         "group": "Shape",
         "type": "str",
         "when": "{{ size == 'polyglot' }}",
-        "validator": "{{ primary_error(primary) }}"
+        "validator": "{{ primary_error(primary) or (slug_error(slug, primary=primary) if primary == 'rust' else '') }}"
       }
     },
     "blocks": {
@@ -236,7 +245,7 @@
       "title": "Package name",
       "description": "Python import name",
       "type": "string",
-      "pattern": "^[a-z_][a-z0-9_]*$",
+      "pattern": "\\A[a-z_][a-z0-9_]*\\Z",
       "not": {
         "enum": [
           "False",
@@ -291,10 +300,7 @@
       "title": "Web framework",
       "description": "Web framework",
       "type": "string",
-      "enum": [
-        "next",
-        "astro"
-      ],
+      "enum": ["next", "astro"],
       "default": "next",
       "x-copier": {
         "group": "Block options",
@@ -328,9 +334,7 @@
       "title": "Db engine",
       "description": "Database engine (SQLite is used in unit tests)",
       "type": "string",
-      "enum": [
-        "postgres"
-      ],
+      "enum": ["postgres"],
       "default": "postgres",
       "x-copier": {
         "group": "Block options",
@@ -344,13 +348,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "3.11",
-          "3.12",
-          "3.13",
-          "3.14",
-          "3.15"
-        ]
+        "enum": ["3.11", "3.12", "3.13", "3.14", "3.15"]
       },
       "uniqueItems": true,
       "not": {
@@ -359,13 +357,7 @@
           "minItems": 1
         }
       },
-      "default": [
-        "3.11",
-        "3.12",
-        "3.13",
-        "3.14",
-        "3.15"
-      ],
+      "default": ["3.11", "3.12", "3.13", "3.14", "3.15"],
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -378,7 +370,7 @@
       "title": "Npm scope",
       "description": "npm scope for published packages",
       "type": "string",
-      "pattern": "^@[a-z0-9][a-z0-9._~-]*$",
+      "pattern": "\\A@[a-z0-9][a-z0-9._~-]*\\Z",
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -393,10 +385,7 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": [
-          "26",
-          "24"
-        ]
+        "enum": ["26", "24"]
       },
       "uniqueItems": true,
       "not": {
@@ -405,10 +394,7 @@
           "minItems": 1
         }
       },
-      "default": [
-        "26",
-        "24"
-      ],
+      "default": ["26", "24"],
       "x-copier": {
         "group": "Block options",
         "type": "str",
@@ -448,7 +434,7 @@
         "group": "Release",
         "type": "str",
         "multiselect": true,
-        "when": "{{ size != 'general' or 'oci' in blocks }}",
+        "when": "{{ (blocks | enabled_blocks | select('in', ['python', 'rust', 'wasm', 'oci']) | list | length) > 0 }}",
         "choice_validators": {
           "pypi": "{% if 'python' not in blocks %}needs the python block{% endif %}",
           "crates": "{% if 'rust' not in blocks %}needs the rust block{% endif %}",
@@ -545,13 +531,25 @@
     },
     "docs_analytics": {
       "title": "Docs analytics",
-      "description": "Count page views on the docs site with Google Analytics (the only provider Zensical supports)",
+      "description": "Turn on page-view analytics on the docs site (Google Analytics 4 with consent banner, or a custom zero-SaaS override hook)",
       "type": "boolean",
       "default": false,
       "x-copier": {
         "group": "Release",
         "type": "bool",
         "when": "{{ 'docs' in blocks }}"
+      }
+    },
+    "docs_analytics_provider": {
+      "title": "Docs analytics provider",
+      "description": "Analytics provider (\"google\" for GA4 with a consent banner, or \"custom\" for a self-hosted override hook)",
+      "type": "string",
+      "enum": ["google", "custom"],
+      "default": "google",
+      "x-copier": {
+        "group": "Release",
+        "type": "str",
+        "when": "{{ 'docs' in blocks and docs_analytics }}"
       }
     },
     "docs_analytics_property": {
@@ -561,18 +559,16 @@
       "not": {
         "not": {
           "type": "string",
-          "pattern": "^G-[A-Z0-9]+$"
+          "pattern": "\\AG-[A-Z0-9]+\\Z"
         }
       },
       "default": "",
-      "examples": [
-        "G-XXXXXXXXXX"
-      ],
+      "examples": ["G-XXXXXXXXXX"],
       "x-copier": {
         "group": "Release",
         "type": "str",
-        "when": "{{ 'docs' in blocks and docs_analytics }}",
-        "validator": "{% if not (docs_analytics_property | regex_search('^G-[A-Z0-9]+$')) %}must be a measurement ID such as G-ABC123{% endif %}"
+        "when": "{{ 'docs' in blocks and docs_analytics and docs_analytics_provider == 'google' }}",
+        "validator": "{% if not (docs_analytics_property | regex_search('\\\\AG-[A-Z0-9]+\\\\Z')) %}must be a measurement ID such as G-ABC123{% endif %}"
       }
     },
     "github_discussions": {
@@ -585,40 +581,51 @@
         "type": "bool"
       }
     },
+    "dependency_updater": {
+      "title": "Dependency updater",
+      "description": "Automated dependency updater",
+      "type": "string",
+      "oneOf": [
+        {
+          "const": "renovate",
+          "title": "Self-hosted Renovate (mise, copier, derived-file tasks and cooldowns)"
+        },
+        {
+          "const": "dependabot",
+          "title": "GitHub Dependabot (native GitHub service, cooldowns and grouped PRs)"
+        },
+        {
+          "const": "none",
+          "title": "None (manage dependency updates manually)"
+        }
+      ],
+      "default": "renovate",
+      "x-copier": {
+        "group": "Release",
+        "type": "str"
+      }
+    },
     "bestpractices_id": {
       "title": "Bestpractices id",
       "description": "OpenSSF Best Practices project id, after registering at bestpractices.dev (empty hides the badge)",
       "type": "string",
-      "not": {
-        "allOf": [
-          {
-            "type": "string",
-            "minLength": 1
-          },
-          {
-            "not": {
-              "type": "string",
-              "pattern": "^[0-9]+$"
-            }
-          }
-        ]
-      },
+      "pattern": "^[0-9]*$",
       "default": "",
       "x-copier": {
         "group": "Release",
         "type": "str",
         "when": "{{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}",
-        "validator": "{% if bestpractices_id and not (bestpractices_id | string).isdigit() %}must be the numeric project id from bestpractices.dev{% endif %}"
+        "validator": "{% set _id = bestpractices_id | string %}{% if bestpractices_id and not (_id.isascii() and _id.isdigit()) %}must be the numeric project id from bestpractices.dev{% endif %}"
       }
     },
     "maintainers": {
       "title": "Maintainers",
-      "description": "Maintainers, lead first: a list of {name, github, areas, access}. areas are block names or \"all\"; access lists the sensitive resources each one holds (admin, release, secrets)",
+      "description": "Maintainers, lead first: a list of {name, github, areas, access, affiliation}. areas are block names or \"all\"; access lists the sensitive resources each one holds (admin, release, secrets); affiliation is optional.",
       "$ref": "#/$defs/maintainers",
       "x-copier": {
         "group": "Community",
         "type": "yaml",
-        "default": "- name: {{ author_name | tojson }}\n  github: {{ maintainer | tojson }}\n  areas: [all]\n  access: [admin, release, secrets]\n",
+        "default": "- name: {{ author_name | json_doc }}\n  github: {{ maintainer | tojson }}\n  areas: [all]\n  access: [admin, release, secrets]\n",
         "validator": "{{ maintainers_error(maintainers) }}"
       }
     },
@@ -662,10 +669,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "default": "",
@@ -716,10 +723,10 @@
       "type": "string",
       "anyOf": [
         {
-          "pattern": "^\\s*$"
+          "maxLength": 0
         },
         {
-          "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+          "pattern": "\\A[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\Z"
         }
       ],
       "x-copier": {
@@ -739,7 +746,7 @@
       },
       "then": {
         "type": "string",
-        "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38})$"
+        "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\\Z)$"
       },
       "default": "",
       "x-copier": {
@@ -751,80 +758,40 @@
     "preferred_citation": {
       "title": "Preferred citation",
       "description": "A paper to cite instead of the software, as a CITATION.cff preferred-citation mapping (type, title, authors, doi, year, ...); empty for none",
-      "not": {
-        "allOf": [
-          {
-            "not": {
-              "enum": [
-                null,
-                false,
-                0,
-                "",
-                [],
-                {}
-              ]
-            }
-          },
-          {
-            "not": {
-              "allOf": [
-                {
-                  "allOf": [
-                    {
-                      "type": "object"
-                    },
-                    {
-                      "type": "object",
-                      "required": [
-                        "type"
-                      ],
-                      "properties": {
-                        "type": {
-                          "not": {
-                            "enum": [
-                              null,
-                              false,
-                              0,
-                              "",
-                              [],
-                              {}
-                            ]
-                          }
-                        }
-                      }
-                    }
-                  ]
-                },
-                {
-                  "type": "object",
-                  "required": [
-                    "title"
-                  ],
-                  "properties": {
-                    "title": {
-                      "not": {
-                        "enum": [
-                          null,
-                          false,
-                          0,
-                          "",
-                          [],
-                          {}
-                        ]
-                      }
-                    }
-                  }
-                }
-              ]
+      "anyOf": [
+        {
+          "enum": [null, false, 0, ""]
+        },
+        {
+          "type": "array",
+          "maxItems": 0
+        },
+        {
+          "type": "object",
+          "maxProperties": 0
+        },
+        {
+          "type": "object",
+          "required": ["type", "title", "authors"],
+          "properties": {
+            "type": {
+              "minLength": 1
+            },
+            "title": {
+              "minLength": 1
+            },
+            "authors": {
+              "type": "array",
+              "minItems": 1
             }
           }
-        ]
-      },
+        }
+      ],
       "default": {},
       "x-copier": {
         "group": "Community",
         "type": "yaml",
-        "validator": "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title')) %}must be a mapping with at least type and title{% endif %}"
+        "validator": "{% if preferred_citation and not (preferred_citation is mapping and preferred_citation.get('type') and preferred_citation.get('title') and preferred_citation.get('authors') is sequence and preferred_citation.get('authors') is not string and preferred_citation.get('authors') | length > 0) %}must be a mapping with at least type, title, and a non-empty authors list{% endif %}"
       }
     },
     "providers": {
@@ -861,14 +828,7 @@
         ]
       },
       "uniqueItems": true,
-      "default": [
-        "antigravity",
-        "claude",
-        "codex",
-        "copilot",
-        "cursor",
-        "gemini"
-      ],
+      "default": ["antigravity", "claude", "codex", "copilot", "cursor", "gemini"],
       "x-copier": {
         "group": "Agents",
         "type": "str",
@@ -903,8 +863,16 @@
             "title": "CI failure issues"
           },
           {
+            "const": "changelog",
+            "title": "Release changelog"
+          },
+          {
             "const": "bot_prs",
-            "title": "Bot PRs (Renovate)"
+            "title": "Bot PRs (Renovate or Dependabot)"
+          },
+          {
+            "const": "docs_sync",
+            "title": "Docs sync"
           },
           {
             "const": "triage",
@@ -917,12 +885,7 @@
         ]
       },
       "uniqueItems": true,
-      "default": [
-        "local",
-        "form",
-        "label",
-        "ci_failure"
-      ],
+      "default": ["local", "form", "label", "ci_failure", "changelog", "docs_sync"],
       "x-copier": {
         "group": "Agents",
         "type": "str",
@@ -974,12 +937,12 @@
       "x-copier": {
         "group": "Agents",
         "type": "str",
-        "default": "{{ ((['claude', 'codex', 'copilot'] | select('in', providers) | list) + ['claude']) | first }}",
-        "when": "{{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list | length > 0)) }}",
+        "default": "{{ ((CI_AGENT_PROVIDERS | select('in', providers) | list) + ['claude']) | first }}",
+        "when": "{{ has_agent_workflows(providers, agent_intake, agent_review) }}",
         "choice_validators": {
-          "claude": "{% if 'claude' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Claude provider{% endif %}",
-          "codex": "{% if 'codex' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Codex provider{% endif %}",
-          "copilot": "{% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
+          "claude": "{% if 'claude' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Claude provider{% endif %}",
+          "codex": "{% if 'codex' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Codex provider{% endif %}",
+          "copilot": "{% if 'copilot' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Copilot provider{% endif %}"
         }
       }
     }
@@ -1001,6 +964,7 @@
     "blocks",
     "roadmap",
     "github_discussions",
+    "dependency_updater",
     "maintainers",
     "governance_model",
     "response_days",
@@ -1046,10 +1010,7 @@
     "maintainer": {
       "type": "object",
       "title": "Maintainer",
-      "required": [
-        "name",
-        "github"
-      ],
+      "required": ["name", "github"],
       "properties": {
         "name": {
           "type": "string",
@@ -1057,7 +1018,7 @@
         },
         "github": {
           "type": "string",
-          "pattern": "^(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?)$",
+          "pattern": "^(?:\\A[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}(?:/[A-Za-z0-9][A-Za-z0-9_.-]*)?\\Z)$",
           "description": "GitHub login, or org/team for a team"
         },
         "areas": {
@@ -1079,11 +1040,97 @@
   },
   "allOf": [
     {
+      "$comment": "size validator: {{ size_error(size) or (slug_error(slug, primary='rust') if size == 'rust' else '') }}",
+      "if": {
+        "required": ["size"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "size": {}
+            }
+          },
+          {
+            "if": {
+              "required": ["size"],
+              "properties": {
+                "size": {
+                  "const": "rust"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "pattern": "\\A[a-z][a-z0-9]*(-[a-z0-9]+)*\\Z",
+                  "not": {
+                    "enum": [
+                      "abstract",
+                      "as",
+                      "async",
+                      "await",
+                      "become",
+                      "box",
+                      "break",
+                      "const",
+                      "continue",
+                      "crate",
+                      "do",
+                      "dyn",
+                      "else",
+                      "enum",
+                      "extern",
+                      "false",
+                      "final",
+                      "fn",
+                      "for",
+                      "gen",
+                      "if",
+                      "impl",
+                      "in",
+                      "let",
+                      "loop",
+                      "macro",
+                      "match",
+                      "mod",
+                      "move",
+                      "mut",
+                      "override",
+                      "priv",
+                      "pub",
+                      "ref",
+                      "return",
+                      "self",
+                      "static",
+                      "struct",
+                      "super",
+                      "trait",
+                      "true",
+                      "try",
+                      "type",
+                      "typeof",
+                      "unsafe",
+                      "unsized",
+                      "use",
+                      "virtual",
+                      "where",
+                      "while",
+                      "yield"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
       "$comment": "primary is asked when {{ size == 'polyglot' }}",
       "if": {
-        "required": [
-          "size"
-        ],
+        "required": ["size"],
         "properties": {
           "size": {
             "const": "polyglot"
@@ -1091,24 +1138,106 @@
         }
       },
       "then": {
-        "required": [
-          "primary"
-        ]
+        "required": ["primary"]
       },
       "else": {
         "not": {
-          "required": [
-            "primary"
-          ]
+          "required": ["primary"]
         }
+      }
+    },
+    {
+      "$comment": "primary validator: {{ primary_error(primary) or (slug_error(slug, primary=primary) if primary == 'rust' else '') }}",
+      "if": {
+        "required": ["primary"]
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "primary": {}
+            }
+          },
+          {
+            "if": {
+              "required": ["primary"],
+              "properties": {
+                "primary": {
+                  "const": "rust"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "slug": {
+                  "type": "string",
+                  "pattern": "\\A[a-z][a-z0-9]*(-[a-z0-9]+)*\\Z",
+                  "not": {
+                    "enum": [
+                      "abstract",
+                      "as",
+                      "async",
+                      "await",
+                      "become",
+                      "box",
+                      "break",
+                      "const",
+                      "continue",
+                      "crate",
+                      "do",
+                      "dyn",
+                      "else",
+                      "enum",
+                      "extern",
+                      "false",
+                      "final",
+                      "fn",
+                      "for",
+                      "gen",
+                      "if",
+                      "impl",
+                      "in",
+                      "let",
+                      "loop",
+                      "macro",
+                      "match",
+                      "mod",
+                      "move",
+                      "mut",
+                      "override",
+                      "priv",
+                      "pub",
+                      "ref",
+                      "return",
+                      "self",
+                      "static",
+                      "struct",
+                      "super",
+                      "trait",
+                      "true",
+                      "try",
+                      "type",
+                      "typeof",
+                      "unsafe",
+                      "unsized",
+                      "use",
+                      "virtual",
+                      "where",
+                      "while",
+                      "yield"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
       }
     },
     {
       "$comment": "package_name is asked when {{ 'python' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1119,24 +1248,18 @@
         }
       },
       "then": {
-        "required": [
-          "package_name"
-        ]
+        "required": ["package_name"]
       },
       "else": {
         "not": {
-          "required": [
-            "package_name"
-          ]
+          "required": ["package_name"]
         }
       }
     },
     {
       "$comment": "web_framework is asked when {{ 'web' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1147,24 +1270,18 @@
         }
       },
       "then": {
-        "required": [
-          "web_framework"
-        ]
+        "required": ["web_framework"]
       },
       "else": {
         "not": {
-          "required": [
-            "web_framework"
-          ]
+          "required": ["web_framework"]
         }
       }
     },
     {
       "$comment": "benchmarks is asked when {{ 'rust' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1175,15 +1292,11 @@
         }
       },
       "then": {
-        "required": [
-          "benchmarks"
-        ]
+        "required": ["benchmarks"]
       },
       "else": {
         "not": {
-          "required": [
-            "benchmarks"
-          ]
+          "required": ["benchmarks"]
         }
       }
     },
@@ -1192,9 +1305,7 @@
       "if": {
         "anyOf": [
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1205,9 +1316,7 @@
             }
           },
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1220,24 +1329,18 @@
         ]
       },
       "then": {
-        "required": [
-          "fuzzing"
-        ]
+        "required": ["fuzzing"]
       },
       "else": {
         "not": {
-          "required": [
-            "fuzzing"
-          ]
+          "required": ["fuzzing"]
         }
       }
     },
     {
       "$comment": "db_engine is asked when {{ 'db' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1248,24 +1351,18 @@
         }
       },
       "then": {
-        "required": [
-          "db_engine"
-        ]
+        "required": ["db_engine"]
       },
       "else": {
         "not": {
-          "required": [
-            "db_engine"
-          ]
+          "required": ["db_engine"]
         }
       }
     },
     {
       "$comment": "python_versions is asked when {{ 'python' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1276,15 +1373,11 @@
         }
       },
       "then": {
-        "required": [
-          "python_versions"
-        ]
+        "required": ["python_versions"]
       },
       "else": {
         "not": {
-          "required": [
-            "python_versions"
-          ]
+          "required": ["python_versions"]
         }
       }
     },
@@ -1293,9 +1386,7 @@
       "if": {
         "anyOf": [
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1306,9 +1397,7 @@
             }
           },
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1319,9 +1408,7 @@
             }
           },
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1334,15 +1421,11 @@
         ]
       },
       "then": {
-        "required": [
-          "npm_scope"
-        ]
+        "required": ["npm_scope"]
       },
       "else": {
         "not": {
-          "required": [
-            "npm_scope"
-          ]
+          "required": ["npm_scope"]
         }
       }
     },
@@ -1351,9 +1434,7 @@
       "if": {
         "anyOf": [
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1364,9 +1445,7 @@
             }
           },
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1377,9 +1456,7 @@
             }
           },
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1392,68 +1469,40 @@
         ]
       },
       "then": {
-        "required": [
-          "node_lts"
-        ]
+        "required": ["node_lts"]
       },
       "else": {
         "not": {
-          "required": [
-            "node_lts"
-          ]
+          "required": ["node_lts"]
         }
       }
     },
     {
-      "$comment": "registries is asked when {{ size != 'general' or 'oci' in blocks }}",
+      "$comment": "registries is asked when {{ (blocks | enabled_blocks | select('in', ['python', 'rust', 'wasm', 'oci']) | list | length) > 0 }}",
       "if": {
-        "anyOf": [
-          {
-            "required": [
-              "size"
-            ],
-            "properties": {
-              "size": {
-                "not": {
-                  "const": "general"
-                }
-              }
-            }
-          },
-          {
-            "required": [
-              "blocks"
-            ],
-            "properties": {
-              "blocks": {
-                "type": "array",
-                "contains": {
-                  "const": "oci"
-                }
-              }
+        "required": ["blocks"],
+        "properties": {
+          "blocks": {
+            "type": "array",
+            "contains": {
+              "enum": ["python", "rust", "wasm", "oci"]
             }
           }
-        ]
+        }
       },
       "then": {
-        "required": [
-          "registries"
-        ]
+        "required": ["registries"]
       },
       "else": {
         "not": {
-          "required": [
-            "registries"
-          ]
+          "required": ["registries"]
         }
       }
     },
     {
       "$comment": "registries choice 'pypi': {% if 'python' not in blocks %}needs the python block{% endif %}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "contains": {
@@ -1465,9 +1514,7 @@
       "then": {
         "not": {
           "not": {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1483,9 +1530,7 @@
     {
       "$comment": "registries choice 'crates': {% if 'rust' not in blocks %}needs the rust block{% endif %}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "contains": {
@@ -1497,9 +1542,7 @@
       "then": {
         "not": {
           "not": {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1515,9 +1558,7 @@
     {
       "$comment": "registries choice 'npm': {% if 'wasm' not in blocks %}needs the wasm block (the only npm package){% endif %}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "contains": {
@@ -1529,9 +1570,7 @@
       "then": {
         "not": {
           "not": {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1547,9 +1586,7 @@
     {
       "$comment": "registries choice 'ghcr': {% if 'oci' not in blocks %}needs the oci block{% endif %}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "contains": {
@@ -1561,9 +1598,7 @@
       "then": {
         "not": {
           "not": {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1579,9 +1614,7 @@
     {
       "$comment": "pypi_repository is asked when {{ 'pypi' in registries }}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "type": "array",
@@ -1592,24 +1625,18 @@
         }
       },
       "then": {
-        "required": [
-          "pypi_repository"
-        ]
+        "required": ["pypi_repository"]
       },
       "else": {
         "not": {
-          "required": [
-            "pypi_repository"
-          ]
+          "required": ["pypi_repository"]
         }
       }
     },
     {
       "$comment": "crates_dry_run is asked when {{ 'crates' in registries }}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "type": "array",
@@ -1620,24 +1647,18 @@
         }
       },
       "then": {
-        "required": [
-          "crates_dry_run"
-        ]
+        "required": ["crates_dry_run"]
       },
       "else": {
         "not": {
-          "required": [
-            "crates_dry_run"
-          ]
+          "required": ["crates_dry_run"]
         }
       }
     },
     {
       "$comment": "npm_dry_run is asked when {{ 'npm' in registries }}",
       "if": {
-        "required": [
-          "registries"
-        ],
+        "required": ["registries"],
         "properties": {
           "registries": {
             "type": "array",
@@ -1648,24 +1669,18 @@
         }
       },
       "then": {
-        "required": [
-          "npm_dry_run"
-        ]
+        "required": ["npm_dry_run"]
       },
       "else": {
         "not": {
-          "required": [
-            "npm_dry_run"
-          ]
+          "required": ["npm_dry_run"]
         }
       }
     },
     {
       "$comment": "pages is asked when {{ 'docs' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1676,24 +1691,18 @@
         }
       },
       "then": {
-        "required": [
-          "pages"
-        ]
+        "required": ["pages"]
       },
       "else": {
         "not": {
-          "required": [
-            "pages"
-          ]
+          "required": ["pages"]
         }
       }
     },
     {
       "$comment": "docs_blog is asked when {{ 'docs' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1704,24 +1713,18 @@
         }
       },
       "then": {
-        "required": [
-          "docs_blog"
-        ]
+        "required": ["docs_blog"]
       },
       "else": {
         "not": {
-          "required": [
-            "docs_blog"
-          ]
+          "required": ["docs_blog"]
         }
       }
     },
     {
       "$comment": "docs_errors_page is asked when {{ 'docs' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1732,24 +1735,18 @@
         }
       },
       "then": {
-        "required": [
-          "docs_errors_page"
-        ]
+        "required": ["docs_errors_page"]
       },
       "else": {
         "not": {
-          "required": [
-            "docs_errors_page"
-          ]
+          "required": ["docs_errors_page"]
         }
       }
     },
     {
       "$comment": "docs_analytics is asked when {{ 'docs' in blocks }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1760,26 +1757,20 @@
         }
       },
       "then": {
-        "required": [
-          "docs_analytics"
-        ]
+        "required": ["docs_analytics"]
       },
       "else": {
         "not": {
-          "required": [
-            "docs_analytics"
-          ]
+          "required": ["docs_analytics"]
         }
       }
     },
     {
-      "$comment": "docs_analytics_property is asked when {{ 'docs' in blocks and docs_analytics }}",
+      "$comment": "docs_analytics_provider is asked when {{ 'docs' in blocks and docs_analytics }}",
       "if": {
         "allOf": [
           {
-            "required": [
-              "blocks"
-            ],
+            "required": ["blocks"],
             "properties": {
               "blocks": {
                 "type": "array",
@@ -1790,9 +1781,7 @@
             }
           },
           {
-            "required": [
-              "docs_analytics"
-            ],
+            "required": ["docs_analytics"],
             "properties": {
               "docs_analytics": {
                 "const": true
@@ -1802,24 +1791,69 @@
         ]
       },
       "then": {
-        "required": [
-          "docs_analytics_property"
-        ]
+        "required": ["docs_analytics_provider"]
       },
       "else": {
         "not": {
-          "required": [
-            "docs_analytics_property"
-          ]
+          "required": ["docs_analytics_provider"]
+        }
+      }
+    },
+    {
+      "$comment": "docs_analytics_property is asked when {{ 'docs' in blocks and docs_analytics and docs_analytics_provider == 'google' }}",
+      "if": {
+        "allOf": [
+          {
+            "required": ["blocks"],
+            "properties": {
+              "blocks": {
+                "type": "array",
+                "contains": {
+                  "const": "docs"
+                }
+              }
+            }
+          },
+          {
+            "required": ["docs_analytics"],
+            "properties": {
+              "docs_analytics": {
+                "const": true
+              }
+            }
+          },
+          {
+            "anyOf": [
+              {
+                "not": {
+                  "required": ["docs_analytics_provider"]
+                }
+              },
+              {
+                "required": ["docs_analytics_provider"],
+                "properties": {
+                  "docs_analytics_provider": {
+                    "const": "google"
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "then": {
+        "required": ["docs_analytics_property"]
+      },
+      "else": {
+        "not": {
+          "required": ["docs_analytics_property"]
         }
       }
     },
     {
       "$comment": "bestpractices_id is asked when {{ blocks | enabled_blocks | reject('equalto', 'core') | list | length > 0 }}",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "type": "array",
@@ -1832,35 +1866,25 @@
         }
       },
       "then": {
-        "required": [
-          "bestpractices_id"
-        ]
+        "required": ["bestpractices_id"]
       },
       "else": {
         "not": {
-          "required": [
-            "bestpractices_id"
-          ]
+          "required": ["bestpractices_id"]
         }
       }
     },
     {
-      "$comment": "agent_engine is asked when {{ (['claude', 'codex', 'copilot'] | select('in', providers) | list | length > 0) and (agent_review != 'never' or (agent_intake | select('in', ['mention', 'label', 'ci_failure', 'bot_prs', 'triage', 'health_report']) | list | length > 0)) }}",
+      "$comment": "agent_engine is asked when {{ has_agent_workflows(providers, agent_intake, agent_review) }}",
       "if": {
         "allOf": [
           {
-            "required": [
-              "providers"
-            ],
+            "required": ["providers"],
             "properties": {
               "providers": {
                 "type": "array",
                 "contains": {
-                  "enum": [
-                    "claude",
-                    "codex",
-                    "copilot"
-                  ]
+                  "enum": ["claude", "codex", "copilot"]
                 }
               }
             }
@@ -1868,9 +1892,7 @@
           {
             "anyOf": [
               {
-                "required": [
-                  "agent_review"
-                ],
+                "required": ["agent_review"],
                 "properties": {
                   "agent_review": {
                     "not": {
@@ -1880,9 +1902,7 @@
                 }
               },
               {
-                "required": [
-                  "agent_intake"
-                ],
+                "required": ["agent_intake"],
                 "properties": {
                   "agent_intake": {
                     "type": "array",
@@ -1891,7 +1911,9 @@
                         "mention",
                         "label",
                         "ci_failure",
+                        "changelog",
                         "bot_prs",
+                        "docs_sync",
                         "triage",
                         "health_report"
                       ]
@@ -1904,24 +1926,18 @@
         ]
       },
       "then": {
-        "required": [
-          "agent_engine"
-        ]
+        "required": ["agent_engine"]
       },
       "else": {
         "not": {
-          "required": [
-            "agent_engine"
-          ]
+          "required": ["agent_engine"]
         }
       }
     },
     {
-      "$comment": "agent_engine choice 'claude': {% if 'claude' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Claude provider{% endif %}",
+      "$comment": "agent_engine choice 'claude': {% if 'claude' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Claude provider{% endif %}",
       "if": {
-        "required": [
-          "agent_engine"
-        ],
+        "required": ["agent_engine"],
         "properties": {
           "agent_engine": {
             "const": "claude"
@@ -1933,9 +1949,7 @@
           "allOf": [
             {
               "not": {
-                "required": [
-                  "providers"
-                ],
+                "required": ["providers"],
                 "properties": {
                   "providers": {
                     "type": "array",
@@ -1947,18 +1961,12 @@
               }
             },
             {
-              "required": [
-                "providers"
-              ],
+              "required": ["providers"],
               "properties": {
                 "providers": {
                   "type": "array",
                   "contains": {
-                    "enum": [
-                      "claude",
-                      "codex",
-                      "copilot"
-                    ]
+                    "enum": ["claude", "codex", "copilot"]
                   }
                 }
               }
@@ -1968,11 +1976,9 @@
       }
     },
     {
-      "$comment": "agent_engine choice 'codex': {% if 'codex' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Codex provider{% endif %}",
+      "$comment": "agent_engine choice 'codex': {% if 'codex' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Codex provider{% endif %}",
       "if": {
-        "required": [
-          "agent_engine"
-        ],
+        "required": ["agent_engine"],
         "properties": {
           "agent_engine": {
             "const": "codex"
@@ -1984,9 +1990,7 @@
           "allOf": [
             {
               "not": {
-                "required": [
-                  "providers"
-                ],
+                "required": ["providers"],
                 "properties": {
                   "providers": {
                     "type": "array",
@@ -1998,18 +2002,12 @@
               }
             },
             {
-              "required": [
-                "providers"
-              ],
+              "required": ["providers"],
               "properties": {
                 "providers": {
                   "type": "array",
                   "contains": {
-                    "enum": [
-                      "claude",
-                      "codex",
-                      "copilot"
-                    ]
+                    "enum": ["claude", "codex", "copilot"]
                   }
                 }
               }
@@ -2019,11 +2017,9 @@
       }
     },
     {
-      "$comment": "agent_engine choice 'copilot': {% if 'copilot' not in providers and (['claude', 'codex', 'copilot'] | select('in', providers) | list) %}needs the Copilot provider{% endif %}",
+      "$comment": "agent_engine choice 'copilot': {% if 'copilot' not in providers and (CI_AGENT_PROVIDERS | select('in', providers) | list) %}needs the Copilot provider{% endif %}",
       "if": {
-        "required": [
-          "agent_engine"
-        ],
+        "required": ["agent_engine"],
         "properties": {
           "agent_engine": {
             "const": "copilot"
@@ -2035,9 +2031,7 @@
           "allOf": [
             {
               "not": {
-                "required": [
-                  "providers"
-                ],
+                "required": ["providers"],
                 "properties": {
                   "providers": {
                     "type": "array",
@@ -2049,18 +2043,12 @@
               }
             },
             {
-              "required": [
-                "providers"
-              ],
+              "required": ["providers"],
               "properties": {
                 "providers": {
                   "type": "array",
                   "contains": {
-                    "enum": [
-                      "claude",
-                      "codex",
-                      "copilot"
-                    ]
+                    "enum": ["claude", "codex", "copilot"]
                   }
                 }
               }
@@ -2072,9 +2060,7 @@
     {
       "$comment": "Blocks the general size offers",
       "if": {
-        "required": [
-          "size"
-        ],
+        "required": ["size"],
         "properties": {
           "size": {
             "const": "general"
@@ -2085,11 +2071,7 @@
         "properties": {
           "blocks": {
             "items": {
-              "enum": [
-                "core",
-                "docs",
-                "oci"
-              ]
+              "enum": ["core", "docs", "oci"]
             }
           }
         }
@@ -2098,9 +2080,7 @@
     {
       "$comment": "Blocks the python size offers and needs (python)",
       "if": {
-        "required": [
-          "size"
-        ],
+        "required": ["size"],
         "properties": {
           "size": {
             "const": "python"
@@ -2111,13 +2091,7 @@
         "properties": {
           "blocks": {
             "items": {
-              "enum": [
-                "core",
-                "docs",
-                "python",
-                "oci",
-                "notebooks"
-              ]
+              "enum": ["core", "docs", "python", "oci", "notebooks"]
             },
             "allOf": [
               {
@@ -2131,12 +2105,63 @@
       }
     },
     {
+      "$comment": "Blocks the rust size offers and needs (rust)",
+      "if": {
+        "required": ["size"],
+        "properties": {
+          "size": {
+            "const": "rust"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "enum": ["core", "docs", "rust", "oci"]
+            },
+            "allOf": [
+              {
+                "contains": {
+                  "const": "rust"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "$comment": "Blocks the web size offers and needs (web)",
+      "if": {
+        "required": ["size"],
+        "properties": {
+          "size": {
+            "const": "web"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "blocks": {
+            "items": {
+              "enum": ["core", "docs", "web", "oci"]
+            },
+            "allOf": [
+              {
+                "contains": {
+                  "const": "web"
+                }
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
       "$comment": "Blocks the polyglot size with the python primary offers and needs (python)",
       "if": {
-        "required": [
-          "size",
-          "primary"
-        ],
+        "required": ["size", "primary"],
         "properties": {
           "size": {
             "const": "polyglot"
@@ -2181,10 +2206,7 @@
     {
       "$comment": "Blocks the polyglot size with the rust primary offers and needs (rust)",
       "if": {
-        "required": [
-          "size",
-          "primary"
-        ],
+        "required": ["size", "primary"],
         "properties": {
           "size": {
             "const": "polyglot"
@@ -2201,10 +2223,17 @@
               "enum": [
                 "core",
                 "docs",
+                "python",
+                "oci",
                 "rust",
                 "cli",
+                "python-ext",
                 "wasm",
                 "web",
+                "api",
+                "db",
+                "contract",
+                "notebooks",
                 "desktop"
               ]
             },
@@ -2222,10 +2251,7 @@
     {
       "$comment": "Blocks the polyglot size with the web primary offers and needs (web)",
       "if": {
-        "required": [
-          "size",
-          "primary"
-        ],
+        "required": ["size", "primary"],
         "properties": {
           "size": {
             "const": "polyglot"
@@ -2242,10 +2268,17 @@
               "enum": [
                 "core",
                 "docs",
+                "python",
+                "oci",
                 "rust",
                 "cli",
+                "python-ext",
                 "wasm",
                 "web",
+                "api",
+                "db",
+                "contract",
+                "notebooks",
                 "desktop"
               ]
             },
@@ -2263,9 +2296,7 @@
     {
       "$comment": "Block api requires python, oci (blocks/api/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2296,9 +2327,7 @@
     {
       "$comment": "Block cli requires rust (blocks/cli/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2320,9 +2349,7 @@
     {
       "$comment": "Block contract requires api (blocks/contract/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2344,9 +2371,7 @@
     {
       "$comment": "Block db requires api (blocks/db/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2368,9 +2393,7 @@
     {
       "$comment": "Block desktop requires web, rust (blocks/desktop/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2401,9 +2424,7 @@
     {
       "$comment": "Block notebooks requires python (blocks/notebooks/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2425,9 +2446,7 @@
     {
       "$comment": "Block python-ext requires rust, python (blocks/python-ext/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {
@@ -2458,9 +2477,7 @@
     {
       "$comment": "Block wasm requires rust (blocks/wasm/block.toml)",
       "if": {
-        "required": [
-          "blocks"
-        ],
+        "required": ["blocks"],
         "properties": {
           "blocks": {
             "contains": {

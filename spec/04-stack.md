@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 04 Stack and Tooling
@@ -61,7 +61,7 @@ The generator keeps the offered versions in `extensions/versions.py`. One answer
 | Config and IaC scan, image scan | trivy | mise | `.config/trivy.yaml` | `core:security` (config), `oci:security` (image) |
 | SBOM | syft | mise | none | `release:build` |
 | Versioning and release | gitversioned | mise `pipx:` (and a Python build requirement) | `pyproject.toml` / `CHANGELOG.md` | `release:*` |
-| Template updates | copier with copier-template-extensions | mise `pipx:` with `uvx_args` | `.copier-answers.yml` | `template:update`, `template:blocks` |
+| Template updates | copier with copier-template-extensions | mise `pipx:` with `uvx_args` | `.copier-answers.yml` | `hello-agentic:update`, `hello-agentic:blocks` |
 | Python tool runner | uv | mise | none | pipx backend, `python:*` |
 | Agent workflow compiler | gh-aw (only with `agent_workflows`) | mise `github:` | `.github/workflows/agent-*.md` | `agents:compile` |
 | Generic file hygiene | pre-commit-hooks (large files over 1 MB, case conflict, shebangs, merge markers, symlinks, final newline, LF, trailing space) | `rev` frozen to a SHA in `.pre-commit-config.yaml` | same | `hooks:run` |

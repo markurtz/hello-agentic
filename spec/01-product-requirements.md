@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 01 Product Requirements
@@ -33,7 +33,7 @@ The product replaces the copies with one generator. Every repo is a render of th
 | G5 | Updates that land. Rendered repos take template releases through a weekly `copier update` PR; files the project owns are never overwritten | The update test applies the previous-to-current release cleanly on each showcase |
 | G6 | Secure pipelines. Least-privilege workflows, pinned actions, OIDC publishing, attestations and SBOMs, one required check | zizmor and actionlint clean; the workflow structure tests pass |
 | G7 | Provider-neutral agent layer. Every agent provider and every CI agent job can be switched on or off | Each provider and job has its own switch in `.config/agents.toml` |
-| G8 | Self-contained repos. Everything a repo runs is vendored into it; no workflow calls back into the generator at run time | No `uses:` or script reference to `markurtz/template` in any render |
+| G8 | Self-contained repos. Everything a repo runs is vendored into it; no workflow calls back into the generator at run time | No `uses:` or script reference to `markurtz/hello-agentic` in any render |
 | G9 | Fast tools, safe fallbacks. Fast pre-1.0 tools are the default, each behind its verb with a documented swap | Each swap is one environment variable |
 | G10 | The generator follows its own standard. It is a python-size render of itself | `mise run self --check` passes |
 
@@ -59,10 +59,10 @@ The generator produces four public repositories.
 
 | Repo | Role | Size | Blocks on |
 | :-- | :-- | :-- | :-- |
-| `markurtz/template` | The generator: copier source, its tooling, tests and docs. A python-size render of itself | python | core, docs, python |
-| `markurtz/template-apache2.0` | General showcase: community files, the full `.github/`, mise verbs and a docs site, with no language code | general | core, docs |
-| `markurtz/template-python` | Python showcase: a root Python package with the demo, docs and a container image | python | core, docs, python, oci |
-| `markurtz/template-polyglot` | Polyglot showcase, Python first, every block on, with the demo on every surface | polyglot | every block |
+| `markurtz/hello-agentic` | The generator: copier source, its tooling, tests and docs. A python-size render of itself | python | core, docs, python |
+| `markurtz/hello-agentic-apache2.0` | General showcase: community files, the full `.github/`, mise verbs and a docs site, with no language code | general | core, docs |
+| `markurtz/hello-agentic-python` | Python showcase: a root Python package with the demo, docs and a container image | python | core, docs, python, oci |
+| `markurtz/hello-agentic-polyglot` | Polyglot showcase, Python first, every block on, with the demo on every surface | polyglot | every block |
 
 Each showcase is a GitHub template repository, publishes to non-production package names (TestPyPI, dry-run crates.io and npm), and updates through `copier update` like any other render. The generator also keeps a `minimal` example (the core block alone) to prove nothing in core leans on another block, and renders the owner's `.github` defaults repository (default community files) from `defaults/`.
 
@@ -75,7 +75,7 @@ Each showcase is a GitHub template repository, publishes to non-production packa
 | FR-R1 | `copier copy --trust <source> <dir>` renders a repo. Every question has a default, so `--defaults --data project_name=<x>` is enough |
 | FR-R2 | The render runs `git init`, `mise run gen`, writes the lockfiles (`uv.lock`, `Cargo.lock`, `pnpm-lock.yaml`, `.config/mise/mise.lock`) and stages everything, so the first commit is complete |
 | FR-R3 | Renders are deterministic: the same answers and template commit give the same tree, byte for byte, apart from lockfile resolution |
-| FR-R4 | A render that cannot reach the network still completes (`TEMPLATE_OFFLINE=1` skips the registry name checks and `mise lock`) |
+| FR-R4 | A render that cannot reach the network still completes (`HELLO_AGENTIC_OFFLINE=1` skips the registry name checks and `mise lock`) |
 | FR-R5 | Impossible answer combinations are refused at question time with a message that names the fix |
 | FR-R6 | Registry name availability (PyPI, crates.io, npm) is checked at render time and only warns |
 
@@ -87,7 +87,7 @@ Each showcase is a GitHub template repository, publishes to non-production packa
 | FR-B2 | Fourteen selectable blocks plus `core` (always on) and `node` (internal) ([02](02-architecture.md) §4) |
 | FR-B3 | A block declares itself once, in `blocks/<block>/block.toml`: kind, folder, requirements, verbs, owned paths, ecosystems, secrets, hosts, system packages, editor settings |
 | FR-B4 | A block's name is identical everywhere: folder, verb prefix, label `block:<name>`, commit scope, CODEOWNERS entry and change-detection filter key |
-| FR-B5 | Turning a block on or off later is one command, `mise run template:blocks --add <b>` or `--remove <b>`, which runs `copier update` and the gen tasks |
+| FR-B5 | Turning a block on or off later is one command, `mise run hello-agentic:blocks --add <b>` or `--remove <b>`, which runs `copier update` and the gen tasks |
 | FR-B6 | The polyglot size puts `python`, `rust` or `web` at the root; the rest go in `crates/`, `apps/` or `packages/` |
 
 ### 6.3 Commands
@@ -147,9 +147,9 @@ Each showcase is a GitHub template repository, publishes to non-production packa
 | :-- | :-- |
 | FR-U1 | Each template release lists migrations; copier `_migrations` move files idempotently for older renders |
 | FR-U2 | Tool pins are written once per repo and then owned by the repo's Renovate, so template updates never fight a repo over versions |
-| FR-U3 | `template-tools adopt <repo>` plans moving an existing repo onto the standard and `--apply` does it on a `template/adopt` branch |
+| FR-U3 | `hello-agentic adopt <repo>` plans moving an existing repo onto the standard and `--apply` does it on a `template/adopt` branch |
 | FR-U4 | The generator keeps its own managed files equal to its own render (`mise run self`) |
-| FR-U5 | `mise run template:strip` removes the demo code, tests and examples from a showcase-derived repo and leaves it green |
+| FR-U5 | `mise run hello-agentic:strip` removes the demo code, tests and examples from a showcase-derived repo and leaves it green |
 
 ## 7. Quality Requirements
 

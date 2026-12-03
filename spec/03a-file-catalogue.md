@@ -1,6 +1,6 @@
 <!--
 SPDX-License-Identifier: Apache-2.0
-SPDX-FileCopyrightText: Copyright contributors to the markurtz/template project
+SPDX-FileCopyrightText: Copyright contributors to the markurtz/hello-agentic project
 -->
 
 # 03a File Catalogue
@@ -18,7 +18,7 @@ Columns: **Path** in the render; **Renders when** (always, or the block and answ
 | `.agents/skills` | Agent skills, one folder per skill with its SKILL.md; providers link here |
 | `.agents/skills/add-example` | One agent skill: SKILL.md with its trigger description and steps |
 | `.agents/skills/add-package` | One agent skill: SKILL.md with its trigger description and steps |
-| `.agents/skills/adopt-template-update` | One agent skill: SKILL.md with its trigger description and steps |
+| `.agents/skills/adopt-hello-agentic-update` | One agent skill: SKILL.md with its trigger description and steps |
 | `.agents/skills/api-db` | One agent skill: SKILL.md with its trigger description and steps |
 | `.agents/skills/desktop` | One agent skill: SKILL.md with its trigger description and steps |
 | `.agents/skills/fix-ci` | One agent skill: SKILL.md with its trigger description and steps |
@@ -56,7 +56,7 @@ Columns: **Path** in the render; **Renders when** (always, or the block and answ
 | `.mise/tasks/python` | One block's or one area's file tasks, run as <folder>:<task> |
 | `.mise/tasks/release` | One block's or one area's file tasks, run as <folder>:<task> |
 | `.mise/tasks/repo` | One block's or one area's file tasks, run as <folder>:<task> |
-| `.mise/tasks/template` | One block's or one area's file tasks, run as <folder>:<task> |
+| `.mise/tasks/hello-agentic` | One block's or one area's file tasks, run as <folder>:<task> |
 | `.vscode` | Recommended extensions and settings, merged from the enabled blocks |
 | `<rust>` | The core Rust crate (crates/core, or the root in a Rust-first repo) |
 | `<rust>/benches` | criterion benchmarks (benchmarks answer) |
@@ -204,7 +204,7 @@ Grouped by top folder. A file whose name ends in `.jinja` in `template/` is rend
 | `.agents/skills/README.md` | always |  | yes | What the skill does and when to use it, in one or two sentences. |
 | `.agents/skills/add-example/SKILL.md` | always |  | yes | Add, change or retire a runnable example under examples/. Use when a task asks for an example or changes the public API an example uses. |
 | `.agents/skills/add-package/SKILL.md` | always |  | yes | Add a block or package to the repository the supported way. Use when a task needs a new language, app or site. |
-| `.agents/skills/adopt-template-update/SKILL.md` | always |  | yes | Resolve a copier update from the template, including conflicts and migrations. Use on copier update pull requests. |
+| `.agents/skills/adopt-hello-agentic-update/SKILL.md` | always |  | yes | Resolve a copier update from the template, including conflicts and migrations. Use on copier update pull requests. |
 | `.agents/skills/api-db/SKILL.md` | the `api` block |  | yes | Conventions for the FastAPI service in apps/api/. Use when you change a route, a model. |
 | `.agents/skills/desktop/SKILL.md` | the `desktop` block |  | yes | Conventions for the Tauri desktop app in apps/desktop/. Use when you change the desktop shell, its config or its capabilities. |
 | `.agents/skills/fix-ci/SKILL.md` | always |  | yes | Diagnose and fix a failing CI job by reproducing it locally with the same mise task. Use when a pull request check or a ci-failure issue is red. |
@@ -352,10 +352,10 @@ Grouped by top folder. A file whose name ends in `.jinja` in `template/` is rend
 | `.mise/tasks/repo/gen` | always |  | yes | Generate CODEOWNERS, Renovate, labeler, path filters, SECRETS.md, labels, .gitignore entries, NOTICE, Security Insights, CodeMeta, publiccode.yml and the managed regions of README, CONTRIBUTING, ... |
 | `.mise/tasks/repo/lock-actions` | always |  | yes | Write .github/workflows/actions.lock: every action the workflows use, pinned to a verified commit (needs gh signed in) |
 | `.mise/tasks/repo/pr` | always |  | yes | Commit the working tree to a bot branch and open or update its PR (CI helper; needs GH_TOKEN) |
-| `.mise/tasks/template/blocks` | always |  | yes | List, add or remove template blocks: copier update with a new blocks answer, at the current template version |
-| `.mise/tasks/template/init` | always |  | yes | Make a repo created with "Use this template" your own: answer the questions, re-render, replace the showcase files |
-| `.mise/tasks/template/strip` | `size` is not `general` | `size` | yes | Remove the text-stats demo: its modules, tests, examples and marked lines |
-| `.mise/tasks/template/update` | always |  | yes | Take the latest markurtz/template release with copier update; conflicts stay as inline markers |
+| `.mise/tasks/hello-agentic/blocks` | always |  | yes | List, add or remove template blocks: copier update with a new blocks answer, at the current template version |
+| `.mise/tasks/hello-agentic/init` | always |  | yes | Make a repo created with "Use this template" your own: answer the questions, re-render, replace the showcase files |
+| `.mise/tasks/hello-agentic/strip` | `size` is not `general` | `size` | yes | Remove the text-stats demo: its modules, tests, examples and marked lines |
+| `.mise/tasks/hello-agentic/update` | always |  | yes | Take the latest markurtz/hello-agentic release with copier update; conflicts stay as inline markers |
 | `.mise/tasks/test-examples` | always |  | yes | Run every example (end-to-end tier and weekly); --network adds the ones that need it |
 
 ### 2.7 `.vscode/`

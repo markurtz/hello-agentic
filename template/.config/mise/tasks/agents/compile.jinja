@@ -39,8 +39,8 @@ run_gh_aw() {
 # Pin gh-aw's own actions to the commit of this compiler's release tag, so every
 # action in the .lock.yml files is a full SHA (core:lint runs zizmor and jactionlint on them,
 # with .config/zizmor.yml; gh-aw's own --zizmor would skip that config).
-# The tag may be annotated or lightweight; offline, the SHA the lock files already
-# pin is reused (after a gh-aw bump, --check then reports them stale).
+# The tag may be annotated or lightweight. Offline, the pinned pair below is used,
+# else the SHA the lock files already pin (after a gh-aw bump, --check reports them stale).
 version=$(run_gh_aw version | sed -n 's/.*version \(v[0-9][^[:space:],)]*\).*/\1/p')
 refs=""
 offline_lc=$(printf '%s' "${HELLO_AGENTIC_OFFLINE:-}" | tr '[:upper:]' '[:lower:]')
@@ -53,6 +53,14 @@ esac
 sha=$(printf '%s\n' "$refs" | awk -v peeled="refs/tags/$version^{}" '$2 == peeled { print $1 }')
 if [ -z "$sha" ]; then
 	sha=$(printf '%s\n' "$refs" | awk -v tag="refs/tags/$version" '$2 == tag { print $1 }')
+fi
+# Offline, the commit of the gh-aw release this repo pins comes from the pair below,
+# so a fresh copy compiles without the network. Bump both with gh-aw's pin in
+# .config/mise/conf.d/core.toml (the generator's tests hold them together).
+pinned_version="v1.3.1"
+pinned_sha="dfe97a19c8249d41e2adfc95f92db2b8facea58f"
+if [ -z "$sha" ] && [ "$version" = "$pinned_version" ]; then
+	sha="$pinned_sha"
 fi
 if [ -z "$sha" ]; then
 	locks=(.github/workflows/agent-*.lock.yml)
